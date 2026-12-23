@@ -85,7 +85,7 @@ class TestMergeInDeclaredOrder:
 
 class TestCompleteRoundPersistence:
     """complete_round routes the round's tool-result persist through the turn
-    boundary's grouped variant instead of a standalone save_many (SEQ-08)."""
+    boundary's grouped variant instead of a standalone session write (SEQ-08)."""
 
     @staticmethod
     def _make_ctx() -> MagicMock:
@@ -124,7 +124,7 @@ class TestCompleteRoundPersistence:
             [("tool", "r", None, "c1")]
         )
 
-    async def test_no_standalone_save_many_commit(self) -> None:
+    async def test_no_standalone_session_write(self) -> None:
         ctx = self._make_ctx()
         boundary = AsyncMock()
 
@@ -140,7 +140,10 @@ class TestCompleteRoundPersistence:
         )
 
         # AC-001: no direct session writes remain in the round path.
-        ctx.session.save_many.assert_not_called()
+        boundary.save_phase_grouped.assert_awaited_once_with(
+            [("tool", "r", None, "c1")]
+        )
+        ctx.session.save_phase_grouped.assert_not_called()
         ctx.session.save.assert_not_called()
 
 

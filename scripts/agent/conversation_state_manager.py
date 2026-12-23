@@ -26,7 +26,7 @@ from shared.types import LLMMessage
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
 from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.memory.snippet_filter import build_memory_block
-from agent.message_schema import validate_message
+from agent.message_schema import is_ephemeral_message, validate_message
 from agent.repository_context import (
     RepositoryContextSnapshot,
     SnapshotSection,
@@ -44,9 +44,6 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.turn_persistence import TurnPersistence
 
-# Ephemeral keys used to identify messages that should be cleaned up between turns.
-_EPHEMERAL_KEYS: frozenset[str] = frozenset({"_ephemeral", "_memory_injected"})
-
 # Task type of the first-turn background task (the session title generator).
 _FIRST_TURN_TASK_TYPE = "session_title"
 
@@ -63,10 +60,6 @@ class ConversationStateManager:
       - Inject MDQ/RAG mode hints via classify_and_inject_mode
     """
 
-    # Class attribute so _clear_previous_turn_ephemeral_messages can reference it
-    # without needing an instance.
-    _EPHEMERAL_KEYS = _EPHEMERAL_KEYS
-
     def __init__(
         self,
         ctx: AgentContext,
@@ -81,19 +74,10 @@ class ConversationStateManager:
         self._on_discard = on_discard
         self._on_first_turn = on_first_turn
 
-    @property
-    def ephemeral_keys(self) -> frozenset[str]:
-        """Return the set of ephemeral keys used for message filtering."""
-        return self._EPHEMERAL_KEYS
-
     def clear_previous_turn_ephemeral_messages(self) -> None:
         """Strip ephemeral/memory-injected system messages left over from the previous turn."""
         ctx = self._ctx
-        ctx.conv.history = [
-            m
-            for m in ctx.conv.history
-            if not any(k in self._EPHEMERAL_KEYS for k in m.keys())
-        ]
+        ctx.conv.history = [m for m in ctx.conv.history if not is_ephemeral_message(m)]
 
     def sync_system_prompt(self) -> None:
         """Sync history[0] from ctx.conv.system_prompt_content before each turn."""

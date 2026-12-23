@@ -4,7 +4,7 @@
 Session and message persistence repository.
 
 Skipped-row account: ``stat_skipped_invalid_role`` counts invalid-role skips
-only, for every entry point. The ``_memory_injected`` / ``_ephemeral`` filter
+only, for every entry point. The ephemeral filter (``is_ephemeral_message``)
 of ``replace_messages()`` runs before role validation and is uncounted, so a
 row carrying both an invalid role and ``_ephemeral`` is silently skipped
 rather than counted (its skip outcome is unchanged: still not written).
@@ -19,6 +19,7 @@ from db.helper import SQLiteHelper
 from shared.json_utils import dumps as _json_dumps
 from shared.types import LLMMessage
 
+from agent.message_schema import is_ephemeral_message
 from agent.services.models import DeletedRow
 
 logger = logging.getLogger(__name__)
@@ -165,48 +166,6 @@ class SessionMessageRepository:
         # sqlite3.Error propagates to caller
         return 1
 
-    def save_many(
-        self,
-        messages: list[tuple[str, str | None, list[dict] | None, str | None]],
-    ) -> int:
-        """Persist multiple messages in a single DB transaction.
-
-        Each tuple: (role, content, tool_calls, tool_call_id).
-        Rows with invalid roles are skipped with a warning and counted.
-        Opens exactly one DB connection regardless of the number of messages.
-        Normalizes ``content`` before insert: ``None`` is stored as ``""``.
-        Returns the number of rows actually inserted, so skipped rows are
-        visible to the caller.
-        """
-        if self.session_id is None or not messages:
-            if self.session_id is None and messages:
-                self.stat_skipped_no_session += 1
-                logger.warning(
-                    "Persistence skipped: no session_id (save_many, %d messages)",
-                    len(messages),
-                )
-                if self.strict_mode:
-                    raise RuntimeError(
-                        "Cannot save messages: no session_id (strict mode)"
-                    )
-            return 0
-        rows, invalid_roles = self._build_message_rows(self.session_id, messages)
-        if invalid_roles:
-            self.stat_skipped_invalid_role += len(invalid_roles)
-            logger.warning(
-                "Persistence skipped: %d messages had invalid roles",
-                len(invalid_roles),
-            )
-        if not rows:
-            return 0
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            db.executemany(_INSERT_MESSAGE_SQL, rows)
-            db.commit()
-        # sqlite3.Error propagates to caller
-        return len(rows)
-
     def replace_messages(
         self, session_id: int, messages: list[LLMMessage]
     ) -> int | None:
@@ -230,7 +189,7 @@ class SessionMessageRepository:
                 msg.get("tool_call_id"),
             )
             for msg in messages
-            if not (msg.get("_memory_injected") or "_ephemeral" in msg)
+            if not is_ephemeral_message(msg)
         ]
         rows, invalid_roles = self._build_message_rows(session_id, entries)
         for role in invalid_roles:
@@ -242,7 +201,7 @@ class SessionMessageRepository:
             logger.warning("replace_messages: skipping invalid role %r", role)
         if not rows:
             # Nothing to persist: clear nothing and report None, matching
-            # save_many's guard ("nothing persisted" contract).
+            # the "nothing persisted" contract of the other writers.
             return None
         with SQLiteHelper("session", db_config=self._db_config).open(
             write_mode=True
@@ -439,7 +398,7 @@ class SessionMessageRepository:
     ) -> int:
         """Persist a phase-group of messages in one BEGIN IMMEDIATE transaction.
 
-        Unlike :meth:`save_many` (implicit autocommit per call), this runs the
+        This runs the
         whole group in a single ``begin_immediate`` transaction on a single
         connection, so a single injected failure leaves either all or none of
         the round's rows (AC-005). Invalid roles are skipped, counted in

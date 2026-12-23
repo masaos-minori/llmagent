@@ -65,7 +65,7 @@ class TestUndoLastTurnDeletesFromDb:
     def test_undo_removes_user_and_assistant(self, session: AgentSession) -> None:
         """undo_last_turn() deletes user + assistant from DB."""
         sid = session.session_id
-        session.save_many(
+        session.save_phase_grouped(
             [
                 ("user", "Hello", None, None),
                 ("assistant", "Hi there", None, None),
@@ -81,7 +81,7 @@ class TestUndoLastTurnDeletesFromDb:
     def test_undo_preserves_earlier_turns(self, session: AgentSession) -> None:
         """undo_last_turn() only removes the last turn, not earlier ones."""
         sid = session.session_id
-        session.save_many(
+        session.save_phase_grouped(
             [
                 ("user", "First question", None, None),
                 ("assistant", "First answer", None, None),
@@ -102,7 +102,7 @@ class TestUndoHistoryDbParity:
     def test_history_length_matches_db_after_undo(self, session: AgentSession) -> None:
         """DB row count after undo matches expected history length."""
         sid = session.session_id
-        session.save_many(
+        session.save_phase_grouped(
             [
                 ("system", "system prompt", None, None),
                 ("user", "Hello", None, None),
@@ -127,7 +127,7 @@ class TestUndoHistoryDbParity:
 class TestUndoReturnValue:
     def test_undo_returns_count_of_deleted_rows(self, session: AgentSession) -> None:
         """undo_last_turn() returns the number of rows deleted."""
-        session.save_many(
+        session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -140,7 +140,7 @@ class TestUndoReturnValue:
 
     def test_undo_single_message_returns_one(self, session: AgentSession) -> None:
         """undo_last_turn() returns 1 when only one message exists (e.g., LLM never replied)."""
-        session.save_many(
+        session.save_phase_grouped(
             [
                 ("user", "orphaned user turn", None, None),
             ]

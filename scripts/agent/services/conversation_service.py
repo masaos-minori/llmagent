@@ -32,6 +32,8 @@ async def clear_conversation(
     switches through ``SessionTransitionService``: the old session is finalized
     first, and a failed switch leaves the old session intact (the error
     propagates; ``SessionTransitionRefusedError`` when a turn is running).
+    Without ``new_session`` the in-memory undo floor is reset with the history;
+    the persisted undo boundary is not touched.
     """
     if new_session:
         await SessionTransitionService.for_context(ctx, view=out).clear_new()
@@ -46,6 +48,8 @@ async def clear_conversation(
             ),
         )
     ctx.conv.history = ctx.conv.history[:1]
+    # The history restarts at the system prompt, so no earlier index is a boundary.
+    ctx.conv.undo_floor = 0
     reset_session_stats(ctx)
     logger.info("History cleared; per-session counters reset")
     return ConversationActionResult(

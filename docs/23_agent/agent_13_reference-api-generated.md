@@ -115,6 +115,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `McpCallRecoveryService` | `class McpCallRecoveryService` | One control read per stale row, through the typed control client. |
 | `scripts/agent/message_schema.py` | `ValidationResult` | `class ValidationResult` | Result of message schema validation. |
 |  | `validate_message` | `def validate_message(msg) -> ValidationResult` | Validate *msg* against the strict schema. |
+|  | `is_ephemeral_message` | `def is_ephemeral_message(msg) -> bool` | True when *msg* carries any ephemeral key of ``TRUSTED_SOURCES``. |
 |  | `is_trusted_source` | `def is_trusted_source(source_id) -> bool` | Check if *source_id* is authorized to inject ephemeral keys. |
 |  | `get_allowed_ephemeral_keys` | `def get_allowed_ephemeral_keys(source_id) -> set[str]` | Get ephemeral keys allowed for a trusted source. |
 |  | `unexpected_message_keys` | `def unexpected_message_keys(msg) -> set[str]` | Return the keys of *msg* outside the role's allowed keys and the authorized ephemeral keys. |

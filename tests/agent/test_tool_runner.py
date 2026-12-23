@@ -191,7 +191,6 @@ def _persistence_boundary_mock() -> MagicMock:
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
-    boundary.save_many = AsyncMock(return_value=None)
     boundary.save_phase_grouped = AsyncMock(return_value=None)
     boundary.replace_messages = AsyncMock(return_value=None)
     return boundary
@@ -1555,7 +1554,10 @@ class TestExecuteAllToolCalls:
         )
 
         ctx.services_required.tools.execute.assert_not_called()
-        ctx.session.save_many.assert_called_once_with([])
+        ctx.session.save.assert_not_called()
+        ctx.session.save_phase_grouped.assert_not_called()
+        ctx.boundary.save.assert_not_awaited()
+        ctx.boundary.save_phase_grouped.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_write_tool_requires_approval_without_gateway(self) -> None:

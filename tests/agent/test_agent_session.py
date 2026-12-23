@@ -2,7 +2,7 @@
 tests/test_agent_session.py
 Behavior-lock tests for AgentSession.
 
-Covers: start, save, save_many, fetch_messages, set_title,
+Covers: start, save, save_phase_grouped, fetch_messages, set_title,
         list_sessions, delete_session.
 SQLiteHelper is replaced with an in-memory SQLite connection so no
 real DB file or sqlite-vec extension is required.
@@ -86,6 +86,61 @@ class TestStart:
         first_id = session.session_id
         session.start()
         assert session.session_id != first_id
+
+
+class TestDegradedAcrossTransitions:
+    """`is_degraded` holds only for the generation at which the session was marked."""
+
+    def test_a_switch_to_another_id_starts_a_non_degraded_session(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        session.mark_degraded()
+        assert session.is_degraded
+
+        session.switch_session(99)
+
+        assert not session.is_degraded
+
+    def test_loading_the_same_id_also_clears_the_state(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        session.mark_degraded()
+
+        session.switch_session(session.session_id)
+
+        assert not session.is_degraded
+
+    def test_start_begins_a_non_degraded_session(self, session: AgentSession) -> None:
+        session.start()
+        session.mark_degraded()
+
+        session.start()
+
+        assert not session.is_degraded
+
+    def test_a_rolled_back_transition_keeps_the_old_session_degraded(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        session.mark_degraded()
+        previous_id, previous_generation = session.session_id, session.generation
+
+        session.switch_session(99)
+        session.restore_identity(previous_id, previous_generation)
+
+        assert session.is_degraded
+
+    def test_clear_degraded_resets_the_current_session(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        session.mark_degraded()
+
+        session.clear_degraded()
+
+        assert not session.is_degraded
 
 
 class TestGenerationAndTarget:
@@ -275,17 +330,17 @@ class TestSave:
         assert session.skipped_invalid_role_count == 1
 
 
-# ── save_many() ───────────────────────────────────────────────────────────────
+# ── save_phase_grouped() ──────────────────────────────────────────────────────
 
 
-class TestSaveMany:
+class TestSavePhaseGroupedFacade:
     def test_saves_multiple_messages(self, session: AgentSession) -> None:
         session.start()
         rows: list[tuple[str, str | None, list[dict] | None, str | None]] = [
             ("tool", "result A", None, "tc1"),
             ("tool", "result B", None, "tc2"),
         ]
-        session.save_many(rows)
+        session.save_phase_grouped(rows)
         msgs = _msgs(session.fetch_messages(session.session_id))  # type: ignore[arg-type]  # session_id narrowed by start() but typed int | None
         assert msgs is not None
         assert len(msgs) == 2
@@ -295,10 +350,10 @@ class TestSaveMany:
 
     def test_no_op_when_empty(self, session: AgentSession) -> None:
         session.start()
-        session.save_many([])  # should not raise
+        session.save_phase_grouped([])  # should not raise
 
     def test_no_op_when_session_id_none(self, session: AgentSession) -> None:
-        session.save_many([("user", "orphan", None, None)])  # no error
+        session.save_phase_grouped([("user", "orphan", None, None)])  # no error
 
     def test_filters_invalid_roles(self, session: AgentSession) -> None:
         session.start()
@@ -306,7 +361,7 @@ class TestSaveMany:
             ("user", "valid", None, None),
             ("bad_role", "invalid", None, None),
         ]
-        session.save_many(rows)
+        session.save_phase_grouped(rows)
         msgs = _msgs(session.fetch_messages(session.session_id))  # type: ignore[arg-type]  # session_id narrowed by start() but typed int | None
         assert msgs is not None
         assert len(msgs) == 1
@@ -795,7 +850,9 @@ class TestTurnBoundary:
 
     async def test_marker_is_max_message_id(self, session: AgentSession) -> None:
         session.session_id = 1
-        session.save_many([("user", "a", None, None), ("assistant", "b", None, None)])
+        session.save_phase_grouped(
+            [("user", "a", None, None), ("assistant", "b", None, None)]
+        )
         conv = ConversationState()
         boundary = await session.turn_boundary(conv)
         assert boundary.turn_start_message_id == 2

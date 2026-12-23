@@ -63,6 +63,14 @@ class TestClearConversation:
         assert len(ctx.conv.history) == 1
         assert ctx.conv.history[0]["role"] == "system"
 
+    async def test_resets_the_in_memory_undo_floor_to_zero(self) -> None:
+        ctx = _make_ctx()
+        ctx.conv.undo_floor = 4
+
+        await clear_conversation(ctx)
+
+        assert ctx.conv.undo_floor == 0
+
     async def test_returns_clear_action_result(self) -> None:
         ctx = _make_ctx()
         result = await clear_conversation(ctx)

@@ -108,14 +108,14 @@ class TestSave:
                 repo.save("user", "data")
 
 
-class TestSaveMany:
+class TestSavePhaseGroupedRows:
     def test_saves_multiple_messages(self, repo: SessionMessageRepository) -> None:
         messages = [
             ("user", "Hello", None, None),
             ("assistant", "Hi", None, None),
             ("tool", "data", None, "call_1"),
         ]
-        repo.save_many(messages)
+        repo.save_phase_grouped(messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 3
@@ -125,7 +125,7 @@ class TestSaveMany:
             ("user", "valid", None, None),
             ("bad_role", "invalid", None, None),
         ]
-        repo.save_many(messages)
+        repo.save_phase_grouped(messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 1
@@ -134,15 +134,15 @@ class TestSaveMany:
     def test_noop_when_session_id_none(self) -> None:
         r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
         with patch("agent.session_message_repo.SQLiteHelper") as mock_helper:
-            r.save_many([("user", "x", None, None)])
+            r.save_phase_grouped([("user", "x", None, None)])
             mock_helper.assert_not_called()
 
     def test_noop_when_empty_list(self, repo: SessionMessageRepository) -> None:
-        repo.save_many([])
+        repo.save_phase_grouped([])
         assert _msgs(repo.fetch_messages(1)) == []
 
     def test_serializes_tool_calls(self, repo: SessionMessageRepository) -> None:
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("assistant", "", [{"id": "c1"}], None),
             ]
@@ -160,12 +160,12 @@ class TestSaveMany:
                 "DB fail"
             )
             with pytest.raises(sqlite3.OperationalError):
-                repo.save_many(messages)
+                repo.save_phase_grouped(messages)
 
     def test_all_invalid_roles_returns_early(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save_many([("bad", "x", None, None)])
+        repo.save_phase_grouped([("bad", "x", None, None)])
         assert _msgs(repo.fetch_messages(1)) == []
 
 
@@ -197,15 +197,10 @@ class TestCountersAndStrictMode:
         repo.save("bad_role", "x")
         assert repo.stat_skipped_invalid_role == 1
 
-    def test_save_many_increments_no_session_counter(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
-        r.save_many([("user", "x", None, None)])
-        assert r.stat_skipped_no_session == 1
-
-    def test_save_many_increments_invalid_role_counter(
+    def test_save_phase_grouped_increments_invalid_role_counter(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save_many([("bad", "x", None, None)])
+        repo.save_phase_grouped([("bad", "x", None, None)])
         assert repo.stat_skipped_invalid_role == 1
 
     def test_strict_mode_save_raises_on_no_session(self) -> None:
@@ -220,13 +215,6 @@ class TestCountersAndStrictMode:
     ) -> None:
         with pytest.raises(RuntimeError, match="invalid role"):
             strict_repo.save("bad_role", "x")
-
-    def test_strict_mode_save_many_raises_on_no_session(self) -> None:
-        r = SessionMessageRepository(
-            session_id=None, strict_mode=True, db_config=MIN_DB_CONFIG
-        )
-        with pytest.raises(RuntimeError, match="no session_id"):
-            r.save_many([("user", "x", None, None)])
 
     def test_non_strict_mode_does_not_raise(
         self, repo: SessionMessageRepository
@@ -318,16 +306,16 @@ class TestNoneContentNormalization:
         assert len(msgs) == 1
         assert msgs[0]["content"] == ""
 
-    def test_save_many_with_one_none_content(
+    def test_save_phase_grouped_with_one_none_content(
         self, repo: SessionMessageRepository
     ) -> None:
-        """save_many with one message having content=None normalizes it to empty string."""
+        """save_phase_grouped with one message having content=None normalizes it to empty string."""
         messages = [
             ("user", "Hello", None, None),
             ("assistant", None, [{"id": "call_1"}], None),
             ("tool", "result", None, "call_1"),
         ]
-        repo.save_many(messages)
+        repo.save_phase_grouped(messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 3
@@ -335,13 +323,15 @@ class TestNoneContentNormalization:
         assert msgs[1]["content"] == ""
         assert msgs[2]["content"] == "result"
 
-    def test_save_many_all_none_contents(self, repo: SessionMessageRepository) -> None:
-        """save_many where all messages have content=None normalizes all to empty strings."""
+    def test_save_phase_grouped_all_none_contents(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        """save_phase_grouped where all messages have content=None normalizes all to empty strings."""
         messages = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("assistant", None, [{"id": "call_2"}], None),
         ]
-        repo.save_many(messages)
+        repo.save_phase_grouped(messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 2
@@ -368,16 +358,16 @@ class TestNoneContentNormalization:
         assert len(msgs) == 1
         assert msgs[0]["content"] == "Hello world"
 
-    def test_save_many_mixed_none_and_string_contents(
+    def test_save_phase_grouped_mixed_none_and_string_contents(
         self, repo: SessionMessageRepository
     ) -> None:
-        """save_many with mix of None and string contents preserves strings, normalizes None."""
+        """save_phase_grouped with mix of None and string contents preserves strings, normalizes None."""
         messages = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("assistant", "response", None, None),
             ("user", "Follow-up", None, None),
         ]
-        repo.save_many(messages)
+        repo.save_phase_grouped(messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 3
@@ -395,15 +385,15 @@ class TestNoneContentNormalization:
         assert len(msgs) == 1
         assert msgs[0]["content"] == ""
 
-    def test_strict_mode_save_many_with_none_content(
+    def test_strict_mode_save_phase_grouped_with_none_content(
         self, strict_repo: SessionMessageRepository
     ) -> None:
-        """None content in save_many does not raise in strict mode."""
+        """None content in save_phase_grouped does not raise in strict mode."""
         messages = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("user", "Hello", None, None),
         ]
-        strict_repo.save_many(messages)
+        strict_repo.save_phase_grouped(messages)
         msgs = _msgs(strict_repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 2
@@ -550,6 +540,22 @@ class TestReplaceMessages:
         msgs = _msgs(repo.fetch_messages(1))
         assert len(msgs) == 1
         assert msgs[0]["content"] == "keep me"
+
+    def test_replace_messages_skips_a_row_with_a_falsy_ephemeral_flag(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        """Key presence decides: a falsy flag value is still ephemeral."""
+        repo.replace_messages(
+            1,
+            [
+                {"role": "user", "content": "keep me"},
+                {"role": "system", "content": "mem", "_memory_injected": False},
+                {"role": "system", "content": "hint", "_ephemeral": False},
+            ],
+        )
+
+        msgs = _msgs(repo.fetch_messages(1))
+        assert [m["content"] for m in msgs] == ["keep me"]
 
     def test_replace_messages_all_ephemeral_persists_nothing(self) -> None:
         """REQ-004: an all-ephemeral input persists nothing and returns None."""
@@ -720,7 +726,7 @@ def grouped_repo() -> Generator[
 
 class TestTurnStartMarker:
     def test_returns_max_message_id(self, repo: SessionMessageRepository) -> None:
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -744,7 +750,7 @@ class TestDeleteMessagesFrom:
     def test_deletes_rows_after_marker_and_returns_count(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -762,7 +768,9 @@ class TestDeleteMessagesFrom:
     ) -> None:
         # Rows 1 and 2 exist; marker=2 is the last prior row. ``> 2`` deletes
         # nothing, so neither prior row is removed (AC-002 off-by-one guard).
-        repo.save_many([("user", "a", None, None), ("assistant", "b", None, None)])
+        repo.save_phase_grouped(
+            [("user", "a", None, None), ("assistant", "b", None, None)]
+        )
         deleted = repo.delete_messages_from(1, 2)
         assert deleted == 0
         assert len(_msgs(repo.fetch_messages(1))) == 2
@@ -780,7 +788,7 @@ class TestCaptureAndRestoreImage:
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, _state = grouped_repo
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -799,7 +807,7 @@ class TestCaptureAndRestoreImage:
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, _state = grouped_repo
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -819,7 +827,7 @@ class TestCaptureAndRestoreImage:
         # Malformed state via the fixture's raw connection (FK pragma off):
         # message rows exist but the parent sessions row is deleted.
         repo, conn, _state = grouped_repo
-        repo.save_many([("user", "a", None, None)])
+        repo.save_phase_grouped([("user", "a", None, None)])
         conn.execute("DELETE FROM sessions WHERE session_id = 1")
         conn.commit()
 
@@ -839,7 +847,7 @@ class TestCaptureAndRestoreImage:
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, _state = grouped_repo
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "m1", None, None),
                 ("assistant", "m2", None, None),
@@ -885,7 +893,7 @@ class TestCaptureAndRestoreImage:
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, _state = grouped_repo
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -914,7 +922,7 @@ class TestCaptureAndRestoreImage:
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, state = grouped_repo
-        repo.save_many(
+        repo.save_phase_grouped(
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
@@ -1027,10 +1035,10 @@ class TestInsertedRowCounts:
         r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
         assert r.save("user", "hello") == 0
 
-    def test_save_many_returns_inserted_count_with_skipped_rows(
+    def test_save_phase_grouped_returns_inserted_count_with_skipped_rows(
         self, repo: SessionMessageRepository
     ) -> None:
-        count = repo.save_many(
+        count = repo.save_phase_grouped(
             [
                 ("assistant", "a", None, None),
                 ("bogus", "b", None, None),
@@ -1040,15 +1048,15 @@ class TestInsertedRowCounts:
         # 2 of 3 input rows inserted; the skipped row is visible to the caller.
         assert count == 2
 
-    def test_save_many_empty_input_returns_zero(
+    def test_save_phase_grouped_empty_input_returns_zero(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save_many([]) == 0
+        assert repo.save_phase_grouped([]) == 0
 
-    def test_save_many_all_invalid_returns_zero(
+    def test_save_phase_grouped_all_invalid_returns_zero(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save_many([("bogus", "b", None, None)]) == 0
+        assert repo.save_phase_grouped([("bogus", "b", None, None)]) == 0
 
     def test_save_phase_grouped_returns_written_count(
         self, repo: SessionMessageRepository

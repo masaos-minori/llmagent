@@ -15,7 +15,9 @@ pinned by the security suite) and are not on either enforcement path.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +90,15 @@ def validate_message(msg: dict) -> ValidationResult:
             return ValidationResult(False, f"Unexpected keys: {extra_keys}")
 
     return ValidationResult(True)
+
+
+def is_ephemeral_message(msg: Mapping[str, Any]) -> bool:
+    """True when *msg* carries any ephemeral key of ``TRUSTED_SOURCES``.
+
+    Key presence decides, not the key's value: a message with a falsy flag is
+    ephemeral too, so persistence, turn cleanup, and undo treat it alike.
+    """
+    return not _ALL_EPHEMERAL_KEYS.isdisjoint(msg)
 
 
 def is_trusted_source(source_id: str) -> bool:

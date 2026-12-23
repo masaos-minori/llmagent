@@ -4330,7 +4330,7 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
 
     Compensation runs a DELETE and the turn-start marker is a SELECT, so the
     guard inspects the statement text and fails only INSERTs. ``save``,
-    ``save_many``, and ``replace_messages`` all reach the DB through an INSERT,
+    ``save_phase_grouped``, and ``replace_messages`` all reach the DB through an INSERT,
     so one flag fails every turn write without derailing the compensation
     DELETE or marker capture."""
 

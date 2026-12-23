@@ -121,7 +121,7 @@ Update `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (`REQ-00
    - [ ] Delete the call (`REQ-001`, `REQ-003`; `scripts/agent/tool_runner.py`).
    - [ ] Delete the three methods and fix the wording (`REQ-002`, `REQ-003`; `scripts/agent/turn_persistence.py`, `scripts/agent/session.py`, `scripts/agent/session_message_repo.py`, `scripts/agent/tool_round_completion.py`).
 2. **Phase 2: Tests**
-   - [ ] Port the cases (`REQ-004`; `tests/agent/test_session_message_repo.py`, `tests/agent/test_agent_session.py`, `tests/agent/test_turn_persistence.py`, `tests/agent/test_undo_db_memory_parity.py`, `tests/agent/test_regression_undo_artifact.py`).
+   - [ ] Change the cases to the remaining writers (`REQ-004`; `tests/agent/test_session_message_repo.py`, `tests/agent/test_agent_session.py`, `tests/agent/test_turn_persistence.py`, `tests/agent/test_undo_db_memory_parity.py`, `tests/agent/test_regression_undo_artifact.py`).
    - [ ] Update the remaining test files (`REQ-001`, `REQ-003`, `REQ-004`; `tests/agent/test_tool_runner.py`, `tests/agent/test_tool_round_completion.py`, `tests/agent/test_agent_repl_tool_exec.py`, `tests/agent/test_tool_loop_guard_wiring.py`, `tests/agent/test_llm_turn_runner.py`, `tests/integration/test_rag_turn_integration.py`, `tests/agent/test_orchestrator.py`).
 3. **Phase 3: Documentation**
    - [ ] Delete the sentence (`REQ-003`; `docs/23_agent/agent_04_01_state-and-persistence-state-model.md`).
@@ -150,10 +150,10 @@ Update `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (`REQ-00
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the path | Pending | — | — | |
-| 2 | Port coverage and drop mocks | Pending | — | — | |
-| 3 | Update the state model | Pending | — | — | |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Remove the path | Completed | — | 20261223-114809 |  |
+| 2 | Port coverage and drop mocks | Completed | — | 20261223-114809 |  |
+| 3 | Update the state model | Completed | — | 20261223-114809 |  |
+| 4 | Validate and hand off | Completed | — | 20261223-114809 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -163,7 +163,19 @@ Update `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (`REQ-00
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-114000_1_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-114000_2_scripts_agent_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-114000_3_scripts_agent_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-114000_4_scripts_agent_session_message_repo.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-114000_5_scripts_agent_tool_round_completion.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-114000_9_tests_agent_test_undo_db_memory_parity.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_10_tests_agent_test_regression_undo_artifact.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_13_tests_agent_test_agent_repl_tool_exec.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_14_tests_agent_test_tool_loop_guard_wiring.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_15_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_16_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_17_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114000_18_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -199,3 +211,5 @@ Update `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (`REQ-00
 | REQ-003 | Required Changes | `tests/integration/test_rag_turn_integration.py` | 2 | AC-1 | `tests/integration/test_rag_turn_integration.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `tests/agent/test_orchestrator.py` | 2 | AC-1 | `tests/agent/test_orchestrator.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | 3 | AC-1 | Search | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-114000 -->

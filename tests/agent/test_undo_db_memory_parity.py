@@ -23,8 +23,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from agent.context import ConversationState
+from agent.context import ConversationState, RuntimeStats
 from agent.services import undo_service
+from agent.services.conversation_service import clear_conversation
 from agent.services.models import DeletedRow, UndoResult
 from agent.session import AgentSession
 
@@ -96,7 +97,7 @@ class TestUndoParity:
         """T-001 (REQ-007): an orphan DB tail row absent from memory makes undo
         reload memory from the DB, so history equals the remaining DB rows."""
         sid = env.sid
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -134,7 +135,7 @@ class TestUndoParity:
         """T-002 (REQ-001): healthy undo returns an ascending row list; a turn at
         or before the boundary returns an empty list."""
         sid = env.sid
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -174,6 +175,57 @@ class TestUndoParity:
         assert blocked_ctx.stats.stat_turns == len(history)
 
 
+class TestUndoAfterClear:
+    async def test_a_turn_added_after_clear_can_be_undone(self, env: _Env) -> None:
+        """REQ-002, REQ-003: `/clear` resets the in-memory floor, so the new turn is
+        undoable, while the persisted boundary and older rows stay as they were."""
+        sid = env.sid
+        for role, text in (("user", "q1"), ("assistant", "a1")):
+            env.session.save(role, text)
+        env.conn.execute(
+            "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
+            (1, sid),
+        )
+        env.conn.commit()
+        ctx = SimpleNamespace(
+            conv=ConversationState(
+                history=[
+                    {"role": "system", "content": "sys"},
+                    {"role": "user", "content": "q1"},
+                    {"role": "assistant", "content": "a1"},
+                ],
+                undo_floor=3,
+            ),
+            session=env.session,
+            stats=RuntimeStats(stat_turns=1),
+            services_required=SimpleNamespace(llm=None),
+        )
+
+        await clear_conversation(ctx)
+
+        assert ctx.conv.undo_floor == 0
+        blocked = await undo_service.undo_last_turn(ctx)
+        assert blocked.deleted_rows == []
+
+        env.session.save("user", "q2")
+        env.session.save("assistant", "a2")
+        ctx.conv.history.extend(
+            [
+                {"role": "user", "content": "q2"},
+                {"role": "assistant", "content": "a2"},
+            ]
+        )
+        undone = await undo_service.undo_last_turn(ctx)
+
+        assert not undone.block_reason
+        assert len(undone.deleted_rows) == 2
+        assert _contents(env.session, sid) == ["q1", "a1"]
+        persisted = env.conn.execute(
+            "SELECT undo_floor_message_id FROM sessions WHERE session_id = ?", (sid,)
+        ).fetchone()[0]
+        assert persisted == 1
+
+
 class TestUndoReloadFallback:
     async def test_ambiguous_match_reloads_and_logs(
         self, env: _Env, caplog: pytest.LogCaptureFixture
@@ -181,7 +233,7 @@ class TestUndoReloadFallback:
         """T-003 (REQ-003): when the DB tail cannot match the memory tail, undo
         reloads memory from the DB and logs a warning naming the deleted ids."""
         sid = env.sid
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -222,7 +274,7 @@ class TestUndoReloadFallback:
 
 class TestUndoReloadFailure:
     def _ambiguous_setup(self, env: _Env) -> list[dict]:
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -304,7 +356,7 @@ class TestUndoStatParityAndSeam:
         """AC-1 (REQ-001, REQ-002): the ambiguous undo replaces memory through the
         validated seam and decrements stat_turns exactly once."""
         sid = env.sid
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),
@@ -317,7 +369,8 @@ class TestUndoStatParityAndSeam:
             " VALUES (?, 'user', 'kept-row', 'tcY')",
             (sid,),
         )
-        env.session.save_many(
+        env.conn.commit()  # close the raw write: the grouped writer opens its own transaction
+        env.session.save_phase_grouped(
             [
                 ("user", "q2", None, None),
                 ("assistant", "a2", None, None),
@@ -363,11 +416,39 @@ class TestUndoStatParityAndSeam:
 
 
 class TestUndoArtifactTrim:
+    async def test_falsy_flag_block_is_trimmed_like_a_truthy_one(
+        self, env: _Env
+    ) -> None:
+        """A memory artifact with a falsy `_memory_injected` is still an artifact."""
+        sid = env.sid
+        env.session.save_phase_grouped(
+            [
+                ("user", "q1", None, None),
+                ("assistant", "a1", None, None),
+                ("user", "q2", None, None),
+                ("assistant", "a2", None, None),
+            ]
+        )
+        history = [
+            {"role": "user", "content": "q1"},
+            {"role": "assistant", "content": "a1"},
+            {"role": "user", "content": "", "_memory_injected": False},
+            {"role": "user", "content": "q2"},
+            {"role": "assistant", "content": "a2"},
+        ]
+
+        ctx = _ctx(env.session, history)
+        result = await undo_service.undo_last_turn(ctx)
+
+        assert not result.block_reason
+        assert [m.get("role") for m in ctx.conv.history] == ["user", "assistant"]
+        assert _contents(env.session, sid) == ["q1", "a1"]
+
     async def test_injected_block_trimmed_on_primary_path(self, env: _Env) -> None:
         """T-004 (REQ-002): a memory-only _memory_injected block immediately before
         the last user turn is trimmed along with that turn on the matched path."""
         sid = env.sid
-        env.session.save_many(
+        env.session.save_phase_grouped(
             [
                 ("user", "q1", None, None),
                 ("assistant", "a1", None, None),

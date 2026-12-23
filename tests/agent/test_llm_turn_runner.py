@@ -83,7 +83,6 @@ def _persistence_boundary_mock() -> MagicMock:
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
-    boundary.save_many = AsyncMock(return_value=None)
     boundary.save_phase_grouped = AsyncMock(return_value=None)
     boundary.replace_messages = AsyncMock(return_value=None)
     return boundary

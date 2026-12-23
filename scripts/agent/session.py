@@ -39,7 +39,7 @@ class AgentSession:
     _repo: SessionMessageRepository | None = None
     _session_id: int | None = None  # current session DB row ID
     _generation: int = 0
-    _degraded: bool = False
+    _degraded_generation: int | None = None
 
     @property
     def _message_repo(self) -> SessionMessageRepository:
@@ -90,16 +90,19 @@ class AgentSession:
         """True while the session is degraded (REQ-004, AC-3).
 
         Process-lifetime session state, not DB state: set by the turn boundary
-        when a compensation fails and read at the turn entry. Clearing criteria
-        are undefined (UNK-01 seam); a session transition starts a fresh,
-        non-degraded session because ``switch_session`` advances the generation.
+        when a compensation fails and read at the turn entry. The mark records the
+        generation it was set at, so it holds only while that generation is
+        current: a session transition advances the generation and starts a
+        non-degraded session, and a transition rollback (``restore_identity``)
+        makes the old mark current again. Same-session clearing criteria are
+        undefined (UNK-01 seam).
         """
-        return self._degraded
+        return self._degraded_generation == self._generation
 
     def mark_degraded(self) -> None:
         """Mark the session degraded (called by the turn boundary on a
         compensation failure)."""
-        self._degraded = True
+        self._degraded_generation = self._generation
 
     def clear_degraded(self) -> None:
         """Clearing seam defined by UNK-01's resolution: resets the flag only.
@@ -107,7 +110,7 @@ class AgentSession:
         The clearing criteria (command or health check) are deferred to the
         follow-up work item; no caller exists yet.
         """
-        self._degraded = False
+        self._degraded_generation = None
 
     def memory_finalized_marker(self, session_id: int) -> int:
         """Return the high-water ``message_id`` boundary finalized for ``session_id``.
@@ -179,16 +182,6 @@ class AgentSession:
         Returns the number of rows actually inserted by the repo.
         """
         return self._message_repo.save(role, content, tool_calls, tool_call_id)
-
-    def save_many(
-        self,
-        messages: list[tuple[str, str | None, list[dict] | None, str | None]],
-    ) -> int:
-        """Persist multiple messages in a single DB transaction.
-
-        Returns the number of rows actually inserted by the repo.
-        """
-        return self._message_repo.save_many(messages)
 
     def save_phase_grouped(
         self,
@@ -292,7 +285,7 @@ class AgentSession:
         before constructing the boundary so a degraded session cannot start a
         write.
         """
-        if self._degraded:
+        if self.is_degraded:
             raise RuntimeError("Cannot start a turn: session is degraded")
         marker = self._message_repo.turn_start_marker(self.session_id)
         snapshot = await conv.snapshot_messages()

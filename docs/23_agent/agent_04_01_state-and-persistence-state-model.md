@@ -47,7 +47,7 @@ A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_
 
 `save(role, content)` only saves valid roles: `user`, `assistant`, `tool`, `system`. Invalid roles or missing `session_id` are logged as warnings and counted. If `strict_mode=True`, both conditions raise a `RuntimeError` instead of skipping.
 
-`save_many(messages)` processes multiple messages in a single transaction. `replace_messages(messages)` writes a snapshot of compressed history back to the DB.
+`replace_messages(messages)` writes a snapshot of compressed history back to the DB.
 
 ### Turn Persistence Boundary
 
@@ -59,7 +59,7 @@ On any persistence failure inside the turn, the boundary compensates and surface
 - **Compensation status.** The outcome of compensation is reported as a status: `completed` for a clean rollback, `failed` when the compensation itself raised, and `not_needed` when no write had committed. The status is carried on the persistence error, so the caller can distinguish a clean rollback from a failed compensation; no production path sets or reads the `TurnResult` field.
 - **Dedicated error type.** A database failure inside the turn is raised as the dedicated conversation-persistence error type (wrapping the underlying database error), never a raw database error. It propagates from the boundary through the orchestrator, which records a distinct persistence error kind, to the REPL, which surfaces a dedicated "turn not persisted, history rolled back" message rather than the generic error format. The public error string carries the message plus the masked exception type name only; raw database detail stays on the wrapped cause for internal logs.
 
-A session whose compensation failed is marked degraded. While it stays degraded the next turn is refused at the turn entry, and the REPL reports the refusal instead of dispatching a turn; a session transition starts a fresh, non-degraded session because it advances the generation. The criteria that clear the state are not defined yet — clearing is a separate follow-up work item.
+A session whose compensation failed is marked degraded. While it stays degraded the next turn is refused at the turn entry, and the REPL reports the refusal instead of dispatching a turn; a session transition starts a fresh, non-degraded session because it advances the generation. While the session is degraded the REPL accepts exactly `/session load <id>` and `/clear new` and refuses every other line, including `/undo`, `/compact`, and normal turns. A successful transition, including loading the same id, leaves the new session non-degraded; a failed transition rolls the identity back and the previous session stays degraded. The criteria that clear the state without a transition are not defined yet — clearing is a separate follow-up work item.
 
 This boundary is a failure-triggered path, distinct from the manual `/undo` command and from the save rules above; it does not change their semantics. Rows retained by compensation remain subject to `/undo` and history compression as before.
 

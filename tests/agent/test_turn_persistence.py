@@ -266,7 +266,7 @@ class TestCompensation:
         await boundary.save("user", "q")
         state["fail_next"] = 1
         with pytest.raises(ConversationPersistenceError):
-            await boundary.save_many(
+            await boundary.save_phase_grouped(
                 [
                     ("assistant", "a", None, None),
                     ("tool", "t", None, "c"),
@@ -365,6 +365,23 @@ class TestRollbackPartialTurn:
 
 
 # ── Snapshot restore ───────────────────────────────────────────────────────────
+
+
+class TestDegradedTurnEntry:
+    async def test_turn_boundary_refuses_while_degraded_and_accepts_after_a_transition(
+        self, wired
+    ) -> None:
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        conv = ConversationState()
+        session.mark_degraded()
+
+        with pytest.raises(RuntimeError, match="degraded"):
+            await session.turn_boundary(conv)
+
+        session.switch_session(1)
+
+        assert await session.turn_boundary(conv) is not None
 
 
 class TestSnapshotRestore:
@@ -732,9 +749,9 @@ class TestInsertedCountComparison:
         conv = ConversationState()
         boundary = await _boundary(session, conv, marker=0)
 
-        with patch.object(session._message_repo, "save_many", return_value=1):
+        with patch.object(session._message_repo, "save_phase_grouped", return_value=1):
             with pytest.raises(ConversationPersistenceError) as exc_info:
-                await boundary.save_many(
+                await boundary.save_phase_grouped(
                     [
                         ("assistant", "a", None, None),
                         ("tool", "t", None, "x"),
@@ -896,7 +913,7 @@ class TestPublicSeam:
 
         assert session.save("user", "one") == 1
         assert (
-            session.save_many(
+            session.save_phase_grouped(
                 [("user", "two", None, None), ("assistant", "three", None, None)]
             )
             == 2

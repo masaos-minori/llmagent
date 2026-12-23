@@ -156,16 +156,26 @@ class ReplInputLoop:
             "new commands and turns are refused."
         )
 
+    @staticmethod
+    def _is_degraded_exit(line: str) -> bool:
+        """True for the two commands that leave a degraded session: `/session load <id>`
+        and `/clear new` (a transition advances the generation)."""
+        parts = line.split()
+        return parts == ["/clear", "new"] or (
+            len(parts) == 3 and parts[:2] == ["/session", "load"]
+        )
+
     def _report_degraded_refusal(self) -> "_TurnFlow":
         """Refuse one turn while the session is degraded (REQ-004, AC-3).
 
         The state is read from the session object, not a local flag, so the refusal
-        holds across turns until the UNK-01 clearing seam is implemented. The loop
+        holds across turns until a session transition (or the UNK-01 clearing seam). The loop
         stays responsive: the refusal writes a warning and returns NEXT without
         dispatching a turn.
         """
         self._view.write_warning(
-            "Session is degraded (compensation failed); turn refused."
+            "Session is degraded (compensation failed); turn refused. "
+            "Use /session load <id> or /clear new to leave it."
         )
         return _TurnFlow.NEXT
 
@@ -445,7 +455,7 @@ class ReplInputLoop:
                 self._view.write_warning(
                     f"{OutputTag.NON_FATAL} Memory is disabled for this session."
                 )
-            if ctx.session.is_degraded:
+            if ctx.session.is_degraded and not self._is_degraded_exit(line):
                 flow = self._report_degraded_refusal()
             else:
                 flow = await self._guarded_turn(line, ctx)

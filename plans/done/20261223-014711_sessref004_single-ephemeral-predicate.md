@@ -102,11 +102,11 @@ Regenerate `docs/23_agent/agent_13_reference-api-generated.md` and `registry/man
 1. **Phase 1: Predicate**
    - [ ] Add the function and its cases (`REQ-001`; `scripts/agent/message_schema.py`).
 2. **Phase 2: Filter sites**
-   - [ ] Use the predicate and delete the duplicates (`REQ-002`, `REQ-003`, `REQ-004`; `scripts/agent/conversation_state_manager.py`, `scripts/agent/session_message_repo.py`, `scripts/agent/services/undo_service.py`).
+   - [ ] Change the three filter sites to the predicate and delete the duplicates (`REQ-002`, `REQ-003`, `REQ-004`; `scripts/agent/conversation_state_manager.py`, `scripts/agent/session_message_repo.py`, `scripts/agent/services/undo_service.py`).
 3. **Phase 3: Tests**
    - [ ] Add the cases (`REQ-001`, `REQ-002`; `tests/agent/test_message_schema.py`, `tests/agent/test_session_message_repo.py`, `tests/agent/test_undo_db_memory_parity.py`).
 4. **Phase 4: Generated reference**
-   - [ ] Run `uv run python tools/generate_reference_table.py --type agent --manifests` (`REQ-005`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_13_reference-api-generated.md`).
+   - [ ] Update the generated reference with `uv run python tools/generate_reference_table.py --type agent --manifests` (`REQ-005`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_13_reference-api-generated.md`).
 5. **Phase 5: Verification and deployment hand-off**
    - [ ] Run the Validation plan commands (`REQ-004`; `scripts/agent/message_schema.py`).
    - [ ] Hand off deployment to `skills/deploy/SKILL.md` after commit and push; deploying is the user's decision (`REQ-002`; `scripts/agent/message_schema.py`).
@@ -132,11 +132,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate | Pending | — | — | |
-| 2 | Use it | Pending | — | — | |
-| 3 | Add cases | Pending | — | — | |
-| 4 | Regenerate | Pending | — | — | |
-| 5 | Validate and hand off | Pending | — | — | |
+| 1 | Add the predicate | Completed | — | 20261223-115301 |  |
+| 2 | Use it | Completed | — | 20261223-115301 |  |
+| 3 | Add cases | Completed | — | 20261223-115301 |  |
+| 4 | Regenerate | Completed | — | 20261223-115301 |  |
+| 5 | Validate and hand off | Completed | — | 20261223-115301 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -146,7 +146,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-114901_1_scripts_agent_message_schema.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-114901_2_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114901_3_scripts_agent_session_message_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114901_4_scripts_agent_services_undo_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-114901_8_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-114901_9_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -173,3 +178,5 @@ N/A: no release unit
 | REQ-002 | Required Changes | `tests/agent/test_undo_db_memory_parity.py` | 3 | AC-2 | `tests/agent/test_undo_db_memory_parity.py` | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact | `registry/manifests/agent_api.yaml` | 4 | AC-5 | Generator check | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_13_reference-api-generated.md` | 4 | AC-5 | Generator check | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-114901 -->

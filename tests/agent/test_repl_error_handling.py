@@ -214,3 +214,53 @@ async def test_degraded_session_refuses_next_turn(monkeypatch):
     loop._orchestrator.handle_turn.assert_not_awaited()
     # The loop consumed the line and stayed responsive until EOF.
     assert calls["n"] == 2
+
+
+@pytest.mark.asyncio
+async def test_degraded_session_dispatches_only_the_two_transition_commands(
+    monkeypatch,
+):
+    """REQ-003: `/session load <id>` and `/clear new` pass the degraded gate; every
+    other line is refused with the degraded warning."""
+    ctx = MagicMock(spec=AgentContext)
+    ctx.conv = MagicMock()
+    ctx.conv.shutdown_requested = False
+    ctx.conv.is_processing = False
+    ctx.stats = MagicMock()
+    ctx.stats.stat_partial_completions = 0
+    ctx.session = MagicMock()
+    ctx.session.is_degraded = True
+
+    view = MagicMock(spec=CLIView)
+    loop = ReplInputLoop(ctx, view, shutdown_event=None)
+    loop._cmds = MagicMock(spec=CommandRegistry)
+    loop._orchestrator = MagicMock(spec=Orchestrator)
+    loop._dispatch_line = AsyncMock()
+
+    lines = iter(
+        [
+            "/undo",
+            "/compact",
+            "/session list",
+            "/session load",
+            "/clear",
+            "hello",
+            "/clear new",
+            "/session load 7",
+        ]
+    )
+
+    def fake_input(prompt=""):
+        try:
+            return next(lines)
+        except StopIteration:
+            raise EOFError from None
+
+    monkeypatch.setattr(builtins, "input", fake_input)
+
+    await loop._repl_loop()
+
+    dispatched = [call.args[0] for call in loop._dispatch_line.await_args_list]
+    assert dispatched == ["/clear new", "/session load 7"]
+    assert view.write_warning.call_count == 6
+    assert "degraded" in view.write_warning.call_args[0][0]

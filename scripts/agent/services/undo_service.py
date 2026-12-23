@@ -15,6 +15,7 @@ import logging
 import sqlite3
 from typing import TYPE_CHECKING, cast
 
+from agent.message_schema import is_ephemeral_message
 from agent.services.models import UndoResult
 
 if TYPE_CHECKING:
@@ -61,7 +62,7 @@ def _match_deleted_tail(
     i = len(history) - 1
     while j >= 0 and i >= 0:
         msg = history[i]
-        if msg.get("_memory_injected") or msg.get("_ephemeral"):
+        if is_ephemeral_message(msg):
             i -= 1  # tolerate a memory-only artifact in the walk-back
             continue
         dr = deleted_rows[j]
@@ -75,10 +76,7 @@ def _match_deleted_tail(
         i -= 1
     if j < 0:
         cut = i + 1
-        while cut > 0 and (
-            history[cut - 1].get("_memory_injected")
-            or history[cut - 1].get("_ephemeral")
-        ):
+        while cut > 0 and is_ephemeral_message(history[cut - 1]):
             cut -= 1
         return cut
     return None

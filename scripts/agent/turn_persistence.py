@@ -185,22 +185,6 @@ class TurnPersistence:
             await self._fail_from_error(exc)
         await self._commit_write(1, written)
 
-    async def save_many(
-        self,
-        messages: list[tuple[str, str | None, list[dict] | None, str | None]],
-    ) -> None:
-        """Persist several turn messages in one repository transaction.
-
-        The repository call runs on a worker thread; its
-        ``sqlite3.Error`` propagates back to the caller unchanged.
-        """
-        self._validate_phase_group([role for role, _, _, _ in messages])
-        try:
-            written = await asyncio.to_thread(self.session.save_many, messages)
-        except sqlite3.Error as exc:
-            await self._fail_from_error(exc)
-        await self._commit_write(len(messages), written)
-
     async def save_phase_grouped(
         self,
         messages: list[tuple[str, str | None, list[dict] | None, str | None]],

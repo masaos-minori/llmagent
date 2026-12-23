@@ -6,10 +6,33 @@ from agent.message_schema import (
     ROLE_KEY_WHITELIST,
     TRUSTED_SOURCES,
     get_allowed_ephemeral_keys,
+    is_ephemeral_message,
     is_trusted_source,
     unexpected_message_keys,
     validate_message,
 )
+
+
+class TestIsEphemeralMessage:
+    def test_every_trusted_key_marks_a_message_ephemeral(self) -> None:
+        keys = set().union(*TRUSTED_SOURCES.values())
+        assert keys
+        for key in keys:
+            assert is_ephemeral_message({"role": "system", "content": "x", key: True})
+
+    def test_a_falsy_flag_value_is_still_ephemeral(self) -> None:
+        for value in (False, None, 0, ""):
+            assert is_ephemeral_message(
+                {"role": "system", "content": "x", "_memory_injected": value}
+            )
+            assert is_ephemeral_message(
+                {"role": "system", "content": "x", "_ephemeral": value}
+            )
+
+    def test_ordinary_and_empty_messages_are_not_ephemeral(self) -> None:
+        assert not is_ephemeral_message({"role": "user", "content": "hi"})
+        assert not is_ephemeral_message({"role": "user", "content": "hi", "name": "a"})
+        assert not is_ephemeral_message({})
 
 
 class TestValidateMessageRequiredFields:

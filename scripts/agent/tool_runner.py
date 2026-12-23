@@ -451,7 +451,7 @@ async def _collect_tool_result_msgs(
 ) -> list[tuple[str, str | None, list[dict] | None, str | None]]:
     """Log, display, persist, and append tool results to history.
 
-    Returns tool_msgs for session.save_many(). Applies per-turn char limit.
+    Returns tool_msgs for the grouped turn write. Applies per-turn char limit.
     Raises sqlite3.Error when tool result persistence fails.
     """
     tool_msgs: list[tuple[str, str | None, list[dict] | None, str | None]] = []
@@ -653,7 +653,6 @@ async def execute_all_tool_calls(
     calls are returned as tool messages with a denial reason.
     """
     if not tool_calls:
-        ctx.session.save_many([])
         return
 
     guard.begin_round()

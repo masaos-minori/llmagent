@@ -519,6 +519,11 @@ entries:
   summary: Validate *msg* against the strict schema.
 - file: scripts/agent/message_schema.py
   kind: function
+  name: is_ephemeral_message
+  signature: def is_ephemeral_message(msg) -> bool
+  summary: True when *msg* carries any ephemeral key of ``TRUSTED_SOURCES``.
+- file: scripts/agent/message_schema.py
+  kind: function
   name: is_trusted_source
   signature: def is_trusted_source(source_id) -> bool
   summary: Check if *source_id* is authorized to inject ephemeral keys.

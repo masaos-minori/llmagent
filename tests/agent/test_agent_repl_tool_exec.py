@@ -435,7 +435,6 @@ def _make_ctx_for_dag(
     ctx.services_required.gateway = None
     ctx.services_required.runtime_tools = _runtime_tools_for_dag(is_write_by_name or {})
     ctx.session = MagicMock()
-    ctx.session.save_many = MagicMock()
     # Tool-result persist routes through the turn's atomic boundary (SEQ-08);
     # this test-only handle is the boundary every execute_all_tool_calls() call
     # passes, so complete_round()'s round path resolves without a real session/DB.
@@ -451,7 +450,6 @@ def _persistence_boundary_mock() -> MagicMock:
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
-    boundary.save_many = AsyncMock(return_value=None)
     boundary.save_phase_grouped = AsyncMock(return_value=None)
     boundary.replace_messages = AsyncMock(return_value=None)
     return boundary
