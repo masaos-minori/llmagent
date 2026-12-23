@@ -69,7 +69,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-235645_audit003_remove-removed-key-shim.md
+- **Source issue**: issues/done/20261223-235645_audit003_remove-removed-key-shim.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003041_audit003_remove-removed-key-shim.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

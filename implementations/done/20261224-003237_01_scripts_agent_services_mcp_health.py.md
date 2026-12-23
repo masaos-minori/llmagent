@@ -71,7 +71,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`, `REQ-002`
-- **Source issue**: issues/20261223-234329_agentboot001_single-startup-readiness-path.md
+- **Source issue**: issues/done/20261223-234329_agentboot001_single-startup-readiness-path.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-000716_agentboot001_single-startup-readiness-path.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

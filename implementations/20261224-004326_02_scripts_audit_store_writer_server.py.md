@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-235646_audit004_single-intent-scope-vocabulary.md
+- **Source issue**: issues/done/20261223-235646_audit004_single-intent-scope-vocabulary.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003047_audit004_single-intent-scope-vocabulary.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

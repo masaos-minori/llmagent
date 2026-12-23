@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-003`
-- **Source issue**: issues/20261223-234824_mcpcall001_require-repository-gateway.md
+- **Source issue**: issues/done/20261223-234824_mcpcall001_require-repository-gateway.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-001644_mcpcall001_require-repository-gateway.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

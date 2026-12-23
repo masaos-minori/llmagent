@@ -101,7 +101,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and generated data | In Progress | — | — |  |
+| 1 | Code, tests, and generated data | Completed | — | 20261224-015621 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,11 +111,11 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-004007_01_scripts_agent_workflow_recovery_ops.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004007_02_scripts_agent_workflow_state_store.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004007_03_scripts_agent_workflow_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004007_05_tests_agent_workflow_test_state_store.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004007_06_tests_agent_workflow_test_workflow_state_store.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-004007_01_scripts_agent_workflow_recovery_ops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004007_02_scripts_agent_workflow_state_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004007_03_scripts_agent_workflow_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004007_05_tests_agent_workflow_test_state_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004007_06_tests_agent_workflow_test_workflow_state_store.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

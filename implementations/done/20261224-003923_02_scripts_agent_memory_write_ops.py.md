@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-235110_memory005_remove-vector-mode-fallback.md
+- **Source issue**: issues/done/20261223-235110_memory005_remove-vector-mode-fallback.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-002344_memory005_remove-vector-mode-fallback.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

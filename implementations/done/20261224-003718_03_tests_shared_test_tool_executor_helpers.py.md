@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-234828_mcpcall005_remove-transport-error-format.md
+- **Source issue**: issues/done/20261223-234828_mcpcall005_remove-transport-error-format.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-001716_mcpcall005_remove-transport-error-format.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

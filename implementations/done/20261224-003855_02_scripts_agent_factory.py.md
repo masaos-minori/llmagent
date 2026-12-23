@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-235107_memory002_remove-unused-retriever-client.md
+- **Source issue**: issues/done/20261223-235107_memory002_remove-unused-retriever-client.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-002331_memory002_remove-unused-retriever-client.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

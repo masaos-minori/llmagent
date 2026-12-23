@@ -63,7 +63,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261224-000125_db003_merge-store-protocols-module.md
+- **Source issue**: issues/done/20261224-000125_db003_merge-store-protocols-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003113_db003_merge-store-protocols-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

@@ -69,7 +69,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261224-000307_shared003_remove-dead-llm-helpers.md
+- **Source issue**: issues/done/20261224-000307_shared003_remove-dead-llm-helpers.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003146_shared003_remove-dead-llm-helpers.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

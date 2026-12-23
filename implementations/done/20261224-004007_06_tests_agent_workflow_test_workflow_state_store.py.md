@@ -47,9 +47,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-015620 | 20261224-015620 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-015620 | 20261224-015620 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-015620 | 20261224-015620 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261223-235210_workflow001_remove-leaseless-recovery-branch.md
+- **Source issue**: issues/done/20261223-235210_workflow001_remove-leaseless-recovery-branch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-002403_workflow001_remove-leaseless-recovery-branch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

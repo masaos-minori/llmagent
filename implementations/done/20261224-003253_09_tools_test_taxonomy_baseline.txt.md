@@ -63,7 +63,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-234330_agentboot002_remove-inert-routing-drift.md
+- **Source issue**: issues/done/20261223-234330_agentboot002_remove-inert-routing-drift.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-000722_agentboot002_remove-inert-routing-drift.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

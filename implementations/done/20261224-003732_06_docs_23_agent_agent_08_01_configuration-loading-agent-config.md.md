@@ -63,7 +63,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261223-234946_agentcmd001_remove-dead-reload-fields.md
+- **Source issue**: issues/done/20261223-234946_agentcmd001_remove-dead-reload-fields.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-001723_agentcmd001_remove-dead-reload-fields.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

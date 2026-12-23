@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-003`
-- **Source issue**: issues/20261223-235212_workflow003_remove-unused-workflow-exports.md
+- **Source issue**: issues/done/20261223-235212_workflow003_remove-unused-workflow-exports.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-002417_workflow003_remove-unused-workflow-exports.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

@@ -64,7 +64,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261223-235647_audit005_remove-unused-audit-members.md
+- **Source issue**: issues/done/20261223-235647_audit005_remove-unused-audit-members.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003054_audit005_remove-unused-audit-members.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

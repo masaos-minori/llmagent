@@ -63,7 +63,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261224-000306_shared002_delete-shadow-validation-module.md
+- **Source issue**: issues/done/20261224-000306_shared002_delete-shadow-validation-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003139_shared002_delete-shadow-validation-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

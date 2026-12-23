@@ -63,7 +63,7 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261224-000310_shared006_merge-small-support-modules.md
+- **Source issue**: issues/done/20261224-000310_shared006_merge-small-support-modules.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-003205_shared006_merge-small-support-modules.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

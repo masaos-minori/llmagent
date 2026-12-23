@@ -1,12 +1,12 @@
 ## Goal
-- Modify: remove the lease-less sentences from the `recover_stale_attempts` docstring.
+- Modify: make the seed helpers' owner and lease parameters required.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/agent/workflow/state_store.py`.
+- One target file: `tests/agent/workflow/test_state_store.py`.
 
 ## Assumptions
-- recover_stale_attempts docstring (checked while the Plan was verified).
+- _seed_attempt and _seed_running_attempt_on defaults (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,9 +16,9 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/workflow/state_store.py`
+`tests/agent/workflow/test_state_store.py`
 ### Procedure
-- Modify: remove the lease-less sentences from the `recover_stale_attempts` docstring.
+- Modify: make the seed helpers' owner and lease parameters required.
 ### Method
 - Direct edit of the file.
 ### Details
@@ -47,9 +47,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-015620 | 20261224-015620 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-015620 | 20261224-015620 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-015620 | 20261224-015620 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,9 +64,9 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-002`
-- **Source issue**: issues/20261223-235210_workflow001_remove-leaseless-recovery-branch.md
+- **Source issue**: issues/done/20261223-235210_workflow001_remove-leaseless-recovery-branch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-002403_workflow001_remove-leaseless-recovery-branch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-004007
-- **Related target files**: `scripts/agent/workflow/state_store.py`
+- **Related target files**: `tests/agent/workflow/test_state_store.py`
