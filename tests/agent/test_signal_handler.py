@@ -1,25 +1,14 @@
 """tests/agent/test_signal_handler.py
 
-Tests for ``SignalHandler.register()``: the real signal transport on the running loop
-and the Windows console-control fallback.
-
-On POSIX CI, CPython's ``ctypes`` exposes neither ``WINFUNCTYPE`` nor ``windll`` --
-both are gated on ``os.name == "nt"`` (see ``ctypes/__init__.py``). The complete-failure
-contract of the fallback is exercisable by injecting a raising ``WINFUNCTYPE``. The
-Windows successful-registration path (``SetConsoleCtrlHandler`` through ctypes) is a
-documented path that never executes on this ubuntu-latest CI matrix; it is not kept as a
-permanently skipped test. ``test_signal_handler_race.py``, which used to hold the
-cross-platform cases, was deleted because it asserted only on state its own tests assigned
-to mocks.
+Tests for ``SignalHandler``: ``register()`` with the real signal transport on the running
+loop, the interrupt and shutdown handlers, and the configured force exit.
 """
 
 from __future__ import annotations
 
 import asyncio
-import ctypes
 import os
 import signal
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -29,30 +18,6 @@ from agent.shutdown_budget import ShutdownBudget, ShutdownPhase
 from agent.signal_handler import SignalHandler
 
 pytestmark = pytest.mark.contract
-
-
-def _raise_unavailable(*_args, **_kwargs) -> None:
-    """Raise to simulate a missing ctypes symbol on POSIX."""
-    raise RuntimeError("ctypes.WINFUNCTYPE unavailable on posix")
-
-
-class TestWindowsCtypesFallback:
-    """REQ-001/REQ-002/REQ-003: Windows console-control handler fallback."""
-
-    def test_complete_failure_logs_error(self) -> None:
-        """REQ-002: a failed SetConsoleCtrlHandler logs an error, never silently passes."""
-        handler = SignalHandler(MagicMock(), None)
-        mock_loop = MagicMock()
-        with (
-            patch.object(
-                mock_loop, "add_signal_handler", side_effect=NotImplementedError()
-            ),
-            patch("sys.frozen", True, create=True),
-            patch("agent.signal_handler.logger") as mock_logger,
-            patch.dict(ctypes.__dict__, {"WINFUNCTYPE": _raise_unavailable}),
-        ):
-            handler.register(mock_loop)
-        assert mock_logger.error.called
 
 
 def _dispositions() -> tuple[Any, Any]:
@@ -137,6 +102,16 @@ class TestRealSignalTransport:
             _remove_handlers(loop, before)
         assert ctx.conv.shutdown_requested is True
         assert _dispositions() == before
+
+
+class TestUnsupportedPlatform:
+    def test_register_propagates_not_implemented(self) -> None:
+        """A loop without signal support fails loudly instead of running unprotected."""
+        handler = SignalHandler(MagicMock(), None)
+        loop = MagicMock()
+        loop.add_signal_handler.side_effect = NotImplementedError()
+        with pytest.raises(NotImplementedError):
+            handler.register(loop)
 
 
 class _StubController:
@@ -271,7 +246,7 @@ class TestBudgetArmingAndInterrupt:
         assert budget.interrupt_requested is True
 
     def test_configured_force_exit_is_read_once_at_construction(self) -> None:
-        """shutdown_force_exit_on_second_sigint is the configured opt-in, no constructor flag."""
+        """shutdown_force_exit_on_second_sigint is the only opt-in."""
         exits: list[int] = []
         handler, _stub, _ctx = _handler(
             InterruptAction.SHUTDOWN_IN_PROGRESS,
@@ -294,16 +269,6 @@ class TestBudgetArmingAndInterrupt:
 
         assert exits == []
 
-    def test_windows_control_events_use_the_same_budget(self) -> None:
-        """Close/logoff/shutdown arm the one budget; Ctrl-C then interrupts the step."""
-        budget = ShutdownBudget(total_seconds=30.0)
-        handler, _stub, _ctx = _handler(budget=budget)
-
-        assert handler._dispatch_control_event(2) is True  # CTRL_CLOSE_EVENT
-        assert budget.armed is True
-        assert handler._dispatch_control_event(0) is True  # CTRL_C_EVENT
-        assert budget.interrupt_requested is True
-
 
 class TestForceExit:
     def test_second_interrupt_during_shutdown_does_not_exit_by_default(self) -> None:
@@ -318,7 +283,7 @@ class TestForceExit:
         exits: list[int] = []
         handler, _stub, _ctx = _handler(
             InterruptAction.SHUTDOWN_IN_PROGRESS,
-            force_exit_on_second_sigint=True,
+            configured_force_exit=True,
             force_exit=exits.append,
         )
         handler._sigint_handler()
@@ -328,64 +293,8 @@ class TestForceExit:
         exits: list[int] = []
         handler, _stub, _ctx = _handler(
             InterruptAction.CANCEL_TURN,
-            force_exit_on_second_sigint=True,
+            configured_force_exit=True,
             force_exit=exits.append,
         )
         handler._sigint_handler()
         assert exits == []
-
-
-class TestWindowsControlEvents:
-    @pytest.mark.parametrize("event", [0, 1])
-    def test_ctrl_c_and_break_act_as_interrupt(self, event: int) -> None:
-        handler, stub, ctx = _handler()
-        assert handler._dispatch_control_event(event) is True
-        assert stub.interrupts == 1
-        assert ctx.conv.shutdown_requested is False
-
-    @pytest.mark.parametrize("event", [2, 5, 6])
-    def test_close_logoff_shutdown_begin_graceful_shutdown(self, event: int) -> None:
-        handler, stub, ctx = _handler()
-        assert handler._dispatch_control_event(event) is True
-        assert ctx.conv.shutdown_requested is True
-        assert stub.shutdowns == 1
-
-    def test_unknown_event_is_not_handled(self) -> None:
-        handler, stub, _ctx = _handler()
-        assert handler._dispatch_control_event(99) is False
-        assert stub.interrupts == 0 and stub.shutdowns == 0
-
-    def test_ctypes_callback_has_no_unbound_name(self) -> None:
-        """The ctypes path must not reference win32con (unbound when pywin32 is missing)."""
-        handler, stub, _ctx = _handler()
-        registered: list[Any] = []
-
-        def _winfunctype(*_types: Any) -> Any:
-            return lambda fn: registered.append(fn) or fn
-
-        fake_windll = MagicMock()
-        mock_loop = MagicMock()
-        mock_loop.call_soon_threadsafe.side_effect = lambda fn, *a: fn(*a)
-        with (
-            patch.object(
-                mock_loop, "add_signal_handler", side_effect=NotImplementedError()
-            ),
-            patch("sys.frozen", True, create=True),
-            patch.dict(
-                ctypes.__dict__,
-                {
-                    "WINFUNCTYPE": _winfunctype,
-                    "windll": fake_windll,
-                    "wintypes": SimpleNamespace(BOOL=object, DWORD=object),
-                },
-            ),
-        ):
-            handler.register(mock_loop)
-        assert len(registered) == 1
-        assert registered[0](0) is True  # Ctrl-C, no NameError
-        assert stub.interrupts == 1
-        assert registered[0](2) is True  # close event
-        assert stub.shutdowns == 1
-        assert registered[0](99) is False
-        fake_windll.kernel32.SetConsoleCtrlHandler.assert_called_once()
-        assert handler._ctypes_callback is registered[0]

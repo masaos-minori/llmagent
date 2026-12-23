@@ -613,7 +613,7 @@ def validate_memory_embed_url(cfg: MemoryConfig) -> None:
 
 # Approved authority values for a Repository Context source. Defined here because
 # the validator that enforces the set is its only consumer (owner decision of
-# 2026-12-01); scripts/agent/constants.py is not a target row.
+# 2026-12-01).
 REPOSITORY_CONTEXT_AUTHORITIES: frozenset[str] = frozenset({"canonical", "observed"})
 
 

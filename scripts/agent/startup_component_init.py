@@ -33,8 +33,6 @@ class ComponentInitializer:
     def __init__(self, ctx: AgentContext, view: CLIView) -> None:
         self._ctx = ctx
         self._view = view
-        self._cmds: CommandRegistry | None = None
-        self._orchestrator: Orchestrator | None = None
         self._exposed_http: httpx.AsyncClient | None = None
 
     async def initialize(self) -> tuple[CommandRegistry, Orchestrator]:
@@ -46,17 +44,12 @@ class ComponentInitializer:
         unchanged (including BaseException subclasses such as StartupInterrupted).
         """
         try:
-            self._initialize()
+            return self._initialize()
         except BaseException:
             await self._cleanup_on_failure()
             raise
-        if self._cmds is None or self._orchestrator is None:
-            raise RuntimeError(
-                "ComponentInitializer failed to initialize cmds/orchestrator"
-            )
-        return self._cmds, self._orchestrator
 
-    def _initialize(self) -> None:
+    def _initialize(self) -> tuple[CommandRegistry, Orchestrator]:
         """Setup readline, wire DI, init CommandRegistry and Orchestrator."""
         ctx = self._ctx
         self._view.setup_readline()
@@ -64,10 +57,10 @@ class ComponentInitializer:
         from shared.llm_client import build_llm_url
 
         ctx.conv.llm_url = build_llm_url(ctx.cfg.llm.llm_url)
-        self._init_command_registry()
+        cmds = self._init_command_registry()
         self._check_workflow_definition()
         self._check_workflow_schema()
-        self._init_orchestrator()
+        return cmds, self._init_orchestrator(cmds)
 
     def _on_client_created(self, client: httpx.AsyncClient) -> None:
         """Remember the client the factory exposes before ctx.services is set.
@@ -103,25 +96,23 @@ class ComponentInitializer:
                 exc_info=True,
             )
 
-    def _init_command_registry(self) -> None:
+    def _init_command_registry(self) -> CommandRegistry:
         """Build the command registry from the context."""
         from agent.commands.registry import (
             CommandRegistry,  # lazy: deferred to avoid circular import at module level
         )
 
-        self._cmds = CommandRegistry(self._ctx, self._view.port)
+        return CommandRegistry(self._ctx, self._view.port)
 
-    def _init_orchestrator(self) -> None:
+    def _init_orchestrator(self, cmds: CommandRegistry) -> Orchestrator:
         """Construct the Orchestrator with command registry, view, and tracing."""
-        if self._cmds is None:
-            raise RuntimeError("_init_orchestrator requires _cmds to be set first")
         tracer = init_tracer(self._ctx)
-        self._orchestrator = Orchestrator(
+        return Orchestrator(
             self._ctx,
             on_turn_start=self._view.write_turn_start,
             on_turn_end=self._view.write_turn_end,
             on_error=self._view.write_llm_error,
-            on_first_turn=self._cmds.generate_session_title,
+            on_first_turn=cmds.generate_session_title,
             on_llm_wait_start=self._view.start_spinner,
             on_llm_wait_end=self._view.stop_spinner,
             tracer=tracer,

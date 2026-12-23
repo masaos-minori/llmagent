@@ -176,7 +176,7 @@ class TestContextBudgetDomainException:
     def test_the_outcome_travels_on_the_existing_fields(self) -> None:
         # No new TurnResult field: the exception and error_kind carry it. The field count
         # is pinned so an added field is caught here.
-        assert len(dataclasses.fields(TurnResult)) == 7
+        assert len(dataclasses.fields(TurnResult)) == 6
         exc = self._exception()
         result = TurnResult(
             action="fail", error_kind=ERROR_KIND_CONTEXT_BUDGET_EXCEEDED, exception=exc

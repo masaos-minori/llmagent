@@ -40,7 +40,7 @@ async def _run_check_services(
     consistent_rag = MagicMock()
     consistent_rag.consistency.return_value = MagicMock(is_consistent=True, issues=[])
     mocks: dict[str, object] = {
-        "check_readiness": AsyncMock(return_value=HealthCheckResult()),
+        "check_service_health": AsyncMock(return_value=HealthCheckResult()),
         "McpToolDiscoveryService": MagicMock(
             return_value=MagicMock(
                 discover_all=AsyncMock(
@@ -48,7 +48,6 @@ async def _run_check_services(
                 )
             )
         ),
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "RagMaintenanceService": MagicMock(return_value=consistent_rag),
     }
     mocks.update(overrides)
@@ -175,7 +174,7 @@ class TestStartupMemoryFailures:
         ctx = _make_startup_ctx()
         pipeline, exc = await _run_check_services(
             ctx,
-            check_readiness=AsyncMock(
+            check_service_health=AsyncMock(
                 side_effect=RuntimeError(
                     "Startup readiness check failed (required services unavailable): llm: unreachable"
                 )
@@ -199,7 +198,7 @@ class TestStartupMemoryFailures:
             ]
         )
         pipeline, exc = await _run_check_services(
-            ctx, check_readiness=AsyncMock(return_value=result)
+            ctx, check_service_health=AsyncMock(return_value=result)
         )
         assert exc is None
         outcomes = [o for o in pipeline.outcomes if o.source == "readiness"]
@@ -211,7 +210,7 @@ class TestStartupMemoryFailures:
         """OK when no issues detected."""
         ctx = _make_startup_ctx()
         pipeline, exc = await _run_check_services(
-            ctx, check_readiness=AsyncMock(return_value=HealthCheckResult())
+            ctx, check_service_health=AsyncMock(return_value=HealthCheckResult())
         )
         assert exc is None
         outcomes = [o for o in pipeline.outcomes if o.source == "readiness"]

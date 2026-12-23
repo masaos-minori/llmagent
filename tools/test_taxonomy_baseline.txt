@@ -60,7 +60,6 @@ tests/agent/services/test_mcp_tool_discovery_posture_gate.py	issues/done/2026111
 tests/agent/services/test_posture_validator.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/services/test_rag_index_integrity.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/services/test_rag_maintenance_persistence.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/services/test_routing_drift.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/services/test_runtime_tool_routing_integration.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/services/test_session_title.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/services/test_session_transition.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

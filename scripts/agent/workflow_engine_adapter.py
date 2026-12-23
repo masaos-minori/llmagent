@@ -12,8 +12,7 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
@@ -91,7 +90,6 @@ class WorkflowEngineAdapter:
         conversation_manager: ConversationStateManager,
         llm_executor: LlmTurnExecutor,
         on_error: Callable[[Exception], None] | None = None,
-        allowed_tools: list[str] | None = None,
     ) -> None:
         """Initialize the workflow engine adapter."""
         self._ctx = ctx
@@ -100,7 +98,6 @@ class WorkflowEngineAdapter:
         self._conversation_manager = conversation_manager
         self._llm_executor = llm_executor
         self._on_error = on_error
-        self._allowed_tools = allowed_tools
 
     # ── Private implementation ────────────────────────────────────────────────
 
@@ -226,40 +223,38 @@ class WorkflowEngineAdapter:
         *,
         boundary: TurnPersistence,
     ) -> None:
-        """Turn-entry preparation plus the engine run inside one tool-override scope.
+        """Turn-entry preparation plus the engine run.
 
-        Owns the ``with self._tool_override`` scope that also wraps ``engine.run``,
-        calls ``_prepare_turn_input``, and reproduces the halt routing: passthrough
+        Calls ``_prepare_turn_input``, and reproduces the halt routing: passthrough
         of ``WorkflowHaltError``/``WorkflowTimeoutError``; generic exception -> mark
         the task ``halted`` -> raise ``WorkflowHaltError``.
         """
-        with self._tool_override(self._allowed_tools):
-            try:
-                await self._prepare_turn_input(line, ctx, boundary=boundary)
-            except (WorkflowHaltError, WorkflowTimeoutError):
-                raise
-            except Exception as prepared_exc:
-                # A turn-entry failure must surface exactly as a stage failure
-                # does today: mark the task halted and route it through the
-                # existing halt handler so on_error receives a WorkflowHaltError
-                # — identical end state to a stage halt.
-                if task.task_id:
-                    try:
-                        await run_store_call(
-                            self._state_store.update_task_status,
-                            task.task_id,
-                            "halted",
-                        )
-                    except Exception as write_exc:  # noqa: BLE001 — marking the task halted is best-effort; a status-write failure must not replace the routed WorkflowHaltError
-                        logger.error(
-                            "Failed to record halted status for task %s after turn-entry failure: %s",
-                            task.task_id,
-                            write_exc,
-                        )
-                raise WorkflowHaltError(
-                    f"Turn-entry preparation failed: {prepared_exc}"
-                ) from prepared_exc
-            await self._workflow_engine.run(task, plan_fn, execute_fn, verify_fn)
+        try:
+            await self._prepare_turn_input(line, ctx, boundary=boundary)
+        except (WorkflowHaltError, WorkflowTimeoutError):
+            raise
+        except Exception as prepared_exc:
+            # A turn-entry failure must surface exactly as a stage failure
+            # does today: mark the task halted and route it through the
+            # existing halt handler so on_error receives a WorkflowHaltError
+            # — identical end state to a stage halt.
+            if task.task_id:
+                try:
+                    await run_store_call(
+                        self._state_store.update_task_status,
+                        task.task_id,
+                        "halted",
+                    )
+                except Exception as write_exc:  # noqa: BLE001 — marking the task halted is best-effort; a status-write failure must not replace the routed WorkflowHaltError
+                    logger.error(
+                        "Failed to record halted status for task %s after turn-entry failure: %s",
+                        task.task_id,
+                        write_exc,
+                    )
+            raise WorkflowHaltError(
+                f"Turn-entry preparation failed: {prepared_exc}"
+            ) from prepared_exc
+        await self._workflow_engine.run(task, plan_fn, execute_fn, verify_fn)
 
     async def _init_workflow_task_settled(
         self, session_id: str, existing_task_id: str | None
@@ -401,9 +396,7 @@ class WorkflowEngineAdapter:
         Clears the previous turn's ephemeral messages, injects memory, classifies
         the turn mode, appends the user message, and compresses history. Runs once
         per execute_turn() regardless of execute-stage retries. Called
-        from execute_turn() inside the single self._tool_override scope that also
-        wraps engine.run(), so the mode-classified allowed_tools is in force for
-        the LLM stage.
+        from execute_turn(), before engine.run().
         """
         self._conversation_manager.clear_previous_turn_ephemeral_messages()
         await self._conversation_manager.handle_memory_injection(line)
@@ -486,7 +479,7 @@ class WorkflowEngineAdapter:
                 and result.exception.partial_text
             ):
                 is_partial = True
-        elif result.persist_as_assistant:
+        else:
             # Persist the final answer through the turn's atomic boundary (SEQ-09)
             # instead of a standalone commit; a later failure compensates it with
             # every other turn write (AC-001, AC-002).
@@ -502,14 +495,3 @@ class WorkflowEngineAdapter:
             session_id=session_id,
         )
         return answer, error_kind, is_partial
-
-    @contextmanager
-    def _tool_override(self, allowed: list[str] | None) -> Iterator[None]:
-        """Temporarily override allowed_tools for the duration of a turn."""
-        original = self._ctx.cfg.tool.allowed_tools
-        if allowed is not None:
-            self._ctx.cfg.tool.allowed_tools = allowed
-        try:
-            yield
-        finally:
-            self._ctx.cfg.tool.allowed_tools = original

@@ -44,7 +44,7 @@ async def _run_check_services(
     consistent_rag = MagicMock()
     consistent_rag.consistency.return_value = MagicMock(is_consistent=True, issues=[])
     mocks: dict[str, object] = {
-        "check_readiness": AsyncMock(return_value=HealthCheckResult()),
+        "check_service_health": AsyncMock(return_value=HealthCheckResult()),
         "McpToolDiscoveryService": MagicMock(
             return_value=MagicMock(
                 discover_all=AsyncMock(
@@ -52,7 +52,6 @@ async def _run_check_services(
                 )
             )
         ),
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "RagMaintenanceService": MagicMock(return_value=consistent_rag),
     }
     mocks.update(overrides)

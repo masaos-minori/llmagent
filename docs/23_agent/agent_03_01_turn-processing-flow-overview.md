@@ -36,7 +36,6 @@ User input (line)
    │    └─ CommandRegistry.dispatch(line)     — Slash command, no LLM call
    │
    └─ Orchestrator.handle_turn(line)
-        │  (Also block here if any background task type is temporarily paused via _bg_pause_state)
         │
         ① Turn Start Processing
         │    → Generate current_turn_id
@@ -83,16 +82,12 @@ User input (line)
 
 A workflow definition load failure makes `Orchestrator` construction fail, so `handle_turn()` always has a definition. Steps ②③④ are the once-per-turn entry step and run before the engine; step ⑤ is the `execute` stage callback (per-attempt, retried per the policy); `plan_fn` and `verify_fn` are placeholder callbacks that do no work; turn-end work belongs to the `_execute_turn` bracket. For stage composition, see [agent_03_03_turn-processing-flow-workflow-engine.md](agent_03_03_turn-processing-flow-workflow-engine.md).
 
-### Background Task Failure Threshold Notification and Pausing
+### Background Task Failure Threshold Notification
 
 The session title generation task scheduled on the first turn manages consecutive failure counts upon completion.
 
 - When the consecutive failure threshold is reached, `BgTaskMonitor.notify_bg_failure_threshold()` is called exactly once.
 - `BgTaskMonitor.notify_bg_failure_threshold()` guarantees notification to the user. If an exception occurs, it falls back to `logger.critical()` and does not propagate the exception.
-- If the constructor opt-in parameter `pause_on_critical_failure` is `True`, the corresponding task type is marked as paused when the threshold is reached. This is per-task-type control, not a global pause flag.
-- `handle_turn()` returns early and notifies the user if any entry in `_bg_pause_state` is `True`.
-- The paused state is held only in process memory and persists until a clean completion of the same task type clears it (a threshold breach pauses; the next success of that type resumes it).
-- Pausing is opt-in: it occurs only when `pause_on_critical_failure` is explicitly enabled.
 
 ## Key Constraints
 
@@ -126,10 +121,6 @@ The session title generation task scheduled on the first turn manages consecutiv
 ## Operational Notes
 
 - Partial content is separated from regular conversation history so as not to pollute subsequent LLM context.
-
-## Known Limitations
-
-- Background task failure pause is opt-in, and the paused state persists until a clean completion of the same task type clears it (see Background Task Failure Threshold Notification and Pausing).
 
 ## Keywords
 

@@ -500,8 +500,8 @@ class TestTerminatorConfirmWindowWiring:
     def test_build_tool_executor_injects_the_configured_confirm_window(self) -> None:
         ctx = _make_ctx()
         ctx.cfg.shutdown_termination_confirm_seconds = 7.5
-        result = _build_tool_executor(ctx, MagicMock())
-        terminator = result.lifecycle._subprocess_mgr._http_mgr._process_terminator
+        _, lifecycle, _ = _build_tool_executor(ctx, MagicMock())
+        terminator = lifecycle._subprocess_mgr._http_mgr._process_terminator
         assert terminator._kill_confirm_timeout_sec == 7.5
 
 

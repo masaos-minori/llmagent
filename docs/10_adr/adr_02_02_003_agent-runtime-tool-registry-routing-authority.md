@@ -397,7 +397,7 @@ An unregistered Tool is rejected at runtime (Fail-Closed, ADR-004 Decision Group
 - Startup aborts when Discovery fails for a required MCP server or a subprocess server fails to spawn (ADR-004 Exceptions); an unavailable non-mandatory server has its Tools disabled (ADR-004 item 18)
 - Each MCP server's published Security Posture is evaluated before `RuntimeToolRegistry` is built: a
 posture that is not accepted excludes that server's Tools, and a posture failure aborts startup
-through `check_readiness()` regardless of the server's `required` value (Decision Detail #16;
+through `check_service_health()` regardless of the server's `required` value (Decision Detail #16;
 ADR-004)
 
 ### Deployment Validation

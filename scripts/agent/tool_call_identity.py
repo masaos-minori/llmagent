@@ -1,8 +1,8 @@
 """scripts/agent/tool_call_identity.py — call identity and retry-class classification.
 
 The decisions that name a call and classify it live here so tool_runner keeps execution
-orchestration only (ADR-018 draft, python-refactoring Path C). Private helpers with no
-callers outside tool_runner.
+orchestration only (ADR-018 draft, python-refactoring Path C). Private helpers whose
+only callers are tool_runner and tool_state_rows.
 """
 
 from __future__ import annotations

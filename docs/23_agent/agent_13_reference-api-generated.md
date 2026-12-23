@@ -74,9 +74,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/context_budget_gate.py` | `check_final_payload_budget` | `async def check_final_payload_budget(ctx, history, tool_defs) -> None` | Raise the typed error when the payload about to be sent does not fit. |
 | `scripts/agent/conversation_state_manager.py` | `ConversationStateManager` | `class ConversationStateManager` | Manages conversation history state across turns. |
 | `scripts/agent/diagnostic_store.py` | `DiagnosticStore` | `class DiagnosticStore` | Dedicated store for diagnostic messages, separate from conversation history. |
-| `scripts/agent/factory.py` | `LlmClientResult` | `class LlmClientResult` | Result of building httpx.AsyncClient and LLMClient. |
-|  | `ToolExecutorResult` | `class ToolExecutorResult` | Result of building ToolExecutor, lifecycle manager, and health registry. |
-|  | `init_tracer` | `def init_tracer(ctx) -> TracerProtocol` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |
+| `scripts/agent/factory.py` | `init_tracer` | `def init_tracer(ctx) -> TracerProtocol` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |
 |  | `build_agent_context` | `def build_agent_context(ctx, view, *, on_client_created) -> None` | Inject all services into ctx.services. |
 | `scripts/agent/history.py` | `is_conversation_summary` | `def is_conversation_summary(message) -> bool` | Return True when *message* is a canonical conversation-summary row. |
 |  | `HistoryCompressionError` | `class HistoryCompressionError` | Raised when LLM-based history compression fails. |
@@ -178,8 +176,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/startup_component_init.py` | `ComponentInitializer` | `class ComponentInitializer` | Owns DI wiring, command registry init, orchestrator construction, and workflow preflight. |
 | `scripts/agent/startup_mcp_starter.py` | `McpServerStarter` | `class McpServerStarter` | Owns MCP subprocess startup, health verification, and retry-once-with-delay. |
 | `scripts/agent/startup_reporter.py` | `ReadinessReporter` | `class ReadinessReporter` | Owns pipeline result display and readiness reporting. |
-| `scripts/agent/startup_validation.py` | `check_routing_safety_tiers` | `def check_routing_safety_tiers(ctx) -> list[str]` | Return tier-drift findings comparing the seed registry with live declarations. |
-|  | `StartupValidationPipeline` | `class StartupValidationPipeline` | Owns the full service-validation pipeline. |
+| `scripts/agent/startup_validation.py` | `StartupValidationPipeline` | `class StartupValidationPipeline` | Owns the full service-validation pipeline. |
 | `scripts/agent/stdin_reader.py` | `StdinReader` | `class StdinReader` | Owns one daemon thread that performs one blocking read per request. |
 |  | `get_stdin_reader` | `def get_stdin_reader() -> StdinReader` | Return the process-shared reader, creating it on first use. |
 |  | `reset_stdin_reader` | `def reset_stdin_reader() -> None` | Drop the shared instance so the next get_stdin_reader() builds a fresh reader. |

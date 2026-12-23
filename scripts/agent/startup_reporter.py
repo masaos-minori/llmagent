@@ -26,34 +26,31 @@ logger = Logger(__name__, AGENT_LOG_PATH)
 def _count_by_status(
     pipeline: StartupValidationResult, source: str
 ) -> OrderedDict[str, int]:
-    """Count OK/FATAL/WARNING/SKIPPED outcomes for a single source.
+    """Count OK/FATAL/WARNING outcomes for a single source.
 
-    Returns an ordered dict: {OK: n, FATAL: n, WARNING: n, SKIPPED: n}.
+    Returns an ordered dict: {OK: n, FATAL: n, WARNING: n}.
     """
     counts: OrderedDict[str, int] = OrderedDict(
         [
             ("OK", 0),
             ("FATAL", 0),
             ("WARNING", 0),
-            ("SKIPPED", 0),
         ]
     )
     for o in pipeline.outcomes:
         if o.source == source:
-            key = o.status.name  # e.g., "OK", "FATAL", "WARNING", "SKIPPED"
+            key = o.status.name  # e.g., "OK", "FATAL", "WARNING"
             if key in counts:
                 counts[key] += 1
     return counts
 
 
 def _status_word(counts: OrderedDict[str, int]) -> str:
-    """Return the highest-precedence present status: FATAL > WARNING > SKIPPED > OK."""
+    """Return the highest-precedence present status: FATAL > WARNING > OK."""
     if counts["FATAL"] > 0:
         return "FATAL"
     if counts["WARNING"] > 0:
         return "WARNING"
-    if counts["SKIPPED"] > 0 and counts["OK"] == 0:
-        return "SKIPPED"
     return "OK"
 
 
@@ -75,8 +72,6 @@ class ReadinessReporter:
                 self._view.write_fatal(outcome.message)
                 if outcome.remediation:
                     self._view.write_fatal(f"  Remediation: {outcome.remediation}")
-            elif outcome.status == StartupCheckStatus.SKIPPED:
-                self._view.write_warning(f"{OutputTag.SKIPPED} {outcome.message}")
 
     def report_readiness(self, pipeline: StartupValidationResult) -> None:
         """Report aggregated readiness status after startup checks complete."""
@@ -89,13 +84,13 @@ class ReadinessReporter:
         lines: list[str] = []
         lines.append("Readiness Summary:")
         lines.append(
-            f"  Service readiness: {_status_word(mcp_counts)} ({mcp_counts['FATAL']} fatal, {mcp_counts['WARNING']} warnings, {mcp_counts['SKIPPED']} skipped)"
+            f"  Service readiness: {_status_word(mcp_counts)} ({mcp_counts['FATAL']} fatal, {mcp_counts['WARNING']} warnings)"
         )
         lines.append(
-            f"  Tool discovery: {_status_word(tool_disc_counts)} ({tool_disc_counts['FATAL']} fatal, {tool_disc_counts['WARNING']} warnings, {tool_disc_counts['SKIPPED']} skipped)"
+            f"  Tool discovery: {_status_word(tool_disc_counts)} ({tool_disc_counts['FATAL']} fatal, {tool_disc_counts['WARNING']} warnings)"
         )
         lines.append(
-            f"  RAG consistency: {_status_word(rag_counts)} ({rag_counts['FATAL']} fatal, {rag_counts['WARNING']} warnings, {rag_counts['SKIPPED']} skipped)"
+            f"  RAG consistency: {_status_word(rag_counts)} ({rag_counts['FATAL']} fatal, {rag_counts['WARNING']} warnings)"
         )
         # Compute unavailable_servers early; used for both the unreachable count
         # and the detailed excluded-tools list below.

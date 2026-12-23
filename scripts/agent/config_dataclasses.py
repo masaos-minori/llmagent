@@ -42,11 +42,6 @@ from shared.memory_defaults import (
     MEMORY_RRF_K,
 )
 
-from agent.constants import (
-    _DEFAULT_PLAN_BLOCKED_TOOLS,
-    _DEFAULT_PROTECTED_PATHS,
-    _DEFAULT_SHELL_SAFE_PREFIXES,
-)
 from agent.services.config_validators import (
     validate_diagnostics_encryption_key as _v_diag_key,
 )
@@ -125,6 +120,35 @@ from agent.services.config_validators import (
 from agent.services.config_validators import (
     validate_tool_error_retry_max as _v_tool_erm,
 )
+
+# Default tables of ToolConfig and ApprovalConfig; the dataclass factories copy them.
+_DEFAULT_PLAN_BLOCKED_TOOLS: list[str] = [
+    "write_file",
+    "create_directory",
+    "delete_file",
+    "delete_directory",
+]
+_DEFAULT_PROTECTED_PATHS: list[str] = [
+    "/opt/",
+    "/etc/",
+    "/boot/",
+    "/usr/",
+    "/bin/",
+    "/sbin/",
+]
+_DEFAULT_SHELL_SAFE_PREFIXES: list[str] = [
+    "ls",
+    "cat",
+    "echo",
+    "git log",
+    "git status",
+    "git diff",
+    "git show",
+    "git branch",
+    "pwd",
+    "find",
+    "grep",
+]
 
 
 @dataclass

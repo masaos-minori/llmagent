@@ -319,7 +319,6 @@ async def test_f03_sse_disconnect_after_rag_result_not_persisted_as_assistant() 
 
     assert result.action == "fail"
     assert result.reason == "llm_transport_error"
-    assert result.persist_as_assistant is False
     assert ctx.services_required.llm.stream.await_count == 2
     # The RAG tool message appended before the disconnect is not rolled back.
     tool_msgs = [m for m in ctx.conv.history if m.get("role") == "tool"]

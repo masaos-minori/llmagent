@@ -330,6 +330,19 @@ live in `agent/memory/embedding_client.py`. Nine test imports, the manifest row,
 reference rows were updated, the last two through `tools/generate_reference_table.py`.
 `enums.py` and `exceptions.py` are not part of this decision.
 
+Decision 2026-12-24 for `agent/constants.py` (a row of the rejected table below, recorded there
+with two importers): re-verified with `rg` as one production importer,
+`agent.config_dataclasses`. The merge was approved under the owner's standing instruction to proceed
+with the recommended option, and the three `_DEFAULT_*` tables now live in
+`agent/config_dataclasses.py` with unchanged values; the module is deleted. The measured tables are
+left as recorded.
+
+Re-verified 2026-12-24 with `rg` over `scripts/`: `agent/tool_models.py` has three production
+importers (`agent.tool_runner`, `agent.tool_round_completion`, `agent.tool_preparation`), not the
+zero recorded in the Dead-code flags table, and `agent/tool_call_identity.py` has two
+(`agent.tool_runner`, `agent.tool_state_rows`), not the one recorded in the rejected table and in
+Exceptions. The recorded tables and decisions are unchanged.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |

@@ -2,7 +2,7 @@
 """scripts/agent/bg_task_monitor.py
 
 Background task failure tracking: consecutive failure counting, threshold breach
-notification, and pause state management.
+notification.
 """
 
 from __future__ import annotations
@@ -93,10 +93,8 @@ class BgTaskMonitor:
       - Track consecutive failures per task type (tasks registered with an identity)
         or per task name (tasks without one)
       - Notify user at threshold breach (first hit + every 5 thereafter)
-      - Pause agent when pause_on_critical_failure is enabled
 
-    Note: `on_task_done` clears the failure streak and the pause entry automatically
-    on clean completion, so a paused task type resumes with its next success.
+    Note: `on_task_done` clears the failure streak automatically on clean completion.
     `get_consecutive_failures(task_name)` reads the streak.
     """
 
@@ -107,16 +105,13 @@ class BgTaskMonitor:
         tasks: set[asyncio.Task[Any]],
         on_discard: Callable[[asyncio.Task[Any]], None],
         on_error: Callable[[Exception], None] | None = None,
-        pause_on_critical_failure: bool = False,
     ) -> None:
         """Initialize the background task monitor."""
         self._ctx = ctx
         self._tasks = tasks
         self._on_discard = on_discard
         self._on_error = on_error
-        self._pause_on_critical_failure = pause_on_critical_failure
         self._consecutive_failures: dict[str, int] = {}
-        self._bg_pause_state: dict[str, bool] = {}
         self._identities: dict[asyncio.Task[Any], TaskIdentity] = {}
 
     def register(
@@ -144,16 +139,6 @@ class BgTaskMonitor:
             return registered
         return task.get_context().get(_TASK_IDENTITY)
 
-    @property
-    def bg_pause_state(self) -> dict[str, bool]:
-        """Expose pause state for orchestrator-level turn blocking."""
-        return self._bg_pause_state
-
-    def check_pause_state(self) -> tuple[bool, list[str]]:
-        """Check if any background tasks are paused. Returns (is_paused, paused_names)."""
-        paused = [name for name, is_paused in self._bg_pause_state.items() if is_paused]
-        return len(paused) > 0, paused
-
     def on_task_done(self, task: asyncio.Task[Any]) -> None:
         """Handle a completed background task across all terminal states.
 
@@ -172,11 +157,8 @@ class BgTaskMonitor:
             count = 0
         else:
             exc = task.exception()
-            if (
-                exc is None
-            ):  # clean completion resets the streak and resumes a paused type
+            if exc is None:  # clean completion resets the streak
                 count = 0
-                self._bg_pause_state.pop(task_name, None)
             else:
                 count = self._count_failure(task_name, exc, count)
                 if count == 1 and isinstance(exc, Exception):
@@ -267,11 +249,6 @@ class BgTaskMonitor:
                 )
         else:
             logger.critical(str(message))
-        if self._pause_on_critical_failure:
-            self._bg_pause_state[task_name] = True
-            logger.warning(
-                "Background task type '%s' paused after reaching threshold.", task_name
-            )
 
     def get_consecutive_failures(self, task_name: str) -> int:
         """Return the current consecutive failure count for a task name."""

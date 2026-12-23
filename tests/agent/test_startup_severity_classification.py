@@ -1,8 +1,8 @@
 """Behavior-lock tests proving each check's documented severity is produced under its condition.
 Cross-reference for docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md's
 severity-mapping table. Proves each documented severity is actually produced under its
-documented condition, for the 6 pipeline sources _check_services() records:
-mcp_auth, readiness, mcp_tool_discovery, routing_drift, rag_consistency.
+documented condition, for the 5 pipeline sources _check_services() records:
+mcp_auth, readiness, mcp_tool_discovery, rag_consistency.
 """
 
 from __future__ import annotations
@@ -83,25 +83,24 @@ class TestCheckServicesSeverityClassification:
     # ── readiness ────────────────────────────────────────────────────────────
 
     @pytest.mark.asyncio
-    async def test_readiness_fatal_via_production_mode_raise(self) -> None:
-        """FATAL is produced via the production_mode raise + generic except catch — the
-        message carries the 'Readiness check failed:' prefix added by that except clause,
-        proving it did NOT come from the (unreachable) result.error_messages() loop, which
-        would add the raw message with no such prefix."""
+    async def test_readiness_error_is_fatal_with_remediation(self) -> None:
         ctx = _make_startup_ctx()
-        pipeline, exc = await _run_check_services(
-            ctx,
-            check_readiness=AsyncMock(
-                side_effect=RuntimeError(
-                    "Startup readiness check failed (required services unavailable): llm: unreachable"
+        result = HealthCheckResult(
+            errors=[
+                ServiceWarning(
+                    label="llm", url="http://x/health", message="llm unreachable"
                 )
-            ),
+            ]
+        )
+        pipeline, exc = await _run_check_services(
+            ctx, check_service_health=AsyncMock(return_value=result)
         )
         assert exc is not None
         outcomes = [o for o in pipeline.outcomes if o.source == "readiness"]
         assert len(outcomes) == 1
         assert outcomes[0].status == StartupCheckStatus.FATAL
-        assert outcomes[0].message.startswith("Readiness check failed:")
+        assert outcomes[0].message == "llm: llm unreachable"
+        assert outcomes[0].remediation
 
     @pytest.mark.asyncio
     async def test_readiness_warning_when_issues_and_not_production(self) -> None:
@@ -114,7 +113,7 @@ class TestCheckServicesSeverityClassification:
             ]
         )
         pipeline, exc = await _run_check_services(
-            ctx, check_readiness=AsyncMock(return_value=result)
+            ctx, check_service_health=AsyncMock(return_value=result)
         )
         assert exc is None
         outcomes = [o for o in pipeline.outcomes if o.source == "readiness"]
@@ -125,7 +124,7 @@ class TestCheckServicesSeverityClassification:
     async def test_readiness_ok_when_no_issues(self) -> None:
         ctx = _make_startup_ctx()
         pipeline, exc = await _run_check_services(
-            ctx, check_readiness=AsyncMock(return_value=HealthCheckResult())
+            ctx, check_service_health=AsyncMock(return_value=HealthCheckResult())
         )
         assert exc is None
         outcomes = [o for o in pipeline.outcomes if o.source == "readiness"]
@@ -191,45 +190,6 @@ class TestCheckServicesSeverityClassification:
         assert outcomes == [
             StartupCheckOutcome("mcp_tool_discovery", StartupCheckStatus.OK)
         ]
-
-    # ── routing_drift ─────────────────────────────────────────────────
-
-    @pytest.mark.asyncio
-    async def test_routing_safety_tiers_gap_is_fatal(self) -> None:
-        """A tool without a declared safety tier is Fail-Closed (INV-07)."""
-        ctx = _make_startup_ctx()
-        pipeline, exc = await _run_check_config(
-            ctx,
-            check_routing_safety_tiers=MagicMock(
-                return_value=["tool 'foo' has no declared safety tier"]
-            ),
-        )
-        assert exc is not None
-        outcomes = [o for o in pipeline.outcomes if o.source == "routing_drift"]
-        assert len(outcomes) == 1
-        assert outcomes[0].status == StartupCheckStatus.FATAL
-
-    @pytest.mark.asyncio
-    async def test_routing_safety_tiers_emits_no_outcome_when_clean(self) -> None:
-        """Same no-OK behavior as routing_drift: no add_ok call exists for this source."""
-        ctx = _make_startup_ctx()
-        pipeline, exc = await _run_check_config(
-            ctx, check_routing_safety_tiers=MagicMock(return_value=[])
-        )
-        assert exc is None
-        outcomes = [o for o in pipeline.outcomes if o.source == "routing_drift"]
-        assert outcomes == []
-
-    @pytest.mark.asyncio
-    async def test_routing_safety_tiers_unexpected_failure_is_fatal(self) -> None:
-        """Safety Tier failures stay Fail-Closed (INV-07)."""
-        ctx = _make_startup_ctx()
-        pipeline, exc = await _run_check_config(
-            ctx, check_routing_safety_tiers=MagicMock(side_effect=ValueError("boom"))
-        )
-        assert exc is not None
-        outcomes = [o for o in pipeline.outcomes if o.source == "routing_drift"]
-        assert any(o.status == StartupCheckStatus.FATAL for o in outcomes)
 
     # ── routing_drift_live ───────────────────────────────────────────────────
 

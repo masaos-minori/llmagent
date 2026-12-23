@@ -573,7 +573,6 @@ class TestRun:
         assert "CONNECT_ERROR" in result.answer
         assert result.action == "fail"
         runner._ctx.diagnostics.save.assert_called_once()
-        assert result.persist_as_assistant is False
 
     @pytest.mark.asyncio
     async def test_reaches_max_tool_turns(self, runner: LLMTurnRunner) -> None:
@@ -690,7 +689,6 @@ class TestRun:
             )
 
         assert result.action == "fail"
-        assert result.persist_as_assistant is False
         runner._ctx.diagnostics.save.assert_called_once()
 
     @pytest.mark.asyncio

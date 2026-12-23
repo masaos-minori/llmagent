@@ -74,8 +74,6 @@ class StartupOrchestrator:
         """
         self._ctx = ctx
         self._view = view
-        self._cmds: CommandRegistry | None = None
-        self._orchestrator: Orchestrator | None = None
         self._shutdown_event = shutdown_event
         self._budget = budget
         self._mcp_starter = McpServerStarter(ctx, view, shutdown_event)
@@ -85,7 +83,7 @@ class StartupOrchestrator:
 
     async def run(self) -> tuple[CommandRegistry, Orchestrator]:
         """Execute full startup sequence; return (cmds, orchestrator)."""
-        self._cmds, self._orchestrator = await ComponentInitializer(
+        cmds, orchestrator = await ComponentInitializer(
             self._ctx, self._view
         ).initialize()
         self._check_config()
@@ -105,11 +103,7 @@ class StartupOrchestrator:
         except Exception as setup_err:
             await self._rollback_servers(f"{type(setup_err).__name__}: {setup_err}")
             raise setup_err
-        if self._cmds is None or self._orchestrator is None:
-            raise RuntimeError(
-                "StartupOrchestrator.run() failed to initialize cmds/orchestrator"
-            )
-        return self._cmds, self._orchestrator
+        return cmds, orchestrator
 
     def _raise_if_shutdown_requested(self, boundary: str) -> None:
         """Abort the startup sequence at a stage boundary when a shutdown was requested."""

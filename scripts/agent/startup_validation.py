@@ -1,11 +1,10 @@
 """scripts/agent/startup_validation.py
 
 Startup validation pipeline: LLM/Embed health, MCP readiness and Security
-Posture validation, tool definitions, routing drift/safety tiers, and RAG
-consistency.
+Posture validation, tool definitions, and RAG consistency.
 
 Security input is the posture each MCP server publishes, validated in
-``agent.services.mcp_health.check_readiness()``. This module assembles
+``agent.services.mcp_health.check_service_health()``. This module assembles
 the pipeline; it validates no configuration of another module.
 """
 
@@ -27,8 +26,9 @@ from agent.context import AgentContext
 from agent.production_config_validator import ProductionConfigValidator
 from agent.services.mcp_health import (
     PostureGate,
-    check_readiness,
+    check_service_health,
     collect_server_postures,
+    remediation_for,
 )
 from agent.services.mcp_tool_discovery import McpToolDiscoveryService
 from agent.services.models import RagConsistencyResult
@@ -105,26 +105,6 @@ def _record_rag_findings(
             pipeline.add_fatal("rag_consistency", message)
         else:
             pipeline.add_warning("rag_consistency", message)
-
-
-def check_routing_safety_tiers(ctx: AgentContext) -> list[str]:
-    """Return tier-drift findings comparing the seed registry with live declarations.
-
-    Agentcfg003 REQ-007 (AC-10): the shared check compares the reference seed
-    registry against the live ``RuntimeToolRegistry`` — every live entry carries
-    the ``agent_safety_tier`` its producer declared (the strict builder rejects an
-    undeclared tier), so a seed tool with no live entry is the drift finding.
-    The removed ``tool_safety_tiers`` configuration map no longer feeds the check.
-    The findings are a drift report only: no caller may use them to classify a
-    tool. An empty live registry (config-build / pre-discovery startup point) has
-    nothing to compare and returns no findings.
-    """
-    from shared.tool_routing_validation import check_tool_safety_tiers
-
-    services = ctx.services
-    runtime_registry = getattr(services, "runtime_tools", None) if services else None
-    warnings: list[str] = check_tool_safety_tiers(runtime_registry=runtime_registry)
-    return warnings
 
 
 def _check_component_mandatoriness(
@@ -207,11 +187,15 @@ async def _check_service_readiness(
     """
     try:
         gates = await collect_server_postures(ctx)
-        result = await check_readiness(ctx, gates=gates)
+        result = await check_service_health(ctx, gates=gates)
         for msg in result.warning_messages():
             pipeline.add_warning("readiness", msg)
-        for msg in result.error_messages():
-            pipeline.add_fatal("readiness", msg)
+        for error in result.errors:
+            pipeline.add_fatal(
+                "readiness",
+                f"{error.label}: {error.message}",
+                remediation=remediation_for(error),
+            )
         if not result.has_issues:
             pipeline.add_ok("readiness")
     except Exception as exc:  # noqa: BLE001 — an unexpected readiness-probe failure must be captured and reported as a pipeline fatal rather than crashing startup outright
@@ -338,27 +322,6 @@ class StartupValidationPipeline:
         # Synchronous; reads no network state, so it costs nothing here.
         _check_component_mandatoriness(ctx, pipeline)
 
-        # 3. Routing tier drift
-        # Drift report comparing the reference seed registry with the live
-        # declared tools (agentcfg003 AC-10): findings are reported, never
-        # consulted for a tool decision. At this pre-discovery point the live
-        # registry is empty, so the stage reports nothing until tools exist.
-        try:
-            for msg in check_routing_safety_tiers(ctx):
-                pipeline.add_fatal(
-                    "routing_drift",
-                    msg,
-                    remediation=(
-                        "Register the tool through its producer with a declared "
-                        "agent_safety_tier; declared metadata is the only tier "
-                        "source (ADR-004 INV-07)."
-                    ),
-                )
-        except Exception as exc:  # noqa: BLE001 — Safety Tier failures are Fail-Closed per INV-07; broad catch keeps a report-path failure from changing startup behaviour
-            pipeline.add_fatal(
-                "routing_drift", f"Routing tier drift check failed: {exc}"
-            )
-
         return pipeline
 
     async def check_services(self) -> StartupValidationResult:
@@ -367,14 +330,14 @@ class StartupValidationPipeline:
         ctx = self._ctx
         pipeline = StartupValidationResult()
 
-        # 4. Embedding dimension agreement
+        # 3. Embedding dimension agreement
         # Runs before the readiness probe: a mismatch is determinable from the typed
         # config alone, so the aborting case costs no probe and publishes no tools.
         _check_embedding_dimensions(ctx, pipeline)
         if pipeline.has_fatal:
             return pipeline
 
-        # 5. Service readiness
+        # 4. Service readiness
         gates = await _check_service_readiness(ctx, pipeline)
 
         # A readiness FATAL skips tool discovery and the RAG check. A missing
@@ -382,14 +345,14 @@ class StartupValidationPipeline:
         if pipeline.has_fatal or gates is None:
             return pipeline
 
-        # 6. MCP tool discovery and validation (consolidated)
+        # 5. MCP tool discovery and validation (consolidated)
         await _discover_tools(ctx, pipeline, gates)
 
         # A tool-discovery FATAL skips the RAG check too.
         if pipeline.has_fatal:
             return pipeline
 
-        # 7. RAG consistency
+        # 6. RAG consistency
         await _check_rag_consistency(ctx, pipeline)
 
         return pipeline

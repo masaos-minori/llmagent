@@ -25,5 +25,3 @@ class OutputTag(StrEnum):
     PLAN_BLOCKED = "[plan-blocked]"
     SKIPPED = "[skipped]"
     CONTEXT = "[context]"
-    RAG = "[rag]"
-    WORKFLOW = "[workflow]"

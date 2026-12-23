@@ -98,8 +98,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove override | In Progress | — | — |  |
-| 2 | Update tests | In Progress | — | — |  |
+| 1 | Remove override | Completed | — | 20261224-011449 |  |
+| 2 | Update tests | Completed | — | 20261224-011449 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -109,10 +109,10 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003355_01_scripts_agent_orchestrator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003355_02_scripts_agent_workflow_engine_adapter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003355_03_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003355_04_tests_integration_test_orchestrator_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003355_01_scripts_agent_orchestrator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003355_02_scripts_agent_workflow_engine_adapter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003355_03_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003355_04_tests_integration_test_orchestrator_integration.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

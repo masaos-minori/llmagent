@@ -42,10 +42,6 @@ class HealthCheckResult:
         """Flat list of warning message strings for write_warning() calls."""
         return [w.message for w in self.warnings]
 
-    def error_messages(self) -> list[str]:
-        """Flat list of error message strings for critical failure reporting."""
-        return [e.message for e in self.errors]
-
 
 @dataclass(frozen=True)
 class McpHealthProbeResult:
@@ -80,7 +76,6 @@ class StartupCheckStatus(StrEnum):
     OK = "ok"
     WARNING = "warning"
     FATAL = "fatal"
-    SKIPPED = "skipped"
 
 
 @dataclass(frozen=True)
@@ -111,10 +106,6 @@ class StartupValidationResult:
         """Add an OK outcome to the validation result."""
         self._add(source, StartupCheckStatus.OK)
 
-    def add_skipped(self, source: str, message: str = "") -> None:
-        """Add a skipped outcome to the validation result."""
-        self._add(source, StartupCheckStatus.SKIPPED, message)
-
     def _add(
         self,
         source: str,
@@ -128,18 +119,6 @@ class StartupValidationResult:
     def has_fatal(self) -> bool:
         """True if any fatal outcome exists."""
         return any(o.status == StartupCheckStatus.FATAL for o in self.outcomes)
-
-    def fatal_messages(self) -> list[str]:
-        """Return all fatal message strings."""
-        return [
-            o.message for o in self.outcomes if o.status == StartupCheckStatus.FATAL
-        ]
-
-    def warning_messages(self) -> list[str]:
-        """Return all warning message strings."""
-        return [
-            o.message for o in self.outcomes if o.status == StartupCheckStatus.WARNING
-        ]
 
 
 # ── Health body interpretation helpers ───────────────────────────────────────

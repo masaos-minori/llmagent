@@ -27,8 +27,6 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
 
 import pytest
 from agent.factory import _build_audit_client
@@ -223,7 +221,7 @@ class TestBindings:
         self, writer: Writer, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("AUDIT_WRITER_SOCKET", writer.socket_path)
-        agent_client = _build_audit_client(cast(Any, SimpleNamespace()))
+        agent_client = _build_audit_client()
         mcp_client = build_audit_client("shell")
         agent_client.append(_event())
         mcp_client.append(_event())
@@ -235,7 +233,7 @@ class TestBindings:
     ) -> None:
         monkeypatch.setenv("AUDIT_WRITER_SOCKET", str(workdir / "absent.sock"))
         for client in (
-            _build_audit_client(cast(Any, SimpleNamespace())),
+            _build_audit_client(),
             build_audit_client("git"),
         ):
             with pytest.raises(AuditUnavailableError):

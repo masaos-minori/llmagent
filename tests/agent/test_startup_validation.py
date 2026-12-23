@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import agent.startup_validation as startup_validation
+import httpx
 import pytest
 import yaml
 from agent.shared.health_models import (
@@ -38,10 +38,6 @@ from shared.mcp_config import (
     StartupMode,
     TransportType,
 )
-from shared.runtime_tool_registry import RuntimeToolRegistry
-from shared.tool_registry import get_registry
-
-from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
 
 
 def _make_ctx() -> MagicMock:
@@ -77,9 +73,8 @@ async def _run_check_services(
         )
     )
     mocks: dict[str, object] = {
-        "check_readiness": AsyncMock(return_value=HealthCheckResult()),
+        "check_service_health": AsyncMock(return_value=HealthCheckResult()),
         "McpToolDiscoveryService": discovery,
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "RagMaintenanceService": MagicMock(return_value=rag_service),
     }
     if mcp_servers is not None:
@@ -112,8 +107,8 @@ def _run_check_config(
     mcp_servers: dict[str, object] | None = None,
     **overrides: object,
 ) -> StartupValidationResult:
-    """Run the real check_config() config-only stage with the three module-level
-    config checks mocked to clean passes, overridden per-test via kwargs (named after
+    """Run the real check_config() config-only stage with the module-level
+    config check mocked to clean passes, overridden per-test via kwargs (named after
     the agent.startup_validation import site), and return the captured result.
 
     check_config() is synchronous, so this helper is synchronous too.
@@ -121,7 +116,6 @@ def _run_check_config(
     if mcp_servers is not None:
         ctx.cfg.mcp.mcp_servers = mcp_servers
     mocks: dict[str, object] = {
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "_check_component_mandatoriness": MagicMock(),
     }
     mocks.update(overrides)
@@ -132,26 +126,12 @@ def _run_check_config(
 
 
 class TestCheckConfigStage:
-    """REQ-005, REQ-006: the config-only stage reports its four checks together and
+    """REQ-005, REQ-006: the config-only stage reports its checks together and
     without a short-circuit among them, driven directly through the real check_config()."""
 
     @pytest.mark.asyncio
-    async def test_safety_tier_failure_is_fatal(self) -> None:
-        """A tier-drift report failure is always FATAL (fail-closed), regardless of drift policy."""
-        ctx = _make_ctx()
-        result = _run_check_config(
-            ctx,
-            check_routing_safety_tiers=MagicMock(
-                side_effect=RuntimeError("tier missing")
-            ),
-        )
-
-        outcomes = [o for o in result.outcomes if o.source == "routing_drift"]
-        assert any(o.status == StartupCheckStatus.FATAL for o in outcomes)
-
-    @pytest.mark.asyncio
     async def test_valid_config_passes_cleanly(self) -> None:
-        """A valid configuration runs all four config checks cleanly: no FATAL, no
+        """A valid configuration runs all config checks cleanly: no FATAL, no
         WARNING, and an OK mcp_auth outcome."""
         ctx = _make_ctx()
         ctx.cfg.mcp.mcp_servers = {"web": MagicMock(auth_token="valid-token")}
@@ -161,49 +141,6 @@ class TestCheckConfigStage:
         assert not any(o.status == StartupCheckStatus.WARNING for o in result.outcomes)
         auth_outcomes = [o for o in result.outcomes if o.source == "mcp_auth"]
         assert any(o.status == StartupCheckStatus.OK for o in auth_outcomes)
-
-    @pytest.mark.asyncio
-    async def test_tool_missing_from_safety_tiers_is_fatal(self) -> None:
-        """Agentcfg003 drift shape: a seed-registered tool with no live declared
-        entry is FATAL, never a warning (REQ-007 / AC-10)."""
-        ctx = _make_ctx()
-        names = sorted(get_registry().get_all_tool_names())
-        ctx.services = MagicMock()
-        ctx.services.runtime_tools = RuntimeToolRegistry(
-            tools={name: build_fixture_runtime_tool(name, "git") for name in names[1:]},
-            allowed_servers=frozenset({"git"}),
-        )
-        result = _run_check_config(
-            ctx,
-            check_routing_safety_tiers=startup_validation.check_routing_safety_tiers,
-        )
-
-        outcomes = [o for o in result.outcomes if o.source == "routing_drift"]
-        assert [o.status for o in outcomes] == [StartupCheckStatus.FATAL]
-        assert names[0] in outcomes[0].message
-        assert not any(o.status == StartupCheckStatus.WARNING for o in outcomes)
-
-    @pytest.mark.asyncio
-    async def test_empty_live_registry_reports_no_findings_at_config_stage(
-        self,
-    ) -> None:
-        """Characterizing the config-stage contract: an empty live registry (the
-        pre-discovery startup point) gives the real drift check nothing to compare,
-        so the config stage reports no routing_drift outcome and stays clean."""
-        ctx = _make_ctx()
-        ctx.services = MagicMock()
-        ctx.services.runtime_tools = RuntimeToolRegistry(
-            tools={},
-            allowed_servers=frozenset(),
-        )
-        result = _run_check_config(
-            ctx,
-            check_routing_safety_tiers=startup_validation.check_routing_safety_tiers,
-        )
-
-        assert not [o for o in result.outcomes if o.source == "routing_drift"]
-        assert not result.has_fatal
-        assert not any(o.status == StartupCheckStatus.WARNING for o in result.outcomes)
 
 
 class TestRagConsistencyTimeout:
@@ -374,9 +311,8 @@ async def test_runtime_registry_published_after_posture_gate() -> None:
     discovery.discover_all = AsyncMock(side_effect=_discover)
 
     mocks: dict[str, object] = {
-        "check_readiness": AsyncMock(return_value=HealthCheckResult()),
+        "check_service_health": AsyncMock(return_value=HealthCheckResult()),
         "McpToolDiscoveryService": MagicMock(return_value=discovery),
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "RagMaintenanceService": MagicMock(return_value=MagicMock()),
         "_check_component_mandatoriness": MagicMock(
             side_effect=lambda _c, _p: order.append("mandatoriness")
@@ -771,3 +707,44 @@ class TestRagUnverifiedPolicyPoint:
 
         assert _rag_outcomes(result) == [StartupCheckStatus.FATAL]
         assert result.has_fatal
+
+
+class _DownHttp:
+    """LLM unreachable, and one MCP server publishing no security posture."""
+
+    async def get(self, url: str, **kwargs: Any) -> Any:
+        if url.startswith("http://llm"):
+            raise httpx.ConnectError("llm down")
+        response = MagicMock()
+        response.status_code = 200
+        response.json.return_value = {"service": "web", "ready": True}
+        return response
+
+
+@pytest.mark.asyncio
+async def test_each_readiness_error_is_one_fatal_with_remediation() -> None:
+    """A required-service failure and a posture failure each yield their own FATAL."""
+    ctx = _make_ctx()
+    ctx.cfg.llm.llm_url = "http://llm:8000/v1/chat/completions"
+    ctx.cfg.memory.memory_embed_url = ""
+    ctx.cfg.mcp.mcp_servers = {
+        "web": McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://web-mcp:8091",
+            startup_mode=StartupMode.PERSISTENT,
+            required=True,
+            auth_token="test-token",
+        )
+    }
+    ctx.services_required.http = _DownHttp()
+
+    with patch("agent.startup_validation.McpToolDiscoveryService") as discovery:
+        result = await StartupValidationPipeline(ctx, MagicMock()).check_services()
+
+    fatals = [o for o in result.outcomes if o.status == StartupCheckStatus.FATAL]
+    assert [o.source for o in fatals] == ["readiness", "readiness"]
+    assert fatals[0].message.startswith("llm: ")
+    assert "Start the required service" in fatals[0].remediation
+    assert fatals[1].message.startswith("mcp:web: ")
+    assert "security posture" in fatals[1].remediation
+    discovery.assert_not_called()

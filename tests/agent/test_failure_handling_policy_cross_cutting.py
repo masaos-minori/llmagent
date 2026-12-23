@@ -11,8 +11,11 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
-import pytest
-from agent.services.mcp_health import check_readiness
+from agent.services.mcp_health import (
+    check_service_health,
+    collect_server_postures,
+)
+from agent.shared.health_models import HealthCheckResult
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.security.posture_contract import (
     REQUIRED_CHECK_IDS,
@@ -123,8 +126,16 @@ def _posture(
     }
 
 
+async def _check(ctx: MagicMock) -> HealthCheckResult:
+    return await check_service_health(ctx, gates=await collect_server_postures(ctx))
+
+
+def _errors(result: HealthCheckResult) -> str:
+    return "; ".join(f"{e.label}: {e.message}" for e in result.errors)
+
+
 class TestFailureHandlingPolicy:
-    async def test_shell_config_failure_production_raises(self) -> None:
+    async def test_shell_config_failure_production_is_an_error(self) -> None:
         """ADR-004 INV-01/INV-02: a shell server whose allowlist check FAILED aborts startup."""
         ctx = _ctx(
             {"shell": _server("shell")},
@@ -135,10 +146,9 @@ class TestFailureHandlingPolicy:
                 )
             },
         )
-        with pytest.raises(RuntimeError, match="mcp:shell"):
-            await check_readiness(ctx)
+        assert "mcp:shell" in _errors(await _check(ctx))
 
-    async def test_git_config_failure_production_raises(self) -> None:
+    async def test_git_config_failure_production_is_an_error(self) -> None:
         """ADR-004 INV-01/INV-02: a git server whose repo allowlist check FAILED aborts startup."""
         ctx = _ctx(
             {"git": _server("git")},
@@ -148,10 +158,9 @@ class TestFailureHandlingPolicy:
                 )
             },
         )
-        with pytest.raises(RuntimeError, match="mcp:git"):
-            await check_readiness(ctx)
+        assert "mcp:git" in _errors(await _check(ctx))
 
-    async def test_github_config_failure_production_raises(self) -> None:
+    async def test_github_config_failure_production_is_an_error(self) -> None:
         """ADR-004 INV-01/INV-02: a GitHub server whose force-push check FAILED aborts startup."""
         ctx = _ctx(
             {"github": _server("github")},
@@ -162,10 +171,9 @@ class TestFailureHandlingPolicy:
                 )
             },
         )
-        with pytest.raises(RuntimeError, match="mcp:github"):
-            await check_readiness(ctx)
+        assert "mcp:github" in _errors(await _check(ctx))
 
-    async def test_shell_sandbox_backend_failure_raises(self) -> None:
+    async def test_shell_sandbox_backend_failure_is_an_error(self) -> None:
         """ADR-004 INV-01/INV-02: a shell server whose sandbox backend check FAILED aborts
         startup. No configuration knob exists that could downgrade it."""
         ctx = _ctx(
@@ -177,18 +185,17 @@ class TestFailureHandlingPolicy:
                 )
             },
         )
-        with pytest.raises(RuntimeError, match="mcp:shell"):
-            await check_readiness(ctx)
+        assert "mcp:shell" in _errors(await _check(ctx))
 
     async def test_all_configs_load_success_returns_no_warnings(self) -> None:
         """ADR-004 INV-01/INV-02: conforming postures produce no error and no warning."""
         servers = {key: _server(key) for key in ("shell", "git", "github")}
         ctx = _ctx(servers, {key: _posture(key) for key in servers})
-        result = await check_readiness(ctx)
+        result = await _check(ctx)
         assert result.errors == []
         assert result.warnings == []
 
-    async def test_partial_config_failure_produces_targeted_exception(self) -> None:
+    async def test_partial_config_failure_produces_targeted_error(self) -> None:
         """ADR-004 INV-07/INV-10: the failure names only the server whose posture failed."""
         servers = {key: _server(key) for key in ("shell", "git", "github")}
         postures = {key: _posture(key) for key in servers}
@@ -196,9 +203,7 @@ class TestFailureHandlingPolicy:
             "git", failed=(("server.protected_branch_config", "ref_guard_invalid"),)
         )
         ctx = _ctx(servers, postures)
-        with pytest.raises(RuntimeError) as excinfo:
-            await check_readiness(ctx)
-        message = str(excinfo.value)
+        message = _errors(await _check(ctx))
         assert "mcp:git" in message
         assert "mcp:shell" not in message
         assert "mcp:github" not in message
@@ -209,10 +214,9 @@ class TestFailureHandlingPolicy:
             {"shell": _server("shell")},
             {"shell": _posture("shell", drop=("server.command_allowlist",))},
         )
-        with pytest.raises(RuntimeError, match="check_set_mismatch"):
-            await check_readiness(ctx)
+        assert "check_set_mismatch" in _errors(await _check(ctx))
 
-    async def test_non_production_profile_raises_on_config_failures(self) -> None:
+    async def test_non_production_profile_reports_config_failures(self) -> None:
         """ADR-004 INV-02/INV-10: a non-production profile name does not downgrade the failure."""
         ctx = _ctx(
             {"git": _server("git")},
@@ -224,5 +228,4 @@ class TestFailureHandlingPolicy:
         )
         ctx.cfg.env = MagicMock()
         ctx.cfg.env.name = "local"
-        with pytest.raises(RuntimeError, match="safety failure"):
-            await check_readiness(ctx)
+        assert "safety failure" in _errors(await _check(ctx))

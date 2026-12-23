@@ -116,8 +116,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove dead members | In Progress | — | — |  |
-| 2 | Update tests and ADR | In Progress | — | — |  |
+| 1 | Remove dead members | Completed | — | 20261224-011529 |  |
+| 2 | Update tests and ADR | Completed | — | 20261224-011529 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -127,15 +127,15 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003426_01_scripts_agent_turn_result.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003426_02_scripts_agent_llm_turn_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003426_03_scripts_agent_workflow_engine_adapter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003426_04_scripts_agent_output_tags.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003426_05_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003426_06_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003426_08_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003426_09_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003426_10_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003426_01_scripts_agent_turn_result.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003426_02_scripts_agent_llm_turn_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003426_03_scripts_agent_workflow_engine_adapter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003426_04_scripts_agent_output_tags.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003426_05_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003426_06_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003426_08_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003426_09_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003426_10_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

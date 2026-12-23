@@ -180,8 +180,6 @@ class TestStartupRollback:
         orch._mcp_starter.start_servers = AsyncMock(return_value=fake_procs)
         orch._check_services = AsyncMock()
         orch._prompt_setup.setup_prompt = AsyncMock()
-        orch._cmds = MagicMock()
-        orch._orchestrator = MagicMock()
 
         await orch.run()
 
@@ -277,13 +275,12 @@ class TestStartupRollback:
         orch._mcp_starter.start_servers = AsyncMock(return_value=fake_procs)
         orch._check_services = AsyncMock()
         orch._prompt_setup.setup_prompt = AsyncMock()
-        orch._cmds = MagicMock()
-        orch._orchestrator = MagicMock()
+        pair = (MagicMock(), MagicMock())
 
-        result = await orch.run()
+        with patch.object(ComponentInitializer, "initialize", return_value=pair):
+            result = await orch.run()
 
-        assert result == (orch._cmds, orch._orchestrator)
-        assert len(result) == 2
+        assert result == pair
 
     @pytest.mark.asyncio
     async def test_startup_interrupted_triggers_rollback_like_any_other_exception(

@@ -396,25 +396,20 @@ def _posture_warning(gate: PostureGate, url: str) -> ServiceWarning:
     return ServiceWarning(label=label, url=url, message=message)
 
 
-def _remediation(errors: list[ServiceWarning]) -> str:
-    """Append the actionable line for the failure kinds present in a readiness failure."""
-    parts: list[str] = []
-    if any(not w.label.startswith(_POSTURE_LABEL_PREFIX) for w in errors):
-        parts.append("Start the required service or fix its url.")
-    if any(w.label.startswith(_POSTURE_LABEL_PREFIX) for w in errors):
-        parts.append(
-            "Fix the MCP server security posture (see its /health security block) "
-            "or set its startup_mode to none. A `required=false` that contradicts the "
-            "mandatoriness registry (`registry/component_mandatoriness.yaml`) is aborted "
-            "at startup, so correct the registry classification, not the config."
-        )
-    if not parts:
-        return ""
-    return " | remediation: " + " ".join(parts)
+def remediation_for(error: ServiceWarning) -> str:
+    """Return the actionable line for one readiness error."""
+    if not error.label.startswith(_POSTURE_LABEL_PREFIX):
+        return "Start the required service or fix its url."
+    return (
+        "Fix the MCP server security posture (see its /health security block) "
+        "or set its startup_mode to none. A `required=false` that contradicts the "
+        "mandatoriness registry (`registry/component_mandatoriness.yaml`) is aborted "
+        "at startup, so correct the registry classification, not the config."
+    )
 
 
 async def check_service_health(
-    ctx: AgentContext, *, gates: dict[str, PostureGate] | None = None
+    ctx: AgentContext, *, gates: dict[str, PostureGate]
 ) -> HealthCheckResult:
     """Probe LLM and Embed service health, then every MCP server posture, at startup.
 
@@ -425,9 +420,8 @@ async def check_service_health(
     failure is an Availability failure of a server configured required=false; a
     Safety or Integrity posture failure lands in errors whatever that flag says.
 
-    Pass the gates this startup run already collected (from the same
-    collect_server_postures() call) to avoid probing twice; omit gates to probe
-    by yourself, which is what every caller did before this argument existed.
+    `gates` are the ones this startup run collected with
+    collect_server_postures(), so every server is probed once.
 
     A gate that is green on posture is still read through its parsed report: a required server
     whose catalog required_capability is not proven `ok` lands in errors (REQ-005), while a
@@ -462,8 +456,6 @@ async def check_service_health(
             else:
                 logger.warning("%s", failure)
                 warnings.append(entry)
-    if gates is None:
-        gates = await collect_server_postures(ctx)
     catalog = _load_catalog_for_gates()
     for server_key in sorted(gates):
         gate = gates[server_key]
@@ -491,31 +483,3 @@ async def check_service_health(
             logger.warning("%s", entry.message)
             warnings.append(entry)
     return HealthCheckResult(warnings=warnings, errors=errors)
-
-
-async def check_readiness(
-    ctx: AgentContext, *, gates: dict[str, PostureGate] | None = None
-) -> HealthCheckResult:
-    """Probe required services at startup; raise RuntimeError on required-service failure.
-
-    Required services block startup, and so does any MCP server whose posture gate reports a
-    Safety or Integrity failure, or whose catalog required_capability is not proven `ok` (REQ-005).
-    Optional services degrade only on an availability failure: the
-    embed-llm and an MCP server configured required=false whose gate failure is Availability
-    surface as non-fatal warnings instead of raising.
-
-    Pass the gates this startup run already collected (from the same
-    collect_server_postures() call) to avoid probing twice; omit gates to probe
-    by yourself.
-    """
-    result = await check_service_health(ctx, gates=gates)
-    if result.errors:
-        error_msgs = [f"{w.label}: {w.message}" for w in result.errors]
-        msg = (
-            "Startup readiness check failed (required services unavailable): "
-            + "; ".join(error_msgs)
-            + _remediation(result.errors)
-        )
-        logger.error(msg)
-        raise RuntimeError(msg)
-    return result

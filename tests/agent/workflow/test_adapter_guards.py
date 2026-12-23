@@ -124,9 +124,7 @@ async def test_control_directives_are_registered_on_the_turn_state() -> None:
 
     llm_executor = MagicMock()
     llm_executor.handle_llm_turn = AsyncMock(
-        return_value=TurnResult(
-            action="continue", answer="hi", persist_as_assistant=False
-        )
+        return_value=TurnResult(action="continue", answer="hi")
     )
 
     conversation_manager = MagicMock()
@@ -458,7 +456,7 @@ async def _drive(adapter: WorkflowEngineAdapter) -> str | None:
     return error_kind
 
 
-_OK_TURN = TurnResult(action="continue", answer="hi", persist_as_assistant=False)
+_OK_TURN = TurnResult(action="continue", answer="hi")
 
 
 @pytest.mark.asyncio

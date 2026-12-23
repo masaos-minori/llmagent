@@ -17,8 +17,8 @@ import httpx
 import pytest
 from agent.services.mcp_health import (
     _probe_mcp_health_detail,
-    check_readiness,
     check_service_health,
+    remediation_for,
 )
 from agent.services.workflow_schema import (
     check_workflow_definition,
@@ -147,7 +147,7 @@ class TestCheckServiceHealth:
         http.get = _async_result(resp)
         ctx.services_required.http = http
 
-        result = await check_service_health(ctx)
+        result = await check_service_health(ctx, gates={})
 
         assert not result.has_issues
 
@@ -163,9 +163,9 @@ class TestCheckServiceHealth:
         http.get = _async_result(resp)
         ctx.services_required.http = http
 
-        result = await check_service_health(ctx)
+        result = await check_service_health(ctx, gates={})
 
-        msgs = result.error_messages()
+        msgs = [e.message for e in result.errors]
         assert len(msgs) == 1
         assert "503" in msgs[0]
         assert not result.warning_messages()
@@ -180,9 +180,9 @@ class TestCheckServiceHealth:
         http.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
         ctx.services_required.http = http
 
-        result = await check_service_health(ctx)
+        result = await check_service_health(ctx, gates={})
 
-        msgs = result.error_messages()
+        msgs = [e.message for e in result.errors]
         assert len(msgs) == 1
         assert "refused" in msgs[0]
         assert not result.warning_messages()
@@ -207,12 +207,12 @@ class TestCheckServiceHealth:
         http.get = _get
         ctx.services_required.http = http
 
-        result = await check_service_health(ctx)
+        result = await check_service_health(ctx, gates={})
 
         msgs = result.warning_messages()
         assert len(msgs) == 1
         assert "embed-llm" in msgs[0]
-        assert not result.error_messages()
+        assert result.errors == []
 
     @pytest.mark.asyncio
     async def test_skips_empty_urls(self) -> None:
@@ -220,90 +220,30 @@ class TestCheckServiceHealth:
         ctx.cfg.llm.llm_url = ""
         ctx.cfg.memory.memory_embed_url = ""
 
-        result = await check_service_health(ctx)
+        result = await check_service_health(ctx, gates={})
 
         assert not result.has_issues
 
 
-# ── check_readiness() — production vs development mode ───────────────────────
+# ── readiness error reporting ────────────────────────────────────────────────
 
 
-class TestCheckReadiness:
-    """Tests for check_readiness() production/dev mode behavior."""
-
-    def _make_ctx(self, mock_http: object) -> MagicMock:
-        ctx = MagicMock()
-        ctx.cfg.llm.llm_url = "http://127.0.0.1:8080/v1/chat"
-        ctx.cfg.memory.memory_embed_url = "http://127.0.0.1:8081/embedding"
-        ctx.services_required.http = mock_http
-        return ctx
+class TestReadinessErrorReporting:
+    """A down required service is returned as an error entry, not raised."""
 
     @pytest.mark.asyncio
-    async def test_production_all_healthy_no_raise(self) -> None:
-        resp = MagicMock()
-        resp.status_code = 200
-        http = AsyncMock(spec=httpx.AsyncClient)
-        http.get = _async_result(resp)
-        ctx = self._make_ctx(http)
-        result = await check_readiness(ctx)
-        assert not result.has_issues
-
-    @pytest.mark.asyncio
-    async def test_production_service_down_raises(self) -> None:
-        http = AsyncMock(spec=httpx.AsyncClient)
-        http.get = AsyncMock(side_effect=httpx.ConnectError("connection refused"))
-        ctx = self._make_ctx(http)
-        with pytest.raises(RuntimeError, match="Startup readiness check failed"):
-            await check_readiness(ctx)
-
-    @pytest.mark.asyncio
-    async def test_production_non_200_raises(self) -> None:
-        resp = MagicMock()
-        resp.status_code = 503
-        http = AsyncMock(spec=httpx.AsyncClient)
-        http.get = _async_result(resp)
-        ctx = self._make_ctx(http)
-        with pytest.raises(RuntimeError, match="Startup readiness check failed"):
-            await check_readiness(ctx)
-
-    @pytest.mark.asyncio
-    async def test_dev_mode_healthy_no_issues(self) -> None:
-        resp = MagicMock()
-        resp.status_code = 200
-        http = AsyncMock(spec=httpx.AsyncClient)
-        http.get = _async_result(resp)
-        ctx = self._make_ctx(http)
-        result = await check_readiness(ctx)
-        assert not result.has_issues
-
-    @pytest.mark.asyncio
-    async def test_error_message_contains_service_label(self) -> None:
+    async def test_error_names_the_service_and_has_a_remediation(self) -> None:
         http = AsyncMock(spec=httpx.AsyncClient)
         http.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
-        ctx = self._make_ctx(http)
-        with pytest.raises(RuntimeError) as exc_info:
-            await check_readiness(ctx)
-        assert "llm" in str(exc_info.value)
+        ctx = MagicMock()
+        ctx.cfg.llm.llm_url = "http://127.0.0.1:8080/v1/chat"
+        ctx.cfg.memory.memory_embed_url = ""
+        ctx.services_required.http = http
 
-    @pytest.mark.asyncio
-    async def test_embed_llm_down_does_not_raise(self) -> None:
-        # Only embed-llm is down; the LLM probe succeeds. Degraded mode must not raise.
-        llm_resp = MagicMock()
-        llm_resp.status_code = 200
-        embed_resp = MagicMock()
-        embed_resp.status_code = 503
+        result = await check_service_health(ctx, gates={})
 
-        async def _get(url: str, *args, **kwargs):
-            if url.startswith("http://127.0.0.1:8080"):
-                return llm_resp
-            return embed_resp
-
-        http = AsyncMock(spec=httpx.AsyncClient)
-        http.get = _get
-        ctx = self._make_ctx(http)
-        result = await check_readiness(ctx)
-        assert result.warning_messages()
-        assert not result.error_messages()
+        assert [e.label for e in result.errors] == ["llm"]
+        assert "Start the required service" in remediation_for(result.errors[0])
 
 
 class TestCheckWorkflowDefinition:

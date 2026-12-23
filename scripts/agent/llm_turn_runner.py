@@ -280,7 +280,6 @@ class LLMTurnRunner:
             error_kind=e.kind,
             reason="llm_transport_error",
             exception=e,
-            persist_as_assistant=False,
         )
 
     def _span_ctx(self, name: str) -> SpanProtocol | nullcontext[NoOpSpan]:

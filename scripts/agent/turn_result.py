@@ -88,9 +88,6 @@ class TurnResult:
     exception: LLMTransportError | ContextBudgetExceededError | None = (
         dataclasses.field(default=None, compare=False)
     )
-    # When False, the answer should NOT be persisted as a normal assistant message.
-    # Used for LLM transport errors to avoid polluting conversation history.
-    persist_as_assistant: bool = True
     # Compensation outcome of the turn (REQ-003, AC-2): the status is carried on the
     # persistence error; no production path sets or reads this result field.
     # Defaulted, so existing construction sites are unchanged.

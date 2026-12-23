@@ -5,7 +5,7 @@ collect_server_postures() probes every usable HTTP server once and turns the ans
 classify_server_failure() separates Availability from Safety and Integrity, allowed_server_keys()
 keeps only fully green gates, classify_capabilities() reads the parsed report for the server's catalog
 required_capability, check_service_health() routes a required server's failure and any Safety
-or Integrity posture failure into errors, and check_readiness() aborts startup on a Safety or Integrity
+or Integrity posture failure into errors, and startup validation aborts on a Safety or Integrity
 failure without copying a fingerprint or a server-supplied message into the Agent's message.
 
 The capacity cases are characterization: they pin that a producer report of a capacity-critical
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import time
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
@@ -29,13 +29,14 @@ from agent.services.mcp_health import (
     PostureGate,
     ServerFailureClass,
     allowed_server_keys,
-    check_readiness,
     check_service_health,
     classify_capabilities,
     classify_server_failure,
     collect_server_postures,
+    remediation_for,
 )
 from agent.services.models import McpProbeResult
+from agent.shared.health_models import HealthCheckResult
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import McpServerHealthRegistry, McpServerHealthState
 from shared.mcp_health_contract import (
@@ -661,17 +662,22 @@ class TestAllowedServerKeys:
         assert allowed_server_keys({}) == set()
 
 
+async def _check(ctx: MagicMock) -> HealthCheckResult:
+    """Run the startup check over the gates one probe collected."""
+    return await check_service_health(ctx, gates=await collect_server_postures(ctx))
+
+
 class TestCheckServiceHealthPosture:
     """Posture entries reuse the required-versus-optional shape only for availability failures."""
 
     async def test_green_server_produces_no_issue(self) -> None:
         http = _http({HEALTH_URL: _response(_body(_security_block()))})
-        result = await check_service_health(_ctx({SERVER_KEY: _server()}, http))
+        result = await _check(_ctx({SERVER_KEY: _server()}, http))
         assert not result.has_issues
 
     async def test_required_server_failure_is_an_error(self) -> None:
         http = _http({HEALTH_URL: _response(_body())})
-        result = await check_service_health(_ctx({SERVER_KEY: _server()}, http))
+        result = await _check(_ctx({SERVER_KEY: _server()}, http))
         assert [w.label for w in result.errors] == [f"mcp:{SERVER_KEY}"]
         assert "integrity" in result.errors[0].message
         assert f"reason={REASON_POSTURE_MISSING}" in result.errors[0].message
@@ -681,7 +687,7 @@ class TestCheckServiceHealthPosture:
         """ADR-004 INV-09/INV-10: `required = false` does not soften an Integrity failure."""
         http = _http({HEALTH_URL: _response(_body())})
         ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await check_service_health(ctx)
+        result = await _check(ctx)
         assert [w.label for w in result.errors] == [f"mcp:{SERVER_KEY}"]
         assert "integrity" in result.errors[0].message
         assert result.warnings == []
@@ -696,7 +702,7 @@ class TestCheckServiceHealthPosture:
             }
         )
         ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await check_service_health(ctx)
+        result = await _check(ctx)
         assert [w.label for w in result.errors] == [f"mcp:{SERVER_KEY}"]
         assert "safety" in result.errors[0].message
         assert result.warnings == []
@@ -704,7 +710,7 @@ class TestCheckServiceHealthPosture:
     async def test_optional_server_availability_failure_is_a_warning(self) -> None:
         http = _http({HEALTH_URL: httpx.ConnectError("connection refused")})
         ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await check_service_health(ctx)
+        result = await _check(ctx)
         assert result.errors == []
         assert result.warnings[0].label == f"mcp:{SERVER_KEY}"
         assert "availability" in result.warnings[0].message
@@ -719,18 +725,18 @@ class TestCheckServiceHealthPosture:
         )
         ctx = _ctx({SERVER_KEY: _server()}, http)
         ctx.cfg.llm.llm_url = "http://llm:8000/v1/chat/completions"
-        result = await check_service_health(ctx)
+        result = await _check(ctx)
         labels = [w.label for w in result.errors]
         assert labels == ["llm", f"mcp:{SERVER_KEY}"]
 
     async def test_missing_http_client_raises_before_any_probe(self) -> None:
         with pytest.raises(RuntimeError, match="http service not initialized"):
-            await check_service_health(_ctx({SERVER_KEY: _server()}, None))
+            await check_service_health(_ctx({SERVER_KEY: _server()}, None), gates={})
 
     async def test_warning_carries_the_configured_url(self) -> None:
         http = _http({HEALTH_URL: httpx.ConnectError("connection refused")})
         ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await check_service_health(ctx)
+        result = await _check(ctx)
         assert result.warnings[0].url == BASE_URL
 
     async def test_required_capability_not_proven_is_an_error(self) -> None:
@@ -746,7 +752,7 @@ class TestCheckServiceHealthPosture:
                 "server": {SERVER_KEY: {"required_capability": "mdq.corpus"}}
             },
         ):
-            result = await check_service_health(_ctx({SERVER_KEY: _server()}, http))
+            result = await _check(_ctx({SERVER_KEY: _server()}, http))
         assert [w.label for w in result.errors] == [f"mcp:{SERVER_KEY}"]
         assert "capability failure" in result.errors[0].message
         assert "required=mdq.corpus not proven" in result.errors[0].message
@@ -766,9 +772,7 @@ class TestCheckServiceHealthPosture:
                 "server": {SERVER_KEY: {"required_capability": "mdq.corpus"}}
             },
         ):
-            result = await check_service_health(
-                _ctx({SERVER_KEY: _server(required=False)}, http)
-            )
+            result = await _check(_ctx({SERVER_KEY: _server(required=False)}, http))
         assert result.errors == []
         assert result.warnings[0].message.startswith(OutputTag.NON_FATAL)
         assert "required=mdq.corpus not proven" in result.warnings[0].message
@@ -789,7 +793,7 @@ class TestCheckServiceHealthPosture:
                 "server": {SERVER_KEY: {"required_capability": "mdq.corpus"}}
             },
         ):
-            result = await check_service_health(_ctx({SERVER_KEY: _server()}, http))
+            result = await _check(_ctx({SERVER_KEY: _server()}, http))
         assert result.errors == []
         assert "degraded_optional=web.search" in result.warnings[0].message
         assert result.warnings[0].message.startswith(OutputTag.NON_FATAL)
@@ -801,61 +805,20 @@ class TestCheckServiceHealthPosture:
             "agent.services.mcp_health.load_tool_catalog",
             side_effect=OSError("no catalog"),
         ):
-            result = await check_service_health(_ctx({SERVER_KEY: _server()}, http))
+            result = await _check(_ctx({SERVER_KEY: _server()}, http))
         assert not result.has_issues
 
 
-class TestCheckReadinessPosture:
-    """A Safety or Integrity failure aborts startup whatever `required` says."""
+class TestReadinessPostureErrors:
+    """A Safety or Integrity failure is a startup error whatever `required` says."""
 
-    async def test_integrity_failure_raises_with_remediation(self) -> None:
+    async def test_integrity_failure_has_a_remediation(self) -> None:
         http = _http({HEALTH_URL: _response(_body())})
-        with pytest.raises(RuntimeError) as excinfo:
-            await check_readiness(_ctx({SERVER_KEY: _server()}, http))
-        message = str(excinfo.value)
-        assert message.startswith(
-            "Startup readiness check failed (required services unavailable)"
-        )
-        assert "integrity" in message
-        assert "remediation" in message
+        result = await _check(_ctx({SERVER_KEY: _server()}, http))
+        assert "integrity" in result.errors[0].message
+        assert "security posture" in remediation_for(result.errors[0])
 
-    async def test_safety_failure_raises(self) -> None:
-        http = _http(
-            {
-                HEALTH_URL: _response(
-                    _body(_security_block(validated=False, ready=False))
-                )
-            }
-        )
-        with pytest.raises(RuntimeError) as excinfo:
-            await check_readiness(_ctx({SERVER_KEY: _server()}, http))
-        assert "safety" in str(excinfo.value)
-
-    async def test_safety_failure_raises_for_an_optional_server(self) -> None:
-        """ADR-004 INV-09/INV-10: `required = false` never turns a Safety failure into degraded mode."""
-        http = _http(
-            {
-                HEALTH_URL: _response(
-                    _body(_security_block(validated=False, ready=False))
-                )
-            }
-        )
-        ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        with pytest.raises(RuntimeError) as excinfo:
-            await check_readiness(ctx)
-        assert "safety" in str(excinfo.value)
-        assert "remediation" in str(excinfo.value)
-
-    async def test_availability_failure_for_an_optional_server_does_not_raise(
-        self,
-    ) -> None:
-        http = _http({HEALTH_URL: httpx.ConnectError("connection refused")})
-        ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await check_readiness(ctx)
-        assert len(result.warnings) == 1
-        assert "availability" in result.warnings[0].message
-
-    async def test_readiness_message_carries_no_fingerprint_or_server_text(
+    async def test_readiness_error_carries_no_fingerprint_or_server_text(
         self,
     ) -> None:
         checks = _security_block()["checks"]
@@ -864,109 +827,23 @@ class TestCheckReadinessPosture:
             entry["message"] = f"read {SECRET_TEXT} with {SECRET_TEXT}"
         posture = _security_block(validated=False, ready=False, checks=checks)
         http = _http({HEALTH_URL: _response(_body(posture, note=SECRET_TEXT))})
-        with pytest.raises(RuntimeError) as excinfo:
-            await check_readiness(_ctx({SERVER_KEY: _server()}, http))
-        message = str(excinfo.value)
+        result = await _check(_ctx({SERVER_KEY: _server()}, http))
+        error = result.errors[0]
+        message = f"{error.label}: {error.message} {remediation_for(error)}"
         assert SECRET_TEXT not in message
         assert FINGERPRINT not in message
 
-    async def test_green_server_does_not_raise(self) -> None:
-        http = _http({HEALTH_URL: _response(_body(_security_block()))})
-        result = await check_readiness(_ctx({SERVER_KEY: _server()}, http))
-        assert not result.has_issues
-
-
-class TestOptionalGatesArgument:
-    """check_service_health and check_readiness accept pre-collected gates so a
-    caller that already probed does not cause a second probe (startrev005)."""
-
-    async def test_passed_gates_are_used_without_a_second_probe(self) -> None:
-        """REQ-001/AC-1: passing gates skips the probe and yields the same
-        warnings and errors as a probed run for the same gates."""
+    async def test_passed_gates_are_not_probed_again(self) -> None:
+        """A server is probed once: the check reads the gates it is given."""
         probe_http = _http({HEALTH_URL: _response(_body())})
         gates = await collect_server_postures(_ctx({SERVER_KEY: _server()}, probe_http))
-        probed = await check_service_health(
-            _ctx({SERVER_KEY: _server()}, _http({HEALTH_URL: _response(_body())}))
+        unused_http = _http({})
+
+        result = await check_service_health(
+            _ctx({SERVER_KEY: _server()}, unused_http), gates=gates
         )
 
-        with patch(
-            "agent.services.mcp_health.collect_server_postures",
-            AsyncMock(return_value=gates),
-        ) as collect:
-            passed = await check_service_health(
-                _ctx({SERVER_KEY: _server()}, _http({})), gates=gates
-            )
-
-        assert collect.call_count == 0
-        assert passed == probed
-
-    async def test_empty_gates_dict_does_not_probe(self) -> None:
-        """REQ-001/AC-1: an empty dict is a valid pre-collected result and must
-        not trigger a probe; `gates is None`, not truthiness, decides to probe."""
-        with patch(
-            "agent.services.mcp_health.collect_server_postures",
-            AsyncMock(return_value={}),
-        ) as collect:
-            result = await check_service_health(
-                _ctx({SERVER_KEY: _server()}, _http({})), gates={}
-            )
-        assert collect.call_count == 0
-        assert result.warnings == []
-        assert result.errors == []
-
-    async def test_without_gates_probes_once(self) -> None:
-        """REQ-001/AC-1: omitting gates still probes exactly once."""
-        with patch(
-            "agent.services.mcp_health.collect_server_postures",
-            AsyncMock(return_value={SERVER_KEY: _gate()}),
-        ) as collect:
-            await check_service_health(
-                _ctx(
-                    {SERVER_KEY: _server()},
-                    _http({HEALTH_URL: _response(_body(_security_block()))}),
-                )
-            )
-        assert collect.call_count == 1
-
-    async def test_passed_gates_raise_same_readiness_error_without_probing(
-        self,
-    ) -> None:
-        """REQ-001/AC-3: check_readiness(ctx, gates=gates) raises the same
-        RuntimeError text as a probed run for a Safety failure, without probing."""
-        probe_http = _http(
-            {
-                HEALTH_URL: _response(
-                    _body(_security_block(validated=False, ready=False))
-                )
-            }
-        )
-        gates = await collect_server_postures(_ctx({SERVER_KEY: _server()}, probe_http))
-        with pytest.raises(RuntimeError) as probed_exc:
-            await check_readiness(
-                _ctx(
-                    {SERVER_KEY: _server()},
-                    _http(
-                        {
-                            HEALTH_URL: _response(
-                                _body(_security_block(validated=False, ready=False))
-                            )
-                        }
-                    ),
-                )
-            )
-        probed_message = str(probed_exc.value)
-
-        with patch(
-            "agent.services.mcp_health.collect_server_postures",
-            AsyncMock(return_value=gates),
-        ) as collect:
-            with pytest.raises(RuntimeError) as passed_exc:
-                await check_readiness(
-                    _ctx({SERVER_KEY: _server()}, _http({})), gates=gates
-                )
-
-        assert collect.call_count == 0
-        assert str(passed_exc.value) == probed_message
+        assert [w.label for w in result.errors] == [f"mcp:{SERVER_KEY}"]
 
 
 class TestStaticVsDynamicDisplay:

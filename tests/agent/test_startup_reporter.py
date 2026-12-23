@@ -83,20 +83,11 @@ def _rag_line(message: str) -> str:
     return next(line for line in message.splitlines() if "RAG consistency:" in line)
 
 
-def test_report_readiness_rag_line_shows_skipped_count() -> None:
-    """REQ-001: a skipped RAG check is rendered with its skipped count."""
-    line = _rag_line(_readiness_message_for_rag(StartupCheckStatus.SKIPPED))
-
-    assert "1 skipped" in line
-    assert "0 fatal, 0 warnings" in line
-
-
-def test_report_readiness_rag_line_without_skip_shows_zero_skipped() -> None:
-    """REQ-003: a non-skipped RAG check gains no spurious skipped count."""
+def test_report_readiness_rag_line_shows_ok_counts() -> None:
+    """A clean RAG check reports OK with its fatal and warning counts."""
     line = _rag_line(_readiness_message_for_rag(StartupCheckStatus.OK))
 
-    assert line.startswith("  RAG consistency: OK")
-    assert "0 skipped" in line
+    assert line == "  RAG consistency: OK (0 fatal, 0 warnings)"
 
 
 def test_report_readiness_rag_line_shows_warning_not_fail() -> None:
@@ -112,10 +103,3 @@ def test_report_readiness_rag_line_shows_fatal() -> None:
     line = _rag_line(_readiness_message_for_rag(StartupCheckStatus.FATAL))
 
     assert "FATAL" in line
-
-
-def test_report_readiness_rag_line_shows_skipped_when_all_skipped() -> None:
-    """REQ-003: a RAG check whose only outcome is SKIPPED reports SKIPPED."""
-    line = _rag_line(_readiness_message_for_rag(StartupCheckStatus.SKIPPED))
-
-    assert line.startswith("  RAG consistency: SKIPPED")

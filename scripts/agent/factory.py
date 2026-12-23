@@ -3,8 +3,8 @@
 AgentContext assembly factory.
 
 Service injection into ctx.services is separated from AgentREPL to enable testing.
-CommandRegistry and Orchestrator remain on AgentREPL because they reference
-REPL instance state directly.
+CommandRegistry and Orchestrator are not services: ComponentInitializer
+(agent/startup_component_init.py) constructs them after this wiring.
 
 Lifecycle classes live in agent/lifecycle_router.py:
   _ServerLifecycleRouter — coordinator (state tracking, cooldown, shutdown guard)
@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import httpx
@@ -46,24 +45,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class LlmClientResult:
-    """Result of building httpx.AsyncClient and LLMClient."""
-
-    http: httpx.AsyncClient
-    llm: LLMClient
-
-
-@dataclass(frozen=True)
-class ToolExecutorResult:
-    """Result of building ToolExecutor, lifecycle manager, and health registry."""
-
-    tools: ToolExecutor
-    lifecycle: LifecycleManagerProtocol
-    health_registry: McpServerHealthRegistry
-
-
-def _build_audit_client(ctx: AgentContext) -> AuditClient:
+def _build_audit_client() -> AuditClient:
     """Build the audit client for the process (REQ-013: no file-path sink).
 
     The Audit Writer is a separate process (ADR-018); the client reaches it over its
@@ -83,7 +65,7 @@ def _build_llm_client(
     view: CLIView,
     *,
     on_client_created: Callable[[httpx.AsyncClient], None] | None = None,
-) -> LlmClientResult:
+) -> tuple[httpx.AsyncClient, LLMClient]:
     """Build httpx.AsyncClient and LLMClient; return both."""
 
     def _on_llm_usage(prompt_tokens: int, completion_tokens: int) -> None:
@@ -109,13 +91,13 @@ def _build_llm_client(
         llm_stream_retry_on_heartbeat_timeout=ctx.cfg.llm.llm_stream_retry_on_heartbeat_timeout,
         llm_stream_retry_on_malformed_chunk=ctx.cfg.llm.llm_stream_retry_on_malformed_chunk,
     )
-    return LlmClientResult(http=http, llm=llm)
+    return http, llm
 
 
 def _build_tool_executor(
     ctx: AgentContext,
     http: httpx.AsyncClient,
-) -> ToolExecutorResult:
+) -> tuple[ToolExecutor, LifecycleManagerProtocol, McpServerHealthRegistry]:
     """Build ToolExecutor, lifecycle manager, and health registry; return all three."""
     registry = McpServerHealthRegistry()
     tools = ToolExecutor(
@@ -131,9 +113,7 @@ def _build_tool_executor(
         ),
     )
     tools.set_lifecycle(lifecycle)
-    return ToolExecutorResult(
-        tools=tools, lifecycle=lifecycle, health_registry=registry
-    )
+    return tools, lifecycle, registry
 
 
 def _build_history_manager(
@@ -175,17 +155,17 @@ def build_agent_context(
     """Inject all services into ctx.services.
 
     Builds services sequentially, then creates a fully-initialized AppServices
-    and assigns it to ctx.services.  CommandRegistry and Orchestrator are wired
-    by `AgentREPL.run()` calling `ReplInputLoop.bind()` after this returns.
+    and assigns it to ctx.services.  ComponentInitializer constructs CommandRegistry
+    and Orchestrator after this returns; `AgentREPL.run()` hands them to
+    `ReplInputLoop.bind()`.
 
     When on_client_created is given it is called with the fresh httpx.AsyncClient
     right after construction and before LLMClient is built, so an async caller can
     reach the client for failure cleanup inside the pre-assignment window.
     """
-    audit_client = _build_audit_client(ctx)
-    llm_result = _build_llm_client(ctx, view, on_client_created=on_client_created)
-    http = llm_result.http
-    tools_result = _build_tool_executor(ctx, http)
+    audit_client = _build_audit_client()
+    http, llm = _build_llm_client(ctx, view, on_client_created=on_client_created)
+    tools, lifecycle, health_registry = _build_tool_executor(ctx, http)
     hist_mgr = _build_history_manager(ctx, view, http)
     job_registry = MaintenanceJobRegistry()
     pending_config = PendingConfigState()
@@ -193,14 +173,14 @@ def build_agent_context(
 
     ctx.services = AppServices(
         http=http,
-        llm=llm_result.llm,
-        tools=tools_result.tools,
-        lifecycle=tools_result.lifecycle,
+        llm=llm,
+        tools=tools,
+        lifecycle=lifecycle,
         hist_mgr=hist_mgr,
         audit_client=audit_client,
         job_registry=job_registry,
-        gateway=RepositoryGateway(executor=tools_result.tools, cfg=ctx.cfg),
-        health_registry=tools_result.health_registry,
+        gateway=RepositoryGateway(executor=tools, cfg=ctx.cfg),
+        health_registry=health_registry,
         pending_config=pending_config,
         memory=memory,
     )

@@ -170,15 +170,12 @@ def _patch_workflow_loader():
         yield
 
 
-def _make_orchestrator(
-    ctx: MagicMock, on_error: Any = None, pause_on_critical_failure: bool = False
-) -> Orchestrator:
+def _make_orchestrator(ctx: MagicMock, on_error: Any = None) -> Orchestrator:
     on_first_turn = AsyncMock()
     orch = Orchestrator(
         ctx,
         on_error=on_error,
         on_first_turn=on_first_turn,
-        pause_on_critical_failure=pause_on_critical_failure,
     )
     orch._diagnostic_store = MagicMock()
     ctx.diagnostics = orch._diagnostic_store
@@ -402,55 +399,6 @@ class TestCompleteTurnExecution:
 
         event = _turn_end_event(ctx)
         assert event["details_json"]["partial_completion"] == "false"
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_allowed_tools_override_applied(self) -> None:
-        """allowed_tools override replaces config value during the turn."""
-        ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = ["write_file"]
-        captured: list[list[str]] = []
-
-        async def _capture_allowed(*_: object, **__: object) -> None:
-            captured.append(list(ctx.cfg.tool.allowed_tools))
-
-        orch = Orchestrator(ctx, allowed_tools=["search_web"])
-        orch._diagnostic_store = MagicMock()
-        ctx.diagnostics = orch._diagnostic_store
-
-        with patch.object(
-            orch._conversation_manager,
-            "handle_memory_injection",
-            side_effect=_capture_allowed,
-        ):
-            with patch.object(
-                orch._llm_executor,
-                "handle_llm_turn",
-                AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-            ):
-                await orch.handle_turn("test")
-
-        assert captured == [["search_web"]]
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_original_config_restored_after_turn(self) -> None:
-        """Config values modified by allowed_tools override are restored after the turn."""
-        ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = ["write_file"]
-        orch = Orchestrator(ctx, allowed_tools=["search_web"])
-        orch._diagnostic_store = MagicMock()
-        ctx.diagnostics = orch._diagnostic_store
-
-        with patch.object(
-            orch._conversation_manager, "handle_memory_injection", AsyncMock()
-        ):
-            with patch.object(
-                orch._llm_executor,
-                "handle_llm_turn",
-                AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-            ):
-                await orch.handle_turn("test")
-
-        assert ctx.cfg.tool.allowed_tools == ["write_file"]
 
     @pytest.mark.asyncio
     async def test_handle_turn_history_compression_persists_when_needed(self) -> None:

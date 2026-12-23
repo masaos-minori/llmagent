@@ -37,7 +37,6 @@ from agent.conversation_state_manager import ConversationStateManager
 from agent.diagnostic_store import DiagnosticStore
 from agent.llm_turn_executor import LlmTurnExecutor
 from agent.mcp_call_recovery import McpCallRecoveryService
-from agent.output_tags import OutputTag
 from agent.turn_persistence import ConversationPersistenceError
 from agent.workflow import (
     StateStore,
@@ -72,7 +71,6 @@ class Orchestrator:
         self,
         ctx: AgentContext,
         *,
-        allowed_tools: list[str] | None = None,
         on_turn_start: Callable[[], None] | None = None,
         on_turn_end: Callable[[], None] | None = None,
         on_error: Callable[[Exception], None] | None = None,
@@ -80,15 +78,10 @@ class Orchestrator:
         on_llm_wait_start: Callable[[str], Any] | None = None,
         on_llm_wait_end: Callable[[], None] | None = None,
         tracer: TracerProtocol | None = None,
-        pause_on_critical_failure: bool = False,
         workflow_engine: WorkflowEngine | None = None,
     ):
         self._ctx = ctx
-        self._allowed_tools = allowed_tools
-        self._on_first_turn = on_first_turn
         self._on_error = on_error
-        self._tracer = tracer
-        self._pause_on_critical_failure = pause_on_critical_failure
         self._diagnostic_store = DiagnosticStore(
             diagnostics_cfg=ctx.cfg.diagnostics, db_config=ctx.cfg.db
         )
@@ -105,7 +98,6 @@ class Orchestrator:
             tasks=ctx.turn.background_tasks,
             on_discard=self._on_discard,
             on_error=self._on_error,
-            pause_on_critical_failure=pause_on_critical_failure,
         )
         self._audit_emitter = AuditEventEmitter(
             ctx,
@@ -164,16 +156,11 @@ class Orchestrator:
             conversation_manager=self._conversation_manager,
             llm_executor=self._llm_executor,
             on_error=on_error,
-            allowed_tools=self._allowed_tools,
         )
 
     # ── Public entry point ────────────────────────────────────────────────────
 
     async def handle_turn(self, line: str) -> None:
-        is_paused, paused_names = self._bg_task_monitor.check_pause_state()
-        if is_paused:
-            await self._on_pause_blocked(paused_names)
-            return
         await self._execute_turn(line)
 
     async def _execute_turn(self, line: str) -> None:
@@ -260,19 +247,6 @@ class Orchestrator:
     def close(self) -> None:
         """Close the workflow StateStore. Called once by the shutdown coordinator hook."""
         self._state_store.close()
-
-    async def _on_pause_blocked(self, paused_names):
-        logger.warning(
-            "Turn blocked: agent paused due to background task failures: %s",
-            paused_names,
-        )
-        if self._on_error:
-            self._on_error(
-                RuntimeError(
-                    f"{OutputTag.WORKFLOW} Agent paused due to repeated failures in: {paused_names}. "
-                    "Restart the process to clear pause state."
-                )
-            )
 
     def _on_discard(self, task):
         self._bg_task_monitor.on_task_done(task)

@@ -1,4 +1,4 @@
-"""Characterization tests for BgTaskMonitor: consecutive failure counting, threshold breach, pause state."""
+"""Characterization tests for BgTaskMonitor: consecutive failure counting and threshold breach."""
 
 from __future__ import annotations
 
@@ -292,58 +292,6 @@ class TestCancelledTaskCounterReset:
         assert monitor.get_consecutive_failures("cancelled_task") == 0
 
 
-class TestPauseResumePath:
-    @pytest.mark.asyncio
-    async def test_clean_completion_after_breach_clears_pause(self) -> None:
-        ctx = _make_ctx()
-        tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(
-            ctx, tasks=tasks, on_discard=lambda t: None, pause_on_critical_failure=True
-        )
-
-        for i in range(BG_FAILURE_THRESHOLD):
-            monitor.on_task_done(await _await_raising(f"error {i}", "bg_task_0"))
-        assert monitor.bg_pause_state == {"bg_task_0": True}  # precondition
-
-        monitor.on_task_done(await _await_ok("bg_task_0"))
-
-        assert monitor.bg_pause_state == {}
-        assert monitor.check_pause_state() == (False, [])
-
-    @pytest.mark.asyncio
-    async def test_cancelled_task_after_breach_keeps_pause(self) -> None:
-        ctx = _make_ctx()
-        tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(
-            ctx, tasks=tasks, on_discard=lambda t: None, pause_on_critical_failure=True
-        )
-
-        for i in range(BG_FAILURE_THRESHOLD):
-            monitor.on_task_done(await _await_raising(f"error {i}", "bg_task_0"))
-        assert monitor.bg_pause_state == {"bg_task_0": True}  # precondition
-
-        monitor.on_task_done(await _make_cancelled("bg_task_0"))
-
-        assert monitor.bg_pause_state == {"bg_task_0": True}
-
-    @pytest.mark.asyncio
-    async def test_other_task_success_after_breach_keeps_pause(self) -> None:
-        ctx = _make_ctx()
-        tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(
-            ctx, tasks=tasks, on_discard=lambda t: None, pause_on_critical_failure=True
-        )
-
-        for i in range(BG_FAILURE_THRESHOLD):
-            monitor.on_task_done(await _await_raising(f"error {i}", "bg_task_0"))
-        assert monitor.bg_pause_state == {"bg_task_0": True}  # precondition
-
-        monitor.on_task_done(await _await_ok("other_task"))
-
-        assert monitor.bg_pause_state == {"bg_task_0": True}
-        assert monitor.check_pause_state() == (True, ["bg_task_0"])
-
-
 async def _await_raising_with_identity(
     message: str, identity: TaskIdentity, name: str = "ignored_name"
 ) -> asyncio.Task[object]:
@@ -415,22 +363,6 @@ class TestTypedRegistration:
         assert seen == [identity, SessionTarget(5, 2)]
         assert current_task_identity() is None  # reset after the with block
         assert current_task_target() is None
-
-    @pytest.mark.asyncio
-    async def test_typed_pause_state_is_keyed_by_type(self) -> None:
-        monitor = BgTaskMonitor(
-            _make_ctx(),
-            tasks=set(),
-            on_discard=lambda t: None,
-            on_error=lambda e: None,
-            pause_on_critical_failure=True,
-        )
-        for i in range(BG_FAILURE_THRESHOLD):
-            task = await _await_raising(f"e{i}", f"name{i}")
-            monitor.register(task, "session_title", 1, 1)
-            monitor.on_task_done(task)
-
-        assert monitor.check_pause_state() == (True, ["session_title"])
 
 
 class _CaptureMonitorLog:

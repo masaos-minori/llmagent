@@ -88,7 +88,6 @@ def _run_config_stage(mcp_servers: dict[str, object]) -> StartupValidationResult
     ctx = MagicMock()
     ctx.cfg.mcp.mcp_servers = mcp_servers
     mocks: dict[str, object] = {
-        "check_routing_safety_tiers": MagicMock(return_value=[]),
         "_check_component_mandatoriness": MagicMock(),
     }
     with ExitStack() as stack:

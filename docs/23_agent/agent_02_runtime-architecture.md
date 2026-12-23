@@ -43,11 +43,11 @@ Describes the primary runtime components, their dependencies, and responsibility
 ## Operational Notes
 
 - `AgentContext.diagnostics` is `None` until `Orchestrator.__init__()` assigns the `DiagnosticStore`.
-- `handle_turn()` executes the plan/execute/verify stages via the workflow engine (`verify` is a required stage with no work of its own today). New turns are rejected while background tasks are paused. (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
+- `handle_turn()` executes the plan/execute/verify stages via the workflow engine (`verify` is a required stage with no work of its own today). (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
 
 ## Known Limitations
 
-- Notification and pause mechanisms when background task failure thresholds are reached are opt-in (disabled by default). (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
+- The user is notified when a background task reaches the consecutive failure threshold. (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
 
 ## Preflight Gate Coverage
 

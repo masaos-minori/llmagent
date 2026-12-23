@@ -41,18 +41,7 @@ class StartupBanner:
 
     @property
     def n_tools(self) -> int:
-        """Number of tools available at runtime (excludes unavailable/degraded servers).
-
-        Requires AgentContext.services to be initialized before use. If called
-        before initialization, logs a warning and returns 0 instead of raising
-        RuntimeError. This prevents crashes but may hide misconfiguration issues.
-        """
-        if self._ctx.services is None:
-            logger.warning(
-                "StartupBanner.n_tools called before services initialized — "
-                "returning 0; call build_agent_context() first"
-            )
-            return 0
+        """Number of tools available at runtime (excludes unavailable/degraded servers)."""
         rt = self._ctx.services_required.runtime_tools
         return len(rt.all_tools()) if rt else 0
 

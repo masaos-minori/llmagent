@@ -318,16 +318,6 @@ entries:
   signature: class DiagnosticStore
   summary: Dedicated store for diagnostic messages, separate from conversation history.
 - file: scripts/agent/factory.py
-  kind: class
-  name: LlmClientResult
-  signature: class LlmClientResult
-  summary: Result of building httpx.AsyncClient and LLMClient.
-- file: scripts/agent/factory.py
-  kind: class
-  name: ToolExecutorResult
-  signature: class ToolExecutorResult
-  summary: Result of building ToolExecutor, lifecycle manager, and health registry.
-- file: scripts/agent/factory.py
   kind: function
   name: init_tracer
   signature: def init_tracer(ctx) -> TracerProtocol
@@ -1460,16 +1450,15 @@ entries:
   signature: def allowed_server_keys(gates) -> set[str]
   summary: Server keys whose gate is fully green, for RuntimeToolRegistry(allowed_servers=...).
 - file: scripts/agent/services/mcp_health.py
+  kind: function
+  name: remediation_for
+  signature: def remediation_for(error) -> str
+  summary: Return the actionable line for one readiness error.
+- file: scripts/agent/services/mcp_health.py
   kind: async function
   name: check_service_health
   signature: async def check_service_health(ctx, *, gates) -> HealthCheckResult
   summary: Probe LLM and Embed service health, then every MCP server posture, at startup.
-- file: scripts/agent/services/mcp_health.py
-  kind: async function
-  name: check_readiness
-  signature: async def check_readiness(ctx, *, gates) -> HealthCheckResult
-  summary: Probe required services at startup; raise RuntimeError on required-service
-    failure.
 - file: scripts/agent/services/mcp_status.py
   kind: class
   name: McpPendingRow
@@ -1902,11 +1891,6 @@ entries:
   name: ReadinessReporter
   signature: class ReadinessReporter
   summary: Owns pipeline result display and readiness reporting.
-- file: scripts/agent/startup_validation.py
-  kind: function
-  name: check_routing_safety_tiers
-  signature: def check_routing_safety_tiers(ctx) -> list[str]
-  summary: Return tier-drift findings comparing the seed registry with live declarations.
 - file: scripts/agent/startup_validation.py
   kind: class
   name: StartupValidationPipeline

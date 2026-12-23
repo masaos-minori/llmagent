@@ -38,10 +38,9 @@ class TestCommandRegistryPort:
         view = CLIView([])
         init = ComponentInitializer(ctx, view)
 
-        init._init_command_registry()
+        cmds = init._init_command_registry()
 
-        assert init._cmds is not None
-        assert init._cmds._out is view.port
+        assert cmds._out is view.port
 
 
 class TestExposedClientCleanup:
@@ -169,12 +168,12 @@ class TestExposedClientCleanup:
                 patch.object(
                     init,
                     "_init_command_registry",
-                    side_effect=lambda: setattr(init, "_cmds", MagicMock()),
+                    return_value=MagicMock(),
                 ),
                 patch.object(
                     init,
                     "_init_orchestrator",
-                    side_effect=lambda: setattr(init, "_orchestrator", MagicMock()),
+                    return_value=MagicMock(),
                 ),
                 patch.object(init, "_check_workflow_definition"),
                 patch.object(init, "_check_workflow_schema"),

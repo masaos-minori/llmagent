@@ -199,8 +199,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `classify_capabilities` | `def classify_capabilities(gate, required_capability) -> CapabilityFinding` | Classify one gate's report for its required capability and its optional losses. |
 |  | `collect_server_postures` | `async def collect_server_postures(ctx) -> dict[str, PostureGate]` | Probe every usable HTTP MCP server once and gate it on the posture it publishes. |
 |  | `allowed_server_keys` | `def allowed_server_keys(gates) -> set[str]` | Server keys whose gate is fully green, for RuntimeToolRegistry(allowed_servers=...). |
+|  | `remediation_for` | `def remediation_for(error) -> str` | Return the actionable line for one readiness error. |
 |  | `check_service_health` | `async def check_service_health(ctx, *, gates) -> HealthCheckResult` | Probe LLM and Embed service health, then every MCP server posture, at startup. |
-|  | `check_readiness` | `async def check_readiness(ctx, *, gates) -> HealthCheckResult` | Probe required services at startup; raise RuntimeError on required-service failure. |
 | `scripts/agent/services/mcp_status.py` | `McpPendingRow` | `class McpPendingRow` | One MCP definition change `/mcp status` shows as pending, not as a live server. |
 |  | `McpStatusService` | `class McpStatusService` | Probe all configured MCP servers and collect their health statuses. |
 | `scripts/agent/services/mcp_tool_discovery.py` | `DiscoveryResult` | `class DiscoveryResult` | Result of discovering tools across all configured MCP servers. |

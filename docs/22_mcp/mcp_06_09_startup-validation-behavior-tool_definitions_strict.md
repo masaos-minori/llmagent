@@ -34,9 +34,6 @@ A condition that prevents startup: startup is aborted after the checks of the fa
 Displayed via `write_fatal()` with `[fatal]` prefix for visual distinction.
 Example: required server discovery failed.
 
-#### SKIPPED
-A check that could not be performed. Displayed via `write_warning()` with the `[skipped]` prefix. No startup check records this status in the current implementation (Explicit in code — `scripts/agent/startup_validation.py`).
-
 ### Discovery failure handling (per-server `required` flag)
 
 MCP discovery follows the ADR-004 rule: an unavailable required server aborts startup; an unavailable non-required server is disabled and startup continues. The outcome depends on `McpServerConfig.required`, not on any environment name (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `McpToolDiscoveryService.discover_all()`, `_escalate_unreachable_findings()`).

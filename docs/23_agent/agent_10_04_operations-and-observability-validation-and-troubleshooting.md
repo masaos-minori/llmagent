@@ -29,7 +29,7 @@ The agent unconditionally verifies the existence of workflow definition files be
 
 ### Severity Mapping
 
-The FATAL / WARNING / SKIPPED / OK semantics and the per-check severity rules (`tool_definitions`, `routing_drift`, `mcp_tool_discovery`, `mcp_auth`) are defined once in [Severity Mapping for Startup Verification](agent_10_01_operations-and-observability-startup-and-health.md#severity-mapping-for-startup-verification) in the startup and health document.
+The FATAL / WARNING / OK semantics and the per-check severity rules (`tool_definitions`, `mcp_tool_discovery`, `mcp_auth`) are defined once in [Severity Mapping for Startup Verification](agent_10_01_operations-and-observability-startup-and-health.md#severity-mapping-for-startup-verification) in the startup and health document.
 
 ### SIGINT/SIGTERM Interruption During Startup Sequence
 

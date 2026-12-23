@@ -295,7 +295,6 @@ def no_workflow_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
 def _make_orchestrator(
     ctx: MagicMock,
     on_error: Any = None,
-    pause_on_critical_failure: bool = False,
     workflow_engine: Any = None,
 ) -> Orchestrator:
     on_first_turn = AsyncMock()
@@ -303,7 +302,6 @@ def _make_orchestrator(
         ctx,
         on_error=on_error,
         on_first_turn=on_first_turn,
-        pause_on_critical_failure=pause_on_critical_failure,
         workflow_engine=workflow_engine,
     )
     orch._diagnostic_store = MagicMock()
@@ -1999,7 +1997,6 @@ class TestHandleLlmTurnOptionalCallbacks:
             action="fail",
             answer="",
             exception=err,
-            persist_as_assistant=False,
         )
         with patch("agent.llm_turn_executor.LLMTurnRunner", return_value=mock_runner):
             await orch.handle_turn("hello")
@@ -2345,88 +2342,17 @@ class TestNoApprovalStage:
             assert "approval" not in str(call[0][0]).lower()
 
 
-# ── allowed_tools override ────────────────────────────────────────────────────
+# ── turn-entry halt routing ──────────────────────────────────────────────────
 
 
-class TestAllowedToolsOverride:
-    def test_allowed_tools_stored_on_init(self) -> None:
-        ctx = _make_ctx()
-        orch = Orchestrator(ctx, allowed_tools=["read_text_file"])
-        assert orch._allowed_tools == ["read_text_file"]
-
-    def test_allowed_tools_none_by_default(self) -> None:
-        ctx = _make_ctx()
-        orch = _make_orchestrator(ctx)
-        assert orch._allowed_tools is None
-
+class TestTurnEntryHalt:
     @pytest.mark.asyncio
-    async def test_allowed_tools_override_applied_during_turn(self) -> None:
-        """ctx.cfg.tool.allowed_tools is overridden to the instance list during the execute stage."""
+    async def test_turn_entry_error_is_reported_and_deactivates_workflow(self) -> None:
+        """An error while preparing turn input halts the turn: it reaches on_error
+        as WorkflowHaltError and the workflow is left inactive."""
         ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = []
-        captured: list[list[str]] = []
-
-        async def _capture_allowed(*_: object, **__: object) -> None:
-            captured.append(list(ctx.cfg.tool.allowed_tools))
-
-        orch = Orchestrator(ctx, allowed_tools=["search_web"])
-        with patch.object(
-            orch._conversation_manager,
-            "handle_memory_injection",
-            side_effect=_capture_allowed,
-        ):
-            with patch.object(
-                orch._llm_executor,
-                "handle_llm_turn",
-                AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-            ):
-                await orch.handle_turn("test")
-
-        assert captured == [["search_web"]]
-
-    @pytest.mark.asyncio
-    async def test_original_allowed_tools_restored_after_turn(self) -> None:
-        """ctx.cfg.tool.allowed_tools is restored to its original value after the turn."""
-        ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = ["write_file"]
-        orch = Orchestrator(ctx, allowed_tools=["search_web"])
-        with patch.object(
-            orch._conversation_manager, "handle_memory_injection", AsyncMock()
-        ):
-            with patch.object(
-                orch._llm_executor,
-                "handle_llm_turn",
-                AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-            ):
-                await orch.handle_turn("test")
-        assert ctx.cfg.tool.allowed_tools == ["write_file"]
-
-    @pytest.mark.asyncio
-    async def test_allowed_tools_none_leaves_config_unchanged(self) -> None:
-        """When allowed_tools=None, ctx.cfg.tool.allowed_tools is not touched."""
-        ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = ["read_text_file"]
-        orch = _make_orchestrator(ctx)  # no allowed_tools override
-        with patch.object(
-            orch._conversation_manager, "handle_memory_injection", AsyncMock()
-        ):
-            with patch.object(
-                orch._llm_executor,
-                "handle_llm_turn",
-                AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-            ):
-                await orch.handle_turn("test")
-        assert ctx.cfg.tool.allowed_tools == ["read_text_file"]
-
-    @pytest.mark.asyncio
-    async def test_original_config_restored_even_on_error(self) -> None:
-        """ctx.cfg.tool.allowed_tools is restored, and the halt is observable via
-        on_error, when the workflow engine halts the turn after retries are
-        exhausted."""
-        ctx = _make_ctx()
-        ctx.cfg.tool.allowed_tools = []
         on_error = MagicMock()
-        orch = Orchestrator(ctx, allowed_tools=["search_web"], on_error=on_error)
+        orch = Orchestrator(ctx, on_error=on_error)
         orch._diagnostic_store = MagicMock()
 
         async def _raise(*_: object, **__: object) -> None:
@@ -2437,7 +2363,6 @@ class TestAllowedToolsOverride:
         ):
             await orch.handle_turn("test")
 
-        assert ctx.cfg.tool.allowed_tools == []
         assert ctx.workflow.active is False
         on_error.assert_called_once()
         (halt_exc,), _ = on_error.call_args
@@ -2983,89 +2908,6 @@ class TestDiscardAndLogConsecutiveFailures:
         mock_critical.assert_called_once()
         assert "my_bg_task" in str(mock_critical.call_args)
 
-    @pytest.mark.asyncio
-    async def test_threshold_reached_with_pause_enabled_sets_pause_state(self) -> None:
-        """When pause_on_critical_failure=True, reaching the threshold marks the
-        offending task type as paused in _bg_pause_state."""
-        ctx = _make_ctx()
-        ctx.turn = TurnState()
-        orch = _make_orchestrator(ctx, pause_on_critical_failure=True)
-
-        # First failure does NOT set pause state (only calls _on_error)
-        task = await _await_raising("boom", name="my_bg_task")
-        orch._bg_task_monitor.on_task_done(task)
-        assert orch._bg_task_monitor.bg_pause_state == {}
-
-        # 2nd-(N-1)th failures are silent
-        for _ in range(BG_FAILURE_THRESHOLD - 2):
-            task = await _await_raising("boom", name="my_bg_task")
-            orch._bg_task_monitor.on_task_done(task)
-
-        # Nth failure triggers _notify_bg_failure_threshold which sets pause state
-        task = await _await_raising("boom", name="my_bg_task")
-        orch._bg_task_monitor.on_task_done(task)
-
-        assert orch._bg_task_monitor.bg_pause_state == {"my_bg_task": True}
-
-    @pytest.mark.asyncio
-    async def test_threshold_reached_with_pause_disabled_leaves_pause_state_empty(
-        self,
-    ) -> None:
-        """Default (pause_on_critical_failure=False) must not populate
-        _bg_pause_state even after the threshold is reached."""
-        ctx = _make_ctx()
-        ctx.turn = TurnState()
-        orch = _make_orchestrator(ctx)
-
-        for _ in range(5):
-            task = await _await_raising("boom", name="my_bg_task")
-            orch._bg_task_monitor.on_task_done(task)
-
-        assert orch._bg_task_monitor.bg_pause_state == {}
-
-
-class TestHandleTurnPauseGuard:
-    """Locks in the handle_turn() early-return guard added for the opt-in
-    pause-on-critical-failure feature."""
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_blocked_when_task_type_paused(self) -> None:
-        on_error = MagicMock()
-        ctx = _make_ctx()
-        orch = _make_orchestrator(
-            ctx, on_error=on_error, pause_on_critical_failure=True
-        )
-        orch._bg_task_monitor.bg_pause_state["my_bg_task"] = True
-
-        await orch.handle_turn("do something")
-
-        on_error.assert_called_once()
-        err = on_error.call_args[0][0]
-        assert isinstance(err, RuntimeError)
-        assert "my_bg_task" in str(err)
-        # LLM/workflow engine must not be invoked
-        ctx.services_required.llm.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_not_blocked_when_no_task_type_paused(self) -> None:
-        on_error = MagicMock()
-        ctx = _make_ctx()
-        orch = _make_orchestrator(
-            ctx, on_error=on_error, pause_on_critical_failure=True
-        )
-        orch._bg_task_monitor.bg_pause_state["my_bg_task"] = False
-
-        with patch.object(
-            orch._workflow_adapter,
-            "_run_execute_stage",
-            new=AsyncMock(return_value=("ok", None, False)),
-        ):
-            await orch.handle_turn("do something")
-
-        for call in on_error.call_args_list:
-            err = call[0][0]
-            assert "paused due to repeated failures" not in str(err)
-
 
 # ── _handle_workflow_engine: status preservation ──────────────────────────────
 
@@ -3374,7 +3216,6 @@ class TestWorkflowLoadFailureIsFatal:
         from agent.startup_component_init import ComponentInitializer
 
         initializer = ComponentInitializer(_make_ctx(), MagicMock())
-        initializer._cmds = MagicMock()
         with (
             patch("agent.startup_component_init.init_tracer", return_value=None),
             patch("agent.orchestrator.WorkflowLoader") as loader_cls,
@@ -3383,7 +3224,7 @@ class TestWorkflowLoadFailureIsFatal:
             with pytest.raises(
                 RuntimeError, match="Workflow definition failed to load"
             ):
-                initializer._init_orchestrator()
+                initializer._init_orchestrator(MagicMock())
 
 
 class TestWorkflowStatus:
@@ -4558,7 +4399,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
         async def _llm_side(llm_url: str, **kwargs: Any) -> Any:
             # User-append already committed; fail only the final assistant save.
             db.state["fail_inserts"] = True
-            return TurnResult(action="continue", answer="hi", persist_as_assistant=True)
+            return TurnResult(action="continue", answer="hi")
 
         llm_handle = AsyncMock(side_effect=_llm_side)
         monkeypatch.setattr(orch._llm_executor, "handle_llm_turn", llm_handle)
@@ -4617,7 +4458,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
             # Fail only the final assistant save; the user-append already
             # committed above (fail_inserts still False during entry prep).
             db.state["fail_inserts"] = True
-            return TurnResult(action="continue", answer="hi", persist_as_assistant=True)
+            return TurnResult(action="continue", answer="hi")
 
         monkeypatch.setattr(
             orch._llm_executor, "handle_llm_turn", AsyncMock(side_effect=_llm_side)

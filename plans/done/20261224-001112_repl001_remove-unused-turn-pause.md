@@ -110,8 +110,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove pause and tag | In Progress | — | — |  |
-| 2 | Update tests and docs | In Progress | — | — |  |
+| 1 | Remove pause and tag | Completed | — | 20261224-011423 |  |
+| 2 | Update tests and docs | Completed | — | 20261224-011423 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,11 +121,11 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003341_01_scripts_agent_orchestrator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003341_02_scripts_agent_bg_task_monitor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003341_03_scripts_agent_output_tags.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003341_07_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003341_08_docs_23_agent_agent_02_runtime-architecture.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003341_01_scripts_agent_orchestrator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003341_02_scripts_agent_bg_task_monitor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003341_03_scripts_agent_output_tags.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003341_07_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003341_08_docs_23_agent_agent_02_runtime-architecture.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

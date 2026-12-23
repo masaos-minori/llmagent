@@ -100,8 +100,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove fallback | In Progress | — | — |  |
-| 2 | Update tests and docs | In Progress | — | — |  |
+| 1 | Remove fallback | Completed | — | 20261224-011511 |  |
+| 2 | Update tests and docs | Completed | — | 20261224-011511 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,9 +111,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003409_01_scripts_agent_signal_handler.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003409_02_pyproject.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003409_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003409_01_scripts_agent_signal_handler.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003409_02_pyproject.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003409_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
