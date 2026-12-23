@@ -54,7 +54,6 @@ agent/services/exceptions.py	missing separator
 agent/services/export_formatter.py	missing separator
 agent/services/mcp_tool_discovery.py	empty description
 agent/services/models.py	missing separator
-agent/services/tool_validation.py	missing separator
 agent/services/typed_validators.py	missing separator
 agent/services/workflow_schema.py	missing separator
 agent/session_message_repo.py	missing separator

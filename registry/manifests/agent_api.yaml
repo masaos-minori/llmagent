@@ -1672,11 +1672,6 @@ entries:
   name: SessionTransitionService
   signature: class SessionTransitionService
   summary: Runs ``/clear new`` and ``/session load`` as one atomic transition.
-- file: scripts/agent/services/tool_validation.py
-  kind: async function
-  name: check_tool_definitions_runtime
-  signature: async def check_tool_definitions_runtime(ctx) -> HealthCheckResult
-  summary: 'Runtime validation: no raise, warnings only.'
 - file: scripts/agent/services/undo_service.py
   kind: class
   name: UndoReloadError

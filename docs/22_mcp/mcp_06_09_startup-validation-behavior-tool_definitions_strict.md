@@ -11,18 +11,16 @@ related:
 ---
 # Startup Validation Behavior
 
-> **Canonical specification.** This section describes the startup tool ownership check in `agent/services/tool_validation.py::_check_tool_definitions`, surfaced at startup through `McpToolDiscoveryService._check_tool_definitions_finding()` in `agent/services/mcp_tool_discovery.py`.
+> **Canonical specification.** This section describes the startup tool ownership check owned by `McpToolDiscoveryService._build_drift_findings()` in `agent/services/mcp_tool_discovery.py`, fed by the single per-server `/v1/tools` fetch in `agent/services/mcp_tool_discovery_fetch.py`.
 > The check delegates the comparison to `validate_routing_against_live` in `shared/tool_routing_validation.py`; the drift definition is in [mcp_03 Drift validation](./mcp_03_02_tool-registry.md#drift-validation).
 
-The tool ownership check is executed at agent startup. It compares the tool names each reachable server returns from `/v1/tools` against the static ownership registry (the `shared/tool_constants.py` frozensets); `config/agent.toml` supplies no tool schema or scheduling metadata to it. The startup check is strict-only: there is no setting that downgrades its outcome. A `RuntimeError` raised by the check is converted into a `FATAL` startup finding instead of propagating (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `_check_tool_definitions_finding()`).
+The tool ownership check is executed at agent startup as part of discovery, with no second fetch: each enabled HTTP server is probed once, and the fetch layer also returns the names found in a readable response body — all-or-nothing per server, so a rejected response or a body with any entry that is not an object with a non-blank string name yields no names. Discovery then runs two comparisons on that one response: the accepted entries (only servers with at least one accepted entry) and the readable body names (including an empty list), each against the static ownership registry (the `shared/tool_constants.py` frozensets); `config/agent.toml` supplies no tool schema or scheduling metadata to it. Per server, both message lists are merged without duplicates into one finding. The check is strict-only: there is no setting that downgrades its outcome.
 
 | Scenario | Startup outcome |
 |---|---|
-| **Partial Reachability** — Some servers respond | Validation compares reachable servers only; unreachable servers are logged as `WARNING`. Any mismatch in reachable tools is a `FATAL` finding and blocks startup |
-| **Total Unreachability** — No servers respond | `FATAL` finding: `"Strict mode: all MCP servers unreachable — cannot validate tool ownership. Unreachable servers: [...]."` and startup is blocked. Only the case with no configured reachable servers and no unreachable server produces a logged skip with no finding |
-| **Tool Mismatch** — Reachable but names differ from the registry | `FATAL` finding: `"Strict mode: tool ownership/routing drift detected. Mismatches: .... Unreachable servers: ...."` and startup is blocked |
-
-A runtime-only variant (`check_tool_definitions_runtime` in `agent/services/tool_validation.py`) logs warnings and never raises; it is not part of the startup gate.
+| **Partial Reachability** — Some servers return readable body names | Both comparisons cover only the servers with readable names; a server with an unreadable body keeps its fetch-level `WARNING`/`FATAL` finding. Any mismatch is a `FATAL` finding and blocks startup |
+| **Total Unreachability** — At least one server was fetched and none returned readable body names | `FATAL` finding: `"Strict mode: all MCP servers unreachable — cannot validate tool ownership. Unreachable servers: [...]."` and startup is blocked. Only the case with no server fetched at all produces no finding |
+| **Tool Mismatch** — Reachable but names differ from the registry | One merged `FATAL` finding per drifting server, `Live routing drift [{server}]: {messages}`, and startup is blocked |
 
 ### Startup validation statuses
 

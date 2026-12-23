@@ -240,7 +240,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/session_transition.py` | `SessionTransitionRefusedError` | `class SessionTransitionRefusedError` | Raised when a transition is requested while a turn is running. |
 |  | `SessionTransitionSnapshot` | `class SessionTransitionSnapshot` | Immutable copy of every field a transition commit changes. |
 |  | `SessionTransitionService` | `class SessionTransitionService` | Runs ``/clear new`` and ``/session load`` as one atomic transition. |
-| `scripts/agent/services/tool_validation.py` | `check_tool_definitions_runtime` | `async def check_tool_definitions_runtime(ctx) -> HealthCheckResult` | Runtime validation: no raise, warnings only. |
 | `scripts/agent/services/undo_service.py` | `UndoReloadError` | `class UndoReloadError` | Raised when the memory reload after the undo DB delete failed. |
 |  | `undo_last_turn` | `async def undo_last_turn(ctx) -> UndoResult` | Roll back the last user+assistant turn, gated by the compression boundary. |
 | `scripts/agent/services/workflow_schema.py` | `check_workflow_definition` | `def check_workflow_definition(workflows_dir) -> None` | Raise RuntimeError if the workflow definition file is missing or invalid. |

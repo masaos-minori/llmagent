@@ -1,12 +1,12 @@
 ## Goal
-- Modify drift building and the unreachability rule, and remove `_check_tool_definitions_finding()`, its import and the module docstring sentences about it. Reason: It runs the second fetch and the second comparison.
+- Modify: delete `TestCheckToolDefinitions` and the `_check_tool_definitions` import. Reason: They test the deleted function.
 
 ## Scope
 **Release unit**: single discovery path
-- One file: `scripts/agent/services/mcp_tool_discovery.py`.
+- One file: `tests/agent/test_repl_health.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Import at line 82, call at line 178, method `_check_tool_definitions_finding`, `_build_drift_findings` (checked in Step 3).
+- Repository evidence (from the Plan): Import at line 23, class at line 139 (checked in Step 3).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,41 +27,31 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/services/mcp_tool_discovery.py`
+`tests/agent/test_repl_health.py`
 ### Procedure
-- Collect `body_names` (new) per fetched server in `_fetch_all_server_entries()`.
-- Compare accepted names and body names in `_build_drift_findings()` and add the total-unreachability rule.
-- Delete `_check_tool_definitions_finding()`, its call, the import and the module docstring sentences about it.
+- Delete `TestCheckToolDefinitions` and the `_check_tool_definitions` import.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- Accepted-entry comparison: unchanged (only servers with at least one accepted entry). Body comparison: `validate_routing_against_live()` over every server whose `body_names` (new) is not `None`, including an empty list.
-- Merge per server: concatenate both message lists without duplicates and emit one `Live routing drift [{server}]: {messages}` FATAL finding.
-- Total rule: when at least one server was fetched and every fetched server has `body_names is None`, add one FATAL finding `Strict mode: all MCP servers unreachable — cannot validate tool ownership. Unreachable servers: [sorted keys].` (current text). No server fetched: no finding.
-- Do not change `DiscoveryResult.unreachable` or ADR-004 severities. Keep the file under the 32768 B gate (18881 B now).
+- Remove imports and helpers that become unused. Keep every other class.
 
 ## Compatibility considerations
 N/A: no public interface change
 
 ## Security considerations
-The request still carries `cfg.auth_headers()`; no gate is removed.
+N/A: no new input or privilege
 
 ## Rollback considerations
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/services/test_mcp_tool_discovery.py` passes (module level; run after all documents of this Plan are applied).
-- `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
-- `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
+- `uv run pytest tests/agent/test_repl_health.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run ruff check tests/` reports nothing.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-1` (REQ-001): Startup discovery sends one `/v1/tools` request per enabled HTTP server.
-- `AC-2` (REQ-002): One drifting server produces one drift finding.
-- `AC-3` (REQ-002): A reachable server returning an empty tool list still produces a FATAL drift finding.
-- `AC-4` (REQ-002): An unknown tool name on a rejected entry still produces a FATAL drift finding.
-- `AC-5` (REQ-003): All fetched servers unreachable, or answering only with a rejected response or an unnamed entry, still produces the FATAL "cannot validate tool ownership" finding.
+- `AC-6` (REQ-004): `rg` finds no `tool_validation` import in `scripts/` or `tests/`.
 
 ## Out of Scope
 - `validate_routing_against_live()` and the drift definition; ADR-004 severity rules; the dated logger inventory in `docs/40_shared/`.
@@ -71,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | TestCheckToolDefinitions class (lines 136-324 block) and the tool_validation import removed; unused patch import dropped by ruff --fix |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Deletion of the cases is the test update per Validation plan |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | pytest tests/agent/test_repl_health.py: 38 pass; ruff check tests/: passed; run_validation_gates.py (fast): all applicable gates Pass after batch archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -87,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-003`, `REQ-004`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261223-003811_mcpcallref003_single-discovery-tools-fetch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `scripts/agent/services/mcp_tool_discovery.py`
+- **Related target files**: `tests/agent/test_repl_health.py`

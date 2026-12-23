@@ -1,12 +1,12 @@
 ## Goal
-- Modify `_fetch_server_tools()` and `_warning_fetch_result()` to return the body names. Reason: The names of rejected entries and of an empty list are lost today.
+- Modify: remove the `_check_tool_definitions` monkeypatches, delete the two cases whose subject is the removed wrapper, and add the request-count, empty-list, rejected-entry, single-finding and malformed-entry cases. Reason: Every case that patches the removed import fails once it is gone; two of them test the removed wrapper itself.
 
 ## Scope
 **Release unit**: single discovery path
-- One file: `scripts/agent/services/mcp_tool_discovery_fetch.py`.
+- One file: `tests/agent/services/test_mcp_tool_discovery.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): `_fetch_server_tools` (line 87) returns a 3-tuple; `_normalize_entries` keeps accepted entries only (checked in Step 3).
+- Repository evidence (from the Plan): `monkeypatch.setattr("agent.services.mcp_tool_discovery._check_tool_definitions"` appears 18 times; `test_severity_unified_for_tool_definitions_has_issues` and `test_tool_definitions_check_surfaces_as_outcome_not_exception` assert the output of the removed wrapper (rechecked at procedure generation).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,17 +27,17 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/services/mcp_tool_discovery_fetch.py`
+`tests/agent/services/test_mcp_tool_discovery.py`
 ### Procedure
-- Make `_fetch_server_tools()` and `_warning_fetch_result()` return a fourth element `body_names: list[str] | None`.
+- Remove all `_check_tool_definitions` monkeypatches (18 sites) and the then-unused `HealthCheckResult` imports.
+- Delete the two cases that test the removed wrapper.
+- Add the cases of the Plan.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- `None` for every rejected response (HTTP error, non-200, invalid JSON, non-object body, missing or non-list `tools`, rejected `schema_version` at response level when the names cannot be read per the rule below).
-- For an accepted body, collect `entry["name"]` for every entry; if any entry is not an object with a non-blank string name, return `None` (all or nothing per server, the rule of `_validate_tools_response()`).
-- An entry rejected only by schema validation but carrying a valid name stays in `body_names` (new) (AC-4). A response-level `schema_version` rejection still yields its names when every entry is named.
-- Update the return annotations, docstrings and every return statement. Single fetch timeout stays `get_effective_health_timeout()`.
+- Delete `test_severity_unified_for_tool_definitions_has_issues` and `test_tool_definitions_check_surfaces_as_outcome_not_exception`.
+- Add: `http.get.await_count` equals the number of enabled HTTP servers; empty tool list is a FATAL drift; rejected entry with an unknown name is a FATAL drift; one server drifting in both comparisons yields one finding; all servers unreachable is FATAL; a single server with a non-object entry is FATAL with the total message; no enabled server yields no finding.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -50,13 +50,15 @@ N/A: revert the commit
 
 ## Validation plan
 - `uv run pytest tests/agent/services/test_mcp_tool_discovery.py` passes (module level; run after all documents of this Plan are applied).
-- `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
-- `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
+- `uv run ruff check tests/` reports nothing.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
+- `AC-1` (REQ-001): Startup discovery sends one `/v1/tools` request per enabled HTTP server.
+- `AC-2` (REQ-002): One drifting server produces one drift finding.
 - `AC-3` (REQ-002): A reachable server returning an empty tool list still produces a FATAL drift finding.
 - `AC-4` (REQ-002): An unknown tool name on a rejected entry still produces a FATAL drift finding.
+- `AC-5` (REQ-003): All fetched servers unreachable, or answering only with a rejected response or an unnamed entry, still produces the FATAL "cannot validate tool ownership" finding.
 
 ## Out of Scope
 - `validate_routing_against_live()` and the drift definition; ADR-004 severity rules; the dated logger inventory in `docs/40_shared/`.
@@ -66,9 +68,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | 18 _check_tool_definitions monkeypatch blocks, 2 wrapper cases, unused HealthCheckResult/ServiceWarning imports removed |
+| 2 | Add or update tests per Validation plan | Completed | — | — | TestSingleDiscoveryPath added: AC-1 one request per server, AC-2 merged drift, AC-3 empty list drift, AC-4 rejected-entry drift, AC-5 total rule (2 cases), no-server silence |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | pytest 153 pass (test_mcp_tool_discovery.py + test_repl_health.py, run after all Plan documents applied); ruff check tests/: passed; run_validation_gates.py (fast): all applicable gates Pass after batch archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,10 +84,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-001`, `REQ-003`
 - **Source issue**: issues/20261223-003811_mcpcallref003_single-discovery-tools-fetch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `scripts/agent/services/mcp_tool_discovery_fetch.py`
+- **Related target files**: `tests/agent/services/test_mcp_tool_discovery.py`

@@ -1,12 +1,12 @@
 ## Goal
-- Delete the module. Reason: Nothing but discovery and tests use it.
+- Delete the module. Reason: Every test in it imports the deleted helpers.
 
 ## Scope
 **Release unit**: single discovery path
-- One file: `scripts/agent/services/tool_validation.py`.
+- One file: `tests/agent/test_repl_health_malformed.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): `rg` for `tool_validation` over `scripts/` and `tests/`: discovery line 82 and two test modules (checked in Step 2).
+- Repository evidence (from the Plan): Imports `_collect_server_tool_names` and `_validate_tools_response` at line 4 (checked in Step 3).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,15 +27,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/services/tool_validation.py`
+`tests/agent/test_repl_health_malformed.py`
 ### Procedure
-- Delete the module after `mcp_tool_discovery.py` no longer imports it.
+- Delete the module.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- `git rm scripts/agent/services/tool_validation.py`.
-- Confirm with `rg -n "agent\.services\.tool_validation" scripts tests` that only the test modules changed by this Plan referred to it.
+- `git rm tests/agent/test_repl_health_malformed.py`; every case imports the deleted helpers. Invalid JSON, missing `tools` and disabled-server cases are covered by the discovery tests.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -47,9 +46,8 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/services/test_mcp_tool_discovery.py` passes (module level; run after all documents of this Plan are applied).
-- `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
-- `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
+- `uv run pytest tests/agent/test_repl_health_malformed.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run ruff check tests/` reports nothing.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
@@ -63,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | File deleted with git rm tests/agent/test_repl_health_malformed.py |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Deleted module leaves no pytest target; taxonomy baseline row removed in document 07 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | run_validation_gates.py (fast): all applicable gates Pass after batch archival; check_test_taxonomy: Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -85,4 +83,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `scripts/agent/services/tool_validation.py`
+- **Related target files**: `tests/agent/test_repl_health_malformed.py`

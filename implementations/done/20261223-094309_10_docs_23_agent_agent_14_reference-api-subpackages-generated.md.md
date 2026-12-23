@@ -1,12 +1,12 @@
 ## Goal
-- Delete the module. Reason: Every test in it imports the deleted helpers.
+- Modify: regenerate the guarded block. Reason: It lists the deleted symbol.
 
 ## Scope
-**Release unit**: single discovery path
-- One file: `tests/agent/test_repl_health_malformed.py`.
+**Release unit**: N/A: not part of a release unit
+- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Imports `_collect_server_tool_names` and `_validate_tools_response` at line 4 (checked in Step 3).
+- Repository evidence (from the Plan): Row at line 244 (checked in Step 3).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,14 +27,15 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/agent/test_repl_health_malformed.py`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 ### Procedure
-- Delete the module.
+- Regenerate the guarded block.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- `git rm tests/agent/test_repl_health_malformed.py`; every case imports the deleted helpers. Invalid JSON, missing `tools` and disabled-server cases are covered by the discovery tests.
+- `uv run python tools/generate_reference_table.py --manifests`, then `uv run python tools/generate_reference_table.py --check`.
+- Do not edit between the guard comments by hand.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -46,12 +47,11 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/test_repl_health_malformed.py` passes (module level; run after all documents of this Plan are applied).
-- `uv run ruff check tests/` reports nothing.
+- `uv run python tools/generate_reference_table.py --check` reports no drift.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-6` (REQ-004): `rg` finds no `tool_validation` import in `scripts/` or `tests/`.
+- `AC-7` (REQ-004): The reference-table check and the validation gates pass without rows for the deleted files.
 
 ## Out of Scope
 - `validate_routing_against_live()` and the drift definition; ADR-004 severity rules; the dated logger inventory in `docs/40_shared/`.
@@ -61,9 +61,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Guarded block of docs/23_agent/agent_14_reference-api-subpackages-generated.md re-rendered from manifests (1 row removed) |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | — | — | docs checkers via run_validation_gates.py (fast): all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +82,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `tests/agent/test_repl_health_malformed.py`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

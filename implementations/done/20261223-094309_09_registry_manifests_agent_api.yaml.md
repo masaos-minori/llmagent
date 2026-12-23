@@ -1,12 +1,12 @@
 ## Goal
-- Modify: delete `TestCheckToolDefinitions` and the `_check_tool_definitions` import. Reason: They test the deleted function.
+- Modify: remove the `check_tool_definitions_runtime` entry. Reason: The manifest lists a deleted symbol.
 
 ## Scope
 **Release unit**: single discovery path
-- One file: `tests/agent/test_repl_health.py`.
+- One file: `registry/manifests/agent_api.yaml`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Import at line 23, class at line 139 (checked in Step 3).
+- Repository evidence (from the Plan): Entry `file: scripts/agent/services/tool_validation.py` at line 1670 (checked in Step 3).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,14 +27,15 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/agent/test_repl_health.py`
+`registry/manifests/agent_api.yaml`
 ### Procedure
-- Delete `TestCheckToolDefinitions` and the `_check_tool_definitions` import.
+- Regenerate the manifest after the source change.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- Remove imports and helpers that become unused. Keep every other class.
+- `uv run python tools/generate_reference_table.py --manifests`, then `uv run python tools/generate_reference_table.py --check`.
+- The only expected removal is the `check_tool_definitions_runtime` entry; review the diff and do not hand-edit.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -46,12 +47,11 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/test_repl_health.py` passes (module level; run after all documents of this Plan are applied).
-- `uv run ruff check tests/` reports nothing.
+- `uv run python tools/generate_reference_table.py --check` reports no drift.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-6` (REQ-004): `rg` finds no `tool_validation` import in `scripts/` or `tests/`.
+- `AC-7` (REQ-004): The reference-table check and the validation gates pass without rows for the deleted files.
 
 ## Out of Scope
 - `validate_routing_against_live()` and the drift definition; ADR-004 severity rules; the dated logger inventory in `docs/40_shared/`.
@@ -61,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | agent_api.yaml regenerated via tools/generate_reference_table.py --manifests; check_tool_definitions_runtime row dropped |
+| 2 | Add or update tests per Validation plan | Completed | — | — | N/A: manifest regeneration, no test change |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | generate_reference_table.py --check: no drift; run_validation_gates.py (fast): all applicable gates Pass after batch archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +83,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `tests/agent/test_repl_health.py`
+- **Related target files**: `registry/manifests/agent_api.yaml`

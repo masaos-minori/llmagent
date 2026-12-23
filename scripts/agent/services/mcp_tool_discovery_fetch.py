@@ -3,8 +3,9 @@
 Fetch and validation layer for agent/services/mcp_tool_discovery.py. One HTTP round-trip
 per HTTP-transport MCP server, plus every response-level and entry-level rejection that a
 round-trip can produce:
-  _fetch_server_tools: one server's /v1/tools round-trip, returning entries, findings and
-    an unreachable flag
+  _fetch_server_tools: one server's /v1/tools round-trip, returning entries, findings, an
+    unreachable flag and the response body's tool names
+  _body_tool_names: all-or-nothing name extraction from a response body's tool list
   _schema_version_error: response-level schema_version acceptance
   _normalize_entries: response body to raw (server_key, server_url, entry) tuples
   ValidatedToolEntry: the typed entry shape `_validate_entry` returns once the checks pass
@@ -86,8 +87,15 @@ _RawEntry = tuple[str, str, ValidatedToolEntry]
 
 async def _fetch_server_tools(
     http_client: httpx.AsyncClient, server_key: str, cfg: McpServerConfig
-) -> tuple[list[_RawEntry], list[StartupCheckOutcome], bool]:
-    """Fetch one server's /v1/tools response. Returns (entries, findings, is_unreachable)."""
+) -> tuple[list[_RawEntry], list[StartupCheckOutcome], bool, list[str] | None]:
+    """Fetch one server's /v1/tools response.
+
+    Returns (entries, findings, is_unreachable, body_names). `body_names` is every
+    entry name of a readable response body (see `_body_tool_names`), or None when the
+    response was rejected or the names cannot be read. Every rejection branch carries
+    None except a response-level `schema_version` rejection, which still yields its
+    names when every entry is named.
+    """
     try:
         resp = await http_client.get(
             f"{cfg.url}{_TOOLS_ENDPOINT}",
@@ -119,7 +127,11 @@ async def _fetch_server_tools(
 
     schema_error = _schema_version_error(server_key, body)
     if schema_error is not None:
-        return _warning_fetch_result(schema_error)
+        raw_tools = body.get("tools")
+        return _warning_fetch_result(
+            schema_error,
+            _body_tool_names(raw_tools) if isinstance(raw_tools, list) else None,
+        )
 
     tools = body.get("tools")
     if not isinstance(tools, list):
@@ -129,7 +141,7 @@ async def _fetch_server_tools(
         )
 
     entries, entry_findings = _normalize_entries(server_key, cfg.url, tools)
-    return entries, entry_findings, False
+    return entries, entry_findings, False, _body_tool_names(tools)
 
 
 def _validate_entry(
@@ -179,9 +191,9 @@ def _unified_findings(
 
 
 def _warning_fetch_result(
-    msg: str,
-) -> tuple[list[_RawEntry], list[StartupCheckOutcome], bool]:
-    """Build a (no entries, one WARNING finding, unreachable=True) fetch result."""
+    msg: str, body_names: list[str] | None = None
+) -> tuple[list[_RawEntry], list[StartupCheckOutcome], bool, list[str] | None]:
+    """Build a (no entries, one WARNING finding, unreachable=True, body_names) result."""
     return (
         [],
         [
@@ -190,6 +202,7 @@ def _warning_fetch_result(
             )
         ],
         True,
+        body_names,
     )
 
 
@@ -248,6 +261,25 @@ def _normalize_entries(
         if normalized is not None:
             entries.append((server_key, server_url, normalized))
     return entries, findings
+
+
+def _body_tool_names(tools: list[object]) -> list[str] | None:
+    """Return every entry name of a response body, or None when one name is unreadable.
+
+    All-or-nothing per server: the body counts as readable only when every entry is
+    an object with a non-blank string `name`; otherwise the whole server is treated
+    as unanswered. An entry rejected only by schema validation stays in the list as
+    long as its name is readable. An empty tool list is a readable body with no names.
+    """
+    names: list[str] = []
+    for entry in tools:
+        if not isinstance(entry, dict):
+            return None
+        name = entry.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return None
+        names.append(name)
+    return names
 
 
 def _entry_schema_error(

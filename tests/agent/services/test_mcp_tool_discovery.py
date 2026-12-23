@@ -24,11 +24,7 @@ from agent.services.mcp_tool_discovery_registry import (
     _build_runtime_tools,
     _dedupe_and_build,
 )
-from agent.shared.health_models import (
-    HealthCheckResult,
-    ServiceWarning,
-    StartupCheckStatus,
-)
+from agent.shared.health_models import StartupCheckOutcome, StartupCheckStatus
 from fastapi.testclient import TestClient
 from shared.mcp_config import (
     McpServerConfig,
@@ -1269,10 +1265,6 @@ class TestDiscoverAllServerFilter:
     async def test_disabled_server_is_skipped_no_http_call(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         srv_cfg = McpServerConfig(
             transport=TransportType.HTTP,
             url="http://127.0.0.1:9000",
@@ -1303,10 +1295,6 @@ class TestDiscoverAllServerFilter:
     async def test_disabled_server_with_required_flag_still_skipped(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         srv_cfg = McpServerConfig(
             transport=TransportType.HTTP,
             url="http://127.0.0.1:9000",
@@ -2080,10 +2068,6 @@ class TestDriftDetection:
     async def test_no_duplicate_no_drift_finding(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
 
         # Register both tools in the static registry so live discovery matches
         reg = get_registry()
@@ -2265,6 +2249,196 @@ class TestDriftDetection:
             _reset_registry_for_testing()
 
 
+# ── mcpcallref003: single discovery path (one fetch, two comparisons, total rule) ─
+
+
+class TestSingleDiscoveryPath:
+    """One fetch per server, merged drift comparisons and the total-unreachability rule."""
+
+    @staticmethod
+    def _drift_findings(
+        result: DiscoveryResult, server_key: str
+    ) -> list[StartupCheckOutcome]:
+        return [
+            f
+            for f in result.findings
+            if f.source == "mcp_tool_discovery"
+            and f.message.startswith(f"Live routing drift [{server_key}]")
+        ]
+
+    @pytest.mark.asyncio
+    async def test_one_request_per_enabled_http_server(self) -> None:
+        """AC-1: discovery sends exactly one /v1/tools request per enabled HTTP server."""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = _async_result(_resp(200, {"schema_version": "1.0", "tools": []}))
+        ctx = _make_ctx(
+            {
+                "srv1": _server("http://srv1:9000"),
+                "srv2": _server("http://srv2:9000"),
+                "off_srv": _server("http://off:9000", startup_mode=StartupMode.NONE),
+            },
+            http,
+        )
+
+        await McpToolDiscoveryService(
+            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+        ).discover_all()
+
+        assert http.get.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_empty_tool_list_is_fatal_drift(self) -> None:
+        """AC-3: a reachable server answering an empty tool list still drifts FATAL."""
+        reg = get_registry()
+        reg.register(ToolDefinition(name="owned_probe", server_key="srv"))
+        try:
+            http = AsyncMock(spec=httpx.AsyncClient)
+            http.get = _async_result(_resp(200, {"schema_version": "1.0", "tools": []}))
+            ctx = _make_ctx({"srv": _server()}, http)
+
+            result = await McpToolDiscoveryService(
+                ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+            ).discover_all()
+
+            drift = self._drift_findings(result, "srv")
+            assert len(drift) == 1
+            assert drift[0].status == StartupCheckStatus.FATAL
+            assert "owned_probe" in drift[0].message
+            assert not any(
+                "cannot validate tool ownership" in f.message for f in result.findings
+            )
+        finally:
+            _reset_registry_for_testing()
+
+    @pytest.mark.asyncio
+    async def test_rejected_entry_with_unknown_name_is_fatal_drift(self) -> None:
+        """AC-4: a schema-rejected entry still names its tool for the body comparison."""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = _async_result(
+            _resp(
+                200,
+                {
+                    "schema_version": "1.0",
+                    "tools": [
+                        {"name": "unknown_probe", "description": "d", "inputSchema": {}}
+                    ],
+                },
+            )
+        )
+        ctx = _make_ctx({"srv": _server(required=False)}, http)
+
+        result = await McpToolDiscoveryService(
+            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+        ).discover_all()
+
+        drift = self._drift_findings(result, "srv")
+        assert len(drift) == 1
+        assert drift[0].status == StartupCheckStatus.FATAL
+        assert "unknown_probe" in drift[0].message
+        rejected_entries = [
+            f for f in result.findings if "failed schema-2.0 validation" in f.message
+        ]
+        assert len(rejected_entries) == 1
+        assert rejected_entries[0].status == StartupCheckStatus.WARNING
+
+    @pytest.mark.asyncio
+    async def test_both_comparisons_drift_yield_one_finding(self) -> None:
+        """AC-2: a server drifting in both comparisons produces exactly one finding."""
+        reg = get_registry()
+        reg.register(ToolDefinition(name="both_drift_tool", server_key="srv1"))
+        try:
+            http = AsyncMock(spec=httpx.AsyncClient)
+            http.get = _async_result(
+                _resp(
+                    200,
+                    {"schema_version": "1.0", "tools": [_tool_entry("other_tool", [])]},
+                )
+            )
+            ctx = _make_ctx({"srv1": _server("http://srv1:9000", required=False)}, http)
+
+            result = await McpToolDiscoveryService(
+                ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+            ).discover_all()
+
+            drift = self._drift_findings(result, "srv1")
+            assert len(drift) == 1
+            assert drift[0].status == StartupCheckStatus.FATAL
+            assert "both_drift_tool" in drift[0].message
+            assert "other_tool" in drift[0].message
+        finally:
+            _reset_registry_for_testing()
+
+    @pytest.mark.asyncio
+    async def test_all_servers_unreachable_is_total_fatal(self) -> None:
+        """AC-5: every fetched server unreachable yields the total-unreachability FATAL."""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        ctx = _make_ctx(
+            {
+                "bad2": _server("http://bad2:9000", required=False),
+                "bad1": _server("http://bad1:9000", required=False),
+            },
+            http,
+        )
+
+        result = await McpToolDiscoveryService(
+            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+        ).discover_all()
+
+        totals = [
+            f for f in result.findings if "cannot validate tool ownership" in f.message
+        ]
+        assert len(totals) == 1
+        assert totals[0].status == StartupCheckStatus.FATAL
+        assert "Unreachable servers: ['bad1', 'bad2']." in totals[0].message
+
+    @pytest.mark.asyncio
+    async def test_unnameable_entry_counts_as_unanswered_for_the_total_rule(
+        self,
+    ) -> None:
+        """AC-5: a server whose body has a non-object entry counts as unanswered."""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = _async_result(
+            _resp(
+                200,
+                {
+                    "schema_version": "1.0",
+                    "tools": [
+                        {"name": "named_probe", "description": "d", "inputSchema": {}},
+                        "not-an-object",
+                    ],
+                },
+            )
+        )
+        ctx = _make_ctx({"srv": _server(required=False)}, http)
+
+        result = await McpToolDiscoveryService(
+            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+        ).discover_all()
+
+        totals = [
+            f for f in result.findings if "cannot validate tool ownership" in f.message
+        ]
+        assert len(totals) == 1
+        assert totals[0].status == StartupCheckStatus.FATAL
+        assert "Unreachable servers: ['srv']." in totals[0].message
+        assert self._drift_findings(result, "srv") == []
+
+    @pytest.mark.asyncio
+    async def test_no_enabled_server_yields_no_finding(self) -> None:
+        """No server was fetched, so the total-unreachability rule stays silent."""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = AsyncMock()
+        ctx = _make_ctx({}, http)
+
+        result = await McpToolDiscoveryService(
+            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+        ).discover_all()
+
+        http.get.assert_not_called()
+        assert result.findings == []
+
+
 # ── unified severity matrix ────────────────────────────────────────────────────
 
 
@@ -2322,92 +2496,6 @@ class TestUnifiedSeverity:
         assert len(dup_findings) == 1
         assert dup_findings[0].status == StartupCheckStatus.FATAL
 
-    @pytest.mark.asyncio
-    async def test_severity_unified_for_tool_definitions_has_issues(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """tool_definitions findings are always FATAL (strict-only)."""
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(
-                return_value=HealthCheckResult(
-                    warnings=[
-                        ServiceWarning(
-                            label="srv", url="http://srv:9000", message="mismatch"
-                        )
-                    ]
-                )
-            ),
-        )
-
-        http = AsyncMock(spec=httpx.AsyncClient)
-
-        async def _get(
-            url: str,
-            timeout: float = 5.0,
-            headers: dict | None = None,
-        ) -> MagicMock:
-            return _resp(
-                200,
-                {
-                    "schema_version": "1.0",
-                    "tools": [{"name": "grep", "description": "d", "inputSchema": {}}],
-                },
-            )
-
-        http.get = AsyncMock(side_effect=_get)
-        ctx = _make_ctx({"srv": _server()}, http)
-
-        result = await McpToolDiscoveryService(
-            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
-        ).discover_all()
-
-        mcp_findings = [f for f in result.findings if f.source == "mcp_tool_discovery"]
-        tool_defs_findings = [f for f in mcp_findings if "mismatch" in f.message]
-        assert len(tool_defs_findings) == 1
-        assert tool_defs_findings[0].status == StartupCheckStatus.FATAL
-
-
-# ── tool definitions check surfaces as outcome, not exception ──────────────────
-
-
-@pytest.mark.asyncio
-async def test_tool_definitions_check_surfaces_as_outcome_not_exception(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        "agent.services.mcp_tool_discovery._check_tool_definitions",
-        AsyncMock(side_effect=RuntimeError("boom")),
-    )
-
-    http = AsyncMock(spec=httpx.AsyncClient)
-
-    async def _get(
-        url: str,
-        timeout: float = 5.0,
-        headers: dict | None = None,
-    ) -> MagicMock:
-        return _resp(
-            200,
-            {
-                "schema_version": "1.0",
-                "tools": [{"name": "grep", "description": "d", "inputSchema": {}}],
-            },
-        )
-
-    http.get = AsyncMock(side_effect=_get)
-    ctx = _make_ctx({"srv": _server()}, http)
-
-    result = await McpToolDiscoveryService(
-        ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
-    ).discover_all()
-
-    mcp_findings = [f for f in result.findings if f.source == "mcp_tool_discovery"]
-    tool_defs_findings = [f for f in mcp_findings if "boom" in f.message]
-    assert len(tool_defs_findings) == 1
-    assert tool_defs_findings[0].status == StartupCheckStatus.FATAL
-
 
 # ── REQ-008: Required-server malformed entry FATAL escalation ──────────────────
 
@@ -2417,10 +2505,6 @@ class TestRequiredServerMalformedEntryFatalEscalation:
     async def test_malformed_entry_on_required_server_becomes_fatal(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         srv_cfg = McpServerConfig(
             transport=TransportType.HTTP,
             url="http://127.0.0.1:9000",
@@ -2482,10 +2566,6 @@ class TestRequiredServerMalformedEntryFatalEscalation:
     async def test_malformed_entry_on_optional_server_remains_warning(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         srv_cfg = McpServerConfig(
             transport=TransportType.HTTP,
             url="http://127.0.0.1:9000",
@@ -2597,10 +2677,6 @@ class TestRequiredCapabilityCheck:
     async def test_declared_required_capability_present_no_fatal(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         # The tool declares the required capability, and its server's report proves it `ok`.
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
@@ -2648,10 +2724,6 @@ class TestRequiredCapabilityCheck:
     async def test_missing_required_capability_produces_fatal(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         # Tool declares a different capability than the required one.
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
@@ -2698,10 +2770,6 @@ class TestRequiredCapabilityCheck:
         prove readiness still produces FATAL, which is what keeps the check fail-closed without the
         removed catalog-absence branch.
         """
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         # Manifest has no entry for the required server.
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
@@ -2749,10 +2817,6 @@ class TestRequiredCapabilityCheck:
         capability `ok`, so the check engages through the report and produces nothing. The removed
         inert guard would have reported nothing here for the wrong reason.
         """
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
             lambda self: {
@@ -2802,10 +2866,6 @@ class TestRequiredCapabilityCheck:
         """When the capability model is engaged (another server surfaces a
         capability), a disabled-but-required server surfaces zero tools, so its
         required capability is unproven and the check fails closed."""
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         # Only the disabled required server carries a required capability; the
         # enabled server is not required and only needs to engage the model.
         monkeypatch.setattr(
@@ -2865,10 +2925,6 @@ class TestRequiredCapabilityCheck:
         """A manifest that cannot be read fails closed (REQ-005): no required
         server can prove its declared capability, so startup blocks."""
         monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
-        monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
             self._boom_manifest,
         )
@@ -2912,10 +2968,6 @@ class TestRequiredCapabilityCheck:
         A body that does not prove readiness is still FATAL, which is what keeps startup blocked
         without a separate "the manifest must state it" branch.
         """
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         # Manifest lists the server but declares no required_capability.
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
@@ -2964,10 +3016,6 @@ class TestRequiredCapabilityProofFromTheReport:
     def _ctx(
         monkeypatch: pytest.MonkeyPatch, catalog: Mapping[str, object]
     ) -> MagicMock:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
             lambda self: catalog,
@@ -3114,10 +3162,6 @@ class TestStrictConfigDependentField:
 
     @staticmethod
     def _ctx(monkeypatch: pytest.MonkeyPatch, entry: dict[str, object]) -> MagicMock:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         srv_cfg = _server(startup_mode=StartupMode.PERSISTENT)
         srv_cfg.required = False
         http = AsyncMock(spec=httpx.AsyncClient)
@@ -3208,10 +3252,6 @@ class TestDiscoverAllCapabilityExclusion:
     def _ctx(
         monkeypatch: pytest.MonkeyPatch, report: Mapping[str, object]
     ) -> MagicMock:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
         monkeypatch.setattr(
             "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
             lambda self: TestDiscoverAllCapabilityExclusion._catalog(),
@@ -3318,10 +3358,6 @@ class TestCatalogLoadOrderBeforeRegistryConstruction:
     async def test_missing_catalog_is_observable_before_any_tool_row_exists(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "agent.services.mcp_tool_discovery._check_tool_definitions",
-            AsyncMock(return_value=HealthCheckResult()),
-        )
 
         def _boom(self) -> dict[str, object]:
             raise OSError("manifest missing")

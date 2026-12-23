@@ -117,7 +117,6 @@ tests/agent/test_removed_config_keys_rejected.py	issues/done/20261119-145310_cli
 tests/agent/test_repl.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_repl_error_handling.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_repl_health.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_repl_health_malformed.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_repository_gateway.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_resource_shutdown_coordinator.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_retry_helper.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

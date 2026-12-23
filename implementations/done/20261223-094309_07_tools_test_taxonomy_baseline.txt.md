@@ -1,12 +1,12 @@
 ## Goal
-- Modify: remove the row of the deleted module. Reason: A stale baseline row fails the checker.
+- Modify: remove the row of the deleted test module. Reason: The row would name a missing file.
 
 ## Scope
 **Release unit**: single discovery path
-- One file: `tools/check_docstrings_baseline.txt`.
+- One file: `tools/test_taxonomy_baseline.txt`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Line 60; `tools/check_docstrings.py` fails on stale entries (checked in Step 3).
+- Repository evidence (from the Plan): Line 121 (checked in Step 3).
 - The issue's accepted edge holds: when every server is rejected only for `schema_version`, discovery now reports the total-unreachability FATAL, where the second path compared names.
 - The separate 5.0 second timeout of the second fetch is dropped; the single fetch keeps `get_effective_health_timeout()`.
 - Overlaps on `tools/test_taxonomy_baseline.txt`, `tools/check_docstrings_baseline.txt`, `registry/manifests/agent_api.yaml` and the generated agent docs with other plans are row-level and compatible.
@@ -27,14 +27,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tools/check_docstrings_baseline.txt`
+`tools/test_taxonomy_baseline.txt`
 ### Procedure
-- Remove the row `agent/services/tool_validation.py`.
+- Remove the row of `tests/agent/test_repl_health_malformed.py`.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- Remove only that row; `tools/check_docstrings.py` fails on stale entries.
+- Remove only that row; `uv run python tools/check_test_taxonomy.py` passes.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -59,9 +59,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Row tests/agent/test_repl_health_malformed.py removed from tools/test_taxonomy_baseline.txt |
+| 2 | Add or update tests per Validation plan | Completed | — | — | N/A: baseline file has no tests |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | check_test_taxonomy: Pass; run_validation_gates.py (fast): all applicable gates Pass after batch archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -81,4 +81,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-015743_mcpcallref003_single-discovery-tools-fetch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094309
-- **Related target files**: `tools/check_docstrings_baseline.txt`
+- **Related target files**: `tools/test_taxonomy_baseline.txt`

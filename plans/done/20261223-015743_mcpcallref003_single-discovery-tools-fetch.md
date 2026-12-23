@@ -142,9 +142,9 @@ Required: `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_st
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Return body names and compare them in discovery | In Progress | — | — |  |
-| 2 | Delete the old module, its tests and list rows | In Progress | — | — |  |
-| 3 | Regenerate and update docs | In Progress | — | — |  |
+| 1 | Return body names and compare them in discovery | Completed | — | 20261223-153224 |  |
+| 2 | Delete the old module, its tests and list rows | Completed | — | 20261223-153224 |  |
+| 3 | Regenerate and update docs | Completed | — | 20261223-153224 |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -155,17 +155,17 @@ Required: `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_st
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094309_01_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094309_02_scripts_agent_services_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094309_03_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094309_04_scripts_agent_services_tool_validation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_05_tests_agent_test_repl_health.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_06_tests_agent_test_repl_health_malformed.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_07_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_08_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_09_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094309_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-094309_11_docs_22_mcp_mcp_06_09_startup-validation-behavior-tool_definitions_strict.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094309_01_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094309_02_scripts_agent_services_mcp_tool_discovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094309_03_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094309_04_scripts_agent_services_tool_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_05_tests_agent_test_repl_health.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_06_tests_agent_test_repl_health_malformed.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_07_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_08_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_09_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094309_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-094309_11_docs_22_mcp_mcp_06_09_startup-validation-behavior-tool_definitions_strict.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

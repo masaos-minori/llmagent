@@ -61,8 +61,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Canonical description rewritten: check owned by _build_drift_findings fed by the fetch module, single fetch, two comparisons, one merged finding per server, total-unreachability FATAL; runtime-only variant paragraph and stale message texts removed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | — | — | docs checkers via run_validation_gates.py (fast): all Pass after batch archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

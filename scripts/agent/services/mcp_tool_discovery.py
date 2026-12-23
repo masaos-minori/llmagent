@@ -7,9 +7,9 @@ This service fetches every HTTP-transport MCP server's `/v1/tools` endpoint,
 validates each entry's shape, normalizes valid entries into
 `shared.runtime_tool.RuntimeTool` instances via `build_runtime_tool()`,
 detects cross-server duplicate tool names, validates live tool lists against
-the static `ToolRegistry` for drift, absorbs `_check_tool_definitions` startup
-validation, and reads `schema_version`/`capabilities` keys on the response body
-and per-tool entries. A response body missing `schema_version`, or declaring
+the static `ToolRegistry` for drift by comparing the accepted entries and the
+raw response body names on the same fetch, and reads
+`schema_version`/`capabilities` keys on the response body and per-tool entries. A response body missing `schema_version`, or declaring
 one other than `mcp_servers.server.MCP_TOOL_SCHEMA_VERSION`, is rejected outright
 (all of that server's tools excluded, one WARNING/FATAL finding) — the server
 and this discovery client must speak the same tool-schema version.
@@ -19,10 +19,14 @@ of findings the startup pipeline can report.
 The `/v1/tools` round-trip and the response- and entry-level validation live in
 `mcp_tool_discovery_fetch.py`; cross-server duplicate exclusion and `RuntimeToolRegistry`
 building live in `mcp_tool_discovery_registry.py`; this module keeps the orchestration —
-severity escalation, drift, write-classification and tool-definition findings.
+severity escalation, drift and write-classification findings.
 
 Discovery fetches `/v1/tools` once per server. Each fetch is a single, self-contained
-HTTP call; this module performs no second cross-module fetch of the same data.
+HTTP call; this module performs no second cross-module fetch of the same data. Drift
+merges the accepted-entry comparison and the body-name comparison (a readable body
+counts even when empty) into one finding per server, and a round in which at least
+one server was fetched and none returned body names is one FATAL total-unreachability
+finding.
 
 Duplicate-tool-name handling (concrete decision, stated explicitly per the
 requirement's "avoid automatic priority selection" constraint): when the same
@@ -32,7 +36,7 @@ alternative, first-wins-with-a-warning, risks silently routing calls to an
 arbitrary server). A duplicate is **always** reported as `FATAL` — a
 duplicated tool is unusable, so there is no WARNING-only case.
 
-Severity (strict-only): drift, write-classification and tool-definition
+Severity (strict-only): drift, write-classification and total-unreachability
 findings are always `FATAL`; per-server findings escalate by the server
 `required` flag in `_escalate_unreachable_findings`.
 
@@ -79,7 +83,6 @@ from agent.services.mcp_tool_discovery_fetch import (
     _unified_findings,
 )
 from agent.services.mcp_tool_discovery_registry import _dedupe_and_build
-from agent.services.tool_validation import _check_tool_definitions
 from agent.shared.health_models import StartupCheckOutcome, StartupCheckStatus
 from agent.tool_policy import check_write_classification
 
@@ -134,7 +137,12 @@ class McpToolDiscoveryService:
 
     async def discover_all(self) -> DiscoveryResult:
         """Fetch tools from every HTTP-transport MCP server and build a registry."""
-        entries, findings, unreachable = await self._fetch_all_server_entries()
+        (
+            entries,
+            findings,
+            unreachable,
+            body_names,
+        ) = await self._fetch_all_server_entries()
         unavailable_keys = frozenset(unreachable)
         allowed_servers = frozenset(allowed_server_keys(self._posture_gates))
         try:
@@ -173,11 +181,8 @@ class McpToolDiscoveryService:
             degraded_capabilities=degraded,
         )
         findings.extend(dedup_findings)
-        findings.extend(self._build_drift_findings(entries))
+        findings.extend(self._build_drift_findings(entries, body_names))
         findings.extend(self._build_write_classification_findings(registry))
-        tool_defs_finding = await self._check_tool_definitions_finding()
-        if tool_defs_finding is not None:
-            findings.append(tool_defs_finding)
         return DiscoveryResult(
             registry=registry,
             findings=findings,
@@ -197,22 +202,30 @@ class McpToolDiscoveryService:
 
     async def _fetch_all_server_entries(
         self,
-    ) -> tuple[list[_RawEntry], list[StartupCheckOutcome], list[str]]:
+    ) -> tuple[
+        list[_RawEntry],
+        list[StartupCheckOutcome],
+        list[str],
+        dict[str, list[str] | None],
+    ]:
         """Fetch every HTTP-transport server's tools and collect its findings.
 
-        Returns `(entries, findings, unreachable)`. A server's findings are escalated
-        to FATAL when that server is `required` (ADR-004), whether the fetch failed or
-        it returned per-tool findings; the server key is recorded in `unreachable` only
-        when the fetch itself failed.
+        Returns `(entries, findings, unreachable, body_names)`. A server's findings
+        are escalated to FATAL when that server is `required` (ADR-004), whether the
+        fetch failed or it returned per-tool findings; the server key is recorded in
+        `unreachable` only when the fetch itself failed. `body_names` maps every
+        fetched server key to its response body names (`None` when the names could
+        not be read), consumed by `_build_drift_findings()`.
         """
         entries: list[_RawEntry] = []
         findings: list[StartupCheckOutcome] = []
         unreachable: list[str] = []
+        body_names: dict[str, list[str] | None] = {}
         http_client = self._ctx.services_required.http
         for key, cfg in self._ctx.cfg.mcp.mcp_servers.items():
             if cfg.transport != TransportType.HTTP or not cfg.url or cfg.is_disabled:
                 continue
-            fetched, server_findings, is_unreachable = await _fetch_server_tools(
+            fetched, server_findings, is_unreachable, names = await _fetch_server_tools(
                 http_client, key, cfg
             )
             findings.extend(
@@ -221,26 +234,60 @@ class McpToolDiscoveryService:
             if is_unreachable:
                 unreachable.append(key)
             entries.extend(fetched)
-        return entries, findings, unreachable
+            body_names[key] = names
+        return entries, findings, unreachable, body_names
 
     def _build_drift_findings(
-        self, entries: list[_RawEntry]
+        self, entries: list[_RawEntry], body_names: dict[str, list[str] | None]
     ) -> list[StartupCheckOutcome]:
-        """Build drift findings by comparing live tool lists against the static ToolRegistry.
+        """Build drift findings from the single fetch: accepted names, body names, total rule.
 
-        Reuses `discover_all()`'s already-fetched `(server_key, server_url, entry)` tuples
-        to build `{server_key: [tool_name, ...]}` shape without a second fetch.
+        Reuses `discover_all()`'s already-fetched data without a second fetch. The
+        accepted-entry comparison covers only servers with at least one accepted
+        entry (unchanged). The body-name comparison covers every server whose body
+        names were readable, including an empty list. Per server, both message lists
+        are concatenated without duplicates into one FATAL finding. Finally, when at
+        least one server was fetched and every fetched server has unreadable body
+        names, one FATAL total-unreachability finding is added.
         """
         per_server: dict[str, list[str]] = {}
         for server_key, _url, entry in entries:
             per_server.setdefault(server_key, []).append(str(entry["name"]))
-        drift = validate_routing_against_live(live_tool_lists=per_server)
-        if not drift:
-            return []
-        return _unified_findings(
-            (f"Live routing drift [{sk}]: {msgs}" for sk, msgs in drift.items()),
+        drift_messages: dict[str, list[str]] = {}
+        for drift in (
+            validate_routing_against_live(live_tool_lists=per_server),
+            validate_routing_against_live(
+                live_tool_lists={
+                    server_key: names
+                    for server_key, names in body_names.items()
+                    if names is not None
+                }
+            ),
+        ):
+            for server_key, messages in drift.items():
+                merged = drift_messages.setdefault(server_key, [])
+                for message in messages:
+                    if message not in merged:
+                        merged.append(message)
+        findings = _unified_findings(
+            (
+                f"Live routing drift [{sk}]: {msgs}"
+                for sk, msgs in drift_messages.items()
+            ),
             StartupCheckStatus.FATAL,
         )
+        if body_names and all(names is None for names in body_names.values()):
+            findings.append(
+                StartupCheckOutcome(
+                    source=_SOURCE,
+                    status=StartupCheckStatus.FATAL,
+                    message=(
+                        "Strict mode: all MCP servers unreachable — cannot validate "
+                        f"tool ownership. Unreachable servers: {sorted(body_names)}."
+                    ),
+                )
+            )
+        return findings
 
     def _build_write_classification_findings(
         self, registry: RuntimeToolRegistry
@@ -258,27 +305,6 @@ class McpToolDiscoveryService:
             (f"Declared write classification drift: {msg}" for msg in messages),
             StartupCheckStatus.FATAL,
         )
-
-    async def _check_tool_definitions_finding(self) -> StartupCheckOutcome | None:
-        """Wrap `_check_tool_definitions` to surface failures as data, not exceptions.
-
-        Converts any RuntimeError raised by the helper into a
-        `FATAL` StartupCheckOutcome instead of letting it propagate — this
-        resolves the old quirk where drift detection was silently downgraded
-        to "skipped" by an unrelated exception handler.
-        """
-        status = StartupCheckStatus.FATAL
-        try:
-            result = await _check_tool_definitions(self._ctx, strict=True)
-            if result.has_issues:
-                return StartupCheckOutcome(
-                    source=_SOURCE,
-                    status=status,
-                    message="; ".join(result.warning_messages()),
-                )
-            return None
-        except RuntimeError as exc:
-            return StartupCheckOutcome(source=_SOURCE, status=status, message=str(exc))
 
     def _escalate_unreachable_findings(
         self, server_findings: list[StartupCheckOutcome], is_required: bool
