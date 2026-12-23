@@ -112,8 +112,8 @@ archive directory `issues/done/`.
 Before creating a new Plan, verify whether one already exists for this Issue, to prevent
 duplicate plans from concurrent agents on one Issue.
 
-- Use a content-based check, not a filename glob (Plan filenames use the Plan-*generation*
-  timestamp, not the Issue's): for the current Issue's
+- Use a content-based check, not a filename glob (Plan timestamps differ from the Issue's):
+  for the current Issue's
   repository-relative path (`{issue_path}`), search for an exact
   `- **Source issue**: {issue_path}` line inside the `## Traceability` section of any
   file in `plans/*.md` or `plans/done/*.md` (e.g.
@@ -319,10 +319,10 @@ acceptance criteria" section of `skills/issue-to-plan/workflow-edge.md`.
 #### Generate the Plan
 
 - Output language: see `rules/skill-runtime.md` §Output language.
-- Determine the timestamp by running: `date +%Y%m%d-%H%M%S`.
-- Immediately before writing the file, repeat Step 1b's content-based search for this
-  Issue. Another agent may have written a Plan during Steps 2-5, and a different timestamp
-  would not make the paths collide. If a match now exists, do not write; return to Step
+- The timestamp is the one `generate_workitem.py --kind plan` puts in the filename (run `date`
+  only when the scaffold is unavailable).
+- Immediately before writing the file, repeat Step 1b's content-based search: another
+  agent may have written a Plan meanwhile, and the paths would not collide. If a match now exists, do not write; return to Step
   1b's branches.
 - Name the Plan with the Issue naming convention (`skills/issue-creator/SKILL.md` Issue
   Filename Generation), `{timestamp}_{id}_{slug}.md`: copy `{id}` (the segment between the first
@@ -460,7 +460,7 @@ acceptance criteria" section of `skills/issue-to-plan/workflow-edge.md`.
   Workflow phase `issue-to-plan`; Source issue = the Issue path; Source requirement =
   `N/A: no standalone requirement document is generated`; Source plan =
   `N/A: this document is the generated plan`; Source implementation procedure =
-  `N/A: not applicable in this phase`; Generated at = the Step 5 timestamp; Related
+  `N/A: not applicable in this phase`; Generated at = the filename timestamp; Related
   target files = the affected paths; Evidence revision = the line `uv run python
   tools/check_evidence_freshness.py record {plan_path}` prints.
 - Add the "Requirement Traceability" subsection right after those fields, in the column

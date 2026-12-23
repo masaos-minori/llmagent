@@ -102,7 +102,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Fix the lifecycle criterion | Pending | — | — | |
+| 1 | Fix the lifecycle criterion | Completed | — | 20261223-213129 |  |
 | 2 | Fix the timestamp text | Pending | — | — | |
 | 3 | Remove the dangling reference | Pending | — | — | |
 
@@ -114,7 +114,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213116_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213116_02_skills_issue-to-plan_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-213116_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,3 +135,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-001 | Required Changes | `rules/workflow-lifecycle.md` | 1 | AC-1 | audit run | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `skills/issue-to-plan/workflow.md` | 2 | AC-2 | text review | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-3 | multi-line rg | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213116 -->

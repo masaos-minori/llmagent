@@ -381,9 +381,8 @@ The move to `plans/done/` needs no human approval (`rules/workflow-lifecycle.md`
 completes and the checks below pass, without asking.
 
 Read these values back from each row's Step 3c/3d outcome as already recorded — MUST NOT
-recount by rescanning `implementations/`; the in-memory listing `Procedure-Specific
-Guidance` describes maintaining through Step 3 already reflects every document this
-cycle created.
+recount by rescanning `implementations/`; the outcomes recorded in Step 3c/3d already
+reflect every document this cycle created.
 
 Finish with `uv run python tools/finish_plan_procedures.py {plan_path} --prefix {prefix}
 [--proposal | --in-progress N,M --completed N,M] [--dry-run]`. It runs, in order, the

@@ -63,8 +63,8 @@ Applies to a Plan's `Implementation Target Files` and `Reference Files` sections
 Before a Plan's `Implementation Target Files` section may be marked `Frozen`, confirm
 for every row:
 - **Exists**: the file path exists in the repository, confirmed via Read or an
-  equivalent repository tool — or, for a file not yet created, its Reason for
-  Modification explicitly states "New file" and its containing directory exists.
+  equivalent repository tool — or, for a file not yet created, its Change
+  Responsibility leads with a create keyword or names a new file, and its directory exists.
 - **Requires modification**: Reason for Modification states a concrete change to this
   file's content — a file that is only read, not changed, belongs in `Reference Files`
   instead, not here.
