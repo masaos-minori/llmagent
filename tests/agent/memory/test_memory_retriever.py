@@ -25,6 +25,7 @@ from agent.memory.models import EpisodicEvent, EpisodicHit
 from agent.memory.retrieval_helpers import build_fts_query, rrf_merge
 from agent.memory.retriever import (
     HybridRetriever,
+    VectorRetriever,
     _build_exclusion,
     _build_filters,
     _build_query_params,
@@ -603,8 +604,11 @@ class TestMissingVectorTable:
         self, retriever_without_vec: MemoryRetriever
     ) -> None:
         # The fixture omits the vec0 statements, so the DDL's Vector name does not exist.
+        # The fixture also patches the helper that a directly built VectorRetriever opens.
         with pytest.raises(sqlite3.OperationalError, match="no such table"):
-            retriever_without_vec.knn_search([0.1] * _EMBED_DIM, limit=5)
+            VectorRetriever(db_config=MIN_DB_CONFIG).knn_search(
+                [0.1] * _EMBED_DIM, limit=5
+            )
 
     def test_hybrid_search_falls_back_to_fts_only(
         self,

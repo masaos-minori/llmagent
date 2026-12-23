@@ -341,5 +341,16 @@ class HybridRetriever:
         branch: str = "",
         repo: str = "",
     ) -> list[EpisodicHit]:
-        """Delegate KNN search to VectorRetriever (used by the canonical ingestion path)."""
-        return self._vec.knn_search(embedding, limit, branch, repo)
+        """KNN search used by the canonical ingestion path.
+
+        Returns no neighbors when the vector mode is disabled or the vector capability is
+        missing, as `search()` degrades; every other `OperationalError` propagates.
+        """
+        if not getattr(self._db_config, "session_vector_enabled", True):
+            return []
+        try:
+            return self._vec.knn_search(embedding, limit, branch, repo)
+        except sqlite3.OperationalError as e:
+            if not _missing_vector_capability(e):
+                raise
+            return []

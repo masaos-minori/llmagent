@@ -17,8 +17,11 @@ import pytest
 from agent.memory import write_ops
 from agent.memory.enums import EventType
 from agent.memory.extract import extract_memories
+from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever, VectorRetriever
+from agent.memory.store import MemoryStore
+from agent.memory.types import EmbeddingResult
 from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql
@@ -204,3 +207,82 @@ def test_saved_extracted_event_has_event_time(vec_session_db: DbConfig) -> None:
     assert rows[0][0] == event.event_time
     assert rows[0][0]
     assert rows[0][1] is not None
+
+
+class _StubEmbeddingClient:
+    """An embedding client that always succeeds, so ingestion reaches the KNN path."""
+
+    async def fetch(self, text: str) -> EmbeddingResult:
+        return EmbeddingResult(success=True, embedding=_vec(0.1))
+
+
+def _vector_disabled_config(tmp_path: Path) -> DbConfig:
+    """Session DB created in the vector-disabled mode, without the Vector table."""
+    from db.create_schema import create_session_schema
+
+    cfg = replace(_config(tmp_path, _VEC_SO), session_vector_enabled=False)
+    create_session_schema(cfg)
+    return cfg
+
+
+@pytest.mark.asyncio
+async def test_vector_disabled_ingestion_persists_every_event(tmp_path: Path) -> None:
+    """With embedding enabled, near-duplicate linking must not stop the ingestion loop."""
+    cfg = _vector_disabled_config(tmp_path)
+    history = [
+        HistoryMessage(role="user", content="What happened?"),
+        HistoryMessage(
+            role="assistant",
+            content=(
+                "The suite failed with an exception in the timeout handler and the "
+                "worker crashed on the second retry."
+            ),
+        ),
+        HistoryMessage(role="user", content="And the deployment?"),
+        HistoryMessage(
+            role="assistant",
+            content=(
+                "The deployment failed with an error because the migration script "
+                "raised an exception on the missing column."
+            ),
+        ),
+    ]
+    events = extract_memories(history)
+    assert len(events) > 1
+    service = MemoryIngestionService(
+        store=MemoryStore(embed_dim=_DIMS, db_config=cfg),
+        retriever=HybridRetriever(db_config=cfg),
+        embed_client=_StubEmbeddingClient(),
+        db_config=cfg,
+    )
+
+    assert await service.on_session_stop(None, history) is True
+
+    with SQLiteHelper("session", db_config=cfg).open() as db:
+        rows = db.fetchall("SELECT content FROM episodic_events")
+    assert sorted(row[0] for row in rows) == sorted(event.content for event in events)
+
+
+def test_hybrid_knn_search_is_empty_when_vector_is_disabled(tmp_path: Path) -> None:
+    cfg = _vector_disabled_config(tmp_path)
+    assert HybridRetriever(db_config=cfg).knn_search(_vec(0.1), 5) == []
+
+
+def test_hybrid_knn_search_is_empty_when_the_vector_table_is_missing(
+    tmp_path: Path,
+) -> None:
+    """The mode is enabled, but the schema was created without the Vector table."""
+    cfg = replace(_vector_disabled_config(tmp_path), session_vector_enabled=True)
+    assert HybridRetriever(db_config=cfg).knn_search(_vec(0.1), 5) == []
+
+
+def test_hybrid_knn_search_propagates_other_operational_errors(
+    vec_session_db: DbConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _fail(*args: object, **kwargs: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    retriever = HybridRetriever(db_config=vec_session_db)
+    monkeypatch.setattr(VectorRetriever, "knn_search", _fail)
+    with pytest.raises(sqlite3.OperationalError, match="database is locked"):
+        retriever.knn_search(_vec(0.1), 5)
