@@ -589,6 +589,65 @@ class TestServiceBoundaryArguments:
         assert result.startswith("Error: limit must be an integer between 1 and 200")
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("formatter", ["fmt_run_pipeline", "fmt_debug_pipeline"])
+    async def test_oversized_history_context_is_rejected(self, formatter: str) -> None:
+        """The published history bounds are enforced: dispatch turns the error into
+        `Validation error: ...` (new text only for inputs the schema already refused)."""
+        svc = _make_service_with_pipeline(MagicMock())
+        too_many = {"query": "q", "history_context": ["a"] * 11}
+        too_long = {"query": "q", "history_context": ["x" * 1001]}
+        for args in (too_many, too_long):
+            with pytest.raises(ValueError, match="history_context"):
+                await getattr(svc, formatter)(args)
+
+    @pytest.mark.asyncio
+    async def test_history_context_at_the_bounds_is_accepted(self) -> None:
+        pipeline = MagicMock()
+        pipeline.augment_run = AsyncMock(
+            return_value=AugmentRunResult(text="ctx", outcome=PipelineOutcome.SUCCESS)
+        )
+        svc = _make_service_with_pipeline(pipeline)
+        args = {"query": "q", "history_context": ["x" * 1000] * 10}
+        assert await svc.fmt_run_pipeline(args) == "ctx"
+
+    @pytest.mark.asyncio
+    async def test_query_reaches_the_pipeline_unchanged(self) -> None:
+        pipeline = MagicMock()
+        pipeline.augment_run = AsyncMock(
+            return_value=AugmentRunResult(text="ctx", outcome=PipelineOutcome.SUCCESS)
+        )
+        svc = _make_service_with_pipeline(pipeline)
+        await svc.fmt_run_pipeline({"query": "  padded  "})
+        assert pipeline.augment_run.await_args.args[0] == "  padded  "
+
+    @pytest.mark.asyncio
+    async def test_delete_uses_the_stripped_url(self) -> None:
+        svc = _make_service_with_pipeline(MagicMock())
+        delete = MagicMock(return_value=True)
+        svc._doc_mgr = MagicMock(delete_document=delete)
+        assert (
+            await svc.fmt_delete_document({"url": "  file:///a.md  "})
+            == "Deleted: file:///a.md"
+        )
+        delete.assert_called_once_with("file:///a.md")
+
+    @pytest.mark.asyncio
+    async def test_list_documents_passes_the_validated_values(self) -> None:
+        svc = _make_service_with_pipeline(MagicMock())
+        listing = MagicMock(return_value=[])
+        svc._doc_mgr = MagicMock(list_documents=listing)
+        await svc.fmt_list_documents({})
+        listing.assert_called_once_with(None, 20)
+
+    @pytest.mark.asyncio
+    async def test_an_explicit_null_lang_means_no_filter(self) -> None:
+        svc = _make_service_with_pipeline(MagicMock())
+        listing = MagicMock(return_value=[])
+        svc._doc_mgr = MagicMock(list_documents=listing)
+        await svc.fmt_list_documents({"lang": None, "limit": 5})
+        listing.assert_called_once_with(None, 5)
+
+    @pytest.mark.asyncio
     async def test_debug_tool_ignores_a_debug_argument(self) -> None:
         pipeline = MagicMock()
 

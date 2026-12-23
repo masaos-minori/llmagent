@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from typing import Any, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic.json_schema import SkipJsonSchema
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_strict_bool, get_typed
 from shared.config_validator import RagConfigValidator
@@ -224,18 +225,95 @@ class PipelineCapture(TypedDict):
 # ── Request / Response models ─────────────────────────────────────────────────
 
 
+# Bounds of the `limit` argument of rag_list_documents, shared by the request model and the
+# service error text so the published schema and the runtime check cannot drift.
+LIMIT_MIN, LIMIT_MAX = 1, 200
+
+
+def _keep_published_shape(schema: dict[str, Any]) -> None:
+    """Keep the generated schema in the shape the tool schemas have always published.
+
+    The model docstring is not published as a root `description` (the tool entry has its own),
+    and an empty `required` list stays present, as consumers such as the registry view read it.
+    """
+    schema.pop("description", None)
+    schema.setdefault("required", [])
+
+
+_REQUEST_CONFIG = ConfigDict(json_schema_extra=_keep_published_shape)
+
+
+def _reject_blank(value: str) -> str:
+    """Reject whitespace-only text and return the value exactly as sent."""
+    if not value.strip():
+        raise ValueError("must not be blank")
+    return value
+
+
+# Non-blank text whose value is kept as sent (the pipeline receives the query unchanged).
+NonBlankText = Annotated[str, Field(min_length=1), AfterValidator(_reject_blank)]
+# A url whose surrounding whitespace is stripped; the stripped value is what is used.
+StrippedUrl = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# At most 10 recent utterances of at most 1000 characters each.
+HistoryContext = Annotated[
+    list[Annotated[str, Field(max_length=1000)]], Field(max_length=10)
+]
+
+_QUERY_DESCRIPTION = "Original user query."
+_HISTORY_DESCRIPTION = "Recent user utterances used only for MQE."
+
+
 class RagRunRequest(BaseModel):
     """Request model for running a RAG pipeline search."""
 
-    query: str = Field(..., min_length=1, description="Original user query.")
-    history_context: list[str] = Field(
-        default_factory=list,
-        description="Recent user utterances passed to MQE for disambiguation.",
+    model_config = _REQUEST_CONFIG
+
+    query: NonBlankText = Field(..., description=_QUERY_DESCRIPTION)
+    history_context: HistoryContext = Field(
+        default_factory=list, description=_HISTORY_DESCRIPTION
     )
     debug: bool = Field(
         default=False,
-        description="Return intermediate pipeline outputs when true.",
+        description="Return intermediate outputs when true.",
     )
+
+
+class RagDebugRequest(BaseModel):
+    """Request model for rag_debug_pipeline (the run request without `debug`)."""
+
+    model_config = _REQUEST_CONFIG
+
+    query: NonBlankText = Field(..., description=_QUERY_DESCRIPTION)
+    history_context: HistoryContext = Field(
+        default_factory=list, description=_HISTORY_DESCRIPTION
+    )
+
+
+class RagListDocumentsRequest(BaseModel):
+    """Request model for rag_list_documents."""
+
+    model_config = _REQUEST_CONFIG
+
+    # `SkipJsonSchema[None]` keeps `lang` a plain enum in the published schema while an
+    # omitted or null value still means "no language filter".
+    lang: SkipJsonSchema[None] | Literal["ja", "en"] = Field(
+        default=None, description="Filter by language ('ja' or 'en')."
+    )
+    limit: int = Field(
+        default=20,
+        ge=LIMIT_MIN,
+        le=LIMIT_MAX,
+        strict=True,
+        description=f"Max results ({LIMIT_MIN} to {LIMIT_MAX}, default 20).",
+    )
+
+
+class RagDeleteDocumentRequest(BaseModel):
+    """Request model for rag_delete_document."""
+
+    model_config = _REQUEST_CONFIG
+
+    url: StrippedUrl = Field(..., description="Exact document URL to delete.")
 
 
 class RagRunResponse(BaseModel):

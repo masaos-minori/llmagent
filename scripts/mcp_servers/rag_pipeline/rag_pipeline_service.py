@@ -15,6 +15,7 @@ from typing import Any, Protocol, cast
 
 import httpx
 import orjson
+from pydantic import BaseModel, ValidationError
 from rag.enums import PipelineOutcome
 from rag.exceptions import RagLayerError
 from rag.models_data import TwoStageFetchResult
@@ -24,8 +25,13 @@ from shared.types import RagConfig, RagHit
 from mcp_servers.models import ToolArgs
 from mcp_servers.rag_pipeline.document_manager import DocumentManager
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
+    LIMIT_MAX,
+    LIMIT_MIN,
     PipelineCapture,
+    RagDebugRequest,
     RagDebugResponse,
+    RagDeleteDocumentRequest,
+    RagListDocumentsRequest,
     RagPipelineConfig,
     RagPipelineServiceError,
     RagRunRequest,
@@ -62,19 +68,47 @@ def _hits_to_dicts(
     return [_hit_to_dict(h) for h in hits]
 
 
-_LANGS = ("ja", "en")
-_LIMIT_MIN, _LIMIT_MAX = 1, 200
+_LIMIT_MIN, _LIMIT_MAX = LIMIT_MIN, LIMIT_MAX
 
 # Documented tool-level text for the empty outcome.
 _EMPTY_RESULT_TEXT = "(No relevant documents found in the knowledge base.)"
 
 
-def _blank_text_error(args: ToolArgs, key: str) -> str | None:
-    """Return an error string when `args[key]` is not a non-blank string, else None."""
-    value = args.get(key)
-    if not isinstance(value, str) or not value.strip():
-        return f"Error: {key} is required."
-    return None
+def _url_error(error_type: str) -> str:
+    if error_type in ("string_type", "missing"):
+        return "Error: url must be a string."
+    return "Error: url is required."
+
+
+# The text each failed argument returns; a field outside this table is re-raised and
+# dispatch turns it into a `Validation error:` result.
+_ARG_ERRORS: dict[str, Callable[[str], str]] = {
+    "query": lambda _type: "Error: query is required.",
+    "lang": lambda _type: "Error: lang must be 'ja' or 'en'.",
+    "limit": lambda _type: (
+        f"Error: limit must be an integer between {_LIMIT_MIN} and {_LIMIT_MAX}."
+    ),
+    "url": _url_error,
+}
+
+
+def _validated[RequestT: BaseModel](
+    model: type[RequestT], args: ToolArgs
+) -> RequestT | str:
+    """Validate `args` with `model`; return the model or the existing error text.
+
+    Only the model's own fields are read, so an undeclared argument stays ignored. A failure
+    outside `_ARG_ERRORS` (the `history_context` bounds) is re-raised.
+    """
+    fields = {key: args[key] for key in model.model_fields if key in args}
+    try:
+        return model(**fields)
+    except ValidationError as exc:
+        for error in exc.errors():
+            handler = _ARG_ERRORS.get(str(error["loc"][0]) if error["loc"] else "")
+            if handler is not None:
+                return handler(error["type"])
+        raise
 
 
 class RagPipelineMCPService:
@@ -220,13 +254,9 @@ class RagPipelineMCPService:
 
     async def fmt_run_pipeline(self, args: ToolArgs) -> str:
         """Format rag_run_pipeline result as plain text for LLM tool result."""
-        if (error := _blank_text_error(args, "query")) is not None:
-            return error
-        req = RagRunRequest(
-            query=args["query"],
-            history_context=args.get("history_context", []),
-            debug=args.get("debug", False),
-        )
+        req = _validated(RagRunRequest, args)
+        if isinstance(req, str):
+            return req
         capture_fn, _ = self._make_capture_fn()
         result = await self._run_result(req, capture_fn if req.debug else None)
         outcome = result.outcome
@@ -241,20 +271,10 @@ class RagPipelineMCPService:
 
     async def fmt_list_documents(self, args: ToolArgs) -> str:
         """Format list_documents MCP tool result as plain text for LLM tool result."""
-        lang = args.get("lang")
-        if lang is not None and lang not in _LANGS:
-            return "Error: lang must be 'ja' or 'en'."
-        raw_limit = args.get("limit", 20)
-        if (
-            isinstance(raw_limit, bool)
-            or not isinstance(raw_limit, int)
-            or not _LIMIT_MIN <= raw_limit <= _LIMIT_MAX
-        ):
-            return f"Error: limit must be an integer between {_LIMIT_MIN} and {_LIMIT_MAX}."
-        limit = raw_limit
-        rows = self._doc_mgr.list_documents(
-            lang if isinstance(lang, str) else None, limit
-        )
+        req = _validated(RagListDocumentsRequest, args)
+        if isinstance(req, str):
+            return req
+        rows = self._doc_mgr.list_documents(req.lang, req.limit)
         if not rows:
             return "No documents found."
         return "\n".join(
@@ -263,22 +283,20 @@ class RagPipelineMCPService:
 
     async def fmt_delete_document(self, args: ToolArgs) -> str:
         """Format delete_document MCP tool result as plain text for LLM tool result."""
-        raw_url = args.get("url")
-        if not isinstance(raw_url, str):
-            return "Error: url must be a string."
-        url = raw_url.strip()
-        if not url:
-            return "Error: url is required."
+        req = _validated(RagDeleteDocumentRequest, args)
+        if isinstance(req, str):
+            return req
+        url = req.url
         ok = self._doc_mgr.delete_document(url)
         return f"Deleted: {url}" if ok else f"Not found: {url}"
 
     async def fmt_debug_pipeline(self, args: ToolArgs) -> str:
         """Format rag_debug_pipeline result as JSON summary for LLM tool result."""
-        if (error := _blank_text_error(args, "query")) is not None:
-            return error
+        debug_req = _validated(RagDebugRequest, args)
+        if isinstance(debug_req, str):
+            return debug_req
         req = RagRunRequest(
-            query=args["query"],
-            history_context=args.get("history_context", []),
+            query=debug_req.query, history_context=debug_req.history_context
         )
         result = await self.run_debug_pipeline(req)
         raw: bytes = orjson.dumps(

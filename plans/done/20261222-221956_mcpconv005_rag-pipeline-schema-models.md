@@ -163,10 +163,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize the published schemas and error texts | Pending | — | — | |
-| 2 | Add the models and generate the schemas | Pending | — | — | |
-| 3 | Validate with the models in the service | Pending | — | — | |
-| 4 | Remove the exception record and the `mcp_07` wording | Pending | — | — | |
+| 1 | Characterize the published schemas and error texts | Completed | — | 20261223-074142 |  |
+| 2 | Add the models and generate the schemas | Completed | — | 20261223-074142 |  |
+| 3 | Validate with the models in the service | Completed | — | 20261223-074142 |  |
+| 4 | Remove the exception record and the `mcp_07` wording | Completed | — | 20261223-074142 |  |
 | 5 | Verify and hand off to deploy | Pending | — | — | |
 
 ### Blocker Log
@@ -177,7 +177,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-065534_1_tests_mcp_servers_rag_pipeline_test_rag_pipeline_schema_characterization.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-065534_2_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261223-065534_3_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261223-065534_4_scripts_mcp_servers_rag_pipeline_rag_pipeline_tools.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261223-065534_8_tests_mcp_servers_test_input_schema_source.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-065534_9_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -210,3 +215,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Required Changes (remove the exception record) and Dependencies | `tests/mcp_servers/test_input_schema_source.py` | 4 | AC-5 | `tests/mcp_servers/test_input_schema_source.py` | Explicit in issue |
 | REQ-005 | Required Changes (remove the exception record) and Dependencies | `docs/22_mcp/mcp_07_tool_schema_export_policy.md` | 4 | AC-5 | N/A | Explicit in issue |
 | REQ-006 | Constraints (tool and argument names, delete side-effect class, idempotency, audit, `scripts/rag/` unchanged) | N/A: verification only, no file row | — | AC-6 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-065534 -->

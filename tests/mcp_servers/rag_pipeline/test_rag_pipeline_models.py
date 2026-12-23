@@ -11,7 +11,16 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
+from mcp_servers.rag_pipeline.rag_pipeline_models import (
+    LIMIT_MAX,
+    LIMIT_MIN,
+    RagDebugRequest,
+    RagDeleteDocumentRequest,
+    RagListDocumentsRequest,
+    RagPipelineConfig,
+    RagRunRequest,
+)
+from pydantic import ValidationError
 from shared.config_loader import ConfigLoader
 
 
@@ -323,3 +332,69 @@ class TestRagPipelineConfigSingleObject:
         view = cfg.non_secret_view()
         assert view["top_k_search"] == 33
         assert view["use_mqe"] is False
+
+
+class TestRequestModels:
+    """The request models are the single source of the schema and of argument validation."""
+
+    @pytest.mark.parametrize("model", [RagRunRequest, RagDebugRequest])
+    @pytest.mark.parametrize("query", ["", "   ", "\n\t", None, 3])
+    def test_blank_or_non_string_query_is_rejected(
+        self, model: type[RagRunRequest] | type[RagDebugRequest], query: Any
+    ) -> None:
+        with pytest.raises(ValidationError):
+            model(query=query)
+
+    @pytest.mark.parametrize("model", [RagRunRequest, RagDebugRequest])
+    def test_query_is_kept_exactly_as_sent(
+        self, model: type[RagRunRequest] | type[RagDebugRequest]
+    ) -> None:
+        assert model(query="  hello  ").query == "  hello  "
+
+    @pytest.mark.parametrize("model", [RagRunRequest, RagDebugRequest])
+    def test_history_context_bounds(
+        self, model: type[RagRunRequest] | type[RagDebugRequest]
+    ) -> None:
+        assert model(query="q", history_context=["a"] * 10)
+        assert model(query="q", history_context=["x" * 1000])
+        with pytest.raises(ValidationError):
+            model(query="q", history_context=["a"] * 11)
+        with pytest.raises(ValidationError):
+            model(query="q", history_context=["x" * 1001])
+
+    def test_defaults(self) -> None:
+        run = RagRunRequest(query="q")
+        assert run.history_context == []
+        assert run.debug is False
+        listing = RagListDocumentsRequest()
+        assert listing.lang is None
+        assert listing.limit == 20
+
+    @pytest.mark.parametrize("limit", [LIMIT_MIN, 20, LIMIT_MAX])
+    def test_limit_accepts_the_bounds(self, limit: int) -> None:
+        assert RagListDocumentsRequest(limit=limit).limit == limit
+
+    @pytest.mark.parametrize("limit", [0, LIMIT_MAX + 1, -1, "5", 2.5, True, None])
+    def test_limit_rejects_out_of_range_and_non_integers(self, limit: Any) -> None:
+        with pytest.raises(ValidationError):
+            RagListDocumentsRequest(limit=limit)
+
+    @pytest.mark.parametrize("lang", ["ja", "en", None])
+    def test_lang_accepts_the_two_languages_and_none(self, lang: Any) -> None:
+        assert RagListDocumentsRequest(lang=lang).lang == lang
+
+    @pytest.mark.parametrize("lang", ["fr", 3, ""])
+    def test_lang_rejects_anything_else(self, lang: Any) -> None:
+        with pytest.raises(ValidationError):
+            RagListDocumentsRequest(lang=lang)
+
+    def test_url_is_stripped_and_blank_is_rejected(self) -> None:
+        assert RagDeleteDocumentRequest(url="  file:///a.md  ").url == "file:///a.md"
+        for url in ("", "   ", None, 3):
+            with pytest.raises(ValidationError):
+                RagDeleteDocumentRequest(url=url)  # type: ignore[arg-type]
+
+    def test_undeclared_arguments_are_ignored(self) -> None:
+        """The models are not strict: an extra argument stays accepted, as before."""
+        extra: dict[str, Any] = {"extra": "x"}
+        assert RagDeleteDocumentRequest(url="u", **extra).url == "u"

@@ -8,9 +8,9 @@ server module is imported) and reports every `inputSchema` value that is not suc
 
 Rule `input-schema-source`: for every dictionary key `"inputSchema"`, every subscript
 assignment to `["inputSchema"]`, and every keyword argument `inputSchema=`, the value must be
-a call whose callee is the name `build_input_schema` or an attribute of that name. One
-module is covered by a dated exception record in the shape of the mdq boundary test; a
-record is valid only while its module still has a finding.
+a call whose callee is the name `build_input_schema` or an attribute of that name. A module
+may be covered by a dated exception record in the shape of the mdq boundary test; a record is
+valid only while its module still has a finding, and none is held now.
 
 Source plan: plans/done/20261222-221723_mcpconv004_input-schema-source-rule.md.
 """
@@ -35,19 +35,9 @@ RULE = "input-schema-source"
 RECORD_FIELDS = ("rule", "module", "reason", "owner", "expiry")
 UNACCEPTABLE_OWNERS = ("Team", "Unassigned")
 
-EXCEPTIONS: tuple[ExceptionRecord, ...] = (
-    ExceptionRecord(
-        rule=RULE,
-        module="scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py",
-        reason=(
-            "The four rag_pipeline tool schemas are dictionary literals; the "
-            "rag_pipeline schema-models work replaces them with request models built "
-            "through build_input_schema() and removes this record."
-        ),
-        owner="Masao SUGIMOTO",
-        expiry=date(2027, 2, 28),
-    ),
-)
+# No module is excepted now. A record is added only with an owner and an expiry, and is valid
+# only while its module still has a finding.
+EXCEPTIONS: tuple[ExceptionRecord, ...] = ()
 
 
 def is_build_input_schema_call(node: ast.expr) -> bool:
@@ -159,10 +149,8 @@ def test_shipped_tools_modules_follow_the_rule() -> None:
     assert scan_problems(_shipped_sources(), EXCEPTIONS, _ROOT, date.today()) == []
 
 
-def test_exactly_one_exception_record_exists() -> None:
-    assert [record.module for record in EXCEPTIONS] == [
-        "scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py"
-    ]
+def test_no_exception_record_remains() -> None:
+    assert EXCEPTIONS == ()
 
 
 def test_scan_covers_both_filename_patterns() -> None:

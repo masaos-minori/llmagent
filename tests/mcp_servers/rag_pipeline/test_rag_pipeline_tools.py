@@ -9,8 +9,16 @@ enforces, so removing either bound fails here.
 from __future__ import annotations
 
 import pytest
+from mcp_servers.rag_pipeline.rag_pipeline_models import (
+    RagDebugRequest,
+    RagDeleteDocumentRequest,
+    RagListDocumentsRequest,
+    RagRunRequest,
+)
 from mcp_servers.rag_pipeline.rag_pipeline_service import _LIMIT_MAX, _LIMIT_MIN
 from mcp_servers.rag_pipeline.rag_pipeline_tools import TOOL_LIST
+from mcp_servers.request_contract import build_input_schema
+from pydantic import BaseModel
 
 
 def _limit_schema() -> dict:
@@ -54,3 +62,20 @@ def test_limit_bounds_are_declared(bound_key: str) -> None:
     assert bound_key in _limit_schema(), (
         f"rag_list_documents limit must keep its {bound_key} bound"
     )
+
+
+@pytest.mark.parametrize(
+    ("tool_name", "model"),
+    [
+        ("rag_run_pipeline", RagRunRequest),
+        ("rag_debug_pipeline", RagDebugRequest),
+        ("rag_list_documents", RagListDocumentsRequest),
+        ("rag_delete_document", RagDeleteDocumentRequest),
+    ],
+)
+def test_published_schema_is_generated_from_its_request_model(
+    tool_name: str, model: type[BaseModel]
+) -> None:
+    """A schema that drifts from its model (for example a restored literal) fails here."""
+    entry = next(t for t in TOOL_LIST if t["name"] == tool_name)
+    assert entry["inputSchema"] == build_input_schema(model)
