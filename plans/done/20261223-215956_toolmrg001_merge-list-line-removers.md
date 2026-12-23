@@ -110,9 +110,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the prefix mode and its tests | Pending | — | — | |
-| 2 | Delete the merged tool and its tests | Pending | — | — | |
-| 3 | Update the inventory | Pending | — | — | |
+| 1 | Add the prefix mode and its tests | Completed | — | 20261223-232517 |  |
+| 2 | Delete the merged tool and its tests | Completed | — | 20261223-232517 |  |
+| 3 | Update the inventory | Completed | — | 20261223-232517 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-222905_01_tools_remove_list_lines.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-222905_03_tools_remove_memo_lines.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-222905_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +149,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-004 | Required Changes | `tools/remove_memo_lines.py` | 2 | AC-4 | `tests/tools/test_remove_memo_lines.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes | `tests/tools/test_remove_memo_lines.py` | 2 | AC-4 | `tests/tools/test_remove_memo_lines.py` | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | sync check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-222905 -->

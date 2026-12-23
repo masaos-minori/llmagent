@@ -1,7 +1,8 @@
 """tests/tools/test_remove_list_lines.py
 Tests for tools/remove_list_lines.py: the exact `- NAME` / `NAME` matching rule,
 the not-found report with exit 1 while found removals are still written,
-order-preserving rewrites, and the single trailing newline.
+order-preserving rewrites, the single trailing newline, the `--prefix` mode's
+archived-only guard, and `--dry-run`.
 """
 
 from __future__ import annotations
@@ -97,3 +98,92 @@ def test_blank_lines_are_preserved_content(tmp_path: Path) -> None:
     assert code == 0
     content = (tmp_path / "worklist.md").read_text(encoding="utf-8")
     assert content == "- tools/a.py\n\n"
+
+
+PREFIX = "implementations/20261126-225455_"
+
+
+def _archive(tmp_path: Path, name: str) -> None:
+    done = tmp_path / "implementations/done"
+    done.mkdir(parents=True, exist_ok=True)
+    (done / name).write_text("x", encoding="utf-8")
+
+
+def test_prefix_removes_archived_matches_only_of_that_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    list_file = _write(
+        tmp_path,
+        "header\n"
+        "- implementations/20261126-225455_01_a.py.md\n"
+        "- implementations/20261126-230743_01_c.py.md\n",
+    )
+    _archive(tmp_path, "20261126-225455_01_a.py.md")
+
+    assert tool.main([list_file, "--prefix", PREFIX]) == 0
+
+    content = (tmp_path / "worklist.md").read_text(encoding="utf-8")
+    assert content == "header\n- implementations/20261126-230743_01_c.py.md\n"
+
+
+def test_prefix_with_one_pending_match_removes_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    original = (
+        "- implementations/20261126-225455_01_a.py.md\n"
+        "- implementations/20261126-225455_02_b.py.md\n"
+    )
+    list_file = _write(tmp_path, original)
+    _archive(tmp_path, "20261126-225455_01_a.py.md")
+    (tmp_path / "implementations/20261126-225455_02_b.py.md").write_text("x")
+
+    assert tool.main([list_file, "--prefix", PREFIX]) == 1
+
+    assert "not archived" in capsys.readouterr().err
+    assert (tmp_path / "worklist.md").read_text(encoding="utf-8") == original
+
+
+def test_prefix_without_a_matching_line_exits_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    list_file = _write(tmp_path, "header\n")
+
+    assert tool.main([list_file, "--prefix", PREFIX]) == 1
+
+    assert "no line matches" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "selection", [["--prefix", PREFIX], ["implementations/20261126-225455_01_a.py.md"]]
+)
+def test_dry_run_writes_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    selection: list[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    original = "- implementations/20261126-225455_01_a.py.md\n"
+    list_file = _write(tmp_path, original)
+    _archive(tmp_path, "20261126-225455_01_a.py.md")
+
+    assert tool.main([list_file, *selection, "--dry-run"]) == 0
+
+    assert (tmp_path / "worklist.md").read_text(encoding="utf-8") == original
+    assert "-- implementations/" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("selection", [[], ["a.py", "--prefix", PREFIX]])
+def test_names_and_prefix_are_exclusive_and_one_is_required(
+    tmp_path: Path, selection: list[str]
+) -> None:
+    list_file = _write(tmp_path, "- a.py\n")
+
+    with pytest.raises(SystemExit) as exc:
+        tool.main([list_file, *selection])
+
+    assert exc.value.code == 2

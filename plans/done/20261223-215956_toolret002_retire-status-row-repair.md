@@ -93,8 +93,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the tool | Pending | — | — | |
-| 2 | Update the inventory | Pending | — | — | |
+| 1 | Delete the tool | Completed | — | 20261223-232505 |  |
+| 2 | Update the inventory | Completed | — | 20261223-232505 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -104,7 +104,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-222851_01_tools_fix_execution_status_rows.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-222851_02_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -122,3 +123,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes | `tools/fix_execution_status_rows.py` | 1 | AC-1 | sync check | Explicit in issue |
 | REQ-002 | Required Changes | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-2 | sync check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-222851 -->
