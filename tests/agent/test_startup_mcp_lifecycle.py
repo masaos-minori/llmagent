@@ -146,10 +146,8 @@ class TestStartupOrchestratorStartServers:
         assert "web" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    async def test_retry_success_appends_to_spawned_subprocesses(self) -> None:
-        """A retry-success (first attempt raises, retry returns a Popen) must append
-        the retried proc onto self._spawned_subprocesses, not just the first-attempt
-        success path."""
+    async def test_retry_success_starts_on_the_second_attempt(self) -> None:
+        """A first attempt that raises is followed by exactly one retry."""
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
         retried_proc = MagicMock(spec=subprocess.Popen)
@@ -157,23 +155,26 @@ class TestStartupOrchestratorStartServers:
             side_effect=[RuntimeError("port busy"), retried_proc]
         )
 
-        result = await startup._mcp_starter.start_servers()
+        await startup._mcp_starter.start_servers()
 
-        assert result == [retried_proc]
+        assert (
+            startup._ctx.services_required.lifecycle.start_http_subprocess.await_count
+            == 2
+        )
 
     @pytest.mark.asyncio
-    async def test_no_process_returned_does_not_append(self) -> None:
+    async def test_no_process_returned_starts_once(self) -> None:
         """start_http_subprocess() returning None (e.g. server already running)
-        must not be treated as a spawned process."""
+        is not a failure, so no retry follows."""
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
         startup._ctx.services_required.lifecycle.start_http_subprocess = AsyncMock(
             return_value=None
         )
 
-        result = await startup._mcp_starter.start_servers()
+        await startup._mcp_starter.start_servers()
 
-        assert result == []
+        startup._ctx.services_required.lifecycle.start_http_subprocess.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_pre_set_shutdown_event_stops_before_second_server(self) -> None:
@@ -271,12 +272,11 @@ class TestStartupOrchestratorStartServers:
             shutdown_event=shutdown_event,
         )
 
-        result = await startup._mcp_starter.start_servers()
+        await startup._mcp_starter.start_servers()
 
         startup._ctx.services_required.lifecycle.start_http_subprocess.assert_called_once_with(
             "web", cfg, shutdown_event=shutdown_event
         )
-        assert len(result) == 1
 
     @pytest.mark.asyncio
     async def test_startup_interrupted_propagates_without_retry(self) -> None:
@@ -299,8 +299,8 @@ class TestStartupOrchestratorStartServers:
     @pytest.mark.asyncio
     async def test_genuine_runtime_error_still_retries(self) -> None:
         """REQ-005/T-002: a genuine RuntimeError from _start_http_subprocess_once()
-        still triggers exactly one retry via the retry helper, and the retried proc
-        is appended to the spawned list. Guards against accidentally dropping
+        still triggers exactly one retry via the retry helper, and the second attempt
+        succeeds. Guards against accidentally dropping
         RuntimeError from the first-attempt tuple (which would drop retry)."""
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
@@ -317,13 +317,16 @@ class TestStartupOrchestratorStartServers:
             return await real_retry(*args, **kwargs)
 
         with patch("agent.startup_mcp_starter.retry_once_with_delay", new=_spy):
-            result = await startup._mcp_starter.start_servers()
+            await startup._mcp_starter.start_servers()
 
         assert retry_calls["n"] == 1
-        assert result == [retried_proc]
+        assert (
+            startup._ctx.services_required.lifecycle.start_http_subprocess.await_count
+            == 2
+        )
 
     @pytest.mark.asyncio
-    async def test_unconfirmed_first_failure_raises_not_records_spawn(
+    async def test_unconfirmed_first_failure_raises(
         self,
     ) -> None:
         """REQ-004/T-005: a start whose first attempt fails with an exit that
@@ -401,7 +404,6 @@ class TestStartupOrchestratorStartServers:
 
         assert isinstance(exc_info.value.failure, StartupFailure)
         assert exc_info.value.failure.server_key == "web"
-        assert startup._mcp_starter._spawned_subprocesses == []
         record = mgr._records.get("web")
         assert record is not None
         assert record.process is fake_proc
@@ -511,32 +513,6 @@ class TestStartupVerifyMcpHealth:
             await startup._mcp_starter.verify_health()
 
         MockClient.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_tools_service_none_raises(self) -> None:
-        cfg = _http_subprocess_cfg()
-        ctx = MagicMock()
-        ctx.cfg.mcp.mcp_servers = {"web": cfg}
-        ctx.services_required.tools = None
-        ctx.services_required.lifecycle = AsyncMock()
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        with pytest.raises(RuntimeError, match="tools service not initialized"):
-            await startup._mcp_starter.verify_health()
-
-    @pytest.mark.asyncio
-    async def test_lifecycle_service_none_raises(self) -> None:
-        cfg = _http_subprocess_cfg()
-        ctx = MagicMock()
-        ctx.cfg.mcp.mcp_servers = {"web": cfg}
-        ctx.services_required.tools = MagicMock()
-        ctx.services_required.lifecycle = None
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        with pytest.raises(RuntimeError, match="lifecycle service not initialized"):
-            await startup._mcp_starter.verify_health()
 
     @pytest.mark.asyncio
     async def test_shutdown_event_during_health_retry_delay_raises_promptly(

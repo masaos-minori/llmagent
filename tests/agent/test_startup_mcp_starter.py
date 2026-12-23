@@ -482,9 +482,8 @@ class TestStartupRetryWithRealRouter:
             [HttpStartupError(StartupFailure("srv", "port busy", ""))]
         )
         with patch("agent.startup_mcp_starter.RETRY_DELAY_SEC", 0.0):
-            started = await McpServerStarter(ctx, MagicMock()).start_servers()
+            await McpServerStarter(ctx, MagicMock()).start_servers()
 
-        assert started == [proc]
         assert fake_http_mgr.start.await_count == 2
         assert router.get_transport_state("srv") == LifecycleState.RUNNING
         assert "srv" not in router._failed_starts

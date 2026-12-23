@@ -10,7 +10,6 @@ from the status code (REQ-005), and each request uses the server's effective
 from __future__ import annotations
 
 import asyncio
-import subprocess
 import time
 from typing import TYPE_CHECKING
 
@@ -48,19 +47,10 @@ class McpServerStarter:
         self._ctx = ctx
         self._view = view
         self._shutdown_event = shutdown_event
-        self._spawned_subprocesses: list[subprocess.Popen] = []
 
-    def _require_mcp_services(self) -> None:
-        """Fail closed when the tools or lifecycle service is not initialized."""
-        if self._ctx.services_required.tools is None:
-            raise RuntimeError("tools service not initialized")
-        if self._ctx.services_required.lifecycle is None:
-            raise RuntimeError("lifecycle service not initialized")
-
-    async def start_servers(self) -> list[subprocess.Popen]:
+    async def start_servers(self) -> None:
         """Spawn subprocesses for HTTP subprocess MCP servers."""
         ctx = self._ctx
-        self._require_mcp_services()
         last_startup_time = 0.0
         for key, cfg in ctx.cfg.mcp.mcp_servers.items():
             if self._shutdown_event is not None and self._shutdown_event.is_set():
@@ -118,12 +108,10 @@ class McpServerStarter:
                         raise RuntimeError(
                             f"MCP subprocess {key!r} failed to start after retry"
                         )
-        return self._spawned_subprocesses
 
     async def verify_health(self) -> None:
         """Verify health of all MCP subprocess servers after startup."""
         ctx = self._ctx
-        self._require_mcp_services()
 
         subprocess_servers = [
             (key, cfg)
@@ -162,7 +150,7 @@ class McpServerStarter:
     ) -> float | None:
         """Attempt one start_http_subprocess() call.
 
-        On success, tracks the spawned process and returns the new
+        On success, returns the new
         last_startup_time (`time.monotonic()`); returns None when the
         lifecycle manager reports no process was started.
         Raises `StartupInterrupted` when the lifecycle manager reports the
@@ -175,7 +163,6 @@ class McpServerStarter:
         except StartSuppressedError as e:
             raise StartupInterrupted(str(e)) from e
         if proc is not None:
-            self._spawned_subprocesses.append(proc)
             return time.monotonic()
         return None
 
