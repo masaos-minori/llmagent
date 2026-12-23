@@ -113,7 +113,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shorten the narratives and update `NC-022` | Pending | — | — | |
+| 1 | Shorten the narratives and update `NC-022` | Completed | — | 20261223-212831 |  |
 | 2 | Move the two toolchain sections and add the trigger | Pending | — | — | |
 | 3 | Split the coding rules | Pending | — | — | |
 
@@ -125,7 +125,12 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212818_01_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212818_02_rules_toolchain-extras.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212818_03_rules_coding.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-212818_04_rules_coding-conditional.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-212818_05_routing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212818_06_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +157,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Required Changes | `routing.md` | 2 | AC-2, AC-3 | reference check | Explicit in issue |
 | REQ-003 | Required Changes | `routing.md` | 2 | AC-2, AC-3 | reference check | Explicit in issue |
 | REQ-001 | Required Changes | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-1 | byte count and diff review | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212818 -->

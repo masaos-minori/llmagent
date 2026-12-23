@@ -49,3 +49,33 @@ phase 3) and has not been re-verified since.
   test identifiers. The tool never performs the follow-up itself.
 - Disable method: remove the session recurring task. If a schedule is ever added as a GitHub
   Actions workflow instead, disable that workflow.
+
+## Impact-radius check (before broad behavior changes)
+
+Before changing the default behavior, required arguments, or return contract of a
+symbol referenced widely across the codebase (a shared validator, a config
+dataclass, a widely-imported helper), measure its blast radius first — do not let a
+full test run be the first place the scale of the change shows up:
+
+```bash
+rg -l '\bSymbolName\b' tests/ | wc -l   # files that could be affected
+rg -c '\bSymbolName\b' tests/           # per-file reference counts
+```
+
+- Run the `rg` count above (or equivalent) before changing a broadly-referenced
+  symbol's behavior in a way existing callers/tests may rely on.
+- If the count is large (rule of thumb: more than ~10 files, or more than ~20
+  references), record the blast radius — in the Plan's `## Risks` section for a
+  `plan`-driven change, or the commit message for a same-session refactor — so the
+  follow-up work is budgeted as part of the same unit of work rather than
+  discovered mid-implementation.
+- This is a measurement step, not a blocker: a large blast radius does not mean
+  "don't do it," only "know it before you start."
+
+## Documentation consistency (per domain)
+
+`rules/tool-gates.md` "When to run which tool" lists the documentation checkers and when to run
+each one. The domain check is `uv run python tools/check_docs_consistency.py --domain <mcp|agent|rag|deployment|overview|eventbus|shared|db>`
+(`--help` lists the `--skip` values, e.g. `portdrift`, `tooldrift`). It also runs the generic checks of
+`tools/_docs_consistency_lib.py` (broken links, `scripts/` path and function references, slash-command drift).
+Identifier and config-key matching has an accepted limit: see `governance_04` §Accepted Limits.

@@ -2,26 +2,8 @@
 
 ## Impact-radius check (before broad behavior changes)
 
-Before changing the default behavior, required arguments, or return contract of a
-symbol referenced widely across the codebase (a shared validator, a config
-dataclass, a widely-imported helper), measure its blast radius first — do not let a
-full test run be the first place the scale of the change shows up:
-
-```bash
-rg -l '\bSymbolName\b' tests/ | wc -l   # files that could be affected
-rg -c '\bSymbolName\b' tests/           # per-file reference counts
-```
-
-
-- Run the `rg` count above (or equivalent) before changing a broadly-referenced
-  symbol's behavior in a way existing callers/tests may rely on.
-- If the count is large (rule of thumb: more than ~10 files, or more than ~20
-  references), record the blast radius — in the Plan's `## Risks` section for a
-  `plan`-driven change, or the commit message for a same-session refactor — so the
-  follow-up work is budgeted as part of the same unit of work rather than
-  discovered mid-implementation.
-- This is a measurement step, not a blocker: a large blast radius does not mean
-  "don't do it," only "know it before you start."
+Before changing the behavior or signature of a widely referenced symbol, apply
+`rules/toolchain-extras.md` "Impact-radius check".
 
 ## Standard validation sequence
 
@@ -35,21 +17,8 @@ uv run ruff check scripts/ --fix
 uv run ruff check scripts/       # confirm clean
 ```
 
-The fast-mode local gate runs the same two checks on the changed
-Python files under `scripts/`, `tests/`, or `tools/` only, before a commit:
-
-```bash
-uv run ruff format --check <changed files/>
-uv run ruff check <changed files/>
-```
-
-It is selected automatically by `uv run python tools/run_validation_gates.py` when a
-Python file under `scripts/`, `tests/`, or `tools/` is in the diff (fast mode, the default
-`git-commit-and-sync` Phase 4 path). The `<changed files/>` position is filled only with
-changed paths that match the gate's patterns, so a non-Python changed path never reaches
-it; the gate never scans the whole repository. A finding fails locally before push,
-mirroring the required CI `lint` job (`ruff format --check scripts/` + `ruff check
-scripts/`).
+`run_validation_gates.py` runs `ruff format --check` and `ruff check` on the changed Python files under
+`scripts/`, `tests/`, and `tools/` before a commit, mirroring the required CI `lint` job.
 
 ### 2. Type check
 
@@ -58,15 +27,9 @@ uv run mypy --no-namespace-packages scripts/ tests/eventbus tools   # primary (s
 uv run pyright scripts/          # alternate (cross-validate)
 ```
 
-Always pass `--no-namespace-packages`: CI (`.github/workflows/ci.yml`) and the pre-commit mypy hook (which adds `--no-incremental`) run mypy that way over `scripts/`, `tests/eventbus`, and `tools/`; with `tools` included the combined run reports no `Source file found twice`. Without it, mypy resolves `scripts/` modules under two names and can abort with `Source file found twice`, and its verdict on `# type: ignore` comments (`warn_unused_ignores`) differs, so a clean result without the flag does not show that CI passes.
+Always pass `--no-namespace-packages`: CI and the pre-commit mypy hook run mypy that way over `scripts/`, `tests/eventbus`, and `tools/`. Without it mypy can abort with `Source file found twice`, and its `warn_unused_ignores` verdicts differ, so a clean result does not show that CI passes.
 
-The hook's extra `--no-incremental` flag is a cache-validity measure, not a CI-parity one, and the hook is the only execution path in this repository that carries it: CI (`.github/workflows/ci.yml`), the `mypy` gate (`tools/_validation_gate_toolchain.py`), and the command above all run mypy incrementally. The flag was added by commit `56f41cc4f3b4c02934dd07c59984bb56e94d1155` (2026-07-17, "ci: run mypy pre-commit hook via project venv without incremental cache"), whose message states the behavior and not the reason.
-
-Measured 2026-12-14 at HEAD `17ffba811` with mypy 2.1.0 on the 4-thread `Intel(R) N100` host: the command above took 20.85 s with a fresh `--cache-dir` and 0.43 s against the warm repository cache; the same scan with `--no-incremental` took 20.73 s with a fresh cache dir and 20.87 s against a warm one. All four exited 0 with `Success: no issues found in 732 source files`, so the flag changes cost, not verdict. Keeping it costs about 20.4 s per hook trigger, and `types: [python]` makes every staged `.py` change a trigger.
-
-The reason it stays: mypy 2.1.0 accepts cached metadata when the recorded size and mtime both match, and it computes the source hash only when the mtime differs, so a content change that preserves both is invisible to a warm run; the scanned set holds 24 `# type: ignore` comments in 11 files where `warn_unused_ignores` can flip that verdict, and a change that alters either size or mtime is detected. pre-commit's own staged-files-only path does not reproduce the invisible case: the dependency restores with `git checkout -- .` (`pre_commit/staged_files_only.py` in the dev venv, called at line 81 and followed by git apply at line 86), which rewrites the file and advances its mtime, so the probe through that path reported the change (exit 1, `Unused "type: ignore" comment  [unused-ignore]`, 1.37 s on 2026-12-14), while the same file with its mtime restored read clean from the warm cache.
-
-Whether about 20.4 s per trigger is worth a verdict independent of cache state is the owner's decision, registered as `NC-022` in `docs/00_governance/governance_03_issue-and-uncertainty-management.md`. Until that decision is recorded the hook entry (`pass_filenames: false`, `types: [python]`) stays unchanged and the documented command above stays exactly what CI runs.
+Run mypy as written. The pre-commit hook also passes `--no-incremental`; do not change that entry until `NC-022` (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`) is decided.
 
 Fix type errors at the source. See `rules/coding.md`, section "Suppression governance".
 
@@ -141,28 +104,19 @@ uv run python tools/check_test_taxonomy.py           # test-taxonomy gate: marke
 Run the full suite with its output redirected to a file outside the repository (`mktemp -d`) and read only
 the summary line and the `FAIL`/`ERROR` lines.
 
-`tools/select_cycle_tests.py` is a cycle-time decision, not a validation gate, so the gate table has no mapping for it. Its
-delegated runs share one filter, `-m "not integration and not production_paths_allowed and not repo_scan"`, which
-is the filter of the section 7 coverage command and of the filtered full-suite command above, because selection counts
-depend on the filter the trace database was built with. The tool escalates to that filtered full suite when a
-changed path is invisible to the trace database (paths under `issues/`, `plans/`, and `implementations/` are
-ignored first), and a selected run that collects nothing is never a pass, so it
-runs the filtered full suite once instead. The freshness rule and the escalation table are in the
-`Cycle scope` section of `skills/code-implementation/workflow-edge.md`.
+`tools/select_cycle_tests.py` is a cycle-time decision, not a validation gate. Its runs use the section 7
+marker filter; a selected run that collects nothing is never a pass. Its rules are in the `Cycle scope`
+section of `skills/code-implementation/workflow-edge.md`.
 
-The test-taxonomy gate is read-only: it reads `pytestmark` and test decorators from the AST of every test
-module, never by importing one, so a module that raises at import time cannot make the gate fail. The two
-`-m` selections are for local iteration on one kind; CI keeps a single pytest run and prints the two suite
-sections from that run's JUnit XML through the checker's report mode, so coverage measurement is not
-fragmented. A characterization failure is report-only in CI; a contract failure blocks (governance approval,
+In CI a characterization failure is report-only; a contract failure blocks (governance approval,
 2026-11-27).
 
-Full-suite runs use `-n logical` (`pytest-xdist`; each worker has its own isolation root). `-n auto` counts physical cores only, so on a hyper-threaded host it starts half as many workers; this suite spends much of its time waiting on timeouts, subprocesses, and I/O, so the extra threads pay off. Serial execution (no `-n`, or `-n 0`) stays the mode for flaky-test investigation and mutation runs. Coverage runs are parallel too, through `pytest --cov` (section 7), which measures worker processes; plain `coverage run` does not.
+Full-suite and coverage runs use `-n logical`. Serial execution (no `-n`, or `-n 0`) is the mode for
+flaky-test investigation and mutation runs.
 
 A full run that can exceed the caller's foreground timeout is started in the background from the start: a run killed at the timeout is repeated in full.
 
-The `repo_scan` marker labels tests that scan the whole repository with a checker (the compatibility-checker scans, the docs-tree regression, and the five tests that run `tools/check_workitem_structure.py` over the archive, `tools/generate_reference_table.py` over the tree, and `tools/check_db_separation.py` over the repository: about 113 s of worker time, growing with the archive). Local full-suite runs deselect them with `-m "not repo_scan"`: the same checkers already run as pre-commit hooks or gates (`check_archived_status`, `generate_reference_table_check`, `check_db_separation`), and CI runs every test, including these. Run them locally (`-m repo_scan`) when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`, `tools/check_workitem_structure.py`, `tools/generate_reference_table.py`, `tools/check_db_separation.py`) or its tests, or when the user asks.
-
+The `repo_scan` marker labels tests that scan the whole repository with a checker. Local full-suite runs deselect them (the same checkers run as pre-commit hooks or gates, and CI runs every test). Run `-m repo_scan` when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`, `tools/check_workitem_structure.py`, `tools/generate_reference_table.py`, `tools/check_db_separation.py`) or its tests, or when the user asks.
 
 #### Which test tool to use
 
@@ -188,7 +142,10 @@ uv run coverage xml
 
 `uv run tox -e cov` runs the first two commands; pytest paths and options go after `--` (without a path it runs `tests/`). The `tests` environment stays a plain serial `uv run pytest`.
 
-Coverage is measured only for `scripts/`, and `diff-cover` reads only changed lines of it, so a change with no `scripts/` Python file has nothing to measure: `tools/run_validation_gates.py --full` then runs the suite without `--cov` and skips `diff-cover` (`--coverage always` forces the coverage run; `--cov` adds roughly 75% wall time). The coverage run is parallel through `pytest-cov`, which measures and combines worker processes; do not use `coverage run -m pytest -n ...`, which does not. The filter only removes tests, so it can miss coverage but never add it: a pass here also passes in CI, while a miss here may pass in CI (CI runs `uv run pytest -v -n logical --cov=scripts --cov-report= tests/` over all tests, then `coverage xml` and `diff-cover`). `tools/run_validation_gates.py --full --ci-parity` is an opt-in run with the filter removed. Full-suite time is host-dependent (about 260 s filtered on a 4-thread host).
+Coverage is measured only for changed lines under `scripts/`: with no `scripts/` Python change, `--full`
+runs the suite without `--cov` and skips `diff-cover` (`--coverage always` forces it). Do not use
+`coverage run -m pytest -n ...`, which does not measure workers. The filter only removes tests, so a pass
+here also passes in CI, while a miss here may pass there; `--full --ci-parity` removes the filter.
 
 ### 8. Pre-commit (final gate)
 
@@ -203,20 +160,7 @@ changed files, and the cited-test hook checks that a test path exists, not that 
 `tests/tools/test_run_validation_gates.py` fails when a CI `lint` command has no gate here and no
 reviewed exception.
 
-`uv run python .github/run_cited_adr_tests.py` measured 335.24 s and 336.17 s in two runs at HEAD
-`6004242a7` on 2026-12-13 on a 4-thread `Intel(R) N100` host: 137 cited ADR invariant tests, all
-passed, exit 0.
-
-Hook costs on the same host and revision: `uv run pre-commit run --all-files` took 66.005 s for the
-27 hooks (`b8f2ccf25` on 2026-12-12 took 55.670 s for the same 27). The five slowest hooks, each
-measured one hook per run with `uv run pre-commit run <id> --all-files`: `check-compat-shims`
-24.97 s, `mypy` 24.56 s, `archived-procedure-status` 3.70 s, `mock-patch-targets` 2.80 s,
-`workitem-traceability` 2.77 s. A docs-only staged set ran 7 hooks and skipped 20 in 5.116 s at HEAD
-(`uv run pre-commit run --files rules/toolchain.md skills/git-commit-and-sync/workflow.md`) against
-5.106 s at `b8f2ccf25`, and `uv run python tools/run_validation_gates.py` took 4.209 s at HEAD
-against 2.154 s there. No hook entry declares a parallel-execution option, so pre-commit runs the
-hooks sequentially in declared order: at `b8f2ccf25` the 27 isolated per-hook times summed to 55.4 s
-against the 55.670 s aggregate, which is the evidence for that sequential execution.
+The cited ADR tests take several minutes; pre-commit runs its hooks one by one.
 
 ### 9. Diff review
 
@@ -252,8 +196,4 @@ scheduled CI result check: `rules/toolchain-extras.md`.
 
 ## Documentation consistency (per domain)
 
-`rules/tool-gates.md` "When to run which tool" lists the documentation checkers and when to run
-each one. The domain check is `uv run python tools/check_docs_consistency.py --domain <mcp|agent|rag|deployment|overview|eventbus|shared|db>`
-(`--help` lists the `--skip` values, e.g. `portdrift`, `tooldrift`). It also runs the generic checks of
-`tools/_docs_consistency_lib.py` (broken links, `scripts/` path and function references, slash-command drift).
-Identifier and config-key matching has an accepted limit: see `governance_04` §Accepted Limits.
+For the per-domain documentation check, see `rules/toolchain-extras.md` "Documentation consistency".
