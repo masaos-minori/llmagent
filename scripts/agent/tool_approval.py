@@ -14,7 +14,6 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from shared.json_utils import dumps as _json_dumps
-from shared.tool_constants import GITHUB_DANGEROUS_TOOLS, GITHUB_WRITE_TOOLS
 
 from agent.repl_input_controller import (
     InputBusyError,
@@ -39,9 +38,11 @@ from agent.tool_output import (
     emit_skipped,
 )
 from agent.tool_policy import (
+    GITHUB_MUTATION_TOOLS,
     check_preflight,
     classify_operation_type,
     classify_risk,
+    find_runtime_tool,
     is_plan_mode_blocked,
 )
 from agent.tool_preparation import (
@@ -62,13 +63,11 @@ logger = logging.getLogger(__name__)
 _GRANT_TTL_SECONDS = 300.0
 
 
-_GITHUB_MUTATION_TOOLS: frozenset[str] = GITHUB_WRITE_TOOLS | GITHUB_DANGEROUS_TOOLS
-
 # gitops_push_blocked guards repository-content and PR mutations.
 # Issue-tracker mutations are intentionally excluded — see
 # docs/23_agent/agent_06_02_tool-execution-and-approval-approval.md and
 # docs/23_agent/agent_06_04_tool-execution-and-approval-canonical.md.
-_GITOPS_BLOCKABLE_TOOLS: frozenset[str] = _GITHUB_MUTATION_TOOLS - {
+_GITOPS_BLOCKABLE_TOOLS: frozenset[str] = GITHUB_MUTATION_TOOLS - {
     "github_create_issue",
     "github_add_issue_comment",
 }
@@ -89,12 +88,8 @@ def _declared_dry_run_capable(ctx: AgentContext, tool_name: str) -> bool:
     declaration, including an unregistered tool, fails closed and gets the
     static preview (agentcfg003 REQ-004, REQ-009).
     """
-    registry = ctx.services_required.runtime_tools
-    if registry is None:
-        return False
-    try:
-        tool = registry.get(tool_name)
-    except KeyError:
+    tool = find_runtime_tool(ctx.services_required.runtime_tools, tool_name)
+    if tool is None:
         return False
     return tool.preview_capability == "dry_run"
 
@@ -203,17 +198,18 @@ def _approval_request(risk: RiskLevel, operation_id: str) -> InputRequest:
     )
 
 
-async def check_approval(
+async def _decide_approval(
     ctx: AgentContext,
     tool_name: str,
     args: dict[str, Any],
     idempotency_key: str = "",
-) -> bool:
-    """Return True when the tool call may proceed.
+) -> ApprovalDecisionType | None:
+    """Return the approval decision for a tool call, or None when denied.
 
-    Pre-flight deny → False immediately.
-    Risk NONE → auto-approved.
-    Risk MEDIUM/HIGH → interactive prompt (with optional dry-run preview).
+    Pre-flight deny → None immediately.
+    Risk NONE → AUTO.
+    Risk MEDIUM/HIGH → interactive prompt (with optional dry-run preview);
+    an accepted prompt yields APPROVED, a refused one None.
 
     ``idempotency_key`` (the logical call id) is stamped onto every approval
     audit event (mcpdl001 REQ-008, AC-2).
@@ -221,6 +217,9 @@ async def check_approval(
     Preview failures: HIGH risk fails closed (denied) on any dry-run failure; MEDIUM
     falls back to the static preview only while ``approval_medium_preview_fallback``
     allows it. Previews are built from masked arguments.
+
+    mcpcallref006 REQ-001: callers get the decision from here, so the grant
+    path does not classify the risk a second time.
     """
     if ctx.cfg.approval.gitops_push_blocked and tool_name in _GITOPS_BLOCKABLE_TOOLS:
         audit_approval(
@@ -234,7 +233,7 @@ async def check_approval(
         emit_denied(
             f"{tool_name}: gitops_push_blocked is set; write operations are disabled"
         )
-        return False
+        return None
 
     try:
         check_preflight(ctx.cfg, tool_name, args, ctx.services_required.runtime_tools)
@@ -248,7 +247,7 @@ async def check_approval(
             idempotency_key=idempotency_key,
         )
         emit_denied(str(preflight_exc))
-        return False
+        return None
 
     risk = classify_risk(ctx.cfg, tool_name, args, ctx.services_required.runtime_tools)
 
@@ -261,7 +260,7 @@ async def check_approval(
             ApprovalDecisionType.AUTO,
             idempotency_key=idempotency_key,
         )
-        return True
+        return ApprovalDecisionType.AUTO
 
     required = risk == RiskLevel.HIGH
     try:
@@ -281,7 +280,7 @@ async def check_approval(
                 fallback_reason=reason,
             )
             emit_denied(f"{tool_name}: approval preview unavailable ({reason})")
-            return False
+            return None
         logger.warning("Dry-run preview unavailable for %r: %s", tool_name, reason)
         preview = PreviewResult(
             _static_preview(ctx, tool_name, args), "static", False, reason
@@ -313,7 +312,22 @@ async def check_approval(
     )
     if not approved:
         emit_skipped(tool_name)
-    return approved
+        return None
+    return decision
+
+
+async def check_approval(
+    ctx: AgentContext,
+    tool_name: str,
+    args: dict[str, Any],
+    idempotency_key: str = "",
+) -> bool:
+    """Return True when the tool call may proceed.
+
+    Bool wrapper over _decide_approval: the decision enum is never returned to
+    callers because DENIED would be truthy; None is the denial marker there.
+    """
+    return await _decide_approval(ctx, tool_name, args, idempotency_key) is not None
 
 
 def _issue_grant(
@@ -368,23 +382,16 @@ async def run_approval_checks(
             logger.info("Plan mode blocked tool: %s", tc_name)
             denied_ids.append(pc.call_id)
             continue
-        if not await check_approval(
+        decision = await _decide_approval(
             ctx, tc_name, args_preview, idempotency_key=call_id
-        ):
+        )
+        if decision is None:
             denied_ids.append(pc.call_id)
             continue
         op = classify_operation_type(tc_name, ctx.services_required.runtime_tools)
         if op == OperationType.READ:
             approved_calls.append(pc)
             continue
-        risk = classify_risk(
-            ctx.cfg, tc_name, args_preview, ctx.services_required.runtime_tools
-        )
-        decision = (
-            ApprovalDecisionType.AUTO
-            if risk == RiskLevel.NONE
-            else ApprovalDecisionType.APPROVED
-        )
         approved_calls.append(
             _issue_grant(pc, decision, ctx.cfg.approval_grant_ttl_seconds)
         )

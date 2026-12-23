@@ -10,6 +10,7 @@ from __future__ import annotations
 from shared.runtime_tool_registry import RuntimeToolRegistry
 from shared.tool_metadata import retry_policy_is_retryable
 
+from agent.tool_policy import find_runtime_tool
 from agent.tool_preparation import PreparedToolCall
 
 
@@ -25,8 +26,6 @@ def _logical_call_id(pc: PreparedToolCall) -> str:
 
 def _classify_retry_class(tool_name: str, registry: RuntimeToolRegistry | None) -> str:
     """Declared retry_policy decides the dedup retry class; fail-safe non_retryable."""
-    try:
-        declared = registry.get(tool_name).retry_policy if registry else None
-    except KeyError:
-        declared = None
+    tool = find_runtime_tool(registry, tool_name)
+    declared = tool.retry_policy if tool is not None else None
     return "retryable" if retry_policy_is_retryable(declared) else "non_retryable"

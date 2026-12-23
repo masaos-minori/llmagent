@@ -45,7 +45,11 @@ from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
 
 from agent.tool_enums import ApprovalDecisionType, RiskLevel
-from agent.tool_policy import classify_operation_type, is_side_effecting
+from agent.tool_policy import (
+    classify_operation_type,
+    find_runtime_tool,
+    is_side_effecting,
+)
 from agent.tool_preparation import _canonical_args_hash
 from agent.tool_result_formatter import mask_args
 
@@ -283,16 +287,14 @@ def _extract_resource_scope(
     no configuration-map source). A `path`-kind list value is recorded as its
     non-empty elements joined with ';'; `branch`- and `repo`-kind values are
     recorded as plain strings; `non_escalating` keys are never written. An
-    unknown tool name (KeyError) or an absent registry yields an empty scope:
-    there is no configuration source to fall back to.
+    unknown tool name or an absent registry yields an empty scope: there is no
+    configuration source to fall back to.
     """
     declared: Mapping[str, str] = {}
-    runtime_tools = ctx.services_required.runtime_tools
-    if tool_name is not None and runtime_tools is not None:
-        try:
-            declared = runtime_tools.get(tool_name).resource_scope_keys
-        except KeyError:
-            declared = {}
+    if tool_name is not None:
+        tool = find_runtime_tool(ctx.services_required.runtime_tools, tool_name)
+        if tool is not None:
+            declared = tool.resource_scope_keys
     scope: dict[str, str] = {}
     for key, value in masked.items():
         kind = declared.get(key)

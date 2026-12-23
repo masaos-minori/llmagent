@@ -20,6 +20,7 @@ from agent.tool_approval import (
     run_approval_checks,
 )
 from agent.tool_enums import ApprovalDecisionType
+from agent.tool_policy import classify_risk
 from agent.tool_preparation import PreparedToolCall, _canonical_args_hash
 from shared.runtime_tool import AgentSafetyTier
 from shared.runtime_tool_registry import RuntimeTool, RuntimeToolRegistry
@@ -362,3 +363,48 @@ class TestGrantTtlFromConfig:
         assert grant is not None
         assert grant.expires_at - grant.issued_at == _GRANT_TTL_SECONDS
         assert grant.mode == ApprovalDecisionType.AUTO.value
+
+
+# ── Single risk classification per approved call (mcpcallref006 REQ-001) ──────
+
+
+class TestSingleRiskClassificationPerCall:
+    """run_approval_checks grants from the decision returned by
+    _decide_approval, so classify_risk runs exactly once per approved call."""
+
+    @pytest.mark.asyncio
+    async def test_auto_grant_counts_one_classify_risk_call(self) -> None:
+        ctx = _make_ctx()
+        ctx.conv.plan_mode = False
+        ctx.audit = attach_audit(ctx)
+        with patch("agent.tool_approval.classify_risk", wraps=classify_risk) as spy:
+            approved, denied = await run_approval_checks(
+                ctx, [_grant_pc("write_file", {"path": "/tmp/f"})]
+            )
+        assert denied == []
+        assert spy.call_count == 1
+        grant = approved[0].grant
+        assert grant is not None
+        assert grant.mode == ApprovalDecisionType.AUTO.value
+
+    @pytest.mark.asyncio
+    async def test_approved_grant_counts_one_classify_risk_call(self) -> None:
+        # delete_file is WRITE_DANGEROUS: the prompt path yields an APPROVED
+        # grant, and the prompt answer alone — no second classification.
+        ctx = _make_ctx()
+        ctx.conv.plan_mode = False
+        ctx.audit = attach_audit(ctx)
+        with (
+            patch("agent.tool_approval.classify_risk", wraps=classify_risk) as spy,
+            patch(
+                "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
+            ),
+        ):
+            approved, denied = await run_approval_checks(
+                ctx, [_grant_pc("delete_file", {"path": "/tmp/f"})]
+            )
+        assert denied == []
+        assert spy.call_count == 1
+        grant = approved[0].grant
+        assert grant is not None
+        assert grant.mode == ApprovalDecisionType.APPROVED.value

@@ -58,9 +58,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-170344 | 20261223-170344 | Empty-registry fold verified equivalent as the Assumption states. No cycle: tool_policy does not import this module; lint-imports 10 kept, 0 broken. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-170344 | 20261223-170344 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-170344 | 20261223-170344 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

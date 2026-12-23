@@ -2179,6 +2179,11 @@ entries:
   summary: Write the 'skipped' confirmation after user denies a tool call.
 - file: scripts/agent/tool_policy.py
   kind: function
+  name: find_runtime_tool
+  signature: def find_runtime_tool(registry, tool_name) -> RuntimeTool | None
+  summary: Return the registered tool, or None when the registry is absent or the
+- file: scripts/agent/tool_policy.py
+  kind: function
   name: classify_operation_type
   signature: def classify_operation_type(tool_name, registry) -> OperationType
   summary: Return the operation type for a tool.

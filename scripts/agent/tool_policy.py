@@ -27,6 +27,7 @@ from agent.tool_enums import OperationType, RiskLevel
 from agent.tool_exceptions import PolicyViolationError
 
 if TYPE_CHECKING:
+    from shared.runtime_tool import RuntimeTool
     from shared.runtime_tool_registry import RuntimeToolRegistry
 
     from agent.config_dataclasses import AgentConfig
@@ -65,7 +66,7 @@ _SAFE_SHELL_SHAPES: dict[str, _ShellShapeRule] = {
         deny_flag_prefixes=frozenset({"--output"}),
     ),
 }
-_GITHUB_MUTATION_TOOLS: frozenset[str] = GITHUB_WRITE_TOOLS | GITHUB_DANGEROUS_TOOLS
+GITHUB_MUTATION_TOOLS: frozenset[str] = GITHUB_WRITE_TOOLS | GITHUB_DANGEROUS_TOOLS
 
 # Side-effect membership delegated to the shared canonical set (ADR-004,
 # sideeffect001): identical members, now shared with dispatch dedup and the
@@ -83,6 +84,19 @@ _TIER_TO_RISK: dict[str, RiskLevel] = {
 }
 
 
+def find_runtime_tool(
+    registry: RuntimeToolRegistry | None, tool_name: str
+) -> RuntimeTool | None:
+    """Return the registered tool, or None when the registry is absent or the
+    name is not registered (fail closed)."""
+    if registry is None:
+        return None
+    try:
+        return registry.get(tool_name)
+    except KeyError:
+        return None
+
+
 def classify_operation_type(
     tool_name: str, registry: RuntimeToolRegistry | None = None
 ) -> OperationType:
@@ -97,11 +111,8 @@ def classify_operation_type(
     When registry is None or the tool is unregistered, fails closed to UNKNOWN
     (ADR-003 Decision #6: no static-registry fallback).
     """
-    if registry is None:
-        return OperationType.UNKNOWN
-    try:
-        tool = registry.get(tool_name)
-    except KeyError:
+    tool = find_runtime_tool(registry, tool_name)
+    if tool is None:
         return OperationType.UNKNOWN
     if tool.side_effect_class == "read_only":
         return OperationType.READ
@@ -109,7 +120,7 @@ def classify_operation_type(
         return OperationType.DELETE
     if tool_name in _EXEC_TOOLS:
         return OperationType.EXECUTE
-    if tool_name in _GITHUB_MUTATION_TOOLS:
+    if tool_name in GITHUB_MUTATION_TOOLS:
         return OperationType.API_WRITE
     return OperationType.WRITE
 
@@ -183,11 +194,8 @@ def _resolve_path_keys(
     scope is unknown and the caller fails closed; no lookup error escapes the
     policy.
     """
-    if registry is None:
-        return None
-    try:
-        tool = registry.get(tool_name)
-    except KeyError:
+    tool = find_runtime_tool(registry, tool_name)
+    if tool is None:
         return None
     return [key for key, kind in tool.resource_scope_keys.items() if kind == "path"]
 
@@ -369,17 +377,11 @@ def _escalate_for_github_branch(
     if base == RiskLevel.HIGH:
         return None
     keys = None
-    if registry is not None:
-        try:
-            tool = registry.get(tool_name)
-        except KeyError:
-            tool = None
-        if tool is not None:
-            keys = [
-                key
-                for key, kind in tool.resource_scope_keys.items()
-                if kind == "branch"
-            ]
+    tool = find_runtime_tool(registry, tool_name)
+    if tool is not None:
+        keys = [
+            key for key, kind in tool.resource_scope_keys.items() if kind == "branch"
+        ]
     if keys is None:
         # Unregistered tool: declared scope unknown, no branch decision possible.
         # classify_risk() has already resolved a HIGH base for this case.
@@ -447,11 +449,8 @@ def is_plan_mode_blocked(
     """
     if tool_name in cfg.tool.plan_blocked_tools:
         return True
-    if registry is None:
-        return True
-    try:
-        tool = registry.get(tool_name)
-    except KeyError:
+    tool = find_runtime_tool(registry, tool_name)
+    if tool is None:
         return True
     return tool.agent_safety_tier != "READ_ONLY"
 
@@ -481,13 +480,9 @@ def classify_risk(
     Canonical policy: docs/23_agent/agent_06_02_tool-execution-and-approval-approval.md
     """
     base: RiskLevel | None = None
-    if registry is not None:
-        try:
-            tool = registry.get(tool_name)
-        except KeyError:
-            tool = None
-        if tool is not None:
-            base = _TIER_TO_RISK.get(tool.agent_safety_tier, RiskLevel.MEDIUM)
+    tool = find_runtime_tool(registry, tool_name)
+    if tool is not None:
+        base = _TIER_TO_RISK.get(tool.agent_safety_tier, RiskLevel.MEDIUM)
     if base is None:
         # Fail-safe: a tool name absent from the registry entirely (or no registry
         # supplied) is treated as maximally risky rather than inferred from a name.
@@ -552,7 +547,7 @@ def check_allowed_repo(
     args: dict[str, Any],
 ) -> bool:
     """Return False when a GitHub write tool targets a repo not in the allowlist."""
-    if tool_name not in _GITHUB_MUTATION_TOOLS:
+    if tool_name not in GITHUB_MUTATION_TOOLS:
         return True
     allowed = cfg.approval.approval_github_allowed_repos
     if not allowed:

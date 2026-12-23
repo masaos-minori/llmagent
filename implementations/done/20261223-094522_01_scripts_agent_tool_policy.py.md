@@ -1,12 +1,12 @@
 ## Goal
-- Modify: add the private decision function, make `check_approval()` its wrapper, use it in `run_approval_checks()`, import the set and use the helper in `_declared_dry_run_capable()`. Reason: It classifies twice and duplicates the set.
+- Add `find_runtime_tool()`, rename `_GITHUB_MUTATION_TOOLS` to `GITHUB_MUTATION_TOOLS` (new), and use the helper in `classify_operation_type`, `_resolve_path_keys`, `_escalate_for_github_branch`, `is_plan_mode_blocked` and `classify_risk`. Reason: Single home of the set and the lookup.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `scripts/agent/tool_approval.py`.
+- One file: `scripts/agent/tool_policy.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Second `classify_risk(` call in `run_approval_checks`; local `_GITHUB_MUTATION_TOOLS` (checked in Step 2).
+- Repository evidence (from the Plan): `_GITHUB_MUTATION_TOOLS` and the `except KeyError` blocks in those five functions (checked in Step 2).
 - `_classify_retry_class()` tests `if registry` rather than `is None`; an empty registry raises KeyError in the helper and yields the same None, so folding it is equivalent.
 
 ## Design decisions
@@ -22,43 +22,36 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/tool_approval.py`
+`scripts/agent/tool_policy.py`
 ### Procedure
-- Move the body of `check_approval()` into `_decide_approval()` and make `check_approval()` its bool wrapper.
-- Use it in `run_approval_checks()`.
-- Import `GITHUB_MUTATION_TOOLS` and use `find_runtime_tool()` in `_declared_dry_run_capable()`.
+- Add `find_runtime_tool(registry, tool_name)`.
+- Rename `_GITHUB_MUTATION_TOOLS` to `GITHUB_MUTATION_TOOLS` (new).
+- Use the helper in `classify_operation_type`, `_resolve_path_keys`, `_escalate_for_github_branch`, `is_plan_mode_blocked` and `classify_risk`.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- `async def _decide_approval(ctx, tool_name, args, idempotency_key) -> ApprovalDecisionType | None`: AUTO for risk NONE, APPROVED for an accepted prompt, `None` for every denial (never DENIED, which would be truthy).
-- `check_approval()` keeps its signature and returns `await _decide_approval(...) is not None`.
-- `run_approval_checks()` keeps the READ short cut via `classify_operation_type()` and passes the decision to `_issue_grant()`, removing the second `classify_risk()` call.
-- Delete the local `_GITHUB_MUTATION_TOOLS`, derive `_GITOPS_BLOCKABLE_TOOLS` from the import, and remove the then-unused `GITHUB_*` imports.
-
-### Companion test files
-- `tests/agent/test_tool_approval_paths.py`
-  - Procedure: Add a case that wraps `agent.tool_approval.classify_risk` and asserts exactly one call for an approved non-READ call, for both AUTO and APPROVED grants, and checks the grant mode.
-  - Validation: `uv run pytest tests/agent/test_tool_approval_paths.py` passes.
+- The helper returns `None` when `registry is None` or `registry.get()` raises `KeyError`; return type `RuntimeTool | None`.
+- In each caller keep the current result of the no-tool branch (fail-closed values unchanged).
 
 ## Compatibility considerations
 N/A: no public interface change
 
 ## Security considerations
-Every denial path stays a denial: the private function returns `None` and the wrapper compares with `is not None`.
+N/A: no new input or privilege
 
 ## Rollback considerations
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/test_tool_approval_paths.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run pytest tests/agent/test_tool_policy.py` passes (module level; run after all documents of this Plan are applied).
 - `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
 - `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-1` (REQ-001): `classify_risk()` runs once per approved call.
-- `AC-2` (REQ-001): `check_approval()` still returns a bool and the existing tests pass unchanged.
+- `AC-3` (REQ-002): `rg` finds one definition of the mutation set in `scripts/agent`.
+- `AC-4` (REQ-003): Approval, denial and audit results are unchanged: the listed test modules pass.
 
 ## Out of Scope
 - Risk rules and tier mapping; `check_approval()`'s signature and bool result; lookups whose two branches differ.
@@ -68,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-170344 | 20261223-170344 | Helper added public (importable from tool_approval per document 02); five caller blocks folded with fail-closed results unchanged; TYPE_CHECKING RuntimeTool import added. Generator picked up the new public symbol and the renamed set (reference doc + agent_api.yaml, gate Pass). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-170344 | 20261223-170344 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-170344 | 20261223-170344 | Full gate run Pass (all gates, single run, no flaky); full suite green; diff-cover >=90 on changed lines. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-003`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261223-003814_mcpcallref006_approval-path-duplicate-classification.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-020501_mcpcallref006_approval-path-duplicate-classification.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094522
-- **Related target files**: `scripts/agent/tool_approval.py`, `tests/agent/test_tool_approval_paths.py`
+- **Related target files**: `scripts/agent/tool_policy.py`

@@ -1,12 +1,12 @@
 ## Goal
-- Add `find_runtime_tool()`, rename `_GITHUB_MUTATION_TOOLS` to `GITHUB_MUTATION_TOOLS` (new), and use the helper in `classify_operation_type`, `_resolve_path_keys`, `_escalate_for_github_branch`, `is_plan_mode_blocked` and `classify_risk`. Reason: Single home of the set and the lookup.
+- Modify `_extract_resource_scope()` to use the helper. Reason: It repeats the lookup.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `scripts/agent/tool_policy.py`.
+- One file: `scripts/agent/tool_audit.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): `_GITHUB_MUTATION_TOOLS` and the `except KeyError` blocks in those five functions (checked in Step 2).
+- Repository evidence (from the Plan): `runtime_tools.get(tool_name).resource_scope_keys` under `except KeyError` (checked in Step 2).
 - `_classify_retry_class()` tests `if registry` rather than `is None`; an empty registry raises KeyError in the helper and yields the same None, so folding it is equivalent.
 
 ## Design decisions
@@ -22,17 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/tool_policy.py`
+`scripts/agent/tool_audit.py`
 ### Procedure
-- Add `find_runtime_tool(registry, tool_name)`.
-- Rename `_GITHUB_MUTATION_TOOLS` to `GITHUB_MUTATION_TOOLS` (new).
-- Use the helper in `classify_operation_type`, `_resolve_path_keys`, `_escalate_for_github_branch`, `is_plan_mode_blocked` and `classify_risk`.
+- Use `find_runtime_tool()` in `_extract_resource_scope()`.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- The helper returns `None` when `registry is None` or `registry.get()` raises `KeyError`; return type `RuntimeTool | None`.
-- In each caller keep the current result of the no-tool branch (fail-closed values unchanged).
+- Keep the `tool_name is not None` guard; a `None` tool gives the same result as the current `KeyError` / missing-registry branch.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -44,13 +41,12 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/test_tool_policy.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run pytest tests/agent/test_tool_audit.py` passes (module level; run after all documents of this Plan are applied).
 - `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
 - `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-3` (REQ-002): `rg` finds one definition of the mutation set in `scripts/agent`.
 - `AC-4` (REQ-003): Approval, denial and audit results are unchanged: the listed test modules pass.
 
 ## Out of Scope
@@ -61,9 +57,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-170344 | 20261223-170344 | Helper used with the tool_name guard kept. Deviation: the docstring's parenthetical '(KeyError)' was dropped because the helper returns None instead of raising; behavior unchanged. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-170344 | 20261223-170344 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-170344 | 20261223-170344 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - it edits tool_policy.py, tool_audit.py and tool_call_identity.py first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +73,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-003`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261223-003814_mcpcallref006_approval-path-duplicate-classification.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-020501_mcpcallref006_approval-path-duplicate-classification.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094522
-- **Related target files**: `scripts/agent/tool_policy.py`
+- **Related target files**: `scripts/agent/tool_audit.py`
