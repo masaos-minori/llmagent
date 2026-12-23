@@ -116,8 +116,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the types, their tests and the stale comment | Pending | — | — | |
-| 2 | Regenerate the reference artifacts | Pending | — | — | |
+| 1 | Delete the types, their tests and the stale comment | In Progress | — | — |  |
+| 2 | Regenerate the reference artifacts | In Progress | — | — |  |
 | 3 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -128,7 +128,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094743_01_scripts_agent_tool_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094743_02_scripts_agent_tool_exceptions.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094743_03_scripts_agent_tool_enums.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094743_04_tests_agent_test_tool_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094743_05_tests_integration_test_rag_llm_integration.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094743_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094743_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +158,5 @@ N/A: no release unit
 | REQ-003 | Required Changes: comment and reference | `tests/integration/test_rag_llm_integration.py` | 1 | AC-3 | `tests/integration/test_rag_llm_integration.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: comment and reference | `registry/manifests/agent_api.yaml` | 2 | AC-4 | Reference check | Confirmed by repository evidence |
 | REQ-003 | Required Changes: comment and reference | `docs/23_agent/agent_13_reference-api-generated.md` | 2 | AC-4 | Reference check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094743 -->

@@ -34,7 +34,7 @@ Discovery becomes the only fetcher. The fetch layer also returns the body names;
 |---|---|---|---|---|---|---|
 | `scripts/agent/services/mcp_tool_discovery_fetch.py` | Modify `_fetch_server_tools()` and `_warning_fetch_result()` to return the body names. | The names of rejected entries and of an empty list are lost today. | REQ-001 / AC-3, AC-4 | `_fetch_server_tools` (line 87) returns a 3-tuple; `_normalize_entries` keeps accepted entries only (checked in Step 3) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
 | `scripts/agent/services/mcp_tool_discovery.py` | Modify drift building and the unreachability rule, and remove `_check_tool_definitions_finding()`, its import and the module docstring sentences about it. | It runs the second fetch and the second comparison. | REQ-002, REQ-003, REQ-004 / AC-1 to AC-5 | Import at line 82, call at line 178, method `_check_tool_definitions_finding`, `_build_drift_findings` (checked in Step 3) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
-| `tests/agent/services/test_mcp_tool_discovery.py` | Modify: remove the `_check_tool_definitions` monkeypatches and add the request-count, empty-list, rejected-entry, single-finding and malformed-entry cases. | Three tests patch the removed import. | REQ-001 to REQ-003 / AC-1 to AC-5 | `monkeypatch.setattr("agent.services.mcp_tool_discovery._check_tool_definitions"` at lines 1272, 1306, 2083 (checked in Step 3) | itself | Verified |
+| `tests/agent/services/test_mcp_tool_discovery.py` | Modify: remove the `_check_tool_definitions` monkeypatches, delete the two cases whose subject is the removed wrapper, and add the request-count, empty-list, rejected-entry, single-finding and malformed-entry cases. | Every case that patches the removed import fails once it is gone; two of them test the removed wrapper itself. | REQ-001 to REQ-003 / AC-1 to AC-5 | `monkeypatch.setattr("agent.services.mcp_tool_discovery._check_tool_definitions"` appears 18 times; `test_severity_unified_for_tool_definitions_has_issues` and `test_tool_definitions_check_surfaces_as_outcome_not_exception` assert the output of the removed wrapper (rechecked at procedure generation) | itself | Verified |
 | `scripts/agent/services/tool_validation.py` | Delete the module. | Nothing but discovery and tests use it. | REQ-004 / AC-6 | `rg` for `tool_validation` over `scripts/` and `tests/`: discovery line 82 and two test modules (checked in Step 2) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
 | `tests/agent/test_repl_health.py` | Modify: delete `TestCheckToolDefinitions` and the `_check_tool_definitions` import. | They test the deleted function. | REQ-004 / AC-6 | Import at line 23, class at line 139 (checked in Step 3) | itself | Verified |
 | `tests/agent/test_repl_health_malformed.py` | Delete the module. | Every test in it imports the deleted helpers. | REQ-004 / AC-6 | Imports `_collect_server_tool_names` and `_validate_tools_response` at line 4 (checked in Step 3) | itself | Verified |
@@ -142,9 +142,9 @@ Required: `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_st
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Return body names and compare them in discovery | Pending | — | — | |
-| 2 | Delete the old module, its tests and list rows | Pending | — | — | |
-| 3 | Regenerate and update docs | Pending | — | — | |
+| 1 | Return body names and compare them in discovery | In Progress | — | — |  |
+| 2 | Delete the old module, its tests and list rows | In Progress | — | — |  |
+| 3 | Regenerate and update docs | In Progress | — | — |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -155,7 +155,17 @@ Required: `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_st
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094309_01_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094309_02_scripts_agent_services_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094309_03_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094309_04_scripts_agent_services_tool_validation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_05_tests_agent_test_repl_health.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_06_tests_agent_test_repl_health_malformed.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_07_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_08_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_09_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094309_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094309_11_docs_22_mcp_mcp_06_09_startup-validation-behavior-tool_definitions_strict.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -188,3 +198,5 @@ Required: `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_st
 | REQ-002 | Implementation Intent: compare both | `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_strict.md` | 3 | AC-7 | Single-finding test | Confirmed by repository evidence |
 | REQ-003 | Required Changes: total rule | `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_strict.md` | 3 | AC-7 | Unreachability tests | Explicit in issue |
 | REQ-004 | Required Changes: delete module | `docs/22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_strict.md` | 3 | AC-7 | rg and gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094309 -->

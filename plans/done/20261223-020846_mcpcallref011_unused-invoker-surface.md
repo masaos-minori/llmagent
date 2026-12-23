@@ -96,7 +96,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two redundancies | Pending | — | — | |
+| 1 | Delete the two redundancies | In Progress | — | — |  |
 | 2 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -107,7 +107,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-095406_01_scripts_shared_tool_executor.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-095406_02_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -125,3 +126,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes: remove override | `scripts/shared/tool_executor.py` | 1 | AC-1 | `tests/shared/test_tool_executor_routing.py` | Explicit in issue |
 | REQ-002 | Required Changes: remove check | `scripts/shared/tool_transport_invoker.py` | 1 | AC-2 | `tests/shared/test_tool_executor_routing.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-095406 -->

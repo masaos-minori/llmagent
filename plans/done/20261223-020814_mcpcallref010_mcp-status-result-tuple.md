@@ -114,8 +114,8 @@ N/A: output unchanged and no new public symbol.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Named result and carried interpretation | Pending | — | — | |
-| 2 | Update and add cases | Pending | — | — | |
+| 1 | Named result and carried interpretation | In Progress | — | — |  |
+| 2 | Update and add cases | In Progress | — | — |  |
 | 3 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -126,7 +126,10 @@ N/A: output unchanged and no new public symbol.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-095034_01_scripts_agent_services_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-095034_02_scripts_agent_services_mcp_status.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-095034_03_scripts_agent_commands_cmd_mcp.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-095034_04_tests_agent_services_test_agent_mcp_status.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +155,5 @@ N/A: output unchanged and no new public symbol.
 | REQ-002 | Required Changes: carry the interpretation | `tests/agent/services/test_agent_mcp_status.py` | 2 | AC-1, AC-2 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes: carry the interpretation | `tests/agent/commands/test_cmd_mcp.py` | 2 | AC-2, AC-3 | `tests/agent/commands/test_cmd_mcp.py` | Confirmed by repository evidence |
 | REQ-003 | Constraints: output unchanged | `tests/agent/commands/test_cmd_mcp.py` | 2 | AC-2, AC-3 | `tests/agent/commands/test_cmd_mcp.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-095034 -->

@@ -126,8 +126,8 @@ N/A: `docs/22_mcp/mcp_03_02_tool-registry.md` and ADR-003 already describe the d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate and use it at every site | Pending | — | — | |
-| 2 | Add the pinning tests and adjust the audit fixtures | Pending | — | — | |
+| 1 | Add the predicate and use it at every site | In Progress | — | — |  |
+| 2 | Add the pinning tests and adjust the audit fixtures | In Progress | — | — |  |
 | 3 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -138,7 +138,10 @@ N/A: `docs/22_mcp/mcp_03_02_tool-registry.md` and ADR-003 already describe the d
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094410_01_scripts_agent_tool_policy.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094410_02_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094410_03_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094410_04_scripts_agent_tool_audit.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +164,5 @@ N/A: `docs/22_mcp/mcp_03_02_tool-registry.md` and ADR-003 already describe the d
 | REQ-001 | Required Changes: shared predicate | `tests/agent/test_tool_policy.py` | 2 | AC-2, AC-4 | `tests/agent/test_tool_policy.py` | Explicit in issue |
 | REQ-003 | Acceptance Criteria: disagreement is FATAL | `tests/agent/test_tool_policy.py` | 2 | AC-2, AC-4 | `tests/agent/test_tool_policy.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes: replace the three rules | `tests/agent/test_tool_audit.py` | 2 | AC-3 | `tests/agent/test_tool_audit.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094410 -->

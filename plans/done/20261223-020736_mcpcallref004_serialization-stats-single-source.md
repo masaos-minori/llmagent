@@ -130,9 +130,9 @@ Required: `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` and the regene
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Make the session list the only store | Pending | — | — | |
-| 2 | Update the tests of the removed names | Pending | — | — | |
-| 3 | Rewrite the section and regenerate | Pending | — | — | |
+| 1 | Make the session list the only store | In Progress | — | — |  |
+| 2 | Update the tests of the removed names | In Progress | — | — |  |
+| 3 | Rewrite the section and regenerate | In Progress | — | — |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -143,7 +143,14 @@ Required: `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` and the regene
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094939_01_scripts_agent_tool_run_recorder.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094939_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094939_03_scripts_agent_commands_cmd_mcp.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094939_04_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094939_09_tests_agent_test_session_persister.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094939_10_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094939_11_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094939_12_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -175,3 +182,5 @@ Required: `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` and the regene
 | REQ-004 | Constraints and Documentation Impact | `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | 3 | AC-4 | Reference check | Explicit in issue |
 | REQ-004 | Constraints and Documentation Impact | `registry/manifests/agent_api.yaml` | 3 | AC-4 | Reference check | Explicit in issue |
 | REQ-004 | Constraints and Documentation Impact | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-4 | Reference check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094939 -->

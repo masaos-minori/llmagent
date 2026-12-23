@@ -112,9 +112,9 @@ N/A: no `docs/` file lists the gateway as an audit emitter; docstrings only (`RE
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the gateway emission | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Remove the gateway emission | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Verification and deployment hand-off | Pending | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,7 +124,8 @@ N/A: no `docs/` file lists the gateway as an audit emitter; docstrings only (`RE
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094257_01_scripts_agent_repository_gateway.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-094257_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +148,5 @@ N/A: no `docs/` file lists the gateway as an audit emitter; docstrings only (`RE
 | REQ-005 | Acceptance Criteria; Constraints | `tests/agent/test_repository_gateway.py` | 2 | AC-2, AC-4 | `tests/agent/test_repository_gateway.py` | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria | `tests/agent/test_tool_runner.py` | 2 | AC-3 | `tests/agent/test_tool_runner.py` | Explicit in issue |
 | REQ-005 | Acceptance Criteria; Constraints | `tests/agent/test_tool_runner.py` | 2 | AC-3 | `tests/agent/test_tool_runner.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094257 -->

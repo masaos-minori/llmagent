@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Single mutation set and lookup helper | Pending | — | — | |
-| 2 | Pin the single classification | Pending | — | — | |
+| 1 | Single mutation set and lookup helper | In Progress | — | — |  |
+| 2 | Pin the single classification | In Progress | — | — |  |
 | 3 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -127,7 +127,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094522_01_scripts_agent_tool_policy.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094522_02_scripts_agent_tool_approval.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094522_03_scripts_agent_tool_audit.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094522_04_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +154,5 @@ N/A: no release unit
 | REQ-003 | Required Changes: lookup helper | `scripts/agent/tool_audit.py` | 1 | AC-4 | `tests/agent/test_tool_audit.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: lookup helper | `scripts/agent/tool_call_identity.py` | 1 | AC-4 | `tests/agent/test_tool_runner.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes: private decision function | `tests/agent/test_tool_approval_paths.py` | 2 | AC-1 | `tests/agent/test_tool_approval_paths.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094522 -->

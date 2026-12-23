@@ -124,9 +124,9 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the writers | Pending | — | — | |
-| 2 | Repoint test imports | Pending | — | — | |
-| 3 | Fix the citations | Pending | — | — | |
+| 1 | Move the writers | In Progress | — | — |  |
+| 2 | Repoint test imports | In Progress | — | — |  |
+| 3 | Fix the citations | In Progress | — | — |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -137,7 +137,13 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094835_01_scripts_agent_tool_state_rows.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094835_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094835_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094835_04_tests_agent_test_tool_preparation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094835_05_tests_agent_test_turn_path_write_offload.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094835_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094835_07_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +167,5 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 | REQ-003 | Required Changes: patch targets and citations | `tests/agent/test_turn_path_write_offload.py` | 2 | AC-4 | `tests/agent/test_turn_path_write_offload.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: patch targets and citations | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | 3 | AC-5 | Gates | Confirmed by repository evidence |
 | REQ-003 | Required Changes: patch targets and citations | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 3 | AC-5 | Gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094835 -->

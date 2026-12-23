@@ -122,8 +122,8 @@ N/A: no `docs/` change. `docs/23_agent/agent_02_runtime-architecture.md` names t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Forward the context | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
+| 1 | Forward the context | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -134,7 +134,8 @@ N/A: no `docs/` change. `docs/23_agent/agent_02_runtime-architecture.md` names t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-094225_01_scripts_agent_repository_gateway.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-094225_02_scripts_agent_tool_runner.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -158,3 +159,5 @@ N/A: no `docs/` change. `docs/23_agent/agent_02_runtime-architecture.md` names t
 | REQ-005 | Required Changes; repository evidence (preflight test assertion) | `tests/agent/test_tool_runner.py` | 2 | AC-3 | `tests/agent/test_tool_runner.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes; Problem | `tests/agent/test_tool_approval_preflight.py` | 2 | AC-3 | `tests/agent/test_tool_approval_preflight.py` | Confirmed by repository evidence |
 | REQ-005 | Required Changes; repository evidence (preflight test assertion) | `tests/agent/test_tool_approval_preflight.py` | 2 | AC-3 | `tests/agent/test_tool_approval_preflight.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-094225 -->
