@@ -289,7 +289,8 @@ An unrelated failure (definition: `git-commit-and-sync` Phase 4) is recorded in 
 not fixed here.
 
 `tox.ini` defines the envs `lint`, `typecheck`, and `tests` (one Python version, with
-`skip_missing_interpreters`); it is an alternative runner, not a multi-version matrix:
+`skip_missing_interpreters`); it is an alternative runner, not a multi-version matrix. Run it only
+when the user asks:
 
 ```bash
 uv run tox -e lint && uv run tox -e typecheck && uv run tox -e tests

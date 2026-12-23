@@ -101,7 +101,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reduce Phase 9 and record the coverage table | Pending | — | — | |
+| 1 | Reduce Phase 9 and record the coverage table | Completed | — | 20261223-213416 |  |
 | 2 | Condition the `tox` line and state the hook overlap | Pending | — | — | |
 
 ### Blocker Log
@@ -112,7 +112,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213402_01_skills_python-implementation_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213402_02_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-213402_03_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -132,3 +134,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-004 | Constraints | `skills/python-implementation/workflow.md` | 1 | AC-1, AC-4 | coverage table | Explicit in issue |
 | REQ-002 | Required Changes | `skills/python-lint-typecheck/workflow.md` | 2 | AC-2 | text review | Explicit in issue |
 | REQ-003 | Constraints | `skills/git-commit-and-sync/workflow.md` | 2 | AC-3 | text review | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213402 -->

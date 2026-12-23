@@ -337,12 +337,12 @@ only when the task needs it and the user agrees.
 Run, in this order, each through `uv run`:
 
 ```bash
-ruff format <changed files> && ruff check <changed files>
-mypy --no-namespace-packages <changed files>              # or pyright; pass the changed paths explicitly (the narrowest check)
+ruff format <changed files> && ruff check <changed files>   # diagnosis only: the gate tool and pre-commit run it
+mypy --no-namespace-packages <changed files>              # diagnosis only (pre-commit runs mypy); or pyright, explicit paths
 PYTHONPATH=scripts lint-imports   # when imports changed
 pytest <tests for the change> -m "not integration and not production_paths_allowed"   # then the wider suite (below)
 python tools/run_validation_gates.py          # project gates for the changed files
-python tools/check_compat_shims.py
+python tools/check_compat_shims.py         # diagnosis only: a gate runs it
 pre-commit run --files <changed files>        # final gate (rules/toolchain.md §8)
 ```
 
