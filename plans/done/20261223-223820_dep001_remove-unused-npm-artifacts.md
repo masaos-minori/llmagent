@@ -118,7 +118,7 @@ N/A: no release unit. Phase 1 is a single atomic cleanup whose deletions do not 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove `package.json`, `package-lock.json`, the local `node_modules/` directory, and the `.gitignore` `node_modules/` line | Pending | — | — | |
+| 1 | Remove `package.json`, `package-lock.json`, the local `node_modules/` directory, and the `.gitignore` `node_modules/` line | In Progress | — | — |  |
 | 2 | Run validation gates and confirm acceptance criteria | Pending | — | — | |
 
 ### Blocker Log
@@ -129,7 +129,9 @@ N/A: no release unit. Phase 1 is a single atomic cleanup whose deletions do not 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-231513_01_package.json.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-231513_02_package-lock.json.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-231513_03_.gitignore.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +151,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes and Background consumer-scan; evidence: `git ls-files` lists both manifests, `git grep ai-sdk` over scripts/ tools/ docs/ returns no matches | `package.json` | 1 | AC-1 | Validation plan: `git ls-files` absence check plus `uv run python tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes and Background consumer-scan; evidence: `git ls-files` lists both manifests, `git grep ai-sdk` over scripts/ tools/ docs/ returns no matches | `package-lock.json` | 1 | AC-1 | Validation plan: `git ls-files` absence check plus `uv run python tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes; evidence: `.gitignore` line 231 is the standalone `node_modules/` entry | `.gitignore` | 1 | AC-3 | Validation plan: `rg -n node_modules .gitignore` returns nothing | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-231513 -->

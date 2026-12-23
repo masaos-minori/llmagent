@@ -102,7 +102,7 @@ N/A: no release unit. Phase 1 is a single-line deletion whose result is independ
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete one of the two duplicate `rfc3339-validator>=0.1.4` lines from `pyproject.toml` | Pending | — | — | |
+| 1 | Delete one of the two duplicate `rfc3339-validator>=0.1.4` lines from `pyproject.toml` | In Progress | — | — |  |
 | 2 | Run `uv lock --check` and the validation gates; confirm acceptance criteria | Pending | — | — | |
 
 ### Blocker Log
@@ -113,7 +113,7 @@ N/A: no release unit. Phase 1 is a single-line deletion whose result is independ
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-232828_01_pyproject.toml.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -131,3 +131,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes; evidence: pyproject.toml lines 15 and 18 are identical rfc3339-validator declarations, uv.lock resolves a single package block (line 3882) | `pyproject.toml` | 1 | AC-1 | `tests/eventbus/test_eventbus_publish_contract.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-232828 -->
