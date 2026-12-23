@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/agent/workflow/tool_call_state_ops.py — Tool-call state operations for workflow.sqlite.
 
-Task-scoped read/write helpers over the ``tool_call_state`` table (toolexec001
+Read/write helpers over the ``tool_call_state`` table (toolexec001
 ). The agent's view of a tool call lives here, written by the executor
 path; the durable dedup store stays behind the dispatcher boundary (ADR-008), so these
 helpers never touch ``mcp_dedup.sqlite``.
@@ -21,7 +21,11 @@ from typing import Protocol
 from db.helper import SQLiteHelper
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
-from agent.workflow.models import TOOL_CALL_STATES, require_vocabulary
+from agent.workflow.models import (
+    TERMINAL_TASK_STATUSES,
+    TOOL_CALL_STATES,
+    require_vocabulary,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +91,9 @@ def record_tool_call(
     re-finalize candidate, not a second row: the primary key rejects the insert
     and the caller's dispatch flow reaches this only for new calls, so INSERT
     OR IGNORE keeps the helper safe under a racing writer, and the stored hash
-    stays the one written by the first insert.
+    stays the one written by the first insert. The row's `task_id` does move to the
+    given task: a replayed call keeps its original key, and staleness is then judged by
+    the task that reissued it.
     """
     now = time.time()
     db.execute(
@@ -96,6 +102,10 @@ def record_tool_call(
         " created_at, updated_at)"
         " VALUES (?, ?, ?, 'pending', ?, ?, ?, ?)",
         (idempotency_key, task_id, tool, retry_class, args_hash, now, now),
+    )
+    db.execute(
+        "UPDATE tool_call_state SET task_id=? WHERE idempotency_key=? AND task_id<>?",
+        (task_id, idempotency_key, task_id),
     )
     db.commit()
 
@@ -134,11 +144,23 @@ _STALE_REPLAYABLE_STATES = ("pending", "dispatch_starting")
 _STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")
 _NO_AUTO_RETRY_STATES = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
 _STALE_SCAN_STATES = _STALE_REPLAYABLE_STATES + _STALE_OUTCOME_UNKNOWN_STATES
+# Rows of the given task, plus rows of every task sharing its non-empty session id. Turns
+# of one session run one at a time, and each turn creates its own task. Binds the current
+# task id twice. A NULL session id never equals itself, so it widens nothing.
+_SESSION_SCOPE_SQL = (
+    "(task_id=? OR task_id IN ("
+    "SELECT t.task_id FROM tasks AS t JOIN tasks AS cur ON t.session_id=cur.session_id"
+    " WHERE cur.task_id=? AND cur.session_id<>''))"
+)
+# A row is stale past the timeout, or at once when another, already ended task left it.
 _STALE_SCAN_SQL = (
-    "SELECT * FROM tool_call_state"  # nosec B608 — the concatenation only emits literal ? placeholders from a module-constant tuple; all values bind through the placeholders
-    " WHERE task_id=? AND state IN ("
+    "SELECT * FROM tool_call_state"  # nosec B608 — the concatenation only emits module-constant SQL and literal ? placeholders; all values bind through the placeholders
+    f" WHERE {_SESSION_SCOPE_SQL} AND state IN ("
     + ", ".join("?" for _ in _STALE_SCAN_STATES)
-    + ") AND created_at < ?"
+    + ") AND (created_at < ? OR (task_id<>? AND task_id IN ("
+    "SELECT task_id FROM tasks WHERE status IN ("
+    + ", ".join("?" for _ in TERMINAL_TASK_STATUSES)
+    + "))))"
 )
 
 
@@ -197,7 +219,11 @@ def classify_stale_pending(
     timeout_seconds: float,
     resolver: CallStateResolver | None = None,
 ) -> list[ToolCallState]:
-    """Transition this task's timed-out tool-call rows by dispatch stage.
+    """Transition the session's stale tool-call rows by dispatch stage.
+
+    The scan covers the given task and every task of its session. A row is stale once
+    it is older than the timeout; a row of another task that already ended is stale at
+    once, because nothing can still be writing it.
 
     Rows still at ``pending``/``dispatch_starting`` (never dispatched) become
     ``interrupted`` — the replayable outcome callers have always seen. Rows at
@@ -222,7 +248,17 @@ def classify_stale_pending(
     here — this module stays config-free.
     """
     cutoff = time.time() - timeout_seconds
-    rows = db.fetchall(_STALE_SCAN_SQL, (task_id, *_STALE_SCAN_STATES, cutoff))
+    rows = db.fetchall(
+        _STALE_SCAN_SQL,
+        (
+            task_id,
+            task_id,
+            *_STALE_SCAN_STATES,
+            cutoff,
+            task_id,
+            *TERMINAL_TASK_STATUSES,
+        ),
+    )
     if not rows:
         return []
     stale: list[ToolCallState] = []
@@ -255,7 +291,7 @@ def classify_stale_pending(
 def reconstruct_replay_directives(
     db: SQLiteHelper, task_id: str
 ) -> list[ToolCallState]:
-    """Return this task's `interrupted` replayable rows, oldest first.
+    """Return the session's `interrupted` replayable rows, oldest first.
 
     These are the rows a replay directive is built from (REQ-004): `interrupted` with
     `retry_class` 'retryable'. Consumption is recorded by the row leaving the
@@ -275,11 +311,31 @@ def reconstruct_replay_directives(
     does not apply the rule again.
     """
     rows = db.fetchall(
-        "SELECT * FROM tool_call_state WHERE task_id=? AND state='interrupted'"
+        "SELECT * FROM tool_call_state"  # nosec B608 — only a module-constant clause is interpolated; the ids bind through placeholders
+        f" WHERE {_SESSION_SCOPE_SQL} AND state='interrupted'"
         " AND retry_class='retryable' ORDER BY created_at ASC",
-        (task_id,),
+        (task_id, task_id),
     )
     return _without_no_auto_retry(list(map(_row_to_state, rows)))
+
+
+def retire_replay_directives(db: SQLiteHelper, call_ids: list[str]) -> int:
+    """Move offered rows still `interrupted` to `reconciliation_required`.
+
+    A replay that ran has already left `interrupted`, so only unconsumed offers move.
+    The row is kept for operator inspection and is not offered again.
+    """
+    now = time.time()
+    retired = 0
+    for call_id in call_ids:
+        cursor = db.execute(
+            "UPDATE tool_call_state SET state='reconciliation_required', updated_at=?"
+            " WHERE idempotency_key=? AND state='interrupted'",
+            (now, call_id),
+        )
+        retired += cursor.rowcount
+    db.commit()
+    return retired
 
 
 def get_tool_call_state(db: SQLiteHelper, idempotency_key: str) -> ToolCallState | None:

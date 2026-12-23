@@ -1242,3 +1242,119 @@ class TestWorkflowEngineSpanOwnership:
         )
         with engine._span_ctx("workflow.stage") as span:
             assert isinstance(span, NoOpSpan)
+
+
+class TestSessionScopedReplay:
+    """Stale rows are read for the current task's session, not only the current task."""
+
+    def _task(self, store, session_id: str | None, status: str | None = None) -> str:
+        task = create_task(store._db, session_id, 1, "1.0.0", "wf")
+        if status is not None:
+            store.update_task_status(task.task_id, status)
+        return task.task_id
+
+    def _row(self, store, task_id: str, key: str, *, age_sec: float = 0.0) -> None:
+        store.record_tool_call(task_id, key, "calc", "retryable", "hash-1")
+        store._db.execute(
+            "UPDATE tool_call_state SET created_at=? WHERE idempotency_key=?",
+            (time.time() - age_sec, key),
+        )
+        store._db.commit()
+
+    def _control(self, store, task_id: str):
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
+        return engine.build_turn_control_message(task_id)
+
+    def _state(self, store, key: str) -> str:
+        row = tool_call_state_ops.get_tool_call_state(store._db, key)
+        assert row is not None
+        return row.state
+
+    @pytest.mark.parametrize("status", ["completed", "failed", "halted"])
+    def test_ended_task_row_is_classified_without_timeout(
+        self, store, status: str
+    ) -> None:
+        earlier = self._task(store, "s1", status)
+        self._row(store, earlier, "k-early")
+        current = self._task(store, "s1")
+
+        control = self._control(store, current)
+
+        assert control is not None
+        (directive,) = control.directives
+        assert directive.original_call_id == "k-early"
+        assert directive.task_id == current
+
+    def test_non_terminal_other_task_keeps_the_timeout(self, store) -> None:
+        earlier = self._task(store, "s1", "running")
+        self._row(store, earlier, "k-live")
+        current = self._task(store, "s1")
+
+        assert self._control(store, current) is None
+        assert self._state(store, "k-live") == "pending"
+
+        self._row(store, earlier, "k-old", age_sec=3600)
+        control = self._control(store, current)
+        assert control is not None
+        assert [d.original_call_id for d in control.directives] == ["k-old"]
+
+    def test_current_task_row_keeps_the_timeout(self, store) -> None:
+        current = self._task(store, "s1")
+        self._row(store, current, "k-now")
+
+        assert self._control(store, current) is None
+
+    def test_other_session_is_never_reported(self, store) -> None:
+        other = self._task(store, "s2", "completed")
+        self._row(store, other, "k-other", age_sec=3600)
+        current = self._task(store, "s1")
+
+        assert self._control(store, current) is None
+        assert self._state(store, "k-other") == "pending"
+
+    @pytest.mark.parametrize("session_id", ["", None])
+    def test_empty_session_sees_only_its_own_rows(
+        self, store, session_id: str | None
+    ) -> None:
+        other = self._task(store, session_id, "completed")
+        self._row(store, other, "k-anon", age_sec=3600)
+        current = self._task(store, session_id)
+
+        assert self._control(store, current) is None
+        assert self._state(store, "k-anon") == "pending"
+
+    def test_dispatched_row_of_ended_task_is_unreplayable_only(self, store) -> None:
+        earlier = self._task(store, "s1", "halted")
+        self._row(store, earlier, "k-sent")
+        store.finalize_tool_call("k-sent", "dispatched")
+        current = self._task(store, "s1")
+
+        control = self._control(store, current)
+
+        assert control is not None
+        assert control.directives == []
+        assert "state=outcome_unknown" in control.text
+
+    def test_reissued_key_moves_the_row_to_the_new_task(self, store) -> None:
+        earlier = self._task(store, "s1", "completed")
+        self._row(store, earlier, "k-move")
+        current = self._task(store, "s1")
+
+        store.record_tool_call(current, "k-move", "calc", "retryable", "hash-other")
+
+        row = tool_call_state_ops.get_tool_call_state(store._db, "k-move")
+        assert row is not None
+        assert (row.task_id, row.args_hash) == (current, "hash-1")
+
+    def test_retirement_moves_only_interrupted_rows(self, store) -> None:
+        current = self._task(store, "s1")
+        self._row(store, current, "k-int")
+        self._row(store, current, "k-done")
+        store.finalize_tool_call("k-int", "interrupted")
+        store.finalize_tool_call("k-done", "completed")
+
+        assert store.retire_replay_directives(["k-int", "k-done"]) == 1
+        assert self._state(store, "k-int") == "reconciliation_required"
+        assert self._state(store, "k-done") == "completed"

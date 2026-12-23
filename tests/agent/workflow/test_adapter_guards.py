@@ -12,6 +12,7 @@ engine is required.
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -400,3 +401,90 @@ async def test_side_effect_attempt_is_terminal() -> None:
     # The engine already owns the status write for this halt; the adapter writes
     # nothing here.
     store.update_task_status.assert_not_called()
+
+
+def _retiring_adapter(store: MagicMock, outcome: TurnResult) -> WorkflowEngineAdapter:
+    """An adapter whose engine runs one execute stage that offers one directive."""
+    directive = ReplayDirective(
+        original_call_id="018f0000-0000-7000-8000-0000000000c1",
+        task_id="task-retire",
+        tool="calculator__calculate",
+        args_hash=_canonical_args_hash({"expression": "1+1"}),
+    )
+    engine = MagicMock()
+    engine.version = "1.0.0"
+    engine.build_turn_control_message.return_value = TurnControl(
+        text="ctrl", directives=[directive]
+    )
+
+    async def _run(task: Any, plan_fn: Any, execute_fn: Any, verify_fn: Any) -> None:
+        await plan_fn()
+        await execute_fn()
+        await verify_fn()
+
+    engine.run = AsyncMock(side_effect=_run)
+    task_record = MagicMock()
+    task_record.task_id = "task-retire"
+    store.create_task.return_value = task_record
+
+    llm_executor = MagicMock()
+    llm_executor.handle_llm_turn = AsyncMock(return_value=outcome)
+    conversation_manager = MagicMock()
+    for name in (
+        "handle_memory_injection",
+        "append_user_message",
+        "handle_history_compression",
+    ):
+        setattr(conversation_manager, name, AsyncMock())
+    return _adapter_with_engine(
+        workflow_engine=engine,
+        state_store=store,
+        conversation_manager=conversation_manager,
+        llm_executor=llm_executor,
+    )
+
+
+async def _drive(adapter: WorkflowEngineAdapter) -> str | None:
+    with (
+        patch(
+            "agent.workflow_engine_adapter.classify_and_inject_mode",
+            new=AsyncMock(),
+        ),
+        patch("agent.workflow_engine_adapter.audit_stage_completed", new=MagicMock()),
+    ):
+        _answer, error_kind, _partial = await adapter.execute_turn(
+            "hello", 0.0, "s-retire", boundary=_BOUNDARY
+        )
+    return error_kind
+
+
+_OK_TURN = TurnResult(action="continue", answer="hi", persist_as_assistant=False)
+
+
+@pytest.mark.asyncio
+async def test_completed_turn_retires_the_offered_directives() -> None:
+    store = MagicMock()
+
+    assert await _drive(_retiring_adapter(store, _OK_TURN)) is None
+
+    store.retire_replay_directives.assert_called_once_with(
+        ["018f0000-0000-7000-8000-0000000000c1"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_halted_turn_keeps_the_offered_directives() -> None:
+    store = MagicMock()
+    failed = TurnResult(action="abort", answer="", error_kind="llm_failure")
+
+    assert await _drive(_retiring_adapter(store, failed)) is not None
+
+    store.retire_replay_directives.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_retirement_failure_does_not_fail_the_turn() -> None:
+    store = MagicMock()
+    store.retire_replay_directives.side_effect = sqlite3.OperationalError("locked")
+
+    assert await _drive(_retiring_adapter(store, _OK_TURN)) is None

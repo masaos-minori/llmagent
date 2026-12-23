@@ -381,9 +381,12 @@ Operational notes:
 - Timestamps are REAL epoch seconds (wall-clock), unlike the ISO-8601 TEXT columns of the older
   workflow tables; consumers must not assume a single timestamp format across workflow tables
   (see db_02 section 7b).
-- Stale-pending classification: `classify_stale_pending` transitions this task's `pending` rows
-  older than the Agent-side `AgentConfig.pending_timeout_minutes` to `interrupted` inside a
-  WHERE-guarded UPDATE, idempotent on re-run. The rows it transitions are surfaced to the next LLM
+- Stale-pending classification: `classify_stale_pending` covers the rows of every task that shares
+  the current task's non-empty `session_id`, plus the current task's own rows. It transitions a
+  `pending` row to `interrupted` when the row is older than the Agent-side
+  `AgentConfig.pending_timeout_minutes`, or at once when another, already ended task left it, inside
+  a WHERE-guarded UPDATE, idempotent on re-run. An offered row still `interrupted` after a completed
+  turn moves to `reconciliation_required`. The rows it transitions are surfaced to the next LLM
   turn as a control message (see
   [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md)). This
   workflow-side classification is separate from the store-side read-time classification described

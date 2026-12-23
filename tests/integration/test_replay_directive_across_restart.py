@@ -28,6 +28,8 @@ from agent.tool_preparation import (
     prepare_tool_calls,
 )
 from agent.workflow.state_store import StateStore
+from agent.workflow.workflow_engine import WorkflowEngine
+from agent.workflow.workflow_loader import WorkflowLoader
 from db.config import DbConfig
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
@@ -243,5 +245,45 @@ async def test_two_matching_rows_are_rejected_rather_than_picked(
         assert _ORIGINAL_ID in reason and _SECOND_ID in reason
         assert "kind=ambiguity" in caplog.text
         assert not any(d.consumed for d in directives)
+    finally:
+        store.close()
+
+
+async def test_row_of_an_earlier_task_is_offered_to_the_next_turn(
+    tmp_path: Path, tmp_sqlite_db: str, crashed_child: CrashedChildRunner
+) -> None:
+    """A row left by an earlier task of the session reconnects the reissue in a new task."""
+    store = StateStore(db_config=_db_config(tmp_path))
+    try:
+        earlier = store.create_task("s-restart", 1, "1.0.0", "wf-1").task_id
+    finally:
+        store.close()
+    payload = json.loads(_payload(tmp_path, [_ORIGINAL_ID]))
+    payload["task_id"] = earlier
+    child = await crashed_child.start(_CHILD_PLANT_SCRIPT, [json.dumps(payload)])
+    await child.wait_for_point("planted")
+    assert await child.wait() == 0
+
+    store = StateStore(db_config=_db_config(tmp_path))
+    try:
+        current = store.create_task("s-restart", 2, "1.0.0", "wf-2").task_id
+        engine = WorkflowEngine(
+            WorkflowLoader().load(), store, pending_timeout_minutes=1
+        )
+        control = engine.build_turn_control_message(current)
+        assert control is not None
+        (directive,) = control.directives
+        assert directive.task_id == current
+
+        context = _context(list(control.directives))
+        context.workflow.current_task_id = current
+        prepared, failures = prepare_tool_calls(context, [_reissue()])
+        assert failures == []
+        assert prepared[0].context is not None
+        assert prepared[0].context.call_id == _ORIGINAL_ID
+
+        store.record_tool_call(current, _ORIGINAL_ID, _TOOL, "retryable", _ARGS_HASH)
+        row = store.reconstruct_replay_directives(current)[0]
+        assert row.task_id == current
     finally:
         store.close()

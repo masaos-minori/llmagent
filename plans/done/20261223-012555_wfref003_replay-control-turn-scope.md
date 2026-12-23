@@ -155,11 +155,11 @@ Update `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md`, `do
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Store operations | Pending | — | — | |
-| 2 | Engine and adapter | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
-| 5 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Store operations | Completed | — | 20261223-112004 |  |
+| 2 | Engine and adapter | Completed | — | 20261223-112004 |  |
+| 3 | Tests | Completed | — | 20261223-112004 |  |
+| 4 | Documentation | Completed | — | 20261223-112004 |  |
+| 5 | Verification and deployment hand-off | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -169,7 +169,16 @@ Update `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md`, `do
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-105816_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-105816_02_scripts_agent_workflow_state_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-105816_03_scripts_agent_workflow_workflow_engine.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-105816_04_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-105816_05_tests_agent_workflow_test_workflow_engine.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-105816_06_tests_agent_workflow_test_adapter_guards.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-105816_07_tests_integration_test_replay_directive_across_restart.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-105816_08_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-105816_09_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-105816_10_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -205,3 +214,5 @@ Update `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md`, `do
 | REQ-007 | Documentation Impact | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | 4 | AC-5 | Docs checkers and AC-5 review | Explicit in issue |
 | REQ-007 | Documentation Impact | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | 4 | AC-5 | Docs checkers and AC-5 review | Explicit in issue |
 | REQ-007 | Documentation Impact | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 4 | AC-5 | Docs checkers and AC-5 review | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-105816 -->

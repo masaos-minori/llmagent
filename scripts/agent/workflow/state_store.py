@@ -28,7 +28,12 @@ from agent.workflow import (
     attempt_ops,
     tool_call_state_ops,
 )
-from agent.workflow.models import ArtifactRef, AttemptRecord, TaskRecord
+from agent.workflow.models import (
+    TERMINAL_TASK_STATUSES,
+    ArtifactRef,
+    AttemptRecord,
+    TaskRecord,
+)
 from agent.workflow.task_ops import (
     _scalar_count,
     create_task,
@@ -44,9 +49,6 @@ logger = logging.getLogger(__name__)
 # Retention horizon for processed_events rows of terminal tasks (wfaudit001
 # the 30-day value is the plan UNK-01 choice, not the dedup default).
 _EVENT_RETENTION_SEC = 30 * 24 * 3600
-# Terminal subset of TASK_STATUSES whose processed_events rows are purged;
-# keep in sync with agent.workflow.models.TASK_STATUSES.
-_TERMINAL_TASK_STATUSES = ("completed", "failed", "halted")
 
 
 @dataclass(frozen=True)
@@ -203,7 +205,7 @@ class StateStore:
         timeout_seconds: float,
         resolver: CallStateResolver | None = None,
     ) -> list[ToolCallState]:
-        """Transition this task's timed-out tool-call rows by dispatch stage:
+        """Transition the session's stale tool-call rows by dispatch stage:
         never-dispatched rows become 'interrupted' (replayable), dispatched rows
         become 'outcome_unknown' (never replayed).
 
@@ -217,7 +219,7 @@ class StateStore:
             )
 
     def reconstruct_replay_directives(self, task_id: str) -> list[ToolCallState]:
-        """Return this task's `interrupted` replayable rows, oldest first.
+        """Return the session's `interrupted` replayable rows, oldest first.
 
         Pass-through only: the facade does not decide what a directive is, it lists
         the persisted rows the engine builds directives from (REQ-006). Read-only, so
@@ -225,6 +227,14 @@ class StateStore:
         """
         with self._op_lock:
             return tool_call_state_ops.reconstruct_replay_directives(self._db, task_id)
+
+    def retire_replay_directives(self, call_ids: list[str]) -> int:
+        """Move the offered rows still `interrupted` to `reconciliation_required`.
+
+        Returns the number of rows retired, so they are not offered again.
+        """
+        with self._op_lock:
+            return tool_call_state_ops.retire_replay_directives(self._db, call_ids)
 
     # ── Artifact ─────────────────────────────────────────────────────────────
 
@@ -424,7 +434,7 @@ class StateStore:
         Always operates on the store's own connection; callers pass no arguments.
 
         Startup-only retention purge: tasks whose status is terminal
-        (``_TERMINAL_TASK_STATUSES``) with ``updated_at`` older than
+        (``TERMINAL_TASK_STATUSES``) with ``updated_at`` older than
         ``_EVENT_RETENTION_SEC`` lose their event rows; running/pending tasks
         and the ``tasks``/``attempts`` rows themselves are never touched. The
         cutoff is computed in the same UTC ISO Z form the tasks table stores,
@@ -439,7 +449,7 @@ class StateStore:
             cursor = db.execute(
                 "DELETE FROM processed_events WHERE task_id IN "
                 "(SELECT task_id FROM tasks WHERE status IN (?, ?, ?) AND updated_at < ?)",
-                (*_TERMINAL_TASK_STATUSES, cutoff),
+                (*TERMINAL_TASK_STATUSES, cutoff),
             )
             db.commit()
             deleted = cursor.rowcount

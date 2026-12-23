@@ -217,6 +217,8 @@ class WorkflowEngineAdapter:
             # cancelled before the worker started it, which would break the single-writer
             # guarantee the AC-8 pin asserts (flowrev001 owner decision).
             self._record_exit_status(exit_reason, task)
+            if exit_reason == "completed":
+                self._retire_offered_directives()
             if self._owns_state_store:
                 self._state_store.close()
             self._owns_state_store = False
@@ -304,6 +306,21 @@ class WorkflowEngineAdapter:
             logger.error("Task init failed during a cancelled turn: %s", error)
             return None, cancellation
         return init.result(), cancellation
+
+    def _retire_offered_directives(self) -> None:
+        """Stop offering the replay directives of a turn that completed.
+
+        Best-effort: on failure the rows stay `interrupted` and are offered again.
+        """
+        call_ids = [d.original_call_id for d in self._ctx.turn.replay_directives]
+        if not call_ids:
+            return
+        try:
+            self._state_store.retire_replay_directives(call_ids)
+        except Exception as exc:  # noqa: BLE001 — retirement is best-effort; failure must not fail a completed turn
+            logger.warning(
+                "Failed to retire %d replay directives: %s", len(call_ids), exc
+            )
 
     def _record_exit_status(self, exit_reason: str, task: TaskRecord | None) -> None:
         """Best-effort write of the status the adapter owns for this exit.

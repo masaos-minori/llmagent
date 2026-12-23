@@ -14,6 +14,8 @@ from dataclasses import dataclass
 # below before writing; tests/db/test_create_schema.py pins the DDL to these sets.
 # tasks.status
 TASK_STATUSES = frozenset({"pending", "running", "completed", "failed", "halted"})
+# Statuses a task never leaves; a tuple because SQL placeholders need an order.
+TERMINAL_TASK_STATUSES = ("completed", "failed", "halted")
 # attempts.status
 ATTEMPT_STATUSES = frozenset({"running", "completed", "failed"})
 # tool_call_state.state — the dispatch-intent vocabulary. Never-dispatched rows

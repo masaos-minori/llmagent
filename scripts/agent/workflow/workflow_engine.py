@@ -85,6 +85,8 @@ class TurnControl:
     `text` names tool name and canonical argument hash only — the logical call id is
     never in it (REQ-005). `directives` carry the ids, and only the adapter and the
     preparation phase read them, so the LLM cannot copy or alter an identity value.
+    Every directive carries the current task id, also for a row an earlier task of the
+    session left.
     """
 
     text: str
@@ -185,6 +187,9 @@ class WorkflowEngine:
     def _build_replay_directives(self, task_id: str) -> list[ReplayDirective]:
         """One directive per persisted `interrupted` replayable row, oldest first.
 
+        A row may come from an earlier task of the session; the directive carries the
+        current task id, which is what preparation matches on.
+
         The store owns the no-auto-replay rule (REQ-004): its filter reads the rule from the
         shared vocabulary, so this method builds one directive per row the store lists and
         does not apply the rule again. `retry_class` alone cannot authorize a replay here
@@ -195,7 +200,7 @@ class WorkflowEngine:
         return [
             ReplayDirective(
                 original_call_id=row.idempotency_key,
-                task_id=row.task_id,
+                task_id=task_id,
                 tool=row.tool,
                 args_hash=row.args_hash,
             )
