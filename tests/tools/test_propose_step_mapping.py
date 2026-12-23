@@ -406,3 +406,23 @@ def test_template_acceptance_example_is_read_as_a_criterion() -> None:
     example = [item for item in lines if item.startswith("- `AC-1`")]
 
     assert acceptance_ids_for(example, "REQ-001") == ["AC-1"]
+
+
+@pytest.mark.parametrize(
+    ("item", "kind"),
+    [
+        ("Run the tests after the change is committed and pushed", "check"),
+        ("Run the tests for the added files", "check"),
+        ("Hand off the deploy after the change is pushed", "check"),
+        ("Run the tests and update the index", "mixed"),
+        ("Run the tests, then update the index", "mixed"),
+        ("Run the tests to update the index", "mixed"),
+        ("Confirm the result, also update the index", "mixed"),
+        ("Confirm the result; remove the row", "mixed"),
+        ("Confirm the result. Add the row", "mixed"),
+    ],
+)
+def test_check_item_is_mixed_only_when_a_later_clause_edits(
+    item: str, kind: str
+) -> None:
+    assert tool._item_kind(item) == kind

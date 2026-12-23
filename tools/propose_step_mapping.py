@@ -103,6 +103,8 @@ MODIFY_VERBS = (
 
 _CHECKBOX = re.compile(r"^\s*-\s*\[[ xX]\]\s*(.*)$")
 _BACKTICKED = re.compile(r"`[^`]*`")
+# A later instruction can start only after one of these; a later word alone is not one.
+_CLAUSE_BOUNDARY = re.compile(r"[,;]|\.\s|\b(?:and|then|to)\b")
 _PARENTHETICAL = re.compile(r"\([^)]*\)")
 _WORD = re.compile(r"[a-z]+(?:-[a-z]+)*")
 _COMPANION_SPLIT = re.compile(r"[,;]")
@@ -168,8 +170,8 @@ def _item_lines(plan_text: str) -> dict[int, list[str]]:
     return items
 
 
-def _words(text: str) -> list[str]:
-    """Lower-case words of an item, without backticked names and parenthetical citations.
+def _plain(text: str) -> str:
+    """Lower-case item text, without backticked names and parenthetical citations.
 
     A leading `In {place},` clause is dropped, so `In Step 4 of X, name Y` starts at `name`.
     """
@@ -177,7 +179,22 @@ def _words(text: str) -> list[str]:
     lowered = plain.lower().strip()
     if lowered.startswith("in ") and "," in lowered:
         lowered = lowered.split(",", 1)[1]
-    return _WORD.findall(lowered)
+    return lowered
+
+
+def _words(text: str) -> list[str]:
+    return _WORD.findall(_plain(text))
+
+
+def _later_clause_edits(line: str) -> bool:
+    """Whether a clause after the first one begins with a modify verb."""
+    for clause in _CLAUSE_BOUNDARY.split(_plain(line))[1:]:
+        words = _WORD.findall(clause)
+        while words and words[0] in ("also", "then"):
+            words = words[1:]
+        if words and words[0] in MODIFY_VERBS:
+            return True
+    return False
 
 
 def _item_kind(line: str) -> str:
@@ -186,11 +203,10 @@ def _item_kind(line: str) -> str:
     if not words:
         return "unknown"
     first = " ".join(words[:2]) if words[:2] == ["hand", "off"] else words[0]
-    rest = words[2:] if first == "hand off" else words[1:]
     if first in MODIFY_VERBS:
         return "modify"
     if first in CHECK_VERBS:
-        return "mixed" if any(word in MODIFY_VERBS for word in rest) else "check"
+        return "mixed" if _later_clause_edits(line) else "check"
     return "unknown"
 
 

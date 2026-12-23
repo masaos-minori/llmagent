@@ -97,8 +97,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the clause detection | Pending | — | — | |
-| 2 | Add the cases and update the row | Pending | — | — | |
+| 1 | Change the clause detection | Completed | — | 20261223-190413 |  |
+| 2 | Add the cases and update the row | Completed | — | 20261223-190413 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -108,8 +108,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185613_01_tools_propose_step_mapping.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185613_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185613_01_tools_propose_step_mapping.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185613_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
