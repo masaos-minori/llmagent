@@ -1819,7 +1819,18 @@ class TestRunApprovalGateEndToEnd:
             )
 
         mock_prompt.assert_awaited_once()
-        executor.execute.assert_awaited_once_with("write_file", {})
+        # mcpcallref001 REQ-002: the gateway forwards the prepared call's context, so
+        # the executor receives it as a keyword argument. call_id is the fresh uuid7
+        # logical id preparation generated for this call, so the remaining fields are
+        # asserted individually.
+        (call_args, call_kwargs) = executor.execute.await_args
+        assert call_args == ("write_file", {})
+        forwarded = call_kwargs["context"]
+        assert isinstance(forwarded, ToolExecutionContext)
+        assert forwarded.tool == "write_file"
+        assert forwarded.args_hash == _canonical_args_hash({})
+        assert forwarded.operation == "call_tool"
+        assert forwarded.execution_mode == "applied"
 
 
 class TestExecuteAllToolCallsDuplicateCallId:
@@ -2232,7 +2243,9 @@ class TestGatewayBypassGapResolution:
         )
         result = await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
 
-        executor.execute.assert_awaited_once_with("read_text_file", {})
+        executor.execute.assert_awaited_once_with(
+            "read_text_file", {}, context=pc.context
+        )
         assert result[0] == "call_r"
 
     @pytest.mark.asyncio
@@ -3368,6 +3381,44 @@ class TestGrantEnforcementAtExecution:
         executor.execute.assert_not_called()
 
 
+class TestGatewayAuditRecordCount:
+    """mcpcallref002 REQ-004 / AC-3: one applied gated write leaves exactly one intent
+    record and one completion record. The gateway writes neither, so a second completion
+    record here means the gateway emission returned."""
+
+    @pytest.mark.asyncio
+    async def test_applied_gated_write_leaves_one_intent_and_one_completion_record(
+        self,
+    ) -> None:
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+        executor = AsyncMock()
+        executor.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="written",
+                is_error=False,
+                request_id="req-1",
+                server_key="",
+                source="agent",
+                dispatch_stage="response",
+            )
+        )
+        ctx.services_required.gateway = RepositoryGateway(executor=executor, cfg=_cfg())
+        pc = _pc("write_file", {"path": "/tmp/w"}, call_id="cw")
+
+        await _execute_with_dag(ctx, [pc], guard=ToolLoopGuard(ctx), collected={})
+
+        records = [e for e in fixture.events if e.event_type == "tool_exec"]
+        assert [e.outcome for e in records] == ["allowed", "ok"]
+        # The two records join on the logical call id (REQ-006): both carry its hash.
+        assert {e.idempotency_key_hash for e in records} == {
+            records[0].idempotency_key_hash
+        }
+        assert records[0].idempotency_key_hash
+        assert executor.execute.await_count == 1
+
+
 class TestAttemptSideEffectFlag:
     """wfretry001 AC-6: tool_runner sets ctx.turn.attempt_side_effect before a
     non-READ call executes (REQ-006 set-before-execute contract)."""
@@ -3400,13 +3451,12 @@ class TestAttemptSideEffectFlag:
         gateway = RepositoryGateway(executor=executor, cfg=cfg)
         ctx = self._ctx_with_real_turn(gateway=gateway)
 
-        await execute_one_tool_call(
-            ctx,
-            _pc("shell_run", {"command": "ls"}, call_id="call_s"),
-            guard=ToolLoopGuard(ctx),
-        )
+        pc = _pc("shell_run", {"command": "ls"}, call_id="call_s")
+        await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
 
-        executor.execute.assert_awaited_once_with("shell_run", {"command": "ls"})
+        executor.execute.assert_awaited_once_with(
+            "shell_run", {"command": "ls"}, context=pc.context
+        )
         assert ctx.turn.attempt_side_effect is True
 
     @pytest.mark.asyncio

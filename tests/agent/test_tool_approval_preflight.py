@@ -1121,7 +1121,7 @@ class TestExecuteOneToolCall:
         assert full_text == "result text"
         assert not is_error
         ctx.services_required.gateway.execute.assert_awaited_once_with(
-            ctx, "read_text_file", {"path": "/tmp/f"}, grant=None
+            ctx, "read_text_file", {"path": "/tmp/f"}, grant=None, context=pc.context
         )
 
     @pytest.mark.asyncio

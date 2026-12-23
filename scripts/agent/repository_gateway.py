@@ -13,7 +13,9 @@ Write/delete/API-write tool calls are gated through:
   1. Approval-grant verification (mcpdl001 REQ-006, AC-4)
   2. Policy preflight (tool_policy.check_preflight)
   3. Execution (ToolExecutor)
-  4. Audit emission
+
+The gateway emits no audit event: the completion record of every call it forwards
+or denies is written by the tool runner (agent.tool_result_audit.record_tool_exec).
 """
 
 from __future__ import annotations
@@ -23,10 +25,9 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from shared.tool_executor import ToolExecutor
-from shared.transport_dto import ToolCallResult
+from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
 from agent.shared.models import ApprovalGrant
-from agent.tool_audit import append_event, build_event
 from agent.tool_enums import ApprovalDecisionType, OperationType
 from agent.tool_exceptions import PolicyViolationError
 from agent.tool_policy import check_preflight, classify_operation_type
@@ -63,10 +64,12 @@ class RepositoryGateway:
     """Agent-side enforcement boundary for all repository mutation operations.
 
     Wraps ToolExecutor. Write/delete/API-write tool calls are gated through
-    policy checks and audit logging. Read-only tool calls are forwarded
-    directly without additional checks. The MCP git server behind the executor
-    enforces its own refspec, protected-branch, and forced-update rules
-    independently of Agent-side approval state (ADR-012 INV-04,
+    policy checks. Read-only tool calls are forwarded directly without
+    additional checks. The gateway emits no audit event; the completion record
+    of every call is written by the tool runner
+    (agent.tool_result_audit.record_tool_exec). The MCP git server behind the
+    executor enforces its own refspec, protected-branch, and forced-update
+    rules independently of Agent-side approval state (ADR-012 INV-04,
     docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md).
 
     Precondition: this gateway does not itself prompt for interactive
@@ -88,8 +91,9 @@ class RepositoryGateway:
     ) -> None:
         """Initialize the repository gateway with its executor and config.
 
-        The audit client is not injected: it is resolved through the service slot at the
-        call site, so the gateway holds no audit sink of its own (REQ-001, Plan row 13).
+        No audit client is injected: the gateway emits no audit event and holds no
+        audit sink of its own (REQ-001). The tool runner records every result it
+        receives from execute().
         """
         self._executor = executor
         self._cfg = cfg
@@ -103,16 +107,22 @@ class RepositoryGateway:
         tool_name: str,
         args: dict[str, Any],
         grant: ApprovalGrant | None = None,
+        *,
+        context: ToolExecutionContext,
     ) -> ToolCallResult:
         """Execute one tool call, enforcing write boundary policy.
 
+        `context` is the call's logical identity (mcpcallref001 REQ-001): it is
+        required, has no default, and is forwarded unchanged to the executor so
+        the transport can send the idempotency key and execution mode.
+
         Read-only tools: direct passthrough.
-        Write/delete/API-write tools: grant check → policy check → execution → audit.
+        Write/delete/API-write tools: grant check → policy check → execution.
         """
         op = classify_operation_type(tool_name, ctx.services_required.runtime_tools)
         if op == OperationType.READ:
-            return await self._executor.execute(tool_name, args)
-        return await self._gate_write(ctx, tool_name, args, op, grant)
+            return await self._executor.execute(tool_name, args, context=context)
+        return await self._gate_write(ctx, tool_name, args, grant, context=context)
 
     def _verify_grant(
         self, grant: ApprovalGrant | None, tool_name: str, args: dict[str, Any]
@@ -156,14 +166,16 @@ class RepositoryGateway:
         ctx: AgentContext,
         tool_name: str,
         args: dict[str, Any],
-        op: OperationType,
         grant: ApprovalGrant | None = None,
+        *,
+        context: ToolExecutionContext,
     ) -> ToolCallResult:
-        """Enforce grant, policy, execute, audit.
+        """Enforce grant, policy, then execute.
 
         Tool-level approval is decided earlier, before the Tool call reaches
         this gate; this method verifies the grant that approval issued and
-        applies the policy preflight. It does not prompt and never re-approves.
+        applies the policy preflight. It does not prompt and never re-approves,
+        and it emits no audit event: the runner records the result it receives.
         """
         denial = self._verify_grant(grant, tool_name, args)
         if denial:
@@ -178,33 +190,4 @@ class RepositoryGateway:
             logger.warning("gateway.policy_denied tool=%r reason=%s", tool_name, exc)
             return _denied_result(f"Policy blocked: {exc}")
 
-        result = await self._executor.execute(tool_name, args)
-
-        self._audit_write(ctx, tool_name, op, result)
-        return result
-
-    def _audit_write(
-        self,
-        ctx: AgentContext,
-        tool_name: str,
-        op: OperationType,
-        result: ToolCallResult,
-    ) -> None:
-        """Append the write-boundary record through the client, with no local shape (REQ-005).
-
-        A gated write is an audit-required operation, so the append is mandatory: an
-        unavailable client raises the typed refusal, never a logged-and-continued skip
-        (INV-04). `outcome` carries the execution result in the closed vocabulary, and the
-        record's source names this gate as its origin inside the emitting service.
-        """
-        append_event(
-            ctx,
-            build_event(
-                ctx,
-                "tool_exec",
-                "error" if result.is_error else "ok",
-                {"operation_type": str(op)},
-                tool_name=tool_name,
-                source="gateway",
-            ),
-        )
+        return await self._executor.execute(tool_name, args, context=context)

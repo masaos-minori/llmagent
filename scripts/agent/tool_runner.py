@@ -344,7 +344,9 @@ async def _execute_prepared_call(
             logger.warning("tool_runner.grant_denied tool=%r", name)
             return _grant_denied_result(name)
     if gateway is not None:
-        return await gateway.execute(ctx, name, args, grant=pc.grant)
+        return await gateway.execute(
+            ctx, name, args, grant=pc.grant, context=pc.context
+        )
     # Preflight check when gateway is None for non-READ operations
     try:
         check_preflight(ctx.cfg, name, args, ctx.services_required.runtime_tools)

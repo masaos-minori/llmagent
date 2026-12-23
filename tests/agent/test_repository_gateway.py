@@ -1,6 +1,6 @@
 """tests/test_repository_gateway.py
 Tests for RepositoryGateway: policy enforcement, approval bypass for reads,
-audit emission, and denied results.
+audit silence (the runner records every result), and denied results.
 """
 
 from __future__ import annotations
@@ -10,8 +10,10 @@ import logging
 import time
 from collections.abc import Mapping
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from agent.config_builders import build_agent_config
 from agent.repository_gateway import RepositoryGateway
@@ -21,8 +23,13 @@ from agent.tool_exceptions import PolicyViolationError
 from agent.tool_loop_guard import ToolLoopGuard
 from agent.tool_preparation import PreparedToolCall, _canonical_args_hash
 from agent.tool_runner import execute_one_tool_call
+from audit_store.client import AuditUnavailableError
+from shared.mcp_config import McpServerConfig, TransportType
+from shared.mcp_health import McpServerHealthRegistry
+from shared.tool_executor import ToolExecutor
 from shared.tool_spec import ToolSpec
-from shared.transport_dto import ToolExecutionContext
+from shared.transport_dto import ToolCallResult, ToolExecutionContext
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
@@ -59,6 +66,22 @@ def _make_ctx():
     return ctx
 
 
+_SEAM_CALL_ID = "018f0000-0000-7000-8000-0000000000aa"
+
+
+def _context(
+    name: str, args: dict, execution_mode: str = "applied", call_id: str = _SEAM_CALL_ID
+) -> ToolExecutionContext:
+    """The logical-call context every gateway call now requires (mcpcallref001 REQ-001)."""
+    return ToolExecutionContext(
+        call_id=call_id,
+        tool=name,
+        args_hash=_canonical_args_hash(args),
+        operation="call_tool",
+        execution_mode=execution_mode,
+    )
+
+
 def _grant(name: str, args: dict) -> ApprovalGrant:
     """ApprovalGrant matching what tool_approval issues for an approved call
     (mcpdl001 REQ-006): same tool, same canonical args hash, live TTL."""
@@ -84,9 +107,18 @@ class TestReadBypass:
             "agent.repository_gateway.classify_operation_type",
             return_value=OperationType.READ,
         ):
-            await gw.execute(ctx, "list_directory", {"path": "/tmp"})
+            await gw.execute(
+                ctx,
+                "list_directory",
+                {"path": "/tmp"},
+                context=_context("list_directory", {"path": "/tmp"}),
+            )
 
-        executor.execute.assert_awaited_once_with("list_directory", {"path": "/tmp"})
+        executor.execute.assert_awaited_once_with(
+            "list_directory",
+            {"path": "/tmp"},
+            context=_context("list_directory", {"path": "/tmp"}),
+        )
 
 
 class TestWritePolicy:
@@ -112,6 +144,7 @@ class TestWritePolicy:
                 "write_file",
                 {"path": "/etc/passwd", "content": "x"},
                 grant=_grant("write_file", {"path": "/etc/passwd", "content": "x"}),
+                context=_context("write_file", {"path": "/etc/passwd", "content": "x"}),
             )
 
         assert result.is_error is True
@@ -139,6 +172,7 @@ class TestWritePolicy:
                 "write_file",
                 {"path": "/tmp/x.txt", "content": "ok"},
                 grant=_grant("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
+                context=_context("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
             )
 
         assert result is expected
@@ -165,22 +199,26 @@ class TestWritePolicy:
                 "write_file",
                 {"path": "/tmp/x.txt", "content": "ok"},
                 grant=_grant("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
+                context=_context("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
             )
 
         assert result is expected
         executor.execute.assert_awaited_once_with(
-            "write_file", {"path": "/tmp/x.txt", "content": "ok"}
+            "write_file",
+            {"path": "/tmp/x.txt", "content": "ok"},
+            context=_context("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
         )
 
 
 class TestAudit:
     @pytest.mark.asyncio
-    async def test_audit_emitted_on_write(self) -> None:
-        """The client records one event after a successful write."""
+    async def test_gateway_write_emits_no_audit_event(self) -> None:
+        """mcpcallref002 REQ-001 / AC-1: a successful gated write appends nothing here."""
         executor = AsyncMock(return_value=MagicMock(is_error=False))
         gw = _make_gateway(executor=executor)
         ctx = _make_ctx()
         audit = ctx.audit
+        args = {"path": "/tmp/x.txt", "content": "ok"}
 
         with (
             patch(
@@ -192,13 +230,12 @@ class TestAudit:
             await gw.execute(
                 ctx,
                 "write_file",
-                {"path": "/tmp/x.txt", "content": "ok"},
-                grant=_grant("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
+                args,
+                grant=_grant("write_file", args),
+                context=_context("write_file", args),
             )
 
-        assert len(audit.events) == 1
-        record = dataclasses.asdict(audit.events[0])
-        assert record["tool_name"] == "write_file"
+        assert audit.events == []
 
 
 def _make_denial_ctx(executor: AsyncMock) -> SimpleNamespace:
@@ -319,6 +356,116 @@ class TestDenialAuditEndToEnd:
         assert is_error is True
         assert not ctx.audit.events
 
+    @pytest.mark.asyncio
+    async def test_grant_mismatch_denied_produces_one_tool_exec_record(self) -> None:
+        """mcpcallref002 REQ-003 / AC-2: a gateway grant-mismatch denial leaves exactly
+        one record with `error_code` "denied", written by the runner."""
+        executor = AsyncMock()
+        ctx = _make_denial_ctx(executor)
+        guard = ToolLoopGuard(ctx)
+        approved_args = {"path": "/tmp/x.txt", "content": "ok"}
+        replayed_args = {"path": "/etc/cron.d/x", "content": "ok"}
+
+        with patch(
+            "agent.repository_gateway.classify_operation_type",
+            return_value=OperationType.WRITE,
+        ):
+            _tc_id, _name, _args, _text, is_error, _llm = await execute_one_tool_call(
+                ctx,
+                PreparedToolCall(
+                    call_id="call_write_file",
+                    name="write_file",
+                    args=replayed_args,
+                    spec=ToolSpec(call_id="call_write_file", name="write_file"),
+                    original_call={},
+                    context=_context("write_file", replayed_args),
+                    grant=_grant("write_file", approved_args),
+                ),
+                guard,
+            )
+
+        assert is_error is True
+        assert executor.execute.await_count == 0
+        assert len(ctx.audit.events) == 1
+        record = dataclasses.asdict(ctx.audit.events[0])
+        assert record["event_type"] == "tool_exec"
+        assert record["error_code"] == "denied"
+
+    @pytest.mark.asyncio
+    async def test_completion_append_failure_after_response_is_applied_audit_failed(
+        self,
+    ) -> None:
+        """mcpcallref002 REQ-005 / AC-4: with no gateway emission, the call reaches the
+        runner's completion append, which classifies the failure by the state reached."""
+        args = {"path": "/tmp/x.txt", "content": "ok"}
+        executor = AsyncMock()
+        executor.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="written",
+                is_error=False,
+                request_id="req-1",
+                server_key="",
+                source="agent",
+                dispatch_stage="response",
+            )
+        )
+        ctx = _make_denial_ctx(executor)
+        # The completion record of a side-effecting call is mandatory (REQ-007), which is
+        # what makes the append failure raise; classification needs a registry (ADR-003).
+        ctx.services_required.runtime_tools = _stub_registry(
+            write_file={"path": "path"}
+        )
+        # A successful result reaches the guard's empty-result counter, which reads this
+        # config value (the denial cases above never reach it).
+        ctx.cfg.tool.tool_empty_result_max_repeats = 0
+        fixture = ctx.audit
+        guard = ToolLoopGuard(ctx)
+        real_append = fixture.client.append
+
+        def _fault_completion(event: Any) -> str:
+            """Acknowledge every record but the completion (AC-4)."""
+            if event.outcome == "ok":
+                raise AuditUnavailableError("audit Writer is unavailable")
+            return real_append(event)
+
+        recorded_outcomes: list[Any] = []
+        real_record = guard.record_no_auto_retry
+
+        def _spy_record(tool_name: str, tool_args: dict, outcome: Any) -> None:
+            recorded_outcomes.append(outcome)
+            real_record(tool_name, tool_args, outcome)
+
+        with (
+            patch(
+                "agent.repository_gateway.classify_operation_type",
+                return_value=OperationType.WRITE,
+            ),
+            patch("agent.repository_gateway.check_preflight"),
+            patch.object(fixture.client, "append", side_effect=_fault_completion),
+            patch.object(guard, "record_no_auto_retry", side_effect=_spy_record),
+        ):
+            with pytest.raises(AuditUnavailableError):
+                await execute_one_tool_call(
+                    ctx,
+                    PreparedToolCall(
+                        call_id="call_write_file",
+                        name="write_file",
+                        args=args,
+                        spec=ToolSpec(call_id="call_write_file", name="write_file"),
+                        original_call={},
+                        context=_context("write_file", args),
+                        grant=_grant("write_file", args),
+                    ),
+                    guard,
+                )
+
+        # The side effect landed: the denial happened at the completion record, not in
+        # the gateway (mcpcallref002 REQ-001), and dispatch_stage="response" yields the
+        # applied-with-failed-audit outcome the guard records for no-auto-retry.
+        assert executor.execute.await_count == 1
+        assert recorded_outcomes == [APPLIED_AUDIT_FAILED]
+        assert not [e for e in fixture.events if e.outcome == "ok"]
+
 
 class TestGrantVerificationAtGateway:
     """mcpdl001 REQ-006 / AC-4: _gate_write verifies the grant immediately before
@@ -345,7 +492,13 @@ class TestGrantVerificationAtGateway:
             ),
             patch("agent.repository_gateway.check_preflight"),
         ):
-            result = await gw.execute(ctx, "write_file", args, grant=grant)
+            result = await gw.execute(
+                ctx,
+                "write_file",
+                args,
+                grant=grant,
+                context=_context("write_file", args),
+            )
         return result
 
     @pytest.mark.asyncio
@@ -498,6 +651,7 @@ class TestWriteGateDeclaredPathKeys:
                 "write_file",
                 {"paths": ["/tmp/a", "/etc/shadow"]},
                 grant=_grant("write_file", {"paths": ["/tmp/a", "/etc/shadow"]}),
+                context=_context("write_file", {"paths": ["/tmp/a", "/etc/shadow"]}),
             )
         assert result.is_error is True
         assert "Policy blocked" in result.output
@@ -527,8 +681,111 @@ class TestWriteGateDeclaredPathKeys:
                 "write_file",
                 {"paths": ["/tmp/a", "/tmp/b"]},
                 grant=_grant("write_file", {"paths": ["/tmp/a", "/tmp/b"]}),
+                context=_context("write_file", {"paths": ["/tmp/a", "/tmp/b"]}),
             )
         assert result is expected
         executor.execute.assert_awaited_once_with(
-            "write_file", {"paths": ["/tmp/a", "/tmp/b"]}
+            "write_file",
+            {"paths": ["/tmp/a", "/tmp/b"]},
+            context=_context("write_file", {"paths": ["/tmp/a", "/tmp/b"]}),
         )
+
+
+_SEAM_URL = "http://127.0.0.1:19002"
+_SEAM_KEY = "seam_http"
+_SEAM_RESPONSE = {"result": "ok", "is_error": False}
+
+
+def _make_seam_executor(
+    http: httpx.AsyncClient, captured: list[httpx.Request]
+) -> ToolExecutor:
+    """Real ToolExecutor over a mocked HTTP layer, with only route resolution stubbed.
+
+    The seam's subject is the gateway-to-transport call shape, so the executor is
+    built the way tests/integration/test_agent_mcp_integration.py::_make_http_executor()
+    builds it and the real HttpTransport runs.
+    """
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200, json=_SEAM_RESPONSE)
+
+    cfg = McpServerConfig(
+        transport=TransportType.HTTP,
+        url=_SEAM_URL,
+        startup_mode=None,
+        auth_token="test-token",
+    )
+    executor = ToolExecutor(
+        http=http,
+        server_configs={_SEAM_KEY: cfg},
+        health_registry=McpServerHealthRegistry(),
+    )
+    executor._resolver.resolve = lambda _: _SEAM_KEY
+    return executor
+
+
+class TestGatewayTransportSeam:
+    """mcpcallref001 REQ-003 / AC-1: a READ call and a granted WRITE call through the
+    real gateway and the real executor each send one HTTP request whose
+    `X-Idempotency-Key` equals the context `call_id` and whose `X-Execution-Mode`
+    equals the context `execution_mode`."""
+
+    async def _run(
+        self, tool_name: str, args: dict, execution_mode: str, *, write: bool
+    ) -> tuple[ToolCallResult, list[httpx.Request]]:
+        captured: list[httpx.Request] = []
+        ctx = _make_ctx()
+        context = _context(tool_name, args, execution_mode)
+
+        def _handler(request: httpx.Request) -> httpx.Response:
+            captured.append(request)
+            return httpx.Response(200, json=_SEAM_RESPONSE)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http:
+            gw = RepositoryGateway(
+                executor=_make_seam_executor(http, []), cfg=_make_real_cfg()
+            )
+            with (
+                patch(
+                    "agent.repository_gateway.classify_operation_type",
+                    return_value=OperationType.WRITE if write else OperationType.READ,
+                ),
+                patch("agent.repository_gateway.check_preflight"),
+            ):
+                result = await gw.execute(
+                    ctx,
+                    tool_name,
+                    args,
+                    grant=_grant(tool_name, args) if write else None,
+                    context=context,
+                )
+        return result, captured
+
+    @staticmethod
+    def _assert_one_request_with_context(
+        captured: list[httpx.Request], execution_mode: str
+    ) -> None:
+        assert len(captured) == 1
+        request = captured[0]
+        assert request.url.path == "/v1/call_tool"
+        assert request.headers["X-Idempotency-Key"] == _SEAM_CALL_ID
+        assert request.headers["X-Execution-Mode"] == execution_mode
+
+    @pytest.mark.asyncio
+    async def test_read_call_sends_one_request_with_context(self) -> None:
+        args = {"path": "/tmp/x"}
+        result, captured = await self._run(
+            "list_directory", args, "preview", write=False
+        )
+        assert not result.is_error
+        assert result.output == "ok"
+        self._assert_one_request_with_context(captured, "preview")
+
+    @pytest.mark.asyncio
+    async def test_granted_write_call_sends_one_request_with_context(self) -> None:
+        args = {"path": "/tmp/x.txt", "content": "ok"}
+        result, captured = await self._run("write_file", args, "applied", write=True)
+        assert not result.is_error
+        assert result.output == "ok"
+        self._assert_one_request_with_context(captured, "applied")

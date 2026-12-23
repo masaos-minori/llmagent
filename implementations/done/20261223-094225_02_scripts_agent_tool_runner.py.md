@@ -66,9 +66,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-125555 | 20261223-130156 | Step 2 clean: check_workitem_structure and detect_stale_references report no findings; cited evidence re-verified against current source (executor calls without context in repository_gateway.py, gateway call without context in tool_runner.py) Implemented and validated in the mcpcallref001 batch: targeted pytest (test_tool_runner.py, test_tool_approval_preflight.py, test_repository_gateway.py) 234 passed; ruff check/format clean; mypy 710 files clean; lint-imports 10 kept 0 broken; fast run_validation_gates.py all Pass |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-130156 | 20261223-130156 | Implemented and validated in the mcpcallref001 batch: targeted pytest (test_tool_runner.py, test_tool_approval_preflight.py, test_repository_gateway.py) 234 passed; ruff check/format clean; mypy 710 files clean; lint-imports 10 kept 0 broken; fast run_validation_gates.py all Pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-130156 | 20261223-130156 | Implemented and validated in the mcpcallref001 batch: targeted pytest (test_tool_runner.py, test_tool_approval_preflight.py, test_repository_gateway.py) 234 passed; ruff check/format clean; mypy 710 files clean; lint-imports 10 kept 0 broken; fast run_validation_gates.py all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

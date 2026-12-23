@@ -112,9 +112,9 @@ N/A: no `docs/` file lists the gateway as an audit emitter; docstrings only (`RE
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the gateway emission | In Progress | — | — |  |
-| 2 | Tests | In Progress | — | — |  |
-| 3 | Verification and deployment hand-off | Pending | — | — |  |
+| 1 | Remove the gateway emission | Completed | — | 20261223-131927 |  |
+| 2 | Tests | Completed | — | 20261223-131927 |  |
+| 3 | Verification and deployment hand-off | Completed | — | 20261223-131927 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,8 +124,8 @@ N/A: no `docs/` file lists the gateway as an audit emitter; docstrings only (`RE
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094257_01_scripts_agent_repository_gateway.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-094257_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094257_01_scripts_agent_repository_gateway.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-094257_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
