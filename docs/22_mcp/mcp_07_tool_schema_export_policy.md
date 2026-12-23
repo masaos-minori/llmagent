@@ -13,7 +13,7 @@ related:
 
 ## Standard Export Name: `TOOL_LIST`
 
-All MCP server tool schema modules (`scripts/mcp_servers/<server_name>/<server_name>_tools.py`) must export the standard tool list as `TOOL_LIST`.
+All MCP server tool schema modules (`scripts/mcp_servers/<dir>/<prefix>_tools.py`) must export the standard tool list as `TOOL_LIST`. The path placeholders follow the naming rule in [mcp_06_12_new-mcp-server-addition-checklist.md](mcp_06_12_new-mcp-server-addition-checklist.md).
 
 Related: [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md) — describes the ownership and routing roles of `ToolRegistry` (different from the schema export role described in this document).
 

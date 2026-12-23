@@ -1,9 +1,9 @@
 ## Goal
-- Implement REQ-003: state module paths with `<dir>` and `<prefix>`.
+- Implement REQ-004: use `<dir>` and `<prefix>` in every module and directory path.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `skills/mcp-server-add/SKILL.md`.
+- One file: `skills/mcp-server-add/workflow.md`.
 
 ## Assumptions
 - Other Plans edit other lines of the same documents; the edits do not overlap.
@@ -17,15 +17,17 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`skills/mcp-server-add/SKILL.md`
+`skills/mcp-server-add/workflow.md`
 ### Procedure
-- Reword the `Module paths` paragraph under `## Existing MCP servers (reference)`.
-- Change the tests-directory bullet in the completion list to `tests/mcp_servers/<dir>/`.
+- Edit the existing-server check (`ls scripts/mcp_servers/<name>/`), the Step 1 file list, the two check rows for `_server.py` and `_models.py`, the syntax-check row, the deploy note on Python files, the `ENTRIES` example, the `BINARY_SOURCES` staleness path, the `http_port` command, and the two test-directory bullets and command of Step 5.
+- Define `<dir>` and `<prefix>` in one sentence where they first appear.
 ### Method
 - Reword in place; English only; no file tree and no per-file description.
 ### Details
-- `Module paths`: `scripts/mcp_servers/<dir>/<prefix>_server.py` (plus `<prefix>_service.py`, `<prefix>_models.py`, `<prefix>_tools.py`); define the two placeholders there in one sentence and refer to `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` for the rule; keep the `web_search` example.
-- Keep `<name>` in configuration-key and binary names.
+- Module files become `<prefix>_server.py`, `<prefix>_service.py`, `<prefix>_models.py`, `<prefix>_tools.py` under `scripts/mcp_servers/<dir>/`.
+- `ENTRIES` example: `mcp_servers.<dir>.<prefix>_server:mcp_<name>:<ServerClass>:<name>_mcp_server.toml`.
+- The `http_port` command names `scripts/mcp_servers/<dir>/<prefix>_server.py`; test paths are `tests/mcp_servers/<dir>/`.
+- Keep `<name>` for `config/<name>_mcp_server.toml`, `[mcp_servers.<name>]`, `mcp_<name>`, and log searches. Do not rename any heading.
 
 ## Compatibility considerations
 N/A: documentation only
@@ -42,7 +44,7 @@ N/A: revert the commit
 - `git diff --stat` lists only the four documents of this Plan.
 
 ## Completion criteria
-- No module or test directory path in the file uses `<name>`.
+- `rg -n "mcp_servers/<name>|<name>\.<name>_" skills` returns no line.
 
 ## Out of Scope
 - Renaming any file or directory, code changes, and the test-path sentence in the Verification paragraph of the schema export policy.
@@ -53,8 +55,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-111148 | 20261223-111148 | Definition sentence added at first appearance; edited the existing-server check, Step 1 file list, the two check rows, syntax-check row, deploy note, ENTRIES example, BINARY_SOURCES path, http_port command, and the two Step 5 test bullets and command. <name> kept for config key, section, binary, and log names. |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-111148 | 20261223-111148 | Gates pass; completion-criteria rg still matches skills/python-design/workflow.md:101, outside this procedure's target file (report-only). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +70,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`, `REQ-005`
+- **Requirement ID**: `REQ-004`, `REQ-005`
 - **Source issue**: issues/20261222-100233_mcpconv006_file-server-naming-docs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261222-222246_mcpconv006_file-server-naming-docs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-092718
-- **Related target files**: `skills/mcp-server-add/SKILL.md`
+- **Related target files**: `skills/mcp-server-add/workflow.md`

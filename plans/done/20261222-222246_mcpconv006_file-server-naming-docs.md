@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | State the naming rule once in the checklist | In Progress | — | — |  |
-| 2 | Point the other three documents to it | In Progress | — | — |  |
-| 3 | Run the search check and the gates | Pending | — | — | |
+| 1 | State the naming rule once in the checklist | Completed | — | 20261223-111230 |  |
+| 2 | Point the other three documents to it | Completed | — | 20261223-111230 |  |
+| 3 | Run the search check and the gates | Completed | — | 20261223-111230 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,10 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-092718_01_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-092718_02_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261223-092718_03_skills_mcp-server-add_SKILL.md.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261223-092718_04_skills_mcp-server-add_workflow.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-092718_01_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-092718_02_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261223-092718_03_skills_mcp-server-add_SKILL.md.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261223-092718_04_skills_mcp-server-add_workflow.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

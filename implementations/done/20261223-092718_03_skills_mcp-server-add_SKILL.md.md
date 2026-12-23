@@ -1,9 +1,9 @@
 ## Goal
-- Implement REQ-001: state the module path rule once, with the launcher dependency.
+- Implement REQ-003: state module paths with `<dir>` and `<prefix>`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`.
+- One file: `skills/mcp-server-add/SKILL.md`.
 
 ## Assumptions
 - Other Plans edit other lines of the same documents; the edits do not overlap.
@@ -17,15 +17,15 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`
+`skills/mcp-server-add/SKILL.md`
 ### Procedure
-- Replace the first checklist line (the `_server.py` creation step) and add the naming rule directly with it.
+- Reword the `Module paths` paragraph under `## Existing MCP servers (reference)`.
+- Change the tests-directory bullet in the completion list to `tests/mcp_servers/<dir>/`.
 ### Method
 - Reword in place; English only; no file tree and no per-file description.
 ### Details
-- Checklist line: create `scripts/mcp_servers/<dir>/<prefix>_server.py` (inherit from `MCPServer`, override `dispatch()`).
-- Rule: a server lives in a package directory under `scripts/mcp_servers/`; its entry module's file name ends in `_server.py` and defines the `MCPServer` subclass, because `scripts/mcp_launcher.py` discovers servers by that suffix; a directory with one server uses the server name for `<dir>` and `<prefix>` (`<prefix>_server.py`, `<prefix>_tools.py`); a directory with several servers (`file/`) names each server's modules by role.
-- Name only the suffix and the launcher file; do not describe the launcher logic.
+- `Module paths`: `scripts/mcp_servers/<dir>/<prefix>_server.py` (plus `<prefix>_service.py`, `<prefix>_models.py`, `<prefix>_tools.py`); define the two placeholders there in one sentence and refer to `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` for the rule; keep the `web_search` example.
+- Keep `<name>` in configuration-key and binary names.
 
 ## Compatibility considerations
 N/A: documentation only
@@ -42,7 +42,7 @@ N/A: revert the commit
 - `git diff --stat` lists only the four documents of this Plan.
 
 ## Completion criteria
-- The suffix dependency appears once, in this file, with a reference to `scripts/mcp_launcher.py`.
+- No module or test directory path in the file uses `<name>`.
 
 ## Out of Scope
 - Renaming any file or directory, code changes, and the test-path sentence in the Verification paragraph of the schema export policy.
@@ -53,8 +53,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-111148 | 20261223-111148 | Module paths paragraph defines <dir> and <prefix> in one sentence with the checklist reference and keeps the web_search example; completion tests bullet changed to tests/mcp_servers/<dir>/. |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-111148 | 20261223-111148 | Gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +68,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-005`
+- **Requirement ID**: `REQ-003`, `REQ-005`
 - **Source issue**: issues/20261222-100233_mcpconv006_file-server-naming-docs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261222-222246_mcpconv006_file-server-naming-docs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-092718
-- **Related target files**: `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`
+- **Related target files**: `skills/mcp-server-add/SKILL.md`

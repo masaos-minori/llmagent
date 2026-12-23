@@ -29,8 +29,11 @@ only `status` and `tools`); the files are created by hand.
 ## Existing MCP servers (reference)
 
 Server roles: `docs/22_mcp/mcp_01_system_overview.md` Server Catalog (role only; ports are set in `config/agent.toml`); the canonical per-server catalog is `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`.
-Module paths: `scripts/mcp_servers/<name>/<name>_server.py` (plus `<name>_service.py`,
-`<name>_models.py`, `<name>_tools.py`), e.g. `scripts/mcp_servers/web_search/web_search_server.py`.
+Module paths: `scripts/mcp_servers/<dir>/<prefix>_server.py` (plus `<prefix>_service.py`,
+`<prefix>_models.py`, `<prefix>_tools.py`), e.g. `scripts/mcp_servers/web_search/web_search_server.py`.
+`<dir>` is the server's package directory under `scripts/mcp_servers/` and `<prefix>` its module
+name prefix; the naming rule, including the case of a directory holding several servers, is the
+checklist listed above.
 Servers differ in the extra modules they carry; follow the closest existing server.
 
 New servers MUST use the next free port above every port currently assigned — derive it at
@@ -69,7 +72,7 @@ execution stopped in a `Blocked` state per a `workflow.md` step's own bound, or 
 - `deploy/build_binaries.sh` has the `ENTRIES` entry and `tools/manage_binaries.py` has the `BINARY_SOURCES` entry for `mcp_<name>`; `skills/deploy/workflow.md` Phase 1's list checks print no difference
 - `config/agent.toml` has `[mcp_servers.<name>]` (with `startup_mode = "subprocess"`, `auth_token`, and `cmd` pointing at the binary), `[[tool_definitions]]` entries, and `tool_safety_tiers` entries for every new tool
 - every new tool is declared in the server's `GET /v1/tools` response (schema 2.0) and in the `shared/tool_constants.py` frozenset
-- tests for the new server exist under `tests/mcp_servers/<name>/` and pass
+- tests for the new server exist under `tests/mcp_servers/<dir>/` and pass
 - the generated MCP reference table is current: `uv run python tools/generate_reference_table.py --check` exits 0
 - the other applicable `rules/tool-gates.md` "When to run which tool" checkers pass (Step 5)
 - `uv run python tools/check_docs_consistency.py --domain mcp` passes when docs were edited
