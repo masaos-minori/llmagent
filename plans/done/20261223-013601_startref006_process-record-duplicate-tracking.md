@@ -127,10 +127,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the field and property | In Progress | — | — |  |
-| 2 | Update record construction | In Progress | — | — |  |
-| 3 | Correct ownership text | In Progress | — | — |  |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Remove the field and property | Completed | — | 20261223-131156 |  |
+| 2 | Update record construction | Completed | — | 20261223-131156 |  |
+| 3 | Correct ownership text | Completed | — | 20261223-131156 |  |
+| 4 | Validate and hand off | Completed | — | 20261223-131156 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,16 +140,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-124043_01_scripts_agent_http_lifecycle_process_record.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-124043_02_scripts_agent_http_lifecycle_subprocess_launcher.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124043_03_scripts_agent_http_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124043_05_tests_agent_test_http_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124043_06_tests_agent_test_http_lifecycle_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124043_07_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124043_08_tests_agent_test_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124043_09_tests_agent_test_startup_mcp_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124043_10_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-124043_11_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-124043_01_scripts_agent_http_lifecycle_process_record.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-124043_02_scripts_agent_http_lifecycle_subprocess_launcher.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124043_03_scripts_agent_http_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124043_05_tests_agent_test_http_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124043_06_tests_agent_test_http_lifecycle_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124043_07_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124043_08_tests_agent_test_startup_mcp_starter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124043_09_tests_agent_test_startup_mcp_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124043_10_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-124043_11_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

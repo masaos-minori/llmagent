@@ -116,10 +116,10 @@ N/A: internal restructuring; no document names the changed members, and public m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the teardown method and public names | In Progress | — | — |  |
-| 2 | Use the public interface | In Progress | — | — |  |
-| 3 | Retarget the renamed call | In Progress | — | — |  |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Add the teardown method and public names | Completed | — | 20261223-131313 |  |
+| 2 | Use the public interface | Completed | — | 20261223-131313 |  |
+| 3 | Retarget the renamed call | Completed | — | 20261223-131313 |  |
+| 4 | Validate and hand off | Completed | — | 20261223-131313 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,9 +129,9 @@ N/A: internal restructuring; no document names the changed members, and public m
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-124118_01_scripts_agent_http_lifecycle.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-124118_02_scripts_agent_http_lifecycle_health_checker.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-124118_03_tests_agent_test_http_lifecycle_integration.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-124118_01_scripts_agent_http_lifecycle.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-124118_02_scripts_agent_http_lifecycle_health_checker.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-124118_03_tests_agent_test_http_lifecycle_integration.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

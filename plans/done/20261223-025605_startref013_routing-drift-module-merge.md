@@ -132,8 +132,8 @@ Import graph (checked in Step 3): fan-in 1, no cycle; the moved function's impor
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the check | In Progress | — | — |  |
-| 2 | Regenerate and verify | Pending | — | — | |
+| 1 | Move the check | Completed | — | 20261223-131454 |  |
+| 2 | Regenerate and verify | Completed | — | 20261223-131454 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -143,15 +143,15 @@ Import graph (checked in Step 3): fan-in 1, no cycle; the moved function's impor
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-124440_01_tests_agent_services_test_routing_drift.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124440_03_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261223-124440_04_scripts_agent_services_routing_drift.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124440_05_scripts_shared_tool_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124440_06_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124440_07_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124440_08_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124440_09_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124440_10_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124440_01_tests_agent_services_test_routing_drift.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124440_03_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-124440_04_scripts_agent_services_routing_drift.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124440_05_scripts_shared_tool_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124440_06_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124440_07_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124440_08_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124440_09_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124440_10_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

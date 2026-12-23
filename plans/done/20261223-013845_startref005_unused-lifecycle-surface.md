@@ -139,10 +139,10 @@ Update `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` and `docs/22_m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete members and the parameter | In Progress | — | — |  |
-| 2 | Delete and retarget cases | In Progress | — | — |  |
-| 3 | Correct both documents | In Progress | — | — |  |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Delete members and the parameter | Completed | — | 20261223-131357 |  |
+| 2 | Delete and retarget cases | Completed | — | 20261223-131357 |  |
+| 3 | Correct both documents | Completed | — | 20261223-131357 |  |
+| 4 | Validate and hand off | Completed | — | 20261223-131357 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -152,15 +152,15 @@ Update `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` and `docs/22_m
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-124359_01_scripts_agent_lifecycle_router.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-124359_02_scripts_agent_lifecycle_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124359_03_scripts_agent_http_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-124359_04_scripts_agent_factory.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-124359_06_tests_agent_test_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124359_08_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124359_09_tests_agent_test_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-124359_10_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-124359_11_docs_22_mcp_mcp_03_05_lifecycle-and-new-server.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-124359_01_scripts_agent_lifecycle_router.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-124359_02_scripts_agent_lifecycle_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124359_03_scripts_agent_http_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-124359_04_scripts_agent_factory.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-124359_06_tests_agent_test_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124359_08_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124359_09_tests_agent_test_startup_mcp_starter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-124359_10_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-124359_11_docs_22_mcp_mcp_03_05_lifecycle-and-new-server.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

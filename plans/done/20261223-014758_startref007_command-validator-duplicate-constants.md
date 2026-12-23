@@ -111,9 +111,9 @@ N/A: internal cleanup. The generated reference lists the class only, so it does 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the duplicates | In Progress | — | — |  |
-| 2 | Drop the fixture | In Progress | — | — |  |
-| 3 | Validate and hand off | Pending | — | — | |
+| 1 | Remove the duplicates | Completed | — | 20261223-131443 |  |
+| 2 | Drop the fixture | Completed | — | 20261223-131443 |  |
+| 3 | Validate and hand off | Completed | — | 20261223-131443 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,8 +123,8 @@ N/A: internal cleanup. The generated reference lists the class only, so it does 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-124419_01_scripts_agent_http_lifecycle_command_validator.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-124419_02_scripts_agent_http_lifecycle.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-124419_01_scripts_agent_http_lifecycle_command_validator.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-124419_02_scripts_agent_http_lifecycle.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

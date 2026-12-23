@@ -124,10 +124,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove symbols from the dataclass and builder modules | In Progress | — | — |  |
-| 2 | Simplify the validator and typed helpers | In Progress | — | — |  |
-| 3 | Regenerate manifest and page | In Progress | — | — |  |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Remove symbols from the dataclass and builder modules | Completed | — | 20261223-131042 |  |
+| 2 | Simplify the validator and typed helpers | Completed | — | 20261223-131042 |  |
+| 3 | Regenerate manifest and page | Completed | — | 20261223-131042 |  |
+| 4 | Validate and hand off | Completed | — | 20261223-131042 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -137,12 +137,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-123902_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-123902_02_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-123902_03_scripts_agent_production_config_validator.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-123902_04_scripts_agent_services_typed_validators.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-123902_06_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-123902_07_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-123902_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-123902_02_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-123902_03_scripts_agent_production_config_validator.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-123902_04_scripts_agent_services_typed_validators.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-123902_06_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-123902_07_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

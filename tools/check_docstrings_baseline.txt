@@ -31,7 +31,6 @@ agent/http_lifecycle_health_checker.py	missing separator
 agent/http_lifecycle_process_terminator.py	missing separator
 agent/http_lifecycle_shutdown_coordinator.py	missing separator
 agent/http_lifecycle_stderr_log_manager.py	missing separator
-agent/lifecycle_protocol.py	empty description
 agent/llm_turn_executor.py	missing separator
 agent/memory/enums.py	missing separator
 agent/memory/exceptions.py	missing separator
