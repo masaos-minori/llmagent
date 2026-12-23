@@ -1,6 +1,6 @@
 """scripts/agent/lifecycle_router.py — MCP server lifecycle routing and subprocess delegation.
 
-Coordinating layer between ToolExecutor and agent/http_lifecycle.py:
+Coordinating layer between the tool executor and agent/http_lifecycle.py:
   _ServerLifecycleRouter: coordinator (state tracking, cooldown, shutdown guard)
   _SubprocessLifecycleManager: subprocess collaborator (start/restart/shutdown)
 Only the router implements LifecycleManagerProtocol.
@@ -16,7 +16,6 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
-from shared.tool_executor import ToolExecutor
 from shared.tool_lifecycle import ServerCooldownError
 
 from agent.http_lifecycle import HttpServerLifecycleManager
@@ -76,7 +75,6 @@ class _SubprocessLifecycleManager:
     def __init__(
         self,
         server_configs: dict[str, McpServerConfig],
-        tool_executor: ToolExecutor,
         *,
         process_terminator: ProcessTerminator | None = None,
     ) -> None:
@@ -103,9 +101,6 @@ class _SubprocessLifecycleManager:
         if cfg is None:
             return
         await self._http_mgr.restart(server_key, cfg)
-
-    async def shutdown_idle(self) -> None:
-        """No-op for idle shutdown — only applies to stdio servers."""
 
     async def start_http_subprocess(
         self,
@@ -137,10 +132,6 @@ class _SubprocessLifecycleManager:
         """Return ProcessInfoSnapshot for a managed subprocess server, or None; delegates."""
         return self._http_mgr.get_process_info(server_key)
 
-    def list_processes(self) -> list[ProcessInfoSnapshot]:
-        """Return ProcessInfoSnapshot list for all managed subprocess servers; delegates."""
-        return self._http_mgr.list_processes()
-
 
 class _ServerLifecycleRouter:
     """Coordinator for HTTP MCP server lifecycle management.
@@ -149,20 +140,19 @@ class _ServerLifecycleRouter:
     adding:
     - Shutdown guard (_shutting_down): prevents start/restart after shutdown begins.
     - LifecycleState tracking (_states): provides get_transport_state() with real values.
-    - Process snapshot API: get_process_info() and list_processes() for observability.
+    - Process snapshot API: get_process_info() for observability.
     """
 
     def __init__(
         self,
         server_configs: dict[str, McpServerConfig],
-        tool_executor: ToolExecutor,
         *,
         process_terminator: ProcessTerminator | None = None,
     ) -> None:
         """Initialize the lifecycle router with MCP server configurations."""
         self._server_configs = server_configs
         self._subprocess_mgr = _SubprocessLifecycleManager(
-            server_configs, tool_executor, process_terminator=process_terminator
+            server_configs, process_terminator=process_terminator
         )
         self._shutting_down: bool = False
         self._states: dict[str, LifecycleState] = {}
@@ -360,12 +350,6 @@ class _ServerLifecycleRouter:
             server_key, lambda: self._subprocess_mgr.restart(server_key)
         )
 
-    async def shutdown_idle(self) -> None:
-        """No-op for idle shutdown — only applies to stdio servers."""
-        if self._shutting_down:
-            _logger.debug("Lifecycle: shutdown_idle ignored — shutting down")
-            return
-
     def get_transport_state(self, server_key: str) -> LifecycleState:
         """Return the current lifecycle state for a server."""
         return self._states.get(server_key, LifecycleState.UNKNOWN)
@@ -373,18 +357,6 @@ class _ServerLifecycleRouter:
     def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
         """Return ProcessInfoSnapshot for a managed subprocess server, or None."""
         return self._subprocess_mgr.get_process_info(server_key)
-
-    def list_processes(self) -> list[ProcessInfoSnapshot]:
-        """Return list of ProcessInfoSnapshot for all managed subprocess servers."""
-        return self._subprocess_mgr.list_processes()
-
-    def get_subprocess_server_configs(self) -> list[tuple[str, McpServerConfig]]:
-        """Return (key, config) pairs for all HTTP subprocess-mode servers."""
-        return [
-            (key, cfg)
-            for key, cfg in self._server_configs.items()
-            if is_http_subprocess_server(cfg)
-        ]
 
     def cleanup_server_resources(self, server_key: str) -> str:
         """Clean up resources for a removed MCP server. Delegates to HttpServerLifecycleManager."""

@@ -127,7 +127,6 @@ def _build_tool_executor(
     )
     lifecycle: LifecycleManagerProtocol = _ServerLifecycleRouter(
         ctx.cfg.mcp.mcp_servers,
-        tools,
         process_terminator=ProcessTerminator(
             kill_confirm_timeout_sec=ctx.cfg.shutdown_termination_confirm_seconds
         ),

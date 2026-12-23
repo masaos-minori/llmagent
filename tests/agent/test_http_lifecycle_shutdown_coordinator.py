@@ -37,7 +37,6 @@ def _records_manager(keys, terminate):
     manager.cleanup_server_key = MagicMock(
         side_effect=lambda key: records.pop(key, None)
     )
-    manager.remove_process_entry = MagicMock()
     manager.iter_records = MagicMock(return_value=records.items())
     manager.clear_all_health_checks = MagicMock()
     manager.records = records
@@ -65,7 +64,6 @@ class TestShutdownCoordinatorFailureScenarios:
 
         failures = await coordinator.shutdown_all(manager)
 
-        manager.remove_process_entry.assert_not_called()
         manager.cleanup_server_key.assert_not_called()
         assert failures == [(server_key, outcome)]
         record = manager.records[server_key]  # retained in the registry
@@ -106,7 +104,6 @@ class TestShutdownCoordinatorFailureScenarios:
         failures = await coordinator.shutdown_all(manager)
 
         manager.cleanup_server_key.assert_called_once_with(server_key)
-        manager.remove_process_entry.assert_not_called()
         assert server_key not in manager.records
         assert failures == []
 
@@ -127,7 +124,6 @@ class TestShutdownCoordinatorFailureScenarios:
         await ShutdownCoordinator().shutdown_all(manager)
 
         assert seen_in_registry == [True]
-        manager.remove_process_entry.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_already_exited_record_is_released_without_termination(self):

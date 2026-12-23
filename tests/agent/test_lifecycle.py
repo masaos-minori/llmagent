@@ -120,12 +120,6 @@ def _http_subprocess_cfg(
     )
 
 
-def _mock_tool_executor() -> MagicMock:
-    ex = MagicMock()
-    ex.set_transport = MagicMock()
-    return ex
-
-
 def _make_test_cfg(
     cmd: list[str] | None = None,
     startup_timeout_sec: int = 5,
@@ -159,19 +153,15 @@ class TestEnsureReady:
     @pytest.mark.asyncio
     async def test_http_server_noop(self) -> None:
         configs = {"web": _http_cfg()}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         # Must not raise and must not attempt subprocess startup
         await mgr.ensure_ready("web")
-        ex.set_transport.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_unknown_server_key_noop(self) -> None:
         configs: dict[str, McpServerConfig] = {}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         await mgr.ensure_ready("nonexistent")
-        ex.set_transport.assert_not_called()
 
 
 class TestEnsureReadySubprocess:
@@ -181,8 +171,7 @@ class TestEnsureReadySubprocess:
         proc = MagicMock()
         proc.poll.return_value = None  # still alive
         cfg = _http_subprocess_cfg()
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"srv": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"srv": cfg})
         mgr._subprocess_mgr._http_mgr._records["srv"] = _make_record(proc)
 
         with (
@@ -197,15 +186,13 @@ class TestEnsureReadySubprocess:
             await mgr.ensure_ready("srv")
         await mgr.ensure_ready("srv")
         # verify no attempt to start a new process
-        ex.set_transport.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_subprocess_http_dead_attempts_restart(self) -> None:
         from unittest.mock import AsyncMock as _AsyncMock
 
         cfg = _http_subprocess_cfg()
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"srv": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"srv": cfg})
         mock_mgr = _AsyncMock()
         mock_mgr.verify_running = MagicMock(return_value=False)
         mock_mgr._records = {}
@@ -231,8 +218,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_starts_process_and_polls_health(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
 
@@ -253,8 +239,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_reuses_alive_proc(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
         existing = MagicMock()
         existing.poll.return_value = None
         mgr._subprocess_mgr._http_mgr._records["s"] = _make_record(existing)
@@ -266,8 +251,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_raises_on_early_exit(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc(exit_code=1)
 
@@ -290,8 +274,7 @@ class TestStartHttpSubprocess:
         # wait and the post-SIGKILL confirmation window would run to full length.
         monkeypatch.setattr("agent.http_lifecycle.TERMINATE_TIMEOUT_SEC", 0.05)
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL, timeout=1)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
         mgr._subprocess_mgr._http_mgr._process_terminator = ProcessTerminator(
             terminate_poll_interval_sec=0.01, kill_confirm_timeout_sec=0.05
         )
@@ -317,8 +300,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_zero_timeout_skips_health_polls(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL, timeout=0)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
 
@@ -343,8 +325,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_health_poll_retries_before_success(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL, timeout=5)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
 
@@ -374,8 +355,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_timeout_boundary_fires_after_controlled_time(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL, timeout=1)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
 
@@ -420,8 +400,7 @@ class TestStartHttpSubprocess:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
         # Override env to exercise the env-merge branch
         cfg.env = {"MY_VAR": "val"}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
 
@@ -451,8 +430,7 @@ class TestStartHttpSubprocess:
     async def test_starts_rejects_symlink_to_unauthorized_target(self) -> None:
         """Verify that symlinked commands are correctly identified and blocked if they point to unauthorized targets."""
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         with (
             patch(
@@ -482,8 +460,7 @@ class TestStartHttpSubprocess:
         cfg.env = {}
         cfg.url = ""
         cfg.auth_token = ""
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         with pytest.raises(HttpStartupError, match="Empty command configuration"):
             await mgr.start_http_subprocess("s", cfg)
@@ -492,8 +469,7 @@ class TestStartHttpSubprocess:
     async def test_starts_rejects_non_existent_command(self) -> None:
         """Verify that non-existent commands result in a HttpStartupError."""
         cfg = _make_test_cfg(cmd=["nonexistent_cmd"])
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         with (
             patch(
@@ -508,8 +484,7 @@ class TestStartHttpSubprocess:
     @pytest.mark.asyncio
     async def test_getpgid_failure_releases_stderr_and_retains_record(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
         # After terminate() is called, poll() should return exit code 1. The mock's
@@ -542,8 +517,7 @@ class TestStartHttpSubprocess:
     async def test_getpgid_failure_undeliverable_signal_retains_record(self) -> None:
         """No pgid and terminate() itself fails: SIGNAL_NOT_DELIVERED, record retained."""
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"s": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"s": cfg})
 
         mock_proc = _make_mock_proc()
         # poll() always returns None — process never exits; terminate() fails outright.
@@ -574,8 +548,7 @@ class TestRestart:
     @pytest.mark.asyncio
     async def test_restart_non_subprocess_mode_warns(self) -> None:
         cfg = _http_cfg()  # no startup_mode="subprocess"
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter({"srv": cfg}, ex)
+        mgr = _ServerLifecycleRouter({"srv": cfg})
         # Must log warning and return without raising
         await mgr.restart("srv")
 
@@ -669,7 +642,7 @@ class TestRestartBlockedStateMapping:
     async def test_router_state_follows_the_error_outcome(
         self, outcome: TerminationOutcome | None, state: LifecycleState
     ) -> None:
-        router = _ServerLifecycleRouter({}, _mock_tool_executor())
+        router = _ServerLifecycleRouter({})
         op = AsyncMock(side_effect=RestartBlockedError("blocked", outcome))
 
         with pytest.raises(RestartBlockedError):
@@ -684,8 +657,7 @@ class TestShutdownAll:
         proc = MagicMock()
         proc.poll.return_value = None  # running
         configs: dict[str, McpServerConfig] = {}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         mgr._subprocess_mgr._http_mgr._records["srv"] = _make_record(proc)
         await mgr.shutdown_all()
         proc.terminate.assert_called_once()
@@ -696,8 +668,7 @@ class TestShutdownAll:
         proc = MagicMock()
         proc.poll.return_value = 1  # already dead
         configs: dict[str, McpServerConfig] = {}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         mgr._subprocess_mgr._http_mgr._records["srv"] = _make_record(proc)
         await mgr.shutdown_all()
         proc.terminate.assert_not_called()
@@ -708,8 +679,7 @@ class TestShutdownAll:
         t1.is_alive.return_value = True
         t1.stop = AsyncMock(side_effect=OSError("crash"))
         configs: dict[str, McpServerConfig] = {}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         # Must not propagate the exception
         await mgr.shutdown_all()
 
@@ -719,8 +689,7 @@ class TestShutdownAll:
         proc.poll.return_value = None
         proc.terminate.side_effect = OSError("cannot terminate")
         configs: dict[str, McpServerConfig] = {}
-        ex = _mock_tool_executor()
-        mgr = _ServerLifecycleRouter(configs, ex)
+        mgr = _ServerLifecycleRouter(configs)
         mgr._subprocess_mgr._http_mgr._records["srv"] = _make_record(proc)
         # Must not propagate the exception
         await mgr.shutdown_all()
@@ -764,14 +733,14 @@ class TestLifecycleState:
         assert LifecycleState.SIGNAL_NOT_DELIVERED.value == "signal_not_delivered"
 
     def test_get_transport_state_unknown_server(self) -> None:
-        mgr = _ServerLifecycleRouter({}, _mock_tool_executor())
+        mgr = _ServerLifecycleRouter({})
         assert mgr.get_transport_state("nonexistent") == LifecycleState.UNKNOWN
 
     def test_get_transport_state_http_server_returns_unknown(self) -> None:
         cfg = McpServerConfig(
             transport=TransportType.HTTP, url=_TEST_HTTP_URL, auth_token="svc"
         )
-        mgr = _ServerLifecycleRouter({"svc": cfg}, _mock_tool_executor())
+        mgr = _ServerLifecycleRouter({"svc": cfg})
         assert mgr.get_transport_state("svc") == LifecycleState.UNKNOWN
 
 
@@ -1464,9 +1433,7 @@ class TestCooldownCharacterization:
     """Characterization tests for _in_cooldown() and the cooldown-aware entry points."""
 
     def _mgr(self) -> _ServerLifecycleRouter:
-        return _ServerLifecycleRouter(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        return _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
 
     def test_no_failure_entry_is_not_in_cooldown(self) -> None:
         assert self._mgr()._in_cooldown("s") is False
@@ -1532,9 +1499,7 @@ class TestCooldownRemainingCharacterization:
     """Characterization tests for _cooldown_remaining()."""
 
     def _mgr(self) -> _ServerLifecycleRouter:
-        return _ServerLifecycleRouter(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        return _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
 
     def test_no_failure_entry_returns_zero(self) -> None:
         assert self._mgr()._cooldown_remaining("s") == 0.0
@@ -1564,7 +1529,7 @@ class TestSubprocessManagerGuardAndDelegation:
 
     @pytest.mark.asyncio
     async def test_restart_ignores_unknown_server_key(self) -> None:
-        mgr = _SubprocessLifecycleManager({}, _mock_tool_executor())
+        mgr = _SubprocessLifecycleManager({})
         restart = AsyncMock()
         mgr._http_mgr.restart = restart
 
@@ -1573,9 +1538,7 @@ class TestSubprocessManagerGuardAndDelegation:
         restart.assert_not_awaited()
 
     def test_cleanup_server_resources_delegates(self) -> None:
-        mgr = _SubprocessLifecycleManager(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        mgr = _SubprocessLifecycleManager({"s": _http_subprocess_cfg()})
         cleanup = MagicMock(return_value="cleaned s")
         mgr._http_mgr.cleanup_server_resources = cleanup
 
@@ -1583,9 +1546,7 @@ class TestSubprocessManagerGuardAndDelegation:
         cleanup.assert_called_once_with("s")
 
     def test_get_process_info_delegates(self) -> None:
-        mgr = _SubprocessLifecycleManager(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        mgr = _SubprocessLifecycleManager({"s": _http_subprocess_cfg()})
         expected = ProcessInfoSnapshot(
             server_key="s",
             managed=True,
@@ -1601,35 +1562,12 @@ class TestSubprocessManagerGuardAndDelegation:
         assert mgr.get_process_info("s") is expected
         info.assert_called_once_with("s")
 
-    def test_list_processes_delegates(self) -> None:
-        mgr = _SubprocessLifecycleManager(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
-        expected = [
-            ProcessInfoSnapshot(
-                server_key="s",
-                managed=True,
-                pid=4242,
-                pgid=4242,
-                running=True,
-                last_exit_code=None,
-                stderr_log="",
-            )
-        ]
-        listing = MagicMock(return_value=expected)
-        mgr._http_mgr.list_processes = listing
-
-        assert mgr.list_processes() is expected
-        listing.assert_called_once_with()
-
 
 class TestRouterObservabilityDelegation:
     """Characterization tests for the router's process-observability delegation."""
 
     def _mgr(self) -> _ServerLifecycleRouter:
-        return _ServerLifecycleRouter(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        return _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
 
     def _snapshot(self) -> ProcessInfoSnapshot:
         return ProcessInfoSnapshot(
@@ -1649,13 +1587,6 @@ class TestRouterObservabilityDelegation:
 
         assert mgr.get_process_info("s") is expected
 
-    def test_list_processes_delegates(self) -> None:
-        mgr = self._mgr()
-        expected = [self._snapshot()]
-        mgr._subprocess_mgr.list_processes = MagicMock(return_value=expected)
-
-        assert mgr.list_processes() is expected
-
 
 # ── cliplc007: state-machine rejection and shutdown suppression ───────────────
 
@@ -1665,9 +1596,7 @@ class TestRouterSetStateNoMutation:
     (REQ-007, AC-3): a rejected transition never mutates the tracked state."""
 
     def _mgr(self) -> _ServerLifecycleRouter:
-        return _ServerLifecycleRouter(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        return _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
 
     def test_invalid_transition_is_rejected_without_mutation(
         self, caplog: pytest.LogCaptureFixture
@@ -1699,9 +1628,7 @@ class TestRouterShutdownSuppression:
     silently (REQ-008, AC-4)."""
 
     def _mgr(self) -> _ServerLifecycleRouter:
-        return _ServerLifecycleRouter(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
+        return _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
 
     @pytest.mark.asyncio
     async def test_ensure_ready_raises_ensure_suppressed_error(self) -> None:

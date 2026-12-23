@@ -366,11 +366,9 @@ def _make_router(
     )
     subprocess_mgr = _SubprocessLifecycleManager(
         server_configs={server_key: cfg},
-        tool_executor=MagicMock(),
     )
     router = _ServerLifecycleRouter(
         server_configs={server_key: cfg},
-        tool_executor=MagicMock(),
     )
     router._subprocess_mgr = subprocess_mgr
     subprocess_mgr._http_mgr = AsyncMock()
@@ -436,7 +434,6 @@ def _make_router_with_mock_mgr(
     )
     router = _ServerLifecycleRouter(
         server_configs={"srv": cfg},
-        tool_executor=MagicMock(),
     )
     mock_mgr = AsyncMock()
     mock_mgr.verify_running = MagicMock(return_value=verify_running_result)
@@ -491,12 +488,12 @@ class TestTerminatorConfirmWindowWiring:
     def test_router_forwards_an_injected_terminator_to_the_manager(self) -> None:
         terminator = ProcessTerminator(kill_confirm_timeout_sec=3.0)
         router = _ServerLifecycleRouter(
-            server_configs={}, tool_executor=MagicMock(), process_terminator=terminator
+            server_configs={}, process_terminator=terminator
         )
         assert router._subprocess_mgr._http_mgr._process_terminator is terminator
 
     def test_router_without_an_injection_keeps_the_terminator_default(self) -> None:
-        router = _ServerLifecycleRouter(server_configs={}, tool_executor=MagicMock())
+        router = _ServerLifecycleRouter(server_configs={})
         manager_terminator = router._subprocess_mgr._http_mgr._process_terminator
         assert manager_terminator._kill_confirm_timeout_sec == 2.0
 
@@ -618,7 +615,7 @@ class TestLifecycleStateTracking:
         assert "srv" in str(init_call)
 
 
-# ── _ServerLifecycleRouter.get_subprocess_server_configs ──────────────────────
+# ── _ServerLifecycleRouter ────────────────────────────────────────────────────
 
 
 def _make_lifecycle_router(
@@ -628,65 +625,7 @@ def _make_lifecycle_router(
         configs = {}
     return _ServerLifecycleRouter(
         server_configs=configs,
-        tool_executor=MagicMock(),
     )
-
-
-class TestGetSubprocessServerConfigs:
-    """Tests for _ServerLifecycleRouter.get_subprocess_server_configs()."""
-
-    def test_returns_empty_when_no_servers(self) -> None:
-        router = _make_lifecycle_router()
-        result = router.get_subprocess_server_configs()
-        assert result == []
-
-    def test_returns_http_subprocess_servers_only(self) -> None:
-        router = _make_lifecycle_router(
-            {
-                "subprocess": McpServerConfig(
-                    transport=TransportType.HTTP,
-                    url="http://127.0.0.1:1111",
-                    startup_mode=StartupMode.SUBPROCESS,
-                    cmd=["echo", "test"],
-                    auth_token="test-token",
-                ),
-                "persistent": McpServerConfig(
-                    transport=TransportType.HTTP,
-                    url="http://127.0.0.1:8888",
-                    startup_mode=StartupMode.PERSISTENT,
-                    auth_token="test-token",
-                ),
-            }
-        )
-        result = router.get_subprocess_server_configs()
-        assert len(result) == 1
-        key, cfg = result[0]
-        assert key == "subprocess"
-        assert cfg.transport == TransportType.HTTP
-        assert cfg.startup_mode == StartupMode.SUBPROCESS
-
-    def test_returns_multiple_http_subprocess_servers(self) -> None:
-        router = _make_lifecycle_router(
-            {
-                "web": McpServerConfig(
-                    transport=TransportType.HTTP,
-                    url="http://127.0.0.1:2222",
-                    startup_mode=StartupMode.SUBPROCESS,
-                    cmd=["python", "-m", "mcp.server.stdio"],
-                    auth_token="test-token",
-                ),
-                "shell": McpServerConfig(
-                    transport=TransportType.HTTP,
-                    url="http://127.0.0.1:3333",
-                    startup_mode=StartupMode.SUBPROCESS,
-                    cmd=["python", "-m", "mcp.server.stdio"],
-                    auth_token="test-token",
-                ),
-            }
-        )
-        result = router.get_subprocess_server_configs()
-        keys = {k for k, _ in result}
-        assert keys == {"web", "shell"}
 
 
 # ── Path C migration characterization: guards, transitions, delegations ──────
@@ -731,7 +670,7 @@ class TestRouterAppUnhealthyPath:
 
 
 class TestRouterPostShutdownGuards:
-    """start_http_subprocess() and shutdown_idle() are inert once shutdown started."""
+    """start_http_subprocess() is inert once shutdown started."""
 
     @pytest.mark.asyncio
     async def test_start_http_subprocess_raises_after_shutdown_all(self) -> None:
@@ -743,25 +682,6 @@ class TestRouterPostShutdownGuards:
             await router.start_http_subprocess("srv", cfg)
 
         subprocess_mgr._http_mgr.start.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_shutdown_idle_after_shutdown_all_performs_no_extra_shutdown(
-        self,
-    ) -> None:
-        router, subprocess_mgr = _make_router()
-        await router.shutdown_all()
-
-        await router.shutdown_idle()
-
-        subprocess_mgr._http_mgr.shutdown_all.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_shutdown_idle_without_shutdown_all_is_noop(self) -> None:
-        router, subprocess_mgr = _make_router()
-
-        await router.shutdown_idle()
-
-        subprocess_mgr._http_mgr.shutdown_all.assert_not_called()
 
 
 class TestRouterCleanupDelegation:

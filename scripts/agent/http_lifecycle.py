@@ -188,16 +188,6 @@ class HttpServerLifecycleManager:
         self._records.pop(server_key, None)
         self._clear_server_tracking_data(server_key)
 
-    def remove_process_entry(self, server_key: str) -> None:
-        """Release the process record for a server.
-
-        Post-confirmation release helper: the pre-termination call site in
-        ShutdownCoordinator is removed by the record-ownership change (REQ-003).
-        Does NOT close file handles or clear other tracking data — those are cleaned
-        up after termination via cleanup_server_key().
-        """
-        self._records.pop(server_key, None)
-
     def clear_all_health_checks(self) -> None:
         """Clear all health check timestamps.
 
@@ -244,14 +234,6 @@ class HttpServerLifecycleManager:
     def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
         """Return a read-only snapshot for a managed subprocess, or None if unknown."""
         return self._build_snapshot(server_key)
-
-    def list_processes(self) -> list[ProcessInfoSnapshot]:
-        """Return snapshots for all currently managed subprocess servers."""
-        return [
-            snap
-            for key in list(self._records.keys())
-            if (snap := self.get_process_info(key)) is not None
-        ]
 
     def iter_records(self) -> Iterator[tuple[str, ManagedProcessRecord]]:
         """Yield (server_key, record) pairs for all managed HTTP subprocess servers.

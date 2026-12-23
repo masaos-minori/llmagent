@@ -86,7 +86,7 @@ AgentREPL.run()
            + AsyncClient.close()
 ```
 
-`_ServerLifecycleRouter._shutting_down` protects `ensure_ready()`, `start_http_subprocess()`, `restart()`, and `shutdown_idle()`: once `shutdown_all()` is called, `ensure_ready()` and `restart()` log a line and raise a typed suppression error (`EnsureSuppressedError`, `RestartSuppressedError`), `start_http_subprocess()` raises `StartSuppressedError` so a suppressed start is never mistaken for success, and `shutdown_idle()` returns immediately; none of them delegates to `HttpServerLifecycleManager`. A refusal raised over a live-but-unconfirmed process (`RestartBlockedError`, see the shutdown note below) is a different class: it is not a shutdown suppression. It carries the termination outcome, and the router maps `SIGNAL_NOT_DELIVERED` to that transport state and every other outcome to `EXIT_UNCONFIRMED`, with the usual failed-start cooldown.
+`_ServerLifecycleRouter._shutting_down` protects `ensure_ready()`, `start_http_subprocess()`, and `restart()`: once `shutdown_all()` is called, `ensure_ready()` and `restart()` log a line and raise a typed suppression error (`EnsureSuppressedError`, `RestartSuppressedError`), `start_http_subprocess()` raises `StartSuppressedError` so a suppressed start is never mistaken for success; none of them delegates to `HttpServerLifecycleManager`. A refusal raised over a live-but-unconfirmed process (`RestartBlockedError`, see the shutdown note below) is a different class: it is not a shutdown suppression. It carries the termination outcome, and the router maps `SIGNAL_NOT_DELIVERED` to that transport state and every other outcome to `EXIT_UNCONFIRMED`, with the usual failed-start cooldown.
 
 ### Implementation Note (Stderr Log Files)
 

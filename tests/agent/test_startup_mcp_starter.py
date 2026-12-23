@@ -435,7 +435,7 @@ def _real_router_ctx(failures):
         startup_mode=StartupMode.SUBPROCESS,
         cmd=["python", "server.py"],
     )
-    router = _ServerLifecycleRouter({"srv": cfg}, MagicMock())
+    router = _ServerLifecycleRouter({"srv": cfg})
     fake_http_mgr = AsyncMock()
     fake_http_mgr._records = {}
     fake_http_mgr.iter_records = MagicMock(

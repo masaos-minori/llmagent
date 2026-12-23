@@ -584,19 +584,16 @@ class TestSubprocessLifecycle:
         assert mgr.verify_running("test") is False
 
     @pytest.mark.asyncio
-    async def test_list_processes_returns_snapshots(
+    async def test_every_record_has_a_snapshot(
         self, mgr: HttpServerLifecycleManager
     ) -> None:
         mgr._records["test"] = _make_record(Mock(poll=Mock(return_value=None)))
         mgr._records["test2"] = _make_record(Mock(poll=Mock(return_value=None)))
 
         with patch.object(os, "getpgid", return_value=9999):
-            snapshots = mgr.list_processes()
+            snapshots = [mgr.get_process_info(key) for key in ("test", "test2")]
 
-        assert len(snapshots) == 2
-        keys = {snap.server_key for snap in snapshots}
-        assert "test" in keys
-        assert "test2" in keys
+        assert [snap.server_key for snap in snapshots if snap] == ["test", "test2"]
 
     @pytest.mark.asyncio
     async def test_get_process_info_returns_snapshot(
@@ -1720,7 +1717,7 @@ class TestStartupFailureTerminateOrTrack:
         mgr: HttpServerLifecycleManager,
     ) -> None:
         """(f) the record is released by a confirmed shutdown, a confirmed failed
-        start, restart and remove_process_entry."""
+        start and restart."""
         cfg = _make_cfg(startup_timeout_sec=0)
         stale_proc = Mock(pid=7777, poll=Mock(return_value=None))
         mgr._records["test"] = _make_record(stale_proc, pgid=7777, failed_start=True)
@@ -1732,10 +1729,6 @@ class TestStartupFailureTerminateOrTrack:
 
         mgr._records["test"] = _make_record(stale_proc, pgid=7777)
         mgr.cleanup_server_key("test")
-        assert mgr._records.get("test") is None
-
-        mgr._records["test"] = _make_record(stale_proc, pgid=7777)
-        mgr.remove_process_entry("test")
         assert mgr._records.get("test") is None
 
         mgr._records["test"] = _make_record(stale_proc, pgid=7777)
@@ -1800,10 +1793,9 @@ class TestUnconfirmedVisibilityEndToEnd:
         self,
         mgr: HttpServerLifecycleManager,
     ) -> None:
-        """The retained record is visible through list_processes/get_process_info."""
+        """The retained record is visible through get_process_info."""
         proc_mock = await self._drive_unconfirmed_startup_failure(mgr)
 
-        assert "test" in [snap.server_key for snap in mgr.list_processes()]
         info = mgr.get_process_info("test")
         assert info is not None
         assert info.pid == 7777

@@ -1,11 +1,9 @@
 """scripts/agent/lifecycle_protocol.py
 
-LifecycleManager protocol types for structural subtyping.
+LifecycleManager protocol type for structural subtyping.
 
-Two protocols:
-  LifecycleManagerProtocol — shared methods implemented by HTTP lifecycle managers
-    Implementation: _ServerLifecycleRouter (the only implementation; its subprocess collaborator is _SubprocessLifecycleManager)
-  HttpLifecycleProtocol    — HTTP-only: start_http_subprocess
+LifecycleManagerProtocol — methods of the HTTP lifecycle manager.
+  Implementation: _ServerLifecycleRouter (the only implementation; its subprocess collaborator is _SubprocessLifecycleManager)
 """
 
 from __future__ import annotations
@@ -74,10 +72,6 @@ class LifecycleManagerProtocol(Protocol):
             RestartBlockedError: When the old process exit could not be confirmed;
                 the record is retained and no replacement process is started.
         """
-        ...
-
-    async def shutdown_idle(self) -> None:
-        """Shutdown idle MCP servers (stdio mode)."""
         ...
 
     def get_transport_state(self, server_key: str) -> LifecycleState:
