@@ -1,9 +1,9 @@
 ## Goal
-- Modify: delete the `rotate_db()` clause from the rotation paragraph of section 7.
+- Modify: delete the function `rotate_db`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`.
+- One file: `scripts/db/rotation.py`.
 
 ## Assumptions
 - The two ordering dependencies land first, so no re-export of `rotate_db` remains when this Plan is implemented.
@@ -17,14 +17,16 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+`scripts/db/rotation.py`
 ### Procedure
-- Delete the `rotate_db()` clause in `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` and repair the sentence (REQ-002).
+- Delete `rotate_db` from `scripts/db/rotation.py` (REQ-001).
+- Run the Validation plan for `scripts/db/rotation.py` (REQ-001).
+- Hand off deployment to `skills/deploy/SKILL.md` for `scripts/db/rotation.py` after commit and push; deploying is the user's decision.
 ### Method
-- It would name a removed function.
+- No caller.
 ### Details
-- It would name a removed function.
-- `REQ-002`: `db_06` no longer mentions `rotate_db`.
+- No caller.
+- `REQ-001`: Delete `rotate_db`; the other rotation functions are unchanged.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -36,10 +38,16 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py` passes.
+- AC-1 `rg`
+- `uv run pytest tests/db -q`
+- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
+- `PYTHONPATH=scripts uv run lint-imports`
+- `rules/toolchain.md` section 7
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
 - `AC-1` (REQ-001, REQ-002): `rg -nw rotate_db scripts tests deploy tools docs init.d` returns nothing.
+- `AC-2` (REQ-001): `uv run pytest tests/db` passes, and `mypy` and `lint-imports` pass.
 
 ## Out of Scope
 - `rotate_all_dbs`, `rotate_session_db`, `rotate_workflow_db`, archive naming and retention.
@@ -49,8 +57,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-170341 | 20261223-170341 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-170341 | 20261223-170341 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-170341 | 20261223-170341 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,10 +73,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-004407_dbref008_unused-rotate-db.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-024417_dbref008_unused-rotate-db.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-164129
-- **Related target files**: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+- **Related target files**: `scripts/db/rotation.py`

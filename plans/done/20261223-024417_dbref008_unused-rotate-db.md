@@ -98,9 +98,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete rotate_db | In Progress | — | — |  |
-| 2 | Edit db_06 | In Progress | — | — |  |
-| 3 | Run the checks | In Progress | — | — |  |
+| 1 | Delete rotate_db | Completed | — | 20261223-170341 |  |
+| 2 | Edit db_06 | Completed | — | 20261223-170341 |  |
+| 3 | Run the checks | Completed | — | 20261223-170341 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -110,8 +110,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-164129_01_scripts_db_rotation.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-164129_02_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-164129_01_scripts_db_rotation.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-164129_02_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

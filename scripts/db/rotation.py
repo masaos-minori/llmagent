@@ -200,20 +200,3 @@ def rotate_all_dbs(
     ses_dest = rotate_session_db(db_cfg, maintenance, archive_dir)
     wf_dest = rotate_workflow_db(db_cfg, maintenance, archive_dir)
     return rag_dest, ses_dest, wf_dest
-
-
-def rotate_db(
-    db_cfg: DbConfig,
-    maintenance: DbMaintenanceConfig,
-    archive_dir: str | Path | None = None,
-) -> tuple[Path, Path]:
-    """Archive both rag.sqlite and session.sqlite; returns (rag_archive_path, session_archive_path).
-
-    `db_cfg` and `maintenance` are supplied by the caller that owns the
-    configuration; this module reads no config file.
-    """
-    rag_dest = archive_db_file(
-        Path(db_cfg.rag_db_path), archive_dir, target="rag", maintenance=maintenance
-    )
-    ses_dest = rotate_session_db(db_cfg, maintenance, archive_dir)
-    return rag_dest, ses_dest
