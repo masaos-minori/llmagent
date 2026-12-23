@@ -236,6 +236,12 @@ def _build_tool_config(cfg: dict[str, Any]) -> ToolConfig:
         tool_unavailable_repeat_max_repeats=_get_or_default(
             cfg, "tool_unavailable_repeat_max_repeats", _get_int, 0
         ),
+        progress_stagnation_window=_get_or_default(
+            cfg, "progress_stagnation_window", _get_int, 3
+        ),
+        tool_empty_result_max_repeats=_get_or_default(
+            cfg, "tool_empty_result_max_repeats", _get_int, 0
+        ),
         tool_concurrency_limits=_get_or_default(
             cfg, "tool_concurrency_limits", _get_dict, {}
         ),

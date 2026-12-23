@@ -7,14 +7,17 @@ and their error handling.
 
 from __future__ import annotations
 
+import ast
 import copy
 import dataclasses
+import inspect
 import logging
 from collections.abc import Callable
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from agent import config_builders, config_dataclasses, config_section_builders
 from agent.config_builders import (
     ConfigLoadError,
     agent_config_payload,
@@ -215,6 +218,8 @@ class TestBuildToolConfig:
             "tool_error_max_consecutive": 9,
             "tool_error_retry_max": 9,
             "tool_unavailable_repeat_max_repeats": 9,
+            "progress_stagnation_window": 0,
+            "tool_empty_result_max_repeats": 5,
             "tool_concurrency_limits": {"srv": 2},
             "masked_fields": ["custom_field"],
             "plan_blocked_tools": ["custom_tool"],
@@ -226,6 +231,88 @@ class TestBuildToolConfig:
         cfg = _build_tool_config(overrides)
         for key, value in overrides.items():
             assert getattr(cfg, key) == value, key
+
+
+class TestRepeatGuardKeys:
+    """The stagnation and empty-result keys reach ToolConfig and its reload candidate."""
+
+    def test_values_survive_a_reload_candidate_build(self) -> None:
+        from tests.agent._config_test_defaults import reload_fixture_config
+
+        first = reload_fixture_config(
+            progress_stagnation_window=0, tool_empty_result_max_repeats=5
+        )
+        second = build_agent_config(agent_config_payload(first))
+
+        for cfg in (first, second):
+            assert cfg.tool.progress_stagnation_window == 0
+            assert cfg.tool.tool_empty_result_max_repeats == 5
+
+    def test_absent_keys_give_the_defaults(self) -> None:
+        cfg = _build_tool_config({})
+
+        assert cfg.progress_stagnation_window == 3
+        assert cfg.tool_empty_result_max_repeats == 0
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"progress_stagnation_window": -1},
+            {"progress_stagnation_window": "2"},
+            {"tool_empty_result_max_repeats": "2"},
+        ],
+    )
+    def test_invalid_values_are_rejected(self, overrides: dict[str, Any]) -> None:
+        with pytest.raises(ConfigReloadValidationError):
+            _build_tool_config(overrides)
+
+    def test_negative_empty_result_limit_is_accepted(self) -> None:
+        cfg = _build_tool_config({"tool_empty_result_max_repeats": -1})
+
+        assert cfg.tool_empty_result_max_repeats == -1
+
+
+# ── builder/field agreement ──────────────────────────────────────────────────
+
+# `messages` is runtime state, not a configuration value.
+_UNREAD_FIELDS = {("AgentConfig", "messages")}
+
+
+def _constructed_fields() -> dict[str, set[str]]:
+    """Keyword names passed to each section dataclass by the two builder modules."""
+    found: dict[str, set[str]] = {}
+    for module in (config_builders, config_section_builders):
+        tree = ast.parse(inspect.getsource(module))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else ""
+            if name == "_build_model" and isinstance(node.args[0], ast.Name):
+                name = node.args[0].id
+            if not dataclasses.is_dataclass(getattr(config_dataclasses, name, None)):
+                continue
+            found.setdefault(name, set()).update(
+                kw.arg for kw in node.keywords if kw.arg is not None
+            )
+    return found
+
+
+class TestBuilderFieldAgreement:
+    """A section field that no builder passes would be silently unconfigurable."""
+
+    def test_every_field_of_a_built_dataclass_is_passed(self) -> None:
+        constructed = _constructed_fields()
+        assert "ToolConfig" in constructed and "AgentConfig" in constructed
+
+        missing = [
+            (name, f.name)
+            for name, passed in constructed.items()
+            for f in dataclasses.fields(getattr(config_dataclasses, name))
+            if f.init and f.name not in passed and (name, f.name) not in _UNREAD_FIELDS
+        ]
+
+        assert missing == []
 
 
 # ── _build_memory_config ──────────────────────────────────────────────────────
