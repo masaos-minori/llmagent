@@ -102,7 +102,7 @@ N/A: no release unit. Phase 1 is a single-line deletion whose result is independ
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete one of the two duplicate `rfc3339-validator>=0.1.4` lines from `pyproject.toml` | In Progress | — | — |  |
+| 1 | Delete one of the two duplicate `rfc3339-validator>=0.1.4` lines from `pyproject.toml` | Completed | — | 20261224-011534 |  |
 | 2 | Run `uv lock --check` and the validation gates; confirm acceptance criteria | Pending | — | — | |
 
 ### Blocker Log
@@ -113,7 +113,7 @@ N/A: no release unit. Phase 1 is a single-line deletion whose result is independ
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-232828_01_pyproject.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-232828_01_pyproject.toml.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

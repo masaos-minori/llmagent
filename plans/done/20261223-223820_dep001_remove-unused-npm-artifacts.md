@@ -118,7 +118,7 @@ N/A: no release unit. Phase 1 is a single atomic cleanup whose deletions do not 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove `package.json`, `package-lock.json`, the local `node_modules/` directory, and the `.gitignore` `node_modules/` line | In Progress | — | — |  |
+| 1 | Remove `package.json`, `package-lock.json`, the local `node_modules/` directory, and the `.gitignore` `node_modules/` line | Completed | — | 20261224-011520 |  |
 | 2 | Run validation gates and confirm acceptance criteria | Pending | — | — | |
 
 ### Blocker Log
@@ -129,9 +129,9 @@ N/A: no release unit. Phase 1 is a single atomic cleanup whose deletions do not 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-231513_01_package.json.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-231513_02_package-lock.json.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-231513_03_.gitignore.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-231513_01_package.json.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-231513_02_package-lock.json.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-231513_03_.gitignore.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
