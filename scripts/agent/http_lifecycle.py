@@ -16,7 +16,7 @@ Custom logic retained in this class:
 - per-server health request values resolved at the call site: the effective health
   timeout and the catalog `required_capability` passed to the poll
 - process info snapshots: _build_snapshot and the snapshot accessors
-- startup failure reporting: _raise_startup_failure and the start() orchestration
+- startup failure reporting: raise_startup_failure and the start() orchestration
   that combines SubprocessLauncher with the health poll
 """
 
@@ -47,7 +47,6 @@ from .http_lifecycle_errors import (
 from .http_lifecycle_health_checker import (
     HEALTH_RECHECK_INTERVAL_SEC,
     HealthChecker,
-    _terminate_for_startup_failure,
 )
 from .http_lifecycle_process_record import ManagedProcessRecord
 from .http_lifecycle_process_terminator import ProcessTerminator
@@ -147,16 +146,16 @@ class HttpServerLifecycleManager:
                 url=url,
                 timeout=get_effective_health_timeout(cfg),
             )
-            self._mark_health_checked(server_key)
+            self.mark_health_checked(server_key)
             self._last_health_result[server_key] = result
             return result
         except (httpx.HTTPError, OSError) as exc:
             logger.error("Health check failed for %s: %s", cfg.url, exc)
-            self._mark_health_checked(server_key)
+            self.mark_health_checked(server_key)
             self._last_health_result[server_key] = False
             return False
 
-    def _mark_health_checked(self, server_key: str) -> None:
+    def mark_health_checked(self, server_key: str) -> None:
         """Record the time of a health observation to rate-limit the next check."""
         self._last_health_check[server_key] = time.monotonic()
 
@@ -263,7 +262,53 @@ class HttpServerLifecycleManager:
         """
         yield from self._records.items()
 
-    def _raise_startup_failure(
+    async def teardown_failed_start(
+        self,
+        server_key: str,
+        proc: subprocess.Popen[bytes],
+        reason: str,
+        terminate_timeout_sec: float,
+        *,
+        raise_on_confirmed: bool = True,
+    ) -> None:
+        """Terminate the child of a failed start and report whether it is gone.
+
+        On a confirmed exit the record and its resources are released, then
+        HttpStartupError is raised; with ``raise_on_confirmed=False`` the call
+        returns instead so the caller can launch afresh. On an unconfirmed exit the
+        record is retained and HttpStartupError is always raised. A terminator
+        exception is logged and classified EXIT_UNCONFIRMED so it never masks that
+        error (no-masking).
+        """
+        try:
+            outcome = await self._process_terminator.terminate_with_timeout(
+                proc, server_key, timeout=terminate_timeout_sec
+            )
+        except Exception as e:  # noqa: BLE001 — must not mask the startup error raised next
+            logger.warning(
+                "Lifecycle: terminating %r on startup failure failed (%s); "
+                "treating the exit as unconfirmed",
+                server_key,
+                e,
+            )
+            outcome = TerminationOutcome.EXIT_UNCONFIRMED
+        record = self._records.get(server_key)
+        if record is not None:
+            record.last_outcome = outcome
+        if outcome.confirmed:
+            stderr_full = self.cleanup_server_resources(server_key)
+            if raise_on_confirmed:
+                self.raise_startup_failure(server_key, reason, stderr_full)
+            self._records.pop(server_key, None)
+            return
+        stderr_full = self._stderr_log_manager.read_tail(server_key).decode(
+            errors="replace"
+        )
+        self._raise_startup_failure_unconfirmed(
+            server_key, reason, stderr_full, outcome
+        )
+
+    def raise_startup_failure(
         self, server_key: str, reason: str, stderr_full: str
     ) -> NoReturn:
         """Release the process record and raise HttpStartupError with the given reason.
@@ -287,7 +332,7 @@ class HttpServerLifecycleManager:
     ) -> NoReturn:
         """Raise HttpStartupError keeping a not-confirmed process fully tracked.
 
-        Sibling of _raise_startup_failure for the exit-unconfirmed outcome: the
+        Sibling of raise_startup_failure for the exit-unconfirmed outcome: the
         record (process, pgid) is retained with its stderr handle and flagged
         failed_start so shutdown_all() still names the server for manual cleanup.
         The termination outcome is recorded on the record so status surfaces
@@ -422,23 +467,13 @@ class HttpServerLifecycleManager:
             "re-terminating before restart",
             server_key,
         )
-        outcome = await _terminate_for_startup_failure(
-            self, server_key, record.process, TERMINATE_TIMEOUT_SEC
+        await self.teardown_failed_start(
+            server_key,
+            record.process,
+            "startup failure: prior exit not confirmed",
+            TERMINATE_TIMEOUT_SEC,
+            raise_on_confirmed=False,
         )
-        record.last_outcome = outcome
-        if outcome.confirmed:
-            stderr_full = self.cleanup_server_resources(server_key)
-            self._records.pop(server_key, None)
-        else:
-            stderr_full = self._stderr_log_manager.read_tail(server_key).decode(
-                errors="replace"
-            )
-            self._raise_startup_failure_unconfirmed(
-                server_key,
-                "startup failure: prior exit not confirmed",
-                stderr_full,
-                outcome,
-            )
 
     async def restart(self, server_key: str, cfg: McpServerConfig) -> None:
         """Terminate and restart an HTTP subprocess server.

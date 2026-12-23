@@ -1727,7 +1727,7 @@ class TestStartupFailureTerminateOrTrack:
 
         # confirmed failed-start path clears the record (NoReturn: clears then raises)
         with pytest.raises(HttpStartupError):
-            mgr._raise_startup_failure("test", "boom", "")
+            mgr.raise_startup_failure("test", "boom", "")
         assert mgr._records.get("test") is None
 
         mgr._records["test"] = _make_record(stale_proc, pgid=7777)

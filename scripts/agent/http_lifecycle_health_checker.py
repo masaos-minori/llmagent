@@ -35,7 +35,6 @@ from shared.mcp_health_contract import (
     readiness_from_report,
 )
 
-from agent.http_lifecycle_errors import TerminationOutcome
 from agent.secrets_masker import mask_secrets, redact_url
 from agent.shared.retry_helper import interruptible_sleep
 
@@ -45,31 +44,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 HEALTH_RECHECK_INTERVAL_SEC = 10.0
-
-
-async def _terminate_for_startup_failure(
-    manager: HttpServerLifecycleManager,
-    server_key: str,
-    proc: subprocess.Popen[bytes],
-    terminate_timeout_sec: float,
-) -> TerminationOutcome:
-    """Terminate the live child on a startup-failure path, proving or disproving its exit.
-
-    A terminator exception is logged and classified EXIT_UNCONFIRMED so it never
-    masks the HttpStartupError the caller raises next (no-masking).
-    """
-    try:
-        return await manager.process_terminator.terminate_with_timeout(
-            proc, server_key, timeout=terminate_timeout_sec
-        )
-    except Exception as e:  # noqa: BLE001 — must not mask the startup error raised next
-        logger.warning(
-            "Lifecycle: terminating %r on startup failure failed (%s); "
-            "treating the exit as unconfirmed",
-            server_key,
-            e,
-        )
-        return TerminationOutcome.EXIT_UNCONFIRMED
 
 
 def _startup_timeout_reason(
@@ -201,7 +175,7 @@ class HealthChecker:
                         # cannot cut a masked value open.
                         mask_secrets(stderr_full)[:500],
                     )
-                    manager._raise_startup_failure(
+                    manager.raise_startup_failure(
                         server_key, "exited early", stderr_full
                     )
                 remaining_sec = deadline - time.monotonic()
@@ -220,7 +194,7 @@ class HealthChecker:
                     if report is not None and HealthChecker.is_ready(
                         report, required_capability
                     ):
-                        manager._mark_health_checked(server_key)
+                        manager.mark_health_checked(server_key)
                         logger.info(
                             "Lifecycle: HTTP subprocess %r ready",
                             server_key,
@@ -231,43 +205,18 @@ class HealthChecker:
                 if await interruptible_sleep(
                     shutdown_event=shutdown_event, delay=poll_interval_sec
                 ):
-                    outcome = await _terminate_for_startup_failure(
-                        manager, server_key, proc, terminate_timeout_sec
+                    await manager.teardown_failed_start(
+                        server_key, proc, "shutdown requested", terminate_timeout_sec
                     )
-                    if outcome.confirmed:
-                        stderr_full = manager.cleanup_server_resources(server_key)
-                        manager._raise_startup_failure(
-                            server_key, "shutdown requested", stderr_full
-                        )
-                    else:
-                        stderr_full = manager._stderr_log_manager.read_tail(
-                            server_key
-                        ).decode(errors="replace")
-                        manager._raise_startup_failure_unconfirmed(
-                            server_key,
-                            "shutdown requested",
-                            stderr_full,
-                            outcome,
-                        )
 
-            outcome = await _terminate_for_startup_failure(
-                manager, server_key, proc, terminate_timeout_sec
-            )
             timeout_reason = _startup_timeout_reason(
                 f"did not become healthy within {cfg.startup_timeout_sec}s",
                 required_capability,
                 last_report,
             )
-            if outcome.confirmed:
-                stderr_full = manager.cleanup_server_resources(server_key)
-                manager._raise_startup_failure(server_key, timeout_reason, stderr_full)
-            else:
-                stderr_full = manager._stderr_log_manager.read_tail(server_key).decode(
-                    errors="replace"
-                )
-                manager._raise_startup_failure_unconfirmed(
-                    server_key, timeout_reason, stderr_full, outcome
-                )
+            await manager.teardown_failed_start(
+                server_key, proc, timeout_reason, terminate_timeout_sec
+            )
 
     @staticmethod
     async def verify_running_async(
