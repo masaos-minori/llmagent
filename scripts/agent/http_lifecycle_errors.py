@@ -95,7 +95,14 @@ class RestartSuppressedError(ShutdownSuppressedError):
 
 
 class RestartBlockedError(RuntimeError):
-    """Non-retryable: restart() refused over an unconfirmed old exit; the record is retained."""
+    """Non-retryable: restart() refused over an unconfirmed old exit; the record is retained.
+
+    ``outcome`` is the termination outcome of the old process, when one was observed.
+    """
+
+    def __init__(self, message: str, outcome: TerminationOutcome | None = None) -> None:
+        super().__init__(message)
+        self.outcome = outcome
 
 
 def termination_step_outcome(

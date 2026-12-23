@@ -654,6 +654,30 @@ class TestHttpManagerRestart:
         assert record.last_outcome is TerminationOutcome.EXIT_UNCONFIRMED
 
 
+class TestRestartBlockedStateMapping:
+    @pytest.mark.parametrize(
+        ("outcome", "state"),
+        [
+            (
+                TerminationOutcome.SIGNAL_NOT_DELIVERED,
+                LifecycleState.SIGNAL_NOT_DELIVERED,
+            ),
+            (TerminationOutcome.EXIT_UNCONFIRMED, LifecycleState.EXIT_UNCONFIRMED),
+            (None, LifecycleState.EXIT_UNCONFIRMED),
+        ],
+    )
+    async def test_router_state_follows_the_error_outcome(
+        self, outcome: TerminationOutcome | None, state: LifecycleState
+    ) -> None:
+        router = _ServerLifecycleRouter({}, _mock_tool_executor())
+        op = AsyncMock(side_effect=RestartBlockedError("blocked", outcome))
+
+        with pytest.raises(RestartBlockedError):
+            await router._run_lifecycle_transition("srv", op)
+
+        assert router._states["srv"] is state
+
+
 class TestShutdownAll:
     @pytest.mark.asyncio
     async def test_shutdown_terminates_managed_process(self) -> None:

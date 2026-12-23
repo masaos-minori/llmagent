@@ -576,6 +576,42 @@ class TestRestartRefusal:
         assert record.last_outcome is TerminationOutcome.EXIT_UNCONFIRMED
 
     @pytest.mark.asyncio
+    async def test_undelivered_signal_is_recorded_and_carried_by_the_error(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        cfg = _make_cfg()
+        mgr._records["test"] = _make_record(
+            Mock(pid=9999, poll=Mock(return_value=None))
+        )
+        term = AsyncMock(return_value=TerminationOutcome.SIGNAL_NOT_DELIVERED)
+
+        with (
+            patch.object(mgr._process_terminator, "terminate_with_timeout", term),
+            pytest.raises(RestartBlockedError) as exc_info,
+        ):
+            await mgr.restart("test", cfg)
+
+        assert exc_info.value.outcome is TerminationOutcome.SIGNAL_NOT_DELIVERED
+        assert mgr._records["test"].state is LifecycleState.SIGNAL_NOT_DELIVERED
+
+    @pytest.mark.asyncio
+    async def test_failed_retermination_records_its_own_outcome(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        record = _make_record(Mock(pid=9999, poll=Mock(return_value=None)))
+        record.failed_start = True
+        mgr._records["test"] = record
+        term = AsyncMock(return_value=TerminationOutcome.SIGNAL_NOT_DELIVERED)
+
+        with (
+            patch.object(mgr._process_terminator, "terminate_with_timeout", term),
+            pytest.raises(HttpStartupError, match="prior exit not confirmed"),
+        ):
+            await mgr._reterminate_recorded_failed_start("test", record)
+
+        assert record.last_outcome is TerminationOutcome.SIGNAL_NOT_DELIVERED
+
+    @pytest.mark.asyncio
     async def test_confirmed_exit_releases_record_and_restarts(
         self, mgr: HttpServerLifecycleManager
     ) -> None:

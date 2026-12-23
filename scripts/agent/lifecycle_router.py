@@ -206,12 +206,18 @@ class _ServerLifecycleRouter:
             await op()
             self._failed_starts.pop(server_key, None)
             self._set_state(server_key, LifecycleState.RUNNING)
-        except RestartBlockedError:
+        except RestartBlockedError as exc:
             # Restart refusal: the old process is still live with its exit
-            # unconfirmed (manager retained the record). Map to EXIT_UNCONFIRMED;
-            # cooldown handling is the same as any other failed start (Plan Design).
+            # unconfirmed (manager retained the record). The state follows the
+            # termination outcome; cooldown handling is the same as any other
+            # failed start (Plan Design).
             self._failed_starts[server_key] = time.monotonic()
-            self._set_state(server_key, LifecycleState.EXIT_UNCONFIRMED)
+            self._set_state(
+                server_key,
+                LifecycleState.SIGNAL_NOT_DELIVERED
+                if exc.outcome is TerminationOutcome.SIGNAL_NOT_DELIVERED
+                else LifecycleState.EXIT_UNCONFIRMED,
+            )
             raise
         except Exception:
             self._failed_starts[server_key] = time.monotonic()

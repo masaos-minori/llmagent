@@ -434,15 +434,18 @@ class HttpServerLifecycleManager:
                 errors="replace"
             )
             self._raise_startup_failure_unconfirmed(
-                server_key, "startup failure: prior exit not confirmed", stderr_full
+                server_key,
+                "startup failure: prior exit not confirmed",
+                stderr_full,
+                outcome,
             )
 
     async def restart(self, server_key: str, cfg: McpServerConfig) -> None:
         """Terminate and restart an HTTP subprocess server.
 
         A replacement is started only after the old process exit is confirmed.
-        On an unconfirmed outcome the record is retained, the record state is set
-        to EXIT_UNCONFIRMED, and RestartBlockedError is raised without starting a
+        On an unconfirmed outcome the record is retained, its state follows the
+        outcome, and RestartBlockedError is raised without starting a
         second live process (REQ-005, AC-2).
         """
         record = self._records.get(server_key)
@@ -453,18 +456,17 @@ class HttpServerLifecycleManager:
                 outcome = await self._process_terminator.terminate_with_timeout(
                     record.process, server_key, timeout=TERMINATE_TIMEOUT_SEC
                 )
-                record.last_outcome = outcome
-                if not outcome.confirmed:
+                if not record.settle(outcome):
                     logger.error(
                         "Lifecycle: %r pid=%s not confirmed stopped before restart (%s)",
                         server_key,
                         record.process.pid,
                         outcome,
                     )
-                    record.state = LifecycleState.EXIT_UNCONFIRMED
                     raise RestartBlockedError(
                         f"Lifecycle: restart of {server_key!r} blocked: exit of "
-                        f"pid={record.process.pid} not confirmed ({outcome})"
+                        f"pid={record.process.pid} not confirmed ({outcome})",
+                        outcome,
                     )
             self._records.pop(server_key, None)
         self._clear_server_tracking_data(server_key)
