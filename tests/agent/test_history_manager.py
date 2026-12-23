@@ -592,35 +592,7 @@ class TestCompressSkippedWarning:
         assert any("compression skipped" in r.message.lower() for r in caplog.records)
 
 
-# ── apply_config / force_compress ────────────────────────────────────────────
-
-
-class TestApplyConfig:
-    def test_apply_config_updates_char_limit(self) -> None:
-        mgr = _make_manager(char_limit=1000)
-        mgr.apply_config(char_limit=500)
-        assert mgr._char_limit == 500
-
-    def test_apply_config_updates_compress_turns(self) -> None:
-        mgr = _make_manager(compress_turns=2)
-        mgr.apply_config(compress_turns=4)
-        assert mgr._compress_turns == 4
-
-    def test_apply_config_updates_token_limit(self) -> None:
-        mgr = _make_manager(token_limit=0)
-        mgr.apply_config(token_limit=8000)
-        assert mgr._token_limit == 8000
-
-    def test_apply_config_updates_tokenize_url(self) -> None:
-        mgr = _make_manager()
-        mgr.apply_config(tokenize_url="http://localhost/tokenize")
-        assert mgr._tokenize_url == "http://localhost/tokenize"
-
-    def test_apply_config_none_args_are_no_op(self) -> None:
-        mgr = _make_manager(char_limit=1000, compress_turns=2)
-        mgr.apply_config()
-        assert mgr._char_limit == 1000
-        assert mgr._compress_turns == 2
+# ── force_compress ────────────────────────────────────────────
 
 
 class TestForceCompress:
@@ -1064,15 +1036,6 @@ class TestFallbackTruncate:
         h = [self._msg("user", "x" * 5)]
         _, cr = await mgr._fallback_truncate(h)
         assert cr.is_fallback is True
-
-    @pytest.mark.asyncio
-    async def test_reset_for_testing_clears_counters(self) -> None:
-        mgr = self._mgr(char_limit=1)
-        mgr.stat_compress_count = 3
-        mgr.stat_fallback_truncate_count = 5
-        mgr._reset_for_testing()
-        assert mgr.stat_compress_count == 0
-        assert mgr.stat_fallback_truncate_count == 0
 
     @pytest.mark.asyncio
     async def test_compress_calls_fallback_when_llm_fails_and_over_limit(self) -> None:

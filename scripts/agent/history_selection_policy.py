@@ -119,7 +119,7 @@ class HistorySelectionPolicy:
             return None
 
         units = self.group_turn_messages(turn_msgs)
-        protect_from = self._protect_tail_start(units, n_protect)
+        protect_from = self.protect_tail_start(units, n_protect)
         window = self._compressible_window(units, protect_from, n_compress)
         if not window:
             return None
@@ -129,7 +129,7 @@ class HistorySelectionPolicy:
         )
 
     @staticmethod
-    def _protect_tail_start(
+    def protect_tail_start(
         units: list[list[LLMMessage]],
         n_protect: int,
     ) -> int:

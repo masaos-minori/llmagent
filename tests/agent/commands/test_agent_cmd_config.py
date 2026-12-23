@@ -429,7 +429,7 @@ class TestApplyConfigDict:
         ctx.cfg.llm.context_token_limit = 4000
         ctx.cfg.llm.tokenize_url = "http://llm/tok"
         outcome = ConfigReloadService(ctx).apply_config_dict({})
-        hist_mgr.apply_config.assert_not_called()
+        assert hist_mgr.method_calls == []
         assert "hist_mgr" not in outcome.applied
 
 

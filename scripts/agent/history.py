@@ -127,27 +127,6 @@ class HistoryManager:
         """
         return self._compress_turns
 
-    def apply_config(
-        self,
-        *,
-        char_limit: int | None = None,
-        compress_turns: int | None = None,
-        token_limit: int | None = None,
-        tokenize_url: str | None = None,
-    ) -> None:
-        """Update hot-reloadable configuration fields without recreating the instance."""
-        if char_limit is not None:
-            self._char_limit = char_limit
-        if compress_turns is not None:
-            self._compress_turns = compress_turns
-            self._selection_policy = HistorySelectionPolicy(
-                self._compress_turns, self._protect_turns
-            )
-        if token_limit is not None:
-            self._token_limit = token_limit
-        if tokenize_url is not None:
-            self._tokenize_url = tokenize_url
-
     async def force_compress(
         self, history: list[LLMMessage]
     ) -> tuple[list[LLMMessage], CompressResult]:
@@ -319,9 +298,7 @@ class HistoryManager:
         preserved_system, prior_summaries = self._split_system_msgs(split.system_msgs)
         summary_text = await self._get_summary_text(split.to_compress, prior_summaries)
         if summary_text is None:
-            if over_char or over_token:
-                return await self._fallback_truncate(history)
-            return history, replace(_no_op, error="compression returned None")
+            return await self._fallback_truncate(history)
         return await self._build_compressed_result(
             split, summary_text, preserved_system
         )
@@ -453,16 +430,11 @@ class HistoryManager:
         protected_ids: set[int] = {id(m) for m in history if m["role"] == "system"}
         turn_msgs = [m for m in history if m["role"] != "system"]
         units = self._selection_policy.group_turn_messages(turn_msgs)
-        protect_from = self._selection_policy._protect_tail_start(units, n_protect)
+        protect_from = self._selection_policy.protect_tail_start(units, n_protect)
         for unit in units[protect_from:]:
             for m in unit:
                 protected_ids.add(id(m))
         return protected_ids
-
-    def _reset_for_testing(self) -> None:
-        """Reset cumulative counters; for use in tests only."""
-        self.stat_compress_count = 0
-        self.stat_fallback_truncate_count = 0
 
     async def _check_limits(
         self, history: list[LLMMessage], over_char: bool

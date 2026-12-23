@@ -116,8 +116,8 @@ Path B (five files; public surface of `HistoryManager` and `HistorySelectionPoli
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Source changes | Pending | — | — | |
-| 2 | Tests and doc | Pending | — | — | |
+| 1 | Source changes | Completed | — | 20261223-122455 |  |
+| 2 | Tests and doc | Completed | — | 20261223-122455 |  |
 | 3 | Gates and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -128,7 +128,10 @@ Path B (five files; public surface of `HistoryManager` and `HistorySelectionPoli
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-122232_1_scripts_agent_history.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-122232_2_scripts_agent_history_selection_policy.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-122232_4_tests_agent_commands_test_agent_cmd_config.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-122232_5_docs_23_agent_agent_12_reference-api.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +154,5 @@ Path B (five files; public surface of `HistoryManager` and `HistorySelectionPoli
 | REQ-001 | Required Changes: remove apply_config and reset | `tests/agent/test_history_manager.py` | 2 | AC-1 | `tests/agent/test_history_manager.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes: remove apply_config and reset | `tests/agent/commands/test_agent_cmd_config.py` | 2 | AC-4 | `tests/agent/commands/test_agent_cmd_config.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_12_reference-api.md` | 2 | AC-5 | doc check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-122232 -->
