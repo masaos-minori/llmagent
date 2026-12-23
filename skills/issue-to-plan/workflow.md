@@ -32,9 +32,9 @@ This is a document-only phase. Allowed operations:
 ## Toolchain
 
 Both paths: `rg`/`fd`/`ast-grep` (search), `radon`/`vulture`/
-`bandit`/`diff-cover` (pipeline quality tools: Step 5 records the `diff-cover` baseline number only; `radon`, `vulture`, and `bandit` run at the implementation gates — `rules/toolchain.md` sections 5 and 7 and `rules/toolchain-extras.md`; `semgrep` and `pytest-testmon` are not part of the baseline), and
+`bandit`/`diff-cover` (Step 5 records the `diff-cover` baseline number only; `radon`, `vulture`, and `bandit` run at the implementation gates — `rules/toolchain.md` sections 5 and 7 and `rules/toolchain-extras.md`; `semgrep` and `pytest-testmon` are not part of the baseline), and
 `tools/finalize_plan.py` (Step 8a before the freeze: citation wrap, structure and target-path
-checks; Step 8b after it: overlap report). If it is unavailable, run the tools it wraps one by one.
+checks; Step 8b after it: overlap report). If unavailable, run the tools it wraps one by one.
 Path B's extra analysis tools are in `workflow-path-b.md`, loaded only when Step 3 classifies Path B.
 
 Repository scaffolding/archival tools (usage: the tool's `--help`):
@@ -88,8 +88,8 @@ at Step 6, only when a standalone Unknown/Risk file is actually filed.
 MUST NOT load `workflow-path-b.md` here — see Step 5, which loads it only once Step 3
 determines Path B.
 Load `rules/coding.md` at Step 5 only when a target row changes a file under `scripts/`,
-`tools/`, or `tests/`, and `rules/toolchain.md` at Step 5 where the diff-cover baseline is
-recorded; a Plan whose rows are all documentation loads neither.
+`tools/`, or `tests/`, and `rules/toolchain.md` section `### 7. Diff-scoped coverage (diff-cover)`
+(`view_md_sections.py`) at Step 5; a Plan whose rows are all documentation loads neither.
 
 Apply `rules/ai-execution.md` Context Reading for reuse-vs-reload of previously loaded
 shared files across cycles.

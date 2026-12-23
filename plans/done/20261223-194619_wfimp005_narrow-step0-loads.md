@@ -98,7 +98,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Narrow the `issue-to-plan` load | Pending | — | — | |
+| 1 | Narrow the `issue-to-plan` load | Completed | — | 20261223-212934 |  |
 | 2 | Narrow the procedure-skill load | Pending | — | — | |
 
 ### Blocker Log
@@ -109,7 +109,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212921_01_skills_issue-to-plan_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212921_02_skills_plan-to-implementation-procedure_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +130,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Constraints | `skills/issue-to-plan/workflow.md` | 1 | AC-1, AC-3 | reference check | Explicit in issue |
 | REQ-002 | Implementation Intent | `skills/plan-to-implementation-procedure/workflow.md` | 2 | AC-2, AC-3 | section read | Confirmed by repository evidence |
 | REQ-003 | Constraints | `skills/plan-to-implementation-procedure/workflow.md` | 2 | AC-2, AC-3 | reference check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212921 -->

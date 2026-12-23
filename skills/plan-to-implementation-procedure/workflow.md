@@ -85,8 +85,8 @@ paths), `templates/traceability.md`, `templates/plan.md`,
 (`rules/skill-runtime.md` Pipeline skill loading order), not in full.
 
 Load these at Step 3c, only when a row needs them, and reuse them for later rows:
-- `rules/coding.md` and `rules/toolchain.md` — when the row's target is a code or test file
-  (its Validation plan names concrete commands); a docs-only row does not load them.
+- `rules/coding.md`, and `rules/toolchain.md` section `## Standard validation sequence`
+  (`tools/view_md_sections.py`) — only for a code or test row.
 - `skills/python-design/SKILL.md` and `skills/python-design/workflow.md` — when the row is
   written in the full form of `templates/implementation-procedure.md`; a row that uses
   "Lightweight fill for small rows" does not load them.
