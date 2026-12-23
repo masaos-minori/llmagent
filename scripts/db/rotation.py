@@ -15,7 +15,7 @@ from db.recovery_classification import DbCondition
 logger = logging.getLogger(__name__)
 
 
-def _resolve_archive_dir(maintenance: DbMaintenanceConfig) -> str:
+def resolve_archive_dir(maintenance: DbMaintenanceConfig) -> str:
     """Resolve the default archive directory from the injected typed configuration.
 
     The owning process supplies the configuration; this module reads no config
@@ -67,7 +67,7 @@ def _archive_sidecars(
     return recorded
 
 
-def _archive_db_file(
+def archive_db_file(
     db_path: Path,
     archive_dir: str | Path | None,
     *,
@@ -92,7 +92,7 @@ def _archive_db_file(
         raise FileNotFoundError(f"DB file not found: {db_path}")
 
     if archive_dir is None:
-        archive_dir = _resolve_archive_dir(maintenance)
+        archive_dir = resolve_archive_dir(maintenance)
 
     dest_dir = Path(archive_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -154,7 +154,7 @@ def rotate_session_db(
     `db_cfg` and `maintenance` are supplied by the caller that owns the
     configuration; this module reads no config file.
     """
-    return _archive_db_file(
+    return archive_db_file(
         Path(db_cfg.session_db_path),
         archive_dir,
         target="session",
@@ -172,7 +172,7 @@ def rotate_workflow_db(
     `db_cfg` and `maintenance` are supplied by the caller that owns the
     configuration; this module reads no config file.
     """
-    return _archive_db_file(
+    return archive_db_file(
         Path(db_cfg.workflow_db_path),
         archive_dir,
         target="workflow",
@@ -194,7 +194,7 @@ def rotate_all_dbs(
     `db_cfg` and `maintenance` are supplied by the caller that owns the
     configuration; this module reads no config file.
     """
-    rag_dest = _archive_db_file(
+    rag_dest = archive_db_file(
         Path(db_cfg.rag_db_path), archive_dir, target="rag", maintenance=maintenance
     )
     ses_dest = rotate_session_db(db_cfg, maintenance, archive_dir)
@@ -212,7 +212,7 @@ def rotate_db(
     `db_cfg` and `maintenance` are supplied by the caller that owns the
     configuration; this module reads no config file.
     """
-    rag_dest = _archive_db_file(
+    rag_dest = archive_db_file(
         Path(db_cfg.rag_db_path), archive_dir, target="rag", maintenance=maintenance
     )
     ses_dest = rotate_session_db(db_cfg, maintenance, archive_dir)

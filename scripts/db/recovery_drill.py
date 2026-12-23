@@ -4,7 +4,7 @@
 Drills recovery for the three Agent-side persistence domains (rag, session,
 workflow). eventbus.sqlite is owned by the EventBus service and is verified by
 ``python -m eventbus.db_tools verify``. For each domain the harness takes a recovery point through the same
-code path as rotation (``rotation._archive_db_file``), restores it into an
+code path as rotation (``rotation.archive_db_file``), restores it into an
 isolated copy under a drill directory, measures restore time and the data-loss
 window, runs per-domain verification through the helpers exposed by
 ``db.recovery`` (row 10), and writes one JSON audit artifact per domain.
@@ -41,7 +41,7 @@ from db.rag_consistency import check_rag_consistency
 from db.rag_consistency import is_consistent as rag_is_consistent
 from db.recovery import run_integrity_check, verify_domain_identity
 from db.recovery_classification import DbCondition
-from db.rotation import _archive_db_file, _resolve_archive_dir
+from db.rotation import archive_db_file, resolve_archive_dir
 from db.schema_sql import (
     build_rag_schema_sql,
     build_session_schema_sql,
@@ -212,7 +212,7 @@ def _drill_one_domain(
     # Take the recovery point through the rotation code path (a read-only
     # backup-API copy; the live file is never rewritten).
     try:
-        recovery_point = _archive_db_file(
+        recovery_point = archive_db_file(
             live_path, archive_dir, target=domain, maintenance=maintenance
         )
     except FileNotFoundError as exc:
@@ -330,7 +330,7 @@ def run_drill(
     Returns True only when every drilled domain passes all checks. Any failed
     domain still has its artifact written before this returns.
     """
-    resolved_archive = archive_dir or _resolve_archive_dir(maintenance)
+    resolved_archive = archive_dir or resolve_archive_dir(maintenance)
     resolved_drill = drill_dir or f"{resolved_archive}/drills"
 
     targets = DOMAINS if domain == "all" else (domain,)

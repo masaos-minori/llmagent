@@ -1,9 +1,9 @@
 ## Goal
-- Modify: update the `_archive_db_file` import and the `db.recovery_drill._archive_db_file` patch string.
+- Modify: replace `rotation._resolve_archive_dir()` with the new name.
 
 ## Scope
-**Release unit**: rename
-- One file: `tests/db/test_recovery_drill.py`.
+**Release unit**: N/A: not part of a release unit
+- One file: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`.
 
 ## Assumptions
 - The public names are the old names without the leading underscore; none of them exists yet (`rg -nw` returns nothing).
@@ -22,14 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/db/test_recovery_drill.py`
+`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
 ### Procedure
-- Update `tests/db/test_db_maintenance.py` and `tests/db/test_recovery_drill.py` (REQ-002).
+- Update `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` and `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` (REQ-003).
 ### Method
-- Uses the old name.
+- It names an old name; the Issue lists only `db_07`.
 ### Details
-- Uses the old name.
-- `REQ-002`: Tests use the new names in imports and patch strings.
+- It names an old name; the Issue lists only `db_07`.
+- `REQ-003`: `db_06`, `db_07` and code docstrings name the new names.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -41,17 +41,10 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `rg -nw '_handle_maintenance_error|_resolve_archive_dir|_archive_db_file|_retention_guard' scripts deploy tests docs`
-- `uv run pytest tests/db -q`
-- `bash -n deploy/init_db.sh`
-- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
-- `PYTHONPATH=scripts uv run lint-imports`
-- `rules/toolchain.md` section 7
-- `uv run python tools/run_validation_gates.py`
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
 - `AC-1` (`REQ-001`, `REQ-003`): `rg -nw '_handle_maintenance_error|_resolve_archive_dir|_archive_db_file|_retention_guard' scripts deploy tests docs` returns nothing.
-- `AC-2` (REQ-002): `uv run pytest tests/db` passes.
 
 ## Out of Scope
 - Private imports inside one split module family (`recovery` with `recovery_*`, `rag_consistency` with `rag_consistency_queries`), aliases for old names, and behavior changes.
@@ -61,9 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +69,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261223-004403_dbref004_private-helper-cross-imports.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022631_dbref004_private-helper-cross-imports.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163325
-- **Related target files**: `tests/db/test_recovery_drill.py`
+- **Related target files**: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`

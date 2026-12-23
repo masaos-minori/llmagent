@@ -1,9 +1,9 @@
 ## Goal
-- Modify: import and call `archive_db_file` (new) and `resolve_archive_dir`, and update the module docstring.
+- Modify: import and call `handle_maintenance_error` and `resolve_archive_dir` (new).
 
 ## Scope
 **Release unit**: rename
-- One file: `scripts/db/recovery_drill.py`.
+- One file: `scripts/db/artifact_retention.py`.
 
 ## Assumptions
 - The public names are the old names without the leading underscore; none of them exists yet (`rg -nw` returns nothing).
@@ -22,7 +22,7 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/recovery_drill.py`
+`scripts/db/artifact_retention.py`
 ### Procedure
 - Update `scripts/db/artifact_retention.py`, `scripts/db/recovery_drill.py` and `deploy/init_db.sh` (REQ-001, REQ-003).
 ### Method
@@ -30,7 +30,6 @@ N/A: decided in the Plan
 ### Details
 - Imports the private names.
 - `REQ-001`: The three helpers are renamed, with no alias and no behavior change; `artifact_retention`, `recovery_drill` and the `init_db.sh` heredoc import no private name from `maintenance`, `rotation` or `retention`.
-- `REQ-003`: `db_06`, `db_07` and code docstrings name the new names.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -61,9 +60,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +76,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-003`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-004403_dbref004_private-helper-cross-imports.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022631_dbref004_private-helper-cross-imports.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163325
-- **Related target files**: `scripts/db/recovery_drill.py`
+- **Related target files**: `scripts/db/artifact_retention.py`

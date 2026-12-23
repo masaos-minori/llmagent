@@ -70,7 +70,7 @@ class MaintenanceResult:
 # ── Error handling helper ──────────────────────────────────────────────────────
 
 
-def _handle_maintenance_error(
+def handle_maintenance_error(
     exc: Exception,
     action: str,
     mode: MaintenanceMode,
@@ -124,11 +124,11 @@ def _stopped_or_error(
     """Report a run stopped by the cancellation event, or handle the error.
 
     An interrupt is reported as a stopped run; every other failure follows the
-    existing mode policy in `_handle_maintenance_error`.
+    existing mode policy in `handle_maintenance_error`.
     """
     if str(exc) == "interrupted":
         return _stopped_result(action, mode, data)
-    return _handle_maintenance_error(exc, action, mode, extra_data=data)
+    return handle_maintenance_error(exc, action, mode, extra_data=data)
 
 
 def _install_stop(db: SQLiteHelper, stop: threading.Event | None) -> None:
@@ -167,7 +167,7 @@ class DbMaintenanceConfig:
 
     Semantics: 0 disables the corresponding rule; negative values are rejected
     with a key-naming ValueError at construction. `archive_dir` stays empty when
-    the key is absent, and `db.rotation._resolve_archive_dir()` then applies the
+    the key is absent, and `db.rotation.resolve_archive_dir()` then applies the
     documented hardcoded fallback.
     """
 
@@ -548,7 +548,7 @@ def purge_corrupt_archives(
             data={"age_deleted": age_deleted, "count_deleted": count_deleted},
         )
     except OSError as e:
-        return _handle_maintenance_error(
+        return handle_maintenance_error(
             e,
             "purge_corrupt_archives",
             mode,

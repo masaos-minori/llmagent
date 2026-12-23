@@ -125,10 +125,10 @@ Path B. Consumers (`rg`, checked in Step 3) of `_handle_maintenance_error`, `_re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename helpers and update users | In Progress | — | — |  |
-| 2 | Update test imports and patches | In Progress | — | — |  |
-| 3 | Rename in db_06 and db_07 | In Progress | — | — |  |
-| 4 | Run the checks | In Progress | — | — |  |
+| 1 | Rename helpers and update users | Completed | — | 20261223-165036 |  |
+| 2 | Update test imports and patches | Completed | — | 20261223-165036 |  |
+| 3 | Rename in db_06 and db_07 | Completed | — | 20261223-165036 |  |
+| 4 | Run the checks | Completed | — | 20261223-165036 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,15 +138,15 @@ Path B. Consumers (`rg`, checked in Step 3) of `_handle_maintenance_error`, `_re
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163325_01_scripts_db_maintenance.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-163325_02_scripts_db_rotation.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-163325_03_scripts_db_artifact_retention.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-163325_04_scripts_db_recovery_drill.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-163325_05_deploy_init_db.sh.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-163325_06_tests_db_test_db_maintenance.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163325_07_tests_db_test_recovery_drill.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163325_08_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-163325_09_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-163325_01_scripts_db_maintenance.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-163325_02_scripts_db_rotation.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-163325_03_scripts_db_artifact_retention.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-163325_04_scripts_db_recovery_drill.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-163325_05_deploy_init_db.sh.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-163325_06_tests_db_test_db_maintenance.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163325_07_tests_db_test_recovery_drill.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163325_08_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-163325_09_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

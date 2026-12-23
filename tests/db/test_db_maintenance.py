@@ -27,8 +27,8 @@ from db.maintenance import (
     MaintenanceMode,
     MaintenanceResult,
     RetentionConfig,
-    _handle_maintenance_error,
     checkpoint_wal,
+    handle_maintenance_error,
     purge_corrupt_archives,
     purge_old_sessions,
     vacuum_db,
@@ -36,9 +36,9 @@ from db.maintenance import (
 from db.models import RecoveryResult, WalCheckpointCounts
 from db.recovery import DbCondition, recover_corruption
 from db.rotation import (
-    _archive_db_file,
     _archive_sidecars,
     _existing_sidecars,
+    archive_db_file,
     rotate_all_dbs,
     rotate_session_db,
     rotate_workflow_db,
@@ -1123,7 +1123,7 @@ class TestRotateWorkflowAndAll:
 class TestArchiveVerification:
     """Every produced archive must pass integrity + domain-identity checks.
 
-    Row 12 threads a ``target`` through ``rotation._archive_db_file`` and verifies
+    Row 12 threads a ``target`` through ``rotation.archive_db_file`` and verifies
     the copy before returning it as a recovery point. These tests cover the
     success path, a missing-required-table (wrong-domain) source, an injected
     integrity failure, and ``rotate_all_dbs`` aborting mid-sequence.
@@ -1152,7 +1152,7 @@ class TestArchiveVerification:
         archive_dir = tmp_path / "archive"
         maint = _make_maintenance()
 
-        dest = _archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
+        dest = archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
 
         assert dest.exists()
         assert dest.name.startswith("rag_")
@@ -1171,7 +1171,7 @@ class TestArchiveVerification:
         maint = _make_maintenance()
 
         with pytest.raises(RuntimeError, match="archive verification failed"):
-            _archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
+            archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
 
     def test_injected_integrity_failure_aborts(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -1189,7 +1189,7 @@ class TestArchiveVerification:
         maint = _make_maintenance()
 
         with pytest.raises(RuntimeError, match="integrity check reported"):
-            _archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
+            archive_db_file(db_file, archive_dir, target="rag", maintenance=maint)
 
     def test_rotate_all_dbs_stops_on_middle_failure(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -1278,7 +1278,7 @@ class TestSessionArchiveUnit:
         conn.commit()
         conn.close()
 
-        dest = _archive_db_file(
+        dest = archive_db_file(
             db_file, archive_dir, target="session", maintenance=maint
         )
 
@@ -1315,7 +1315,7 @@ class TestSessionArchiveUnit:
         snapshot = wal.read_bytes()
 
         try:
-            dest = _archive_db_file(
+            dest = archive_db_file(
                 db_file, archive_dir, target="session", maintenance=maint
             )
         finally:
@@ -1339,7 +1339,7 @@ class TestSessionArchiveUnit:
         assert Path(str(db_file) + "-wal").exists()
 
         try:
-            dest = _archive_db_file(
+            dest = archive_db_file(
                 db_file, archive_dir, target="rag", maintenance=maint
             )
         finally:
@@ -1360,7 +1360,7 @@ class TestSessionArchiveUnit:
         conn.commit()
         conn.close()
 
-        dest = _archive_db_file(
+        dest = archive_db_file(
             db_file, archive_dir, target="session", maintenance=maint
         )
 
@@ -1507,13 +1507,13 @@ class TestConfigValueErrorPropagation:
 
 
 class TestHandleMaintenanceErrorReraise:
-    """AC-4: _handle_maintenance_error re-raises the passed exception even
+    """AC-4: handle_maintenance_error re-raises the passed exception even
     when called outside any except block (REQ-004)."""
 
     def test_direct_call_outside_except_reraises_same_exception(self) -> None:
         exc = ValueError("x")
         with pytest.raises(ValueError) as caught:
-            _handle_maintenance_error(exc, "op", MaintenanceMode.STRICT)
+            handle_maintenance_error(exc, "op", MaintenanceMode.STRICT)
         assert caught.value is exc
 
 
@@ -1768,7 +1768,7 @@ class TestPurgeArchiveArtifacts:
         self._db_cfg = _make_db_cfg(tmp_path)
         self._maint = _make_maintenance()
         monkeypatch.setattr(
-            "db.artifact_retention._resolve_archive_dir",
+            "db.artifact_retention.resolve_archive_dir",
             lambda maintenance: str(self.archive_dir),
         )
 
@@ -1998,10 +1998,10 @@ class TestRotationSameSecondCollision:
         archive_dir = tmp_path / "archive"
         fixed_ts = "20261116_000000"
         with patch("db.rotation.format_timestamp", return_value=fixed_ts):
-            first = _archive_db_file(
+            first = archive_db_file(
                 db_file, archive_dir, target="workflow", maintenance=maint
             )
-            second = _archive_db_file(
+            second = archive_db_file(
                 db_file, archive_dir, target="workflow", maintenance=maint
             )
         assert first.name == f"workflow_{fixed_ts}.sqlite"

@@ -779,7 +779,7 @@ def test_cli_exits_nonzero_on_failure(tmp_path: Path) -> None:
 
 def _patched_archiver(failing_domain: str, exc: Exception):
     """side_effect factory: raise only for *failing_domain*, delegate otherwise."""
-    from db.rotation import _archive_db_file as real_archiver
+    from db.rotation import archive_db_file as real_archiver
 
     def fake(live_path, archive_dir, *, target, maintenance):
         if target == failing_domain:
@@ -816,7 +816,7 @@ def test_archive_stage_failure_persists_artifact_and_continues(
     drill = tmp_path / "drills"
     with (
         patch(
-            "db.recovery_drill._archive_db_file",
+            "db.recovery_drill.archive_db_file",
             side_effect=_patched_archiver(failing_domain, exc),
         ),
     ):

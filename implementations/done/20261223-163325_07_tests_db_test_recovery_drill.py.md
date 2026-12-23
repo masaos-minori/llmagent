@@ -1,9 +1,9 @@
 ## Goal
-- Modify: import and call `handle_maintenance_error` and `resolve_archive_dir` (new).
+- Modify: update the `_archive_db_file` import and the `db.recovery_drill._archive_db_file` patch string.
 
 ## Scope
 **Release unit**: rename
-- One file: `scripts/db/artifact_retention.py`.
+- One file: `tests/db/test_recovery_drill.py`.
 
 ## Assumptions
 - The public names are the old names without the leading underscore; none of them exists yet (`rg -nw` returns nothing).
@@ -22,14 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/artifact_retention.py`
+`tests/db/test_recovery_drill.py`
 ### Procedure
-- Update `scripts/db/artifact_retention.py`, `scripts/db/recovery_drill.py` and `deploy/init_db.sh` (REQ-001, REQ-003).
+- Update `tests/db/test_db_maintenance.py` and `tests/db/test_recovery_drill.py` (REQ-002).
 ### Method
-- Imports the private names.
+- Uses the old name.
 ### Details
-- Imports the private names.
-- `REQ-001`: The three helpers are renamed, with no alias and no behavior change; `artifact_retention`, `recovery_drill` and the `init_db.sh` heredoc import no private name from `maintenance`, `rotation` or `retention`.
+- Uses the old name.
+- `REQ-002`: Tests use the new names in imports and patch strings.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -51,6 +51,7 @@ N/A: revert the commit
 
 ## Completion criteria
 - `AC-1` (`REQ-001`, `REQ-003`): `rg -nw '_handle_maintenance_error|_resolve_archive_dir|_archive_db_file|_retention_guard' scripts deploy tests docs` returns nothing.
+- `AC-2` (REQ-002): `uv run pytest tests/db` passes.
 
 ## Out of Scope
 - Private imports inside one split module family (`recovery` with `recovery_*`, `rag_consistency` with `rag_consistency_queries`), aliases for old names, and behavior changes.
@@ -60,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165036 | 20261223-165036 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-004403_dbref004_private-helper-cross-imports.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022631_dbref004_private-helper-cross-imports.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163325
-- **Related target files**: `scripts/db/artifact_retention.py`
+- **Related target files**: `tests/db/test_recovery_drill.py`

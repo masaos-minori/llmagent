@@ -23,10 +23,10 @@ from db.maintenance import (
     DbMaintenanceConfig,
     MaintenanceMode,
     MaintenanceResult,
-    _handle_maintenance_error,
+    handle_maintenance_error,
 )
 from db.retention import delete_beyond_limit, delete_by_age
-from db.rotation import _resolve_archive_dir
+from db.rotation import resolve_archive_dir
 
 logger = logging.getLogger(__name__)
 
@@ -274,7 +274,7 @@ def purge_archive_artifacts(
     }
 
     try:
-        archive_dir = Path(_resolve_archive_dir(maintenance))
+        archive_dir = Path(resolve_archive_dir(maintenance))
         drill_dir = archive_dir / "drills"
         for raw_path in (
             db_config.rag_db_path,
@@ -309,7 +309,7 @@ def purge_archive_artifacts(
             data=counts,
         )
     except OSError as e:
-        return _handle_maintenance_error(
+        return handle_maintenance_error(
             e,
             "purge_archive_artifacts",
             mode,
