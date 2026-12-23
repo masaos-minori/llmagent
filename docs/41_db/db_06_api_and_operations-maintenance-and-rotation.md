@@ -113,7 +113,7 @@ Both must print `ok` again post-copy before starting the agent. Data committed a
 rm -f workflow.sqlite workflow.sqlite-wal workflow.sqlite-shm
 rm -f eventbus.sqlite eventbus.sqlite-wal eventbus.sqlite-shm
 # From the deployment root, with PYTHONPATH set to the deployed scripts directory
-uv run python -c 'from db.create_schema import create_workflow_schema; create_workflow_schema()'
+uv run python -c 'from db.config import build_db_config; from shared.config_loader import ConfigLoader; from db.create_schema import create_workflow_schema; create_workflow_schema(build_db_config(ConfigLoader().load("agent.toml")))'
 uv run python -m eventbus.db_tools ensure
 ```
 The recreated databases contain schema only: all workflow state (tasks, attempts, processed events, artifacts), and all events, consumer delivery state, and offsets are lost. If the data loss is significant, escalate before proceeding — the removal is irreversible apart from the Step 2 copies.
