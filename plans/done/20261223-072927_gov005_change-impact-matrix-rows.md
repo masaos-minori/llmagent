@@ -89,7 +89,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the statement | Pending | — | — | |
+| 1 | Add the statement | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,7 +99,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093513_01_docs_00_governance_governance_05_change-impact-and-dependency-graphs.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -117,3 +117,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Verification Results | `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` | 1 | AC-1 | Manual cross-check | Derived from confirmed evidence |
 | REQ-002 | Required Changes | `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` | 1 | AC-1 | Manual cross-check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093513 -->

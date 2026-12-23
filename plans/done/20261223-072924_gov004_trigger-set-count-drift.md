@@ -1,55 +1,55 @@
 ## Goal
-- Point governance_04's authoritative checker-table citation at the document that actually holds the table.
+- Replace the stale trigger-set and scan-set counts in governance_04 with a dated, revision-anchored measurement.
 
 ## Priority
-Medium
+Low
 
 ## Scope
-- **In-Scope**: One sentence in governance_04.
-- **Out-of-Scope**: Changing `routing.md`, `rules/pipeline.md`, `rules/tool-gates.md`, or any checker.
+- **In-Scope**: The "Trigger set versus scan set" paragraph.
+- **Out-of-Scope**: Changing the hook regex or scan set; re-measuring the dated percentages above the paragraph.
 - **Dependencies**: `N/A: none`
 
 ## Background
-governance_04 states that `routing.md` holds the authoritative checker table. `routing.md` holds no such table.
+The paragraph states undated counts in the present tense.
 
 ## Problem
-A reader cannot find the authoritative table from the stated pointer.
+The counts disagree with the repository.
 
 ## Reason for Change
-A stale authority pointer creates competing claims of authority.
+The counts support the claim that the CI scan is the broader gate, so they must be reproducible.
 
 ## Implementation Intent
-Name `rules/tool-gates.md` "When to run which tool", which `rules/pipeline.md` also points to.
+Measure at a named revision with the tool's own definitions and record date and revision in the section's existing style.
 
 ## Requirements
-- `REQ-001`: governance_04's Automated Checks introduction names `rules/tool-gates.md` "When to run which tool" as the authoritative table and keeps the pre-commit/CI wording.
+- `REQ-001`: The paragraph's counts match a measurement at the revision it names.
+- `REQ-002`: The paragraph states the measurement date and revision.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `docs/00_governance/governance_04_documentation-checks.md` | Modify: replace `routing.md` with the table location in the sentence under `## Automated Checks`. | The named document holds no checker table. | REQ-001 / AC-1 | `governance_04` L26; `rules/pipeline.md` "Checkers by situation" delegates to `rules/tool-gates.md` (checked in Step 3) | N/A: documentation | Verified |
+| `docs/00_governance/governance_04_documentation-checks.md` | Modify: update the counts and add date and revision in the `Trigger set versus scan set` paragraph. | The counts are stale and undated. | REQ-001, REQ-002 / AC-1 | `governance_04` L131-L134; `.pre-commit-config.yaml` `check-compat-shims` `files:`; `tools/check_compat_shims.py` `main()` (checked in Step 3) | N/A: documentation | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `rules/tool-gates.md` | Holds the cited table. | REQ-001 |
-| `rules/pipeline.md` | Shows the delegation. | REQ-001 |
-| `routing.md` | Confirms it holds no checker table. | REQ-001 |
+| `.pre-commit-config.yaml` | Hook regex. | REQ-001 |
+| `tools/check_compat_shims.py` | Default scan set. | REQ-001 |
 
 ## Acceptance Criteria
-- `AC-1` (`REQ-001`): The cited file and section contain the checker table.
+- `AC-1` (`REQ-001`, `REQ-002`): Re-running the measurement at the named revision gives the stated counts, and the paragraph names date and revision.
 
 ## Tests
-- `REQ-001`: documentation checks in the Validation plan and a manual read of the cited section. No design branch is added.
+- `REQ-001`: re-run the measurement described in Design. No design branch is added.
 
 ## Documentation Impact
-governance_04 is the change (REQ-001).
+governance_04 is the change.
 
 ## Assumptions
 - RACI approval of this governance-class change is given when the implementation is requested.
-- Overlap with other governance_04 Plans is compatible: they edit different lines.
+- Overlap with other governance_04 Plans is compatible: they edit different sections.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -62,12 +62,14 @@ governance_04 is the change (REQ-001).
 | `docs/00_governance/governance_04_documentation-checks.md` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
-- Decision: cite `rules/tool-gates.md` directly. The Issue's first proposal, `rules/pipeline.md`, only delegates, so it would leave a two-hop pointer.
-- Predictable fallout: not affected (no code, inventory, or instruction-file change).
+- Measurement: take the `files:` regex of hook `check-compat-shims`; match it against `git ls-tree -r --name-only HEAD`. Scanned = `.py` or `.md`, excluding `.md` under a `done/` component. Scan set = the scanned files under `scripts/`, `docs/`, `tests/`, `tools/`. Never triggered = scan set minus regex matches.
+- Result at `8259fc6f7` (planning): regex 1,476; hook-scanned 1,475; scan set 1,643; never triggered 168 (166 `tools/*.py`, `scripts/eventbus/README.md`, `tools/TOOL_DESCRIPTIONS.md`). Re-measure at implementation time.
+- Keep the analytical sentence: the hook's set is still the narrower one.
+- Predictable fallout: not affected.
 
 ## Implementation steps
-1. **Phase 1: Repoint the sentence**
-   - [ ] Replace the authority pointer in `docs/00_governance/governance_04_documentation-checks.md` and run the Validation plan commands (REQ-001).
+1. **Phase 1: Re-measure and update**
+   - [ ] Measure as in Design, update the paragraph in `docs/00_governance/governance_04_documentation-checks.md`, and run the Validation plan commands (REQ-001, REQ-002).
 
 ### Release units
 N/A: no release unit
@@ -79,14 +81,14 @@ N/A: no release unit
 | `docs/00_governance/governance_04_documentation-checks.md` | Gate run | `uv run python tools/run_validation_gates.py` | No new failure compared with the baseline | Not run on host: the shared working tree holds another session's uncommitted changes; hand off to the implementer. Known pre-existing: `check_issue_inventory_conformance.py` fails on AAL-023 |
 
 ## Risks
-- **Risk**: The table heading in `rules/tool-gates.md` is renamed before implementation. → **Mitigation**: Read the heading at implementation time and cite it as found.
+- **Risk**: Untracked files change a filesystem count. → **Mitigation**: Measure from `git ls-tree` at the named revision.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the sentence | Pending | — | — | |
+| 1 | Re-measure and update | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,15 +98,15 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093511_01_docs_00_governance_governance_04_documentation-checks.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: issues/20261223-003416_gov002_authoritative-checker-table.md
+- **Source issue**: issues/20261223-003418_gov004_trigger-set-count-drift.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
-- **Generated at**: 20261223-072723
+- **Generated at**: 20261223-072924
 - **Evidence revision**: 8259fc6f7c82d304f13b70606dad3344a11d1390
 - **Related target files**: `docs/00_governance/governance_04_documentation-checks.md`
 
@@ -112,4 +114,7 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Verification Results | `docs/00_governance/governance_04_documentation-checks.md` | 1 | AC-1 | Documentation checks | Confirmed by repository evidence |
+| REQ-001 | Required Changes | `docs/00_governance/governance_04_documentation-checks.md` | 1 | AC-1 | Re-measurement | Explicit in issue |
+| REQ-002 | Required Changes | `docs/00_governance/governance_04_documentation-checks.md` | 1 | AC-1 | Manual read | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093511 -->

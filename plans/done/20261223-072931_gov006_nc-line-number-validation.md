@@ -120,11 +120,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add tests | Pending | — | — | |
-| 2 | Implement the check | Pending | — | — | |
-| 3 | Describe the tool | Pending | — | — | |
-| 4 | Describe the check | Pending | — | — | |
-| 5 | State the rule and verify | Pending | — | — | |
+| 1 | Add tests | In Progress | — | — |  |
+| 2 | Implement the check | In Progress | — | — |  |
+| 3 | Describe the tool | In Progress | — | — |  |
+| 4 | Describe the check | In Progress | — | — |  |
+| 5 | State the rule and verify | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,7 +134,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093515_02_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093515_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-093515_04_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-093515_05_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,3 +163,5 @@ N/A: no release unit
 | REQ-004 | Documentation Impact, Verification Results | `docs/00_governance/governance_04_documentation-checks.md` | 4 | AC-3 | `check_tool_descriptions_sync.py` | Confirmed by repository evidence |
 | REQ-003 | Constraints, Verification Results | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 5 | AC-3 | Unit tests, checker run | Derived from confirmed evidence |
 | REQ-004 | Documentation Impact, Verification Results | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 5 | AC-3 | `check_tool_descriptions_sync.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093515 -->

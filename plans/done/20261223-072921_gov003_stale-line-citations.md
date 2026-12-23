@@ -12,6 +12,8 @@ Medium
 ## Background
 Citations drifted as the cited files changed. No tool reads them.
 
+Correction (procedure phase, adversarial verification): the SHARED-003 entry also cites `scripts/db/models.py:190` for the report's historical `memories` count. Line 190 is a decorator of `RecoveryResult`; the field is at line 216 of `SessionConsistencyReport`. The same entry's `scripts/db/session_consistency.py:10` citation is correct.
+
 ## Problem
 Readers following a citation land on unrelated text.
 
@@ -23,7 +25,7 @@ Change only numbers. A `Line Number` is the line of the statement inside the cit
 
 ## Requirements
 - `REQ-001`: `Line Number` of NC-013 and NC-014 is the retention bullet, NC-015 the section heading, NC-022 the sentence that names NC-022 (131, 131, 297, 69 at planning time).
-- `REQ-002`: MCP-003 cites ADR-004 line 76; SHARED-003 cites ADR-008 lines 140, 141, 144 and keeps 421.
+- `REQ-002`: MCP-003 cites ADR-004 line 76; SHARED-003 cites ADR-008 lines 140, 141, 144, keeps 421, and cites `scripts/db/models.py` line 216 (the `memories` field of the consistency report).
 - `REQ-003`: governance_01's two identifier examples cite lines 226 and 176.
 
 ## Implementation Target Files
@@ -31,7 +33,7 @@ Change only numbers. A `Line Number` is the line of the statement inside the cit
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: change the line numbers in the NC-013, NC-014, NC-015, NC-022, MCP-003, and SHARED-003 entries. | The numbers resolve to other content. | REQ-001, REQ-002 / AC-1 | `governance_03` L111, L148, L255, L277, L299, L335; `agent_11_01_memory-overview-and-modes.md` L128-L131; `rules/toolchain.md` L69 (checked in Step 2) | N/A: documentation | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: change the line numbers in the NC-013, NC-014, NC-015, NC-022, MCP-003, and SHARED-003 entries. | The numbers resolve to other content. | REQ-001, REQ-002 / AC-1 | `governance_03` L111, L148, L255, L277, L299, L335; `agent_11_01_memory-overview-and-modes.md` L128-L131; `rules/toolchain.md` L69 (checked in Step 2); `scripts/db/models.py` L216 | N/A: documentation | Verified |
 | `docs/00_governance/governance_01_documentation-policy.md` | Modify: change the two cited line numbers in the `INV-NN` identifier sentence. | The numbers resolve to other content. | REQ-003 / AC-1 | `governance_01` L399; `adr_02_02_001_agent-workflow-engine-mandatory.md` L226; `adr_02_06_009_rag-fts5-text-separation.md` L176 (checked in Step 2) | N/A: documentation | Verified |
 
 ## Reference Files
@@ -97,8 +99,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-anchor governance_03 | Pending | — | — | |
-| 2 | Re-anchor governance_01 | Pending | — | — | |
+| 1 | Re-anchor governance_03 | In Progress | — | — |  |
+| 2 | Re-anchor governance_01 | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -108,7 +110,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093509_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-093509_02_docs_00_governance_governance_01_documentation-policy.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -127,3 +130,5 @@ N/A: no release unit
 | REQ-001 | Required Changes | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-1 | Line-by-line comparison | Confirmed by repository evidence |
 | REQ-002 | Verification Results | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-1 | Line-by-line comparison | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/00_governance/governance_01_documentation-policy.md` | 2 | AC-1 | Line-by-line comparison | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093509 -->
