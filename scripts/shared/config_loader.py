@@ -37,6 +37,11 @@ _BASE_CONFIG_FILES: tuple[str, ...] = ("agent.toml",)
 _REQUIRED_CONFIG_FILES: frozenset[str] = frozenset(("agent.toml",))
 
 
+def base_config_files() -> tuple[str, ...]:
+    """Return the names of the base config files load_all() reads."""
+    return _BASE_CONFIG_FILES
+
+
 def _normalized_name(name: str) -> str:
     """Return the single normalized config name used by both permission checks and path resolution.
 

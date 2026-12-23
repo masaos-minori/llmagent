@@ -1,9 +1,9 @@
 ## Goal
-- Modify: delete `_get_rag_db_configured` and print the hint unconditionally.
+- Modify: reword the `_cmd_reload` docstring.
 
 ## Scope
-**Release unit**: flag removal and tests
-- One file: `scripts/agent/commands/cmd_config_stats.py`.
+**Release unit**: N/A: not part of a release unit
+- One file: `scripts/agent/commands/cmd_config.py`.
 
 ## Assumptions
 - The public accessor in `config_loader.py`, which the Issue's file list omits, is the way to derive the list without importing a private name.
@@ -17,14 +17,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_config_stats.py`
+`scripts/agent/commands/cmd_config.py`
 ### Procedure
-- Delete the flag helper in `scripts/agent/commands/cmd_config_stats.py` (REQ-003)
+- Reword the docstring in `scripts/agent/commands/cmd_config.py` (REQ-004)
 ### Method
-- The flag is always true once startup has validated the DB paths.
+- Same stale claim.
 ### Details
-- The flag is always true once startup has validated the DB paths.
-- `REQ-003`: `_get_rag_db_configured` and `StatsViewModel.rag_db_configured` are removed, the `/stats` hint prints unconditionally, and no command module calls `build_db_config`.
+- Same stale claim.
+- `REQ-004`: The `/reload` help, the `_cmd_reload` docstring and the `/reload` row name `agent.toml` instead of all configuration files.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -45,7 +45,7 @@ N/A: revert the commit
 - `rg -n 'config/\*\.toml|all configuration files' scripts/agent/commands docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
 
 ## Completion criteria
-- `AC-3` (REQ-003): `rg -n 'build_db_config|rag_db_configured' scripts/agent/commands` returns nothing and `/stats` prints the hint.
+- `AC-4` (REQ-004): `rg -n 'config/\*\.toml|all configuration files' scripts/agent/commands docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` returns nothing.
 
 ## Out of Scope
 - Reload behavior, including the absence of DB paths from the reload field registry; the commands/models module merge.
@@ -55,9 +55,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +71,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261223-003822_cmdref002_config-display-stale-sources.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-021424_cmdref002_config-display-stale-sources.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151215
-- **Related target files**: `scripts/agent/commands/cmd_config_stats.py`
+- **Related target files**: `scripts/agent/commands/cmd_config.py`

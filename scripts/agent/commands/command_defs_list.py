@@ -77,7 +77,7 @@ _COMMANDS: list[CommandDef] = [
         prefix=False,
         is_async=False,
         handler="_cmd_reload",
-        help="Reload all config/*.toml files and apply runtime-configurable parameters",
+        help="Reload config/agent.toml and apply runtime-configurable parameters",
     ),
     # ── Exact-match async ────────────────────────────────────────────────────
     CommandDef(

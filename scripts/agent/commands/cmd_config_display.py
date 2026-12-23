@@ -22,6 +22,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from shared.config_loader import base_config_files
+
 from agent.commands.mixin_base import MixinBase
 from agent.secrets_masker import redact_path, redact_url
 from agent.services.config_pending_state import pending_state_for
@@ -193,27 +195,12 @@ class _ConfigDisplayMixin(MixinBase):
     def _print_rag_config(self) -> None:
         """Print retrieval settings including DB path and search parameters."""
         self._out.write("Search settings:")
-        from db.config import (
-            build_db_config as _build_db_cfg,  # lazy
-        )
-
-        try:
-            from shared.config_loader import ConfigLoader  # lazy
-
-            # This command module is the Agent-side owner of config/agent.toml, so it
-            # loads the mapping here and supplies it to the typed builder.
-            _db_cfg = _build_db_cfg(ConfigLoader().load("agent.toml"))
-            pairs = [
-                ("rag_db_path", redact_path(_db_cfg.rag_db_path)),
-                ("session_db_path", redact_path(_db_cfg.session_db_path)),
-            ]
-            self._out.write_kv(pairs, key_width=20)
-        except (ValueError, RuntimeError) as e:
-            pairs = [
-                ("rag_db_path", f"(config error: {e})"),
-                ("session_db_path", f"(config error: {e})"),
-            ]
-            self._out.write_kv(pairs, key_width=20)
+        db = self._ctx.cfg.db
+        pairs = [
+            ("rag_db_path", redact_path(db.rag_db_path)),
+            ("session_db_path", redact_path(db.session_db_path)),
+        ]
+        self._out.write_kv(pairs, key_width=20)
 
     def _cmd_config(self) -> None:
         """Print current configuration and source file paths."""
@@ -222,9 +209,7 @@ class _ConfigDisplayMixin(MixinBase):
         )
 
         self._out.write("Config files:")
-        self._out.write(
-            f"  {resolved_config_dir()} (common.toml, llm.toml, rag.toml, security.toml, tools.toml, ...)"
-        )
+        self._out.write(f"  {resolved_config_dir()} ({', '.join(base_config_files())})")
         self._out.write("")
         self._print_config_values()
         self._out.write("")

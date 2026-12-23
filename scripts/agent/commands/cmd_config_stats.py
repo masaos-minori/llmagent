@@ -43,20 +43,6 @@ def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:
     return counters if isinstance(counters, MemoryCounters) else None
 
 
-def _get_rag_db_configured() -> bool:
-    """Return True when a RAG DB path is configured."""
-    try:
-        from db.config import build_db_config as _build_db_cfg  # lazy
-        from shared.config_loader import ConfigLoader  # lazy
-
-        # This command module is the Agent-side owner of config/agent.toml, so it
-        # loads the mapping here and supplies it to the typed builder.
-        _build_db_cfg(ConfigLoader().load("agent.toml"))
-        return True
-    except (ValueError, RuntimeError):
-        return False
-
-
 class _ConfigStatsMixin(MixinBase):
     """Stats collection and display for slash commands."""
 
@@ -95,7 +81,6 @@ class _ConfigStatsMixin(MixinBase):
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
             debug_mode=ctx.conv.debug_mode,
-            rag_db_configured=_get_rag_db_configured(),
         )
 
     def _cmd_stats(self) -> None:
@@ -142,7 +127,6 @@ class _ConfigStatsMixin(MixinBase):
         self._out.write(f"  Input tokens  : {_fmt_tokens(stats.input_tokens)}")
         self._out.write(f"  Output tokens : {_fmt_tokens(stats.output_tokens)}")
         self._out.write(f"  Debug mode    : {'ON' if stats.debug_mode else 'OFF'}")
-        if stats.rag_db_configured:
-            self._out.write(
-                "  Hint          : Run /session rag-consistency for index integrity status"
-            )
+        self._out.write(
+            "  Hint          : Run /session rag-consistency for index integrity status"
+        )

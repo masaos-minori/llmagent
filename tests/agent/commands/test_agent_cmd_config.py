@@ -7,6 +7,7 @@ and ConfigReloadService.apply_config_dict (SSE hot-reload).
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -21,6 +22,7 @@ from agent.services.exceptions import (
     ConfigReloadCommitError,
     ConfigReloadRollbackError,
 )
+from shared.config_loader import base_config_files
 
 from tests.agent._config_test_defaults import reload_fixture_config, reload_fixture_ctx
 
@@ -290,14 +292,11 @@ class TestCmdStats:
         """
         ctx = _make_ctx()
         cmd = _FakeCmd(ctx)
-        with patch("db.config.build_db_config"):  # succeeds -> rag_db_configured=True
-            cmd._cmd_stats()
+        cmd._cmd_stats()
         out = capsys.readouterr().out
 
         hint_lines = [line for line in out.splitlines() if "Hint" in line]
-        assert hint_lines, (
-            "expected a Hint line to be printed when rag_db_configured=True"
-        )
+        assert hint_lines, "expected a Hint line to be printed"
 
         match = re.search(r"(/\w[\w-]*)", hint_lines[0])
         assert match, f"no command token found in hint line: {hint_lines[0]!r}"
@@ -433,38 +432,39 @@ class TestApplyConfigDict:
         assert "hist_mgr" not in outcome.applied
 
 
-# ── _print_rag_config error path ──────────────────────────────────────────────
+# ── /config file list and DB paths ────────────────────────────────────────────
 
 
 class TestPrintRagConfig:
-    def test_db_config_error_shows_message(self, capsys: Any) -> None:
-        from unittest.mock import patch
-
+    def test_db_paths_come_from_the_running_config_as_logical_identifiers(
+        self, capsys: Any
+    ) -> None:
+        """Display boundary: the live DB paths render as logical identifiers, not absolute paths."""
         ctx = _make_ctx()
-        cmd = _FakeCmd(ctx)
-        with patch("db.config.build_db_config", side_effect=ValueError("bad config")):
-            cmd._print_rag_config()
-        out = capsys.readouterr().out
-        assert "config error" in out
-        assert "bad config" in out
-
-    def test_db_paths_print_as_logical_identifiers(self, capsys: Any) -> None:
-        """Display boundary: configured DB paths render as logical identifiers, not absolute paths."""
-        from unittest.mock import patch
-
-        ctx = _make_ctx()
-        cmd = _FakeCmd(ctx)
-        mapping = {
-            "sqlite_vec_so": "/opt/llm/sqlite-vec/vec0.so",
-            "rag_db_path": "/opt/llm/rag.sqlite",
-            "session_db_path": "/opt/llm/session.sqlite",
-        }
-        with patch("shared.config_loader.ConfigLoader.load", return_value=mapping):
-            cmd._print_rag_config()
+        ctx.cfg.db = SimpleNamespace(
+            rag_db_path="/opt/llm/rag.sqlite",
+            session_db_path="/opt/llm/session.sqlite",
+        )
+        with patch("shared.config_loader.ConfigLoader.load") as load:
+            _FakeCmd(ctx)._print_rag_config()
+        load.assert_not_called()
         out = capsys.readouterr().out
         assert "rag.sqlite" in out
         assert "session.sqlite" in out
-        assert "/opt/llm" not in out
+        assert "/opt/llm/" not in out
+
+    def test_config_lists_exactly_the_loaded_base_files(self, capsys: Any) -> None:
+        _FakeCmd(_make_ctx())._cmd_config()
+        out = capsys.readouterr().out
+        assert f"({', '.join(base_config_files())})" in out
+        for retired in (
+            "common.toml",
+            "llm.toml",
+            "rag.toml",
+            "security.toml",
+            "tools.toml",
+        ):
+            assert retired not in out
 
 
 # ── _cmd_reload error paths ───────────────────────────────────────────────────

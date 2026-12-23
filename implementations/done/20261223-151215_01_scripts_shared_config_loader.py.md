@@ -1,9 +1,9 @@
 ## Goal
-- Modify: reword the `/reload` help string.
+- Modify: add a public `base_config_files()` accessor returning `_BASE_CONFIG_FILES`.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-- One file: `scripts/agent/commands/command_defs_list.py`.
+**Release unit**: flag removal and tests
+- One file: `scripts/shared/config_loader.py`.
 
 ## Assumptions
 - The public accessor in `config_loader.py`, which the Issue's file list omits, is the way to derive the list without importing a private name.
@@ -17,14 +17,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/command_defs_list.py`
+`scripts/shared/config_loader.py`
 ### Procedure
-- Reword the help in `scripts/agent/commands/command_defs_list.py` (REQ-004)
+- Add `base_config_files()` in `scripts/shared/config_loader.py` (REQ-001)
 ### Method
-- Only `agent.toml` is reloaded.
+- The list is private and commands must not import it.
 ### Details
-- Only `agent.toml` is reloaded.
-- `REQ-004`: The `/reload` help, the `_cmd_reload` docstring and the `/reload` row name `agent.toml` instead of all configuration files.
+- The list is private and commands must not import it.
+- `REQ-001`: `/config` prints the resolved config directory with exactly the loader's base file list, obtained through a public accessor.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -45,7 +45,7 @@ N/A: revert the commit
 - `rg -n 'config/\*\.toml|all configuration files' scripts/agent/commands docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
 
 ## Completion criteria
-- `AC-4` (REQ-004): `rg -n 'config/\*\.toml|all configuration files' scripts/agent/commands docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` returns nothing.
+- `AC-1` (REQ-001): `/config` output names `agent.toml` and none of `common.toml`, `llm.toml`, `rag.toml`, `security.toml`, `tools.toml`.
 
 ## Out of Scope
 - Reload behavior, including the absence of DB paths from the reload field registry; the commands/models module merge.
@@ -55,9 +55,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152925 | 20261223-152925 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +71,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-003822_cmdref002_config-display-stale-sources.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-021424_cmdref002_config-display-stale-sources.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151215
-- **Related target files**: `scripts/agent/commands/command_defs_list.py`
+- **Related target files**: `scripts/shared/config_loader.py`

@@ -29,4 +29,3 @@ class StatsViewModel:
     input_tokens: int | None = None
     output_tokens: int | None = None
     debug_mode: bool = False
-    rag_db_configured: bool = False

@@ -106,7 +106,7 @@ A group of commands for displaying and monitoring configuration files.
 |---|---|---|
 | `/config` | `/config` | Shows the current configuration and the configuration file paths; changes nothing |
 | `/stats` | `/stats` | Shows session statistics (turns, tool calls, error counts) and the current debug mode; changes nothing. It also reports Repository Context and Episodic Memory aggregate state, never individual Episodic contents, IDs, secrets, or personal information (not yet implemented, SHARED-003) |
-| `/reload` | `/reload` | Reloads all configuration files, applies the runtime-configurable parameters, and updates `ctx.cfg` to synchronize with services; it also reloads Repository Context as an atomic snapshot (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)) |
+| `/reload` | `/reload` | Reloads `config/agent.toml`, applies the runtime-configurable parameters, and updates `ctx.cfg` to synchronize with services; it also reloads Repository Context as an atomic snapshot (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)) |
 
 None of these commands takes a subcommand or argument.
 
