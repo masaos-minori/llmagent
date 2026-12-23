@@ -87,6 +87,7 @@ from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_d
 from tools._workitem_fields import field_value, release_units
 from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
 from tools._workitem_pass_timestamp import next_free_timestamp
+from tools._workitem_plan_scaffold import existing_plan_for_issue, prefill_plan
 from tools._workitem_slug_rules import normalize_issue_slug
 from tools.append_plan_work_items import parse_phase_citations
 
@@ -537,7 +538,13 @@ def render_plan(args: argparse.Namespace, timestamp: str) -> tuple[str, Path]:
         source_issue_path.exists(),
         f"--source-issue path does not exist: {args.source_issue}",
     )
-    skeleton = extract_fenced_skeleton(TEMPLATE_PLAN)
+    existing = existing_plan_for_issue(PLANS_DIR, source_issue_path)
+    _require(existing is None, f"a Plan for this Issue already exists: {existing}")
+    skeleton = prefill_plan(
+        extract_fenced_skeleton(TEMPLATE_PLAN),
+        source_issue_path.read_text(encoding="utf-8"),
+        f"issues/{source_issue_path.name}",
+    )
     name = plan_name_from_issue_filename(source_issue_path.name)
     return skeleton, plan_output_path(timestamp, name, args.seq)
 

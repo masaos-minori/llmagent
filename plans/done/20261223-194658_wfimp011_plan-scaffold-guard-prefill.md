@@ -25,7 +25,7 @@ Guard in the scaffold, reuse the existing lookup, and prefill only fields copied
 
 ## Requirements
 - `REQ-001`: Scaffolding fails without writing when a Plan in `plans/` or `plans/done/` has the same `Source issue`, and names it.
-- `REQ-002`: `Priority`, `Background`, `Problem`, and `Reason for Change` are copied from the Issue; a missing section leaves the placeholder.
+- `REQ-002`: The `Source issue` path (without it the guard cannot see an unfilled scaffold), `Priority`, `Background`, `Problem`, and `Reason for Change` are copied from the Issue; a missing section leaves the placeholder.
 - `REQ-003`: The workflow relies on the guard, keeps the manual search as fallback, and says prefilled text is revised after verification.
 - `REQ-004`: The tool inventory states both behaviors.
 
@@ -111,8 +111,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper, call it, and test it | Pending | — | — | |
-| 2 | Update the workflow and the inventory | Pending | — | — | |
+| 1 | Add the helper, call it, and test it | Completed | — | 20261223-213601 |  |
+| 2 | Update the workflow and the inventory | Completed | — | 20261223-213601 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213538_01_tools__workitem_plan_scaffold.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213538_02_tools_generate_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213538_03_tests_tools_test_generate_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213538_04_skills_issue-to-plan_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-213538_05_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +150,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Required Changes | `tests/tools/test_generate_workitem.py` | 1 | AC-1, AC-2 | `tests/tools/test_generate_workitem.py` | Derived from confirmed evidence |
 | REQ-003 | Required Changes | `skills/issue-to-plan/workflow.md` | 2 | AC-3 | text review | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | tool description sync check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213538 -->

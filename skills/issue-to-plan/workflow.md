@@ -321,9 +321,8 @@ acceptance criteria" section of `skills/issue-to-plan/workflow-edge.md`.
 - Output language: see `rules/skill-runtime.md` §Output language.
 - The timestamp is the one `generate_workitem.py --kind plan` puts in the filename (run `date`
   only when the scaffold is unavailable).
-- Immediately before writing the file, repeat Step 1b's content-based search: another
-  agent may have written a Plan meanwhile, and the paths would not collide. If a match now exists, do not write; return to Step
-  1b's branches.
+- The scaffold refuses a second Plan for one Issue (then return to Step 1b); if it cannot run,
+  repeat Step 1b's search before writing. Revise prefilled sections after verification.
 - Name the Plan with the Issue naming convention (`skills/issue-creator/SKILL.md` Issue
   Filename Generation), `{timestamp}_{id}_{slug}.md`: copy `{id}` (the segment between the first
   and second `_`) and `{slug}` (everything after the second `_`) unchanged from the Issue's

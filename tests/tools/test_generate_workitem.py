@@ -949,3 +949,28 @@ def test_two_plans_in_one_second_get_different_timestamps(
     assert gw.find_or_record_pass_timestamp(first, stamp) == stamp
     assert gw.find_or_record_pass_timestamp(second, stamp) == "20260901-120001"
     assert gw.find_or_record_pass_timestamp(first, "20260901-130000") == stamp
+
+
+def test_a_second_plan_for_one_issue_is_refused_and_sections_are_prefilled(
+    tmp_path: Path, workitem_dirs: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    issue = tmp_path / "20260901-100000_nc020_fix-the-thing.md"
+    issue.write_text(
+        "## Priority\nHigh\n\n## Background\nContext.\n\n## Problem\nIt fails.\n",
+        encoding="utf-8",
+    )
+    argv = ["--kind", "plan", "--source-issue", str(issue)]
+
+    assert gw.main(argv) == 0
+    plan = next(workitem_dirs["plans"].glob("*.md"))
+    text = plan.read_text(encoding="utf-8")
+    assert f"- **Source issue**: issues/{issue.name}\n" in text
+    assert "## Priority\nHigh\n" in text
+    assert "## Problem\nIt fails.\n" in text
+    assert "## Reason for Change\n[" in text
+
+    plan.rename(workitem_dirs["plans"] / "done" / plan.name)
+    assert gw.main(argv) == 1
+    assert gw.main([*argv, "--dry-run"]) == 1
+    assert plan.name in capsys.readouterr().err
+    assert list(workitem_dirs["plans"].glob("*.md")) == []
