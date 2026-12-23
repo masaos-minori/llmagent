@@ -36,7 +36,7 @@ Delete the fields, assignments, and checks.
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/41_db/` if it lists them.
+Update `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, which says the report keeps the historical counts; `docs/41_db/` does not list the fields.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

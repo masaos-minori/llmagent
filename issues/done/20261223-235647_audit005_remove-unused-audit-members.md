@@ -26,6 +26,7 @@ Delete the members, moving the unavailable-writer double into its test, and fix 
 - `scripts/audit_store/maintenance_resolve.py`
 - `scripts/audit_store/client.py`
 - `scripts/audit_store/maintenance_protocol.py`
+- `scripts/audit_store/writer_server.py` (passes `run_id` to `run_resolve`)
 
 ## Required Changes
 - Remove the members and update tests.
@@ -62,4 +63,4 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261223-235647
-- **Related target files**: `scripts/audit_store/retention.py`, `scripts/audit_store/capacity.py`, `scripts/audit_store/identity.py`, `scripts/audit_store/maintenance_resolve.py`, `scripts/audit_store/client.py`, `scripts/audit_store/maintenance_protocol.py`
+- **Related target files**: `scripts/audit_store/retention.py`, `scripts/audit_store/capacity.py`, `scripts/audit_store/identity.py`, `scripts/audit_store/maintenance_resolve.py`, `scripts/audit_store/client.py`, `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/writer_server.py`

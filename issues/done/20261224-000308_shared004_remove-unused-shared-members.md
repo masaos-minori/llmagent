@@ -25,7 +25,7 @@ Remove them; keep the server reconcile route.
 - `scripts/shared/mcp_health_contract.py`
 
 ## Required Changes
-- Remove the members and the context filter.
+- Remove the members, the context filter, and `_JsonFormatter._CONTEXT_KEYS`, which nothing else sets.
 - Switch the reconcile tests to a direct request.
 - Correct the logging document.
 
@@ -40,7 +40,7 @@ Remove them; keep the server reconcile route.
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/40_shared/shared_03_01_*`.
+Update `docs/40_shared/shared_03_01_*` and `docs/21_rag/rag_05_03-logging.md`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

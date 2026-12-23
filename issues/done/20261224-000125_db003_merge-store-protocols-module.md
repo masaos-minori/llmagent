@@ -35,7 +35,7 @@ Move the contents and leave no shim. The owner's 2026-12-23 merge instruction ap
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update the `docs/41_db/` and `docs/21_rag/` citations, including a stale `store_impl.py` reference.
+Update the citations in `docs/01_overview/`, `docs/21_rag/`, `docs/23_agent/`, `docs/40_shared/`, `docs/41_db/`, `docs/90_deployment/`, and `docs/91_security/`, including the stale `store_impl.py` reference in `db_04`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

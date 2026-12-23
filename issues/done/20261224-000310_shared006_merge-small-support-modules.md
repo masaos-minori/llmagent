@@ -42,13 +42,13 @@ Merge each. The other small shared modules have several owners and stay.
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/40_shared/` and `docs/41_db/`.
+Update `docs/40_shared/shared_03_02_*`; no `docs/41_db/` document names the moved function.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
 
 ## Dependencies
-Shares `tool_transport_invoker.py` with mcpcall004.
+Shares files with the frozen plans of mcpcall003, mcpcall004, mcpboot003 to 006, agentboot001 to 003, repl004, session002, and workflow002; apply after them and after db005 and shared005.
 
 ## Unresolved Questions
 N/A: none

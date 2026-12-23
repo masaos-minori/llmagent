@@ -26,7 +26,8 @@ Keep one definition for each.
 - `scripts/mcp_servers/audit_reconciler.py`
 
 ## Required Changes
-- Move the constants and update imports.
+- Define the intent constants in `events.py` only; keep the scope constants in `maintenance_protocol.py`, the grammar owner, and import them into `retention.py`.
+- Update imports.
 
 ## Constraints
 - Values stay identical.
