@@ -163,8 +163,6 @@ class Orchestrator:
             workflow_engine=_engine,
             conversation_manager=self._conversation_manager,
             llm_executor=self._llm_executor,
-            diagnostic_store=self._diagnostic_store,
-            tracer=tracer,
             on_error=on_error,
             allowed_tools=self._allowed_tools,
         )

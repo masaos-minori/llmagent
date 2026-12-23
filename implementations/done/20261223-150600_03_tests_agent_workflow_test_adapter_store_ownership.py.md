@@ -1,9 +1,9 @@
 ## Goal
-- Delete the `diagnostic_store=` and `tracer=` arguments of the `WorkflowEngineAdapter(...)` call.
+- Rewrite the two store-less cases into one case that keeps the injected store open after a turn, and update the module docstring.
 
 ## Scope
 **Release unit**: adapter-store
-- One file: `scripts/agent/orchestrator.py`.
+- One file: `tests/agent/workflow/test_adapter_store_ownership.py`.
 
 ## Assumptions
 - The overlap with the wfref003 Plan on `scripts/agent/workflow_engine_adapter.py` is compatible: that Plan adds a retirement call to the `execute_turn()` cleanup, this one removes the store close from it. Either order works; the later one rebases.
@@ -20,15 +20,15 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/orchestrator.py`
+`tests/agent/workflow/test_adapter_store_ownership.py`
 ### Procedure
-- Remove the two arguments (`REQ-002`; `scripts/agent/orchestrator.py`).
-- Hand off deployment to `skills/deploy/SKILL.md` after commit and push; deploying is the user's decision (`REQ-002`; `scripts/agent/orchestrator.py`).
+- Rewrite the store-ownership cases, keeping the injected-store assertion (`REQ-001`, `REQ-003`; `tests/agent/workflow/test_adapter_store_ownership.py`).
 ### Method
-- The parameters no longer exist.
+- Both cases call `_init_workflow_task()` without a store.
 ### Details
-- The parameters no longer exist.
-- `REQ-002`: The adapter has no `diagnostic_store` or `tracer` parameter or attribute, and the orchestrator passes neither.
+- Both cases call `_init_workflow_task()` without a store.
+- `REQ-001`: `_init_workflow_task()` requires a `store` argument, and the adapter never constructs or closes a `StateStore`.
+- `REQ-003`: The injected store stays usable after a turn, and `WorkflowEngineWiringError` is kept.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -46,7 +46,7 @@ N/A: revert the commit
 - `rules/toolchain.md` section 7
 
 ## Completion criteria
-- `AC-2` (`REQ-002`): The adapter signature has neither parameter, and `mypy` passes.
+- `AC-3` (`REQ-003`): After a turn the injected store still answers queries; the adapter guard tests pass.
 
 ## Out of Scope
 - Capacity wiring; the resume branch (kept by the wfref004 decision); `WorkflowEngineWiringError`.
@@ -56,9 +56,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`, `REQ-003`
 - **Source issue**: issues/20261223-003109_wfref002_adapter-dead-store-branch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-012825_wfref002_adapter-dead-store-branch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150600
-- **Related target files**: `scripts/agent/orchestrator.py`
+- **Related target files**: `tests/agent/workflow/test_adapter_store_ownership.py`

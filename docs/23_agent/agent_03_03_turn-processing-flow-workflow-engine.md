@@ -34,7 +34,7 @@ Workflow state means "started" (not "completed"). It is used to prevent duplicat
 
 ### Resuming Existing Tasks
 
-If an `existing_task_id` is provided, the existing `TaskRecord` is retrieved and reused instead of creating a new task. Two validations are performed:
+The adapter accepts an `existing_task_id` and reuses that `TaskRecord` instead of creating a new task. No production caller and no operator command supplies it, so every turn creates a new task; the path is kept by owner decision. When an id is given, only the following two cases are rejected:
 
 - If the task is not found → `RuntimeError`
 - If the task status is `halted` → `RuntimeError` — the `halted` state is a terminal/paused state and must not be automatically resumed without explicit user action.

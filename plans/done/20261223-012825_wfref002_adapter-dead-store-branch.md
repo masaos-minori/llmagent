@@ -109,9 +109,9 @@ N/A: `rg` over `docs/` found no wording about adapter-owned stores.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Adapter and caller | In Progress | — | — |  |
-| 2 | Tests | In Progress | — | — |  |
-| 3 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Adapter and caller | Completed | — | 20261223-152215 |  |
+| 2 | Tests | Completed | — | 20261223-152215 |  |
+| 3 | Verification and deployment hand-off | Completed | — | 20261223-152215 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,9 +121,9 @@ N/A: `rg` over `docs/` found no wording about adapter-owned stores.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-150600_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-150600_02_scripts_agent_orchestrator.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-150600_03_tests_agent_workflow_test_adapter_store_ownership.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-150600_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-150600_02_scripts_agent_orchestrator.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-150600_03_tests_agent_workflow_test_adapter_store_ownership.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

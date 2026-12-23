@@ -1,9 +1,7 @@
 """tests/agent/workflow/test_adapter_store_ownership.py
 
-The adapter must never close a store it was injected with. ``execute_turn`` closes
-only the store its own ``_init_workflow_task`` created; an injected store survives
-the turn (wfaudit006 REQ-001/REQ-002), and the store-less local-init path still
-commits and closes its own store cleanly (REQ-002).
+The adapter never closes the store it is injected with: the store stays usable
+after a turn.
 """
 
 from __future__ import annotations
@@ -95,46 +93,14 @@ def ownership(
 
 class TestAdapterStoreOwnership:
     @pytest.mark.asyncio
-    async def test_storeless_init_keeps_injected_store_usable(
+    async def test_injected_store_stays_usable_after_a_turn(
         self, ownership: Orchestrator
     ) -> None:
-        """Historical sequence: a store-less init precedes a turn; the injected
-        store must stay open after the turn (use-after-close regression, REQ-001)."""
         orch = ownership
-        adapter = orch._workflow_adapter
         injected = orch._state_store
-
-        # Store-less init: the adapter creates and closes its own store, leaving
-        # nothing to close the injected store during the following turn.
-        adapter._init_workflow_task(orch._ctx, "ownership-session")
 
         await orch._execute_turn("hello")
 
-        # The injected store survived the turn and still serves queries.
         assert injected._db.conn is not None
         rows = injected._db.fetchall("SELECT task_id FROM tasks")
         assert len(rows) >= 1
-
-    def test_storeless_init_still_closes_its_own_store(
-        self, ownership: Orchestrator
-    ) -> None:
-        """REQ-002 pin: the store-less init commits and closes its own store
-        cleanly, and the injected store remains usable."""
-        orch = ownership
-        adapter = orch._workflow_adapter
-        injected = orch._state_store
-
-        _, task = adapter._init_workflow_task(orch._ctx, "ownership-session")
-
-        # The locally-created store committed its task before closing; a fresh
-        # connection reads it back.
-        fresh = StateStore(db_config=orch._ctx.cfg.db)
-        try:
-            row = fresh.get_task_by_id(task.task_id)
-            assert row is not None
-            assert row.task_id == task.task_id
-        finally:
-            fresh.close()
-
-        # The store-less init did not touch the injected store.
-        assert injected._db.conn is not None

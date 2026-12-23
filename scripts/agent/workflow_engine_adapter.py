@@ -17,7 +17,6 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
-from shared.otel_tracer import TracerProtocol
 from shared.store_offload import run_store_call
 
 from agent.conversation_state_manager import ConversationStateManager
@@ -40,7 +39,6 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
-    from agent.diagnostic_store import DiagnosticStore
     from agent.turn_persistence import TurnPersistence
 # ── Typed guard errors ───────────────────────────────────────────────────────
 
@@ -92,8 +90,6 @@ class WorkflowEngineAdapter:
         workflow_engine: WorkflowEngine,
         conversation_manager: ConversationStateManager,
         llm_executor: LlmTurnExecutor,
-        diagnostic_store: DiagnosticStore | None = None,
-        tracer: TracerProtocol | None = None,
         on_error: Callable[[Exception], None] | None = None,
         allowed_tools: list[str] | None = None,
     ) -> None:
@@ -103,11 +99,8 @@ class WorkflowEngineAdapter:
         self._workflow_engine = workflow_engine
         self._conversation_manager = conversation_manager
         self._llm_executor = llm_executor
-        self._diagnostic_store = diagnostic_store
-        self._tracer = tracer
         self._on_error = on_error
         self._allowed_tools = allowed_tools
-        self._owns_state_store = False
 
     # ── Private implementation ────────────────────────────────────────────────
 
@@ -219,9 +212,6 @@ class WorkflowEngineAdapter:
             self._record_exit_status(exit_reason, task)
             if exit_reason == "completed":
                 self._retire_offered_directives()
-            if self._owns_state_store:
-                self._state_store.close()
-            self._owns_state_store = False
 
         return answer, error_kind, is_partial
 
@@ -285,7 +275,7 @@ class WorkflowEngineAdapter:
                 self._ctx,
                 session_id,
                 existing_task_id,
-                self._state_store,
+                store=self._state_store,
             )
         )
         try:
@@ -345,52 +335,38 @@ class WorkflowEngineAdapter:
         ctx: AgentContext,
         session_id: str,
         existing_task_id: str | None = None,
-        store: StateStore | None = None,
+        *,
+        store: StateStore,
     ) -> tuple[str, TaskRecord]:
         """Create a workflow task and audit its start."""
-        # Reset per-call ownership so a prior store-less init cannot leak True
-        # across calls and close an injected store on the next turn's exit.
-        self._owns_state_store = False
-        close_store = False
-        if store is None:
-            store = StateStore(
-                db_config=self._ctx.cfg.db,
-                capacity=self._ctx.capacity_monitor.tracker,
+        if existing_task_id is None:
+            workflow_id = str(uuid.uuid4())
+            # Freshness before the guarded create (Decision D1): the gate in
+            # task_ops reads the level this refresh records for `workflow`.
+            self._ctx.capacity_monitor.refresh()
+            task = store.create_task(
+                session_id=session_id,
+                turn_number=ctx.stats.stat_turns,
+                workflow_version=self._workflow_engine.version,
+                workflow_id=workflow_id,
             )
-            close_store = True
-            self._owns_state_store = True
-        try:
-            if existing_task_id is None:
-                workflow_id = str(uuid.uuid4())
-                # Freshness before the guarded create (Decision D1): the gate in
-                # task_ops reads the level this refresh records for `workflow`.
-                self._ctx.capacity_monitor.refresh()
-                task = store.create_task(
-                    session_id=session_id,
-                    turn_number=ctx.stats.stat_turns,
-                    workflow_version=self._workflow_engine.version,
-                    workflow_id=workflow_id,
+            audit_workflow_start(
+                ctx,
+                task.task_id,
+                self._workflow_engine.version,
+                workflow_id=workflow_id,
+                session_id=session_id,
+            )
+        else:
+            _fetched = store.get_task_by_id(existing_task_id)
+            if _fetched is None:
+                raise RuntimeError(f"Task {existing_task_id} not found")
+            if _fetched.status == "halted":
+                raise RuntimeError(
+                    f"Task {existing_task_id} is halted and cannot be automatically resumed"
                 )
-                audit_workflow_start(
-                    ctx,
-                    task.task_id,
-                    self._workflow_engine.version,
-                    workflow_id=workflow_id,
-                    session_id=session_id,
-                )
-            else:
-                _fetched = store.get_task_by_id(existing_task_id)
-                if _fetched is None:
-                    raise RuntimeError(f"Task {existing_task_id} not found")
-                if _fetched.status == "halted":
-                    raise RuntimeError(
-                        f"Task {existing_task_id} is halted and cannot be automatically resumed"
-                    )
-                task = _fetched
-                workflow_id = task.workflow_id or str(uuid.uuid4())
-        finally:
-            if close_store:
-                store.close()
+            task = _fetched
+            workflow_id = task.workflow_id or str(uuid.uuid4())
         return workflow_id, task
 
     def _activate_workflow(self, ctx: AgentContext, task: TaskRecord) -> None:

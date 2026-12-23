@@ -1,9 +1,9 @@
 ## Goal
-- Rewrite the two store-less cases into one case that keeps the injected store open after a turn, and update the module docstring.
+- Modify `_init_workflow_task()` to take a required keyword-only `store`, pass `store=` from the settled wrapper, and delete ownership tracking and the two unused parameters.
 
 ## Scope
 **Release unit**: adapter-store
-- One file: `tests/agent/workflow/test_adapter_store_ownership.py`.
+- One file: `scripts/agent/workflow_engine_adapter.py`.
 
 ## Assumptions
 - The overlap with the wfref003 Plan on `scripts/agent/workflow_engine_adapter.py` is compatible: that Plan adds a retirement call to the `execute_turn()` cleanup, this one removes the store close from it. Either order works; the later one rebases.
@@ -20,14 +20,16 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/agent/workflow/test_adapter_store_ownership.py`
+`scripts/agent/workflow_engine_adapter.py`
 ### Procedure
-- Rewrite the store-ownership cases, keeping the injected-store assertion (`REQ-001`, `REQ-003`; `tests/agent/workflow/test_adapter_store_ownership.py`).
+- Require the store and remove the branch, the ownership flag, the close, and the two parameters (`REQ-001`, `REQ-002`, `REQ-003`; `scripts/agent/workflow_engine_adapter.py`).
+- Run the Validation plan commands (`REQ-001`; `scripts/agent/workflow_engine_adapter.py`).
 ### Method
-- Both cases call `_init_workflow_task()` without a store.
+- The branch and the parameters are dead.
 ### Details
-- Both cases call `_init_workflow_task()` without a store.
+- The branch and the parameters are dead.
 - `REQ-001`: `_init_workflow_task()` requires a `store` argument, and the adapter never constructs or closes a `StateStore`.
+- `REQ-002`: The adapter has no `diagnostic_store` or `tracer` parameter or attribute, and the orchestrator passes neither.
 - `REQ-003`: The injected store stays usable after a turn, and `WorkflowEngineWiringError` is kept.
 
 ## Compatibility considerations
@@ -46,7 +48,8 @@ N/A: revert the commit
 - `rules/toolchain.md` section 7
 
 ## Completion criteria
-- `AC-3` (`REQ-003`): After a turn the injected store still answers queries; the adapter guard tests pass.
+- `AC-1` (`REQ-001`): `scripts/agent/workflow_engine_adapter.py` contains no `StateStore(` call, no `store.close()`, no `self._state_store.close()`, and no `_owns_state_store`.
+- `AC-2` (`REQ-002`): The adapter signature has neither parameter, and `mypy` passes.
 
 ## Out of Scope
 - Capacity wiring; the resume branch (kept by the wfref004 decision); `WorkflowEngineWiringError`.
@@ -56,9 +59,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152215 | 20261223-152215 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +75,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-003`
+- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261223-003109_wfref002_adapter-dead-store-branch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-012825_wfref002_adapter-dead-store-branch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150600
-- **Related target files**: `tests/agent/workflow/test_adapter_store_ownership.py`
+- **Related target files**: `scripts/agent/workflow_engine_adapter.py`
