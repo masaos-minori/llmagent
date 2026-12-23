@@ -100,8 +100,9 @@ Required: `agent_11_01` and `agent_07_08` (`REQ-003`) and the generated memory r
    - [ ] Update the tests (`REQ-001`, `REQ-002`; `tests/agent/memory/test_injection.py`, `tests/agent/memory/test_memory_layer.py`)
 3. **Phase 3: Documents**
    - [ ] Rewrite the two sentences (`REQ-003`; `docs/23_agent/agent_11_01_memory-overview-and-modes.md`, `docs/23_agent/agent_07_08_cli-and-commands-slash-commands-context-plan.md`)
-   - [ ] Run `python tools/generate_reference_table.py --manifests` (`REQ-004`; `registry/manifests/memory_api.yaml`, `docs/23_agent/agent_11_04_memory-module-reference-generated.md`)
-4. **Phase 4: Verification**
+4. **Phase 4: Generated reference**
+   - [ ] Update `registry/manifests/memory_api.yaml` and `docs/23_agent/agent_11_04_memory-module-reference-generated.md` with `python tools/generate_reference_table.py --manifests` (`REQ-004`)
+5. **Phase 5: Verification**
    - [ ] Run the validation plan and the doc gates; the changes are rsynced by `deploy.sh`, and deploying is the user's decision after commit and push (`skills/deploy/SKILL.md`) (`REQ-001`; `scripts/agent/memory/injection.py`)
 
 ### Release units
@@ -125,10 +126,10 @@ Required: `agent_11_01` and `agent_07_08` (`REQ-003`) and the generated memory r
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the stage and parameters | Pending | — | — | |
-| 2 | Update the two test modules | Pending | — | — | |
-| 3 | Correct and regenerate the documents | Pending | — | — | |
-| 4 | Run validation and deployment check | Pending | — | — | |
+| 1 | Delete the stage and parameters | Completed | — | 20261223-151832 |  |
+| 2 | Update the two test modules | Completed | — | 20261223-151832 |  |
+| 3 | Correct and regenerate the documents | Completed | — | 20261223-151832 |  |
+| 4 | Run validation and deployment check | Completed | — | 20261223-151832 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +139,13 @@ Required: `agent_11_01` and `agent_07_08` (`REQ-003`) and the generated memory r
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151124_1_scripts_agent_memory_injection.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-151124_2_scripts_agent_memory_services.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151124_3_tests_agent_memory_test_injection.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-151124_5_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-151124_6_docs_23_agent_agent_07_08_cli-and-commands-slash-commands-context-plan.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-151124_7_registry_manifests_memory_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-151124_8_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +171,5 @@ Required: `agent_11_01` and `agent_07_08` (`REQ-003`) and the generated memory r
 | REQ-003 | Issue Documentation Impact | `docs/23_agent/agent_07_08_cli-and-commands-slash-commands-context-plan.md` | 3 | AC-3 | doc gates | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes (regenerate) | `registry/manifests/memory_api.yaml` | 3 | AC-4 | reference check | Explicit in issue |
 | REQ-004 | Issue Required Changes (regenerate) | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 3 | AC-4 | reference check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151124 -->

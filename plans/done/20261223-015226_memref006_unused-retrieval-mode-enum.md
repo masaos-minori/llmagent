@@ -79,9 +79,9 @@ Required: the generated memory reference is regenerated (`REQ-002`).
 1. **Phase 1: Deletion**
    - [ ] Delete the class and the docstring line (`REQ-001`; `scripts/agent/memory/enums.py`, `scripts/agent/shared/__init__.py`)
 2. **Phase 2: Derived files**
-   - [ ] Run `python tools/generate_reference_table.py --manifests` (`REQ-002`; `registry/manifests/memory_api.yaml`, `docs/23_agent/agent_11_04_memory-module-reference-generated.md`)
+   - [ ] Update `registry/manifests/memory_api.yaml` and `docs/23_agent/agent_11_04_memory-module-reference-generated.md` with `python tools/generate_reference_table.py --manifests` (`REQ-002`)
 3. **Phase 3: Verification**
-   - [ ] Run the validation plan; the change is rsynced by `deploy.sh`, and deploying is the user's decision after commit and push (`REQ-001`; `scripts/agent/memory/enums.py`)
+   - [ ] Run the validation plan; `deploy.sh` rsyncs the file, and deploying is the user's decision after commit and push (`REQ-001`; `scripts/agent/memory/enums.py`)
 
 ### Release units
 N/A: no release unit
@@ -104,9 +104,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the enum and its pointer | Pending | — | — | |
-| 2 | Regenerate the manifest and reference | Pending | — | — | |
-| 3 | Run validation and deployment check | Pending | — | — | |
+| 1 | Delete the enum and its pointer | Completed | — | 20261223-153802 |  |
+| 2 | Regenerate the manifest and reference | Completed | — | 20261223-153802 |  |
+| 3 | Run validation and deployment check | Completed | — | 20261223-153802 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,7 +116,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-152141_1_scripts_agent_memory_enums.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-152141_2_scripts_agent_shared___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-152141_3_registry_manifests_memory_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-152141_4_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -136,3 +139,5 @@ N/A: no release unit
 | REQ-001 | Issue Required Changes | `scripts/agent/shared/__init__.py` | 1 | AC-1 | memory tests | Derived from confirmed evidence |
 | REQ-002 | Issue Required Changes | `registry/manifests/memory_api.yaml` | 2 | AC-2 | reference check | Explicit in issue |
 | REQ-002 | Issue Required Changes | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 2 | AC-2 | reference check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-152141 -->

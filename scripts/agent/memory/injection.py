@@ -8,7 +8,7 @@ Reads from the canonical event store and injects relevant snippets into the LLM 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS, MEMORY_MAX_INJECT_EPISODIC
@@ -27,67 +27,10 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class TrimResult:
-    """What one Episodic Memory reduction stage decided: the kept set and one aggregate count."""
-
-    snippets: tuple[MemorySnippet, ...]
-    """The kept snippets, in the score order the retrieval produced."""
-    trimmed_count: int
-    """How many snippets this stage trimmed; the aggregate value diagnostics reads."""
-
-
-def trim_to_budget(
-    snippets: Sequence[MemorySnippet],
-    allowance: int | None,
-    *,
-    exact_count: Callable[[str], int] | None = None,
-) -> TrimResult:
-    """Trim the lowest-scoring snippets until the measured total fits *allowance*.
-
-    The stage decides; it does not measure on its own, so the exact count arrives as a
-    callback from the caller. When *allowance* or *exact_count* is absent there is no exact
-    count to decide on, and the stage trims nothing: the enforcement point fails closed
-    rather than choosing from an estimate.
-
-    Args:
-        snippets: Ranked snippets for this category, in score order.
-        allowance: Token allowance for this category.
-        exact_count: Exact token count for one snippet text.
-
-    Returns:
-        The kept snippets in score order and the aggregate number of trimmed snippets.
-
-    Raises:
-        InjectionValidationError: *allowance* is negative, which cannot describe a budget.
-    """
-    if allowance is None:
-        return TrimResult(snippets=tuple(snippets), trimmed_count=0)
-    if allowance < 0:
-        raise InjectionValidationError("trim_to_budget allowance must not be negative")
-    if exact_count is None:
-        return TrimResult(snippets=tuple(snippets), trimmed_count=0)
-
-    counts = [(snippet, exact_count(snippet.text)) for snippet in snippets]
-    total = sum(count for _, count in counts)
-    trimmed = 0
-    while total > allowance:
-        # Ties resolve to the first entry in the input order, so the same input always
-        # trims the same entry and the kept set stays in score order.
-        index = min(range(len(counts)), key=lambda position: counts[position][0].score)
-        total -= counts[index][1]
-        counts.pop(index)
-        trimmed += 1
-    return TrimResult(
-        snippets=tuple(snippet for snippet, _ in counts), trimmed_count=trimmed
-    )
-
-
-@dataclass(frozen=True)
 class InjectionPolicy:
     """Controls how many canonical events are injected per turn."""
 
     max_episodic: int = MEMORY_MAX_INJECT_EPISODIC
-    format_prefix_episodic: str = "[Episodic memory]"
     max_snippet_length: int = MEMORY_MAX_CONTENT_CHARS
 
 
@@ -158,9 +101,6 @@ class MemoryInjectionService:
         self,
         query: str,
         session_id: int | None,
-        *,
-        budget_allowance: int | None = None,
-        exact_count: Callable[[str], int] | None = None,
     ) -> list[MemorySnippet]:
         """Perform query-based retrieval for canonical event injection.
 
@@ -168,9 +108,6 @@ class MemoryInjectionService:
         excluded because that session's history is already in context. The exclusion is
         requested from the retriever, which applies it before the result cap, so a
         current-session row never consumes one of the `max_episodic` slots.
-
-        The canonical event set is the reduction stage's candidate set, so an absent
-        `budget_allowance` or `exact_count` leaves it untouched.
         """
         # Primary task-specific restoration path. Performs query-based hybrid retrieval.
         if not query.strip():
@@ -186,15 +123,9 @@ class MemoryInjectionService:
             session_id=session_id,
         )
         snippets = self._build_snippets_from_hits(hits)
-        stage = trim_to_budget(snippets, budget_allowance, exact_count=exact_count)
-        if stage.trimmed_count:
-            logger.debug(
-                "MemoryInjectionService.on_user_prompt: trimmed %d episodic snippets for the budget",
-                stage.trimmed_count,
-            )
-        if stage.snippets:
+        if snippets:
             logger.debug(
                 "MemoryInjectionService.on_user_prompt: returning %d snippets",
-                len(stage.snippets),
+                len(snippets),
             )
-        return list(stage.snippets)
+        return snippets

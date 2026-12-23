@@ -221,12 +221,6 @@ class TestSystemMessagePriority:
         assert policy.max_episodic == 3
         assert policy.max_snippet_length == 500
 
-    def test_injection_policy_format_prefix_matches_constant(self) -> None:
-        from agent.memory.injection import InjectionPolicy
-
-        policy = InjectionPolicy()
-        assert policy.format_prefix_episodic == "[Episodic memory]"
-
     def test_injection_policy_fields_are_frozen(self) -> None:
         from agent.memory.injection import InjectionPolicy
 
@@ -518,15 +512,6 @@ class TestCanonicalInjectionPath:
         retriever.search.side_effect = [[self._hit("the deploy failed")]]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert snippets[0].text == f"{PAST_OBSERVATION_LABEL} the deploy failed"
-
-    @pytest.mark.asyncio
-    async def test_canonical_path_does_not_reuse_the_policy_prefix(self) -> None:
-        """The label is the canonical prefix, so the legacy policy prefix is not composed here."""
-        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
-        policy = service._policy
-        retriever.search.side_effect = [[self._hit("the deploy failed")]]
-        snippets = await service.on_user_prompt("query", session_id=1)
-        assert policy.format_prefix_episodic not in snippets[0].text
 
     @pytest.mark.asyncio
     async def test_injected_events_do_not_enter_conversation_history(self) -> None:

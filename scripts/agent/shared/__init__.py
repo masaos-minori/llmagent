@@ -3,7 +3,6 @@
 Cross-cutting enums, exceptions, and models for the agent layer.
 
 Canonical sources:
-  - RetrievalMode                     -> agent.memory.enums
   - RiskLevel, ApprovalDecisionType   -> agent.tool_enums
 
 Import rules:

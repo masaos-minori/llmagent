@@ -26,11 +26,6 @@ entries:
   summary: Async HTTP client for embedding generation.
 - file: scripts/agent/memory/enums.py
   kind: class
-  name: RetrievalMode
-  signature: class RetrievalMode
-  summary: Modes for retrieving memory entries.
-- file: scripts/agent/memory/enums.py
-  kind: class
   name: EventType
   signature: class EventType
   summary: Canonical episodic event types.
@@ -61,21 +56,6 @@ entries:
   summary: Raised when a DB write operation fails.
 - file: scripts/agent/memory/exceptions.py
   kind: class
-  name: EmbeddingTransportError
-  signature: class EmbeddingTransportError
-  summary: Raised when an HTTP-level error prevents embedding retrieval.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
-  name: EmbeddingProtocolError
-  signature: class EmbeddingProtocolError
-  summary: Raised when the embedding service response violates the expected schema.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
-  name: ExtractionError
-  signature: class ExtractionError
-  summary: Raised when memory extraction from conversation history fails.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
   name: InjectionValidationError
   signature: class InjectionValidationError
   summary: Raised when injection inputs fail validation (e.g. empty query).
@@ -95,17 +75,6 @@ entries:
   name: MemoryIngestionService
   signature: class MemoryIngestionService
   summary: Extracts, deduplicates, and persists canonical events from session history.
-- file: scripts/agent/memory/injection.py
-  kind: class
-  name: TrimResult
-  signature: class TrimResult
-  summary: 'What one Episodic Memory reduction stage decided: the kept set and one
-    aggregate count.'
-- file: scripts/agent/memory/injection.py
-  kind: function
-  name: trim_to_budget
-  signature: def trim_to_budget(snippets, allowance, *, exact_count) -> TrimResult
-  summary: Trim the lowest-scoring snippets until the measured total fits *allowance*.
 - file: scripts/agent/memory/injection.py
   kind: class
   name: InjectionPolicy

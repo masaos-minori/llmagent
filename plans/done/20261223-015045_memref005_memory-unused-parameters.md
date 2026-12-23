@@ -126,11 +126,11 @@ Required: `agent_08_01`, `agent_08_03`, and `agent_11_01` citations (`REQ-004`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the retrieval and injection inputs | Pending | — | — | |
-| 2 | Require the dedup index | Pending | — | — | |
-| 3 | Update the three test modules | Pending | — | — | |
-| 4 | Update the citations | Pending | — | — | |
-| 5 | Run validation and deployment check | Pending | — | — | |
+| 1 | Remove the retrieval and injection inputs | Completed | — | 20261223-153810 |  |
+| 2 | Require the dedup index | Completed | — | 20261223-153810 |  |
+| 3 | Update the three test modules | Completed | — | 20261223-153810 |  |
+| 4 | Update the citations | Completed | — | 20261223-153810 |  |
+| 5 | Run validation and deployment check | Completed | — | 20261223-153810 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,7 +140,12 @@ Required: `agent_08_01`, `agent_08_03`, and `agent_11_01` citations (`REQ-004`).
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-152821_1_scripts_agent_memory_retriever.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-152821_2_scripts_agent_memory_injection.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-152821_3_scripts_agent_memory_ingestion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-152821_7_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-152821_8_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-152821_9_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -167,3 +172,5 @@ Required: `agent_08_01`, `agent_08_03`, and `agent_11_01` citations (`REQ-004`).
 | REQ-004 | Issue Required Changes (citation) | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | 4 | AC-4 | doc gates | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes (citation) | `docs/23_agent/agent_08_03_configuration-tools-memory.md` | 4 | AC-4 | doc gates | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes (citation) | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-4 | doc gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-152821 -->

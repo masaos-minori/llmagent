@@ -43,23 +43,17 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `EmbeddingClientConfig` | `class EmbeddingClientConfig` | Configuration for the embedding client connection. |
 |  | `EmbeddingClientStatus` | `class EmbeddingClientStatus` | Runtime health status of the embedding client. |
 |  | `EmbeddingClient` | `class EmbeddingClient` | Async HTTP client for embedding generation. |
-| `scripts/agent/memory/enums.py` | `RetrievalMode` | `class RetrievalMode` | Modes for retrieving memory entries. |
-|  | `EventType` | `class EventType` | Canonical episodic event types. |
+| `scripts/agent/memory/enums.py` | `EventType` | `class EventType` | Canonical episodic event types. |
 |  | `ResolutionState` | `class ResolutionState` | Canonical episodic resolution states. |
 |  | `RelationType` | `class RelationType` | Canonical episodic relation types. |
 |  | `DedupPolicy` | `class DedupPolicy` | Configuration for deduplication behavior. |
 | `scripts/agent/memory/exceptions.py` | `MemorySchemaError` | `class MemorySchemaError` | Raised when a memory row or field fails schema validation. |
 |  | `MemoryStorageError` | `class MemoryStorageError` | Raised when a DB write operation fails. |
-|  | `EmbeddingTransportError` | `class EmbeddingTransportError` | Raised when an HTTP-level error prevents embedding retrieval. |
-|  | `EmbeddingProtocolError` | `class EmbeddingProtocolError` | Raised when the embedding service response violates the expected schema. |
-|  | `ExtractionError` | `class ExtractionError` | Raised when memory extraction from conversation history fails. |
 |  | `InjectionValidationError` | `class InjectionValidationError` | Raised when injection inputs fail validation (e.g. empty query). |
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
 |  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
-| `scripts/agent/memory/injection.py` | `TrimResult` | `class TrimResult` | What one Episodic Memory reduction stage decided: the kept set and one aggregate count. |
-|  | `trim_to_budget` | `def trim_to_budget(snippets, allowance, *, exact_count) -> TrimResult` | Trim the lowest-scoring snippets until the measured total fits *allowance*. |
-|  | `InjectionPolicy` | `class InjectionPolicy` | Controls how many canonical events are injected per turn. |
+| `scripts/agent/memory/injection.py` | `InjectionPolicy` | `class InjectionPolicy` | Controls how many canonical events are injected per turn. |
 |  | `MemoryInjectionService` | `class MemoryInjectionService` | Injects relevant memory snippets into the LLM context per lifecycle hook. |
 | `scripts/agent/memory/mapper.py` | `row_to_event` | `def row_to_event(row) -> EpisodicEvent` | Convert a canonical episodic_events sqlite3.Row or dict to EpisodicEvent. |
 | `scripts/agent/memory/models.py` | `EpisodicEvent` | `class EpisodicEvent` | One canonical Episodic event row as a frozen DTO. |

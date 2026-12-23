@@ -33,13 +33,11 @@ logger = logging.getLogger(__name__)
 _FTS_CANDIDATE_LIMIT = MEMORY_FTS_LIMIT
 
 
-def _build_filters(repo: str, branch: str) -> tuple[str, str]:
-    """Build the hard repository and branch filter clauses.
-
-    Each clause compares the caller's value with the row exactly, so an empty value matches only
-    rows that also carry an empty value instead of matching every row.
-    """
-    return "AND m.repository = ?", "AND m.branch = ?"
+# Hard repository and branch filter clauses. Each compares the caller's value with the row
+# exactly, so an empty value matches only rows that also carry an empty value instead of
+# matching every row.
+_REPO_FILTER = "AND m.repository = ?"
+_BRANCH_FILTER = "AND m.branch = ?"
 
 
 def _build_exclusion(session_id: int | None) -> str:
@@ -64,14 +62,13 @@ def _build_query_params(
     Returns (params, repo_filter_sql, branch_filter_sql, exclusion_sql).
     Param order matches SQL clause order: primary, repo, branch, [session], limit.
     """
-    repo_filter, branch_filter = _build_filters(repo, branch)
     exclusion = _build_exclusion(session_id)
 
     params: list[object] = [primary_param, repo, branch]
     if exclusion:
         params.append(session_id)
     params.append(limit)
-    return params, repo_filter, branch_filter, exclusion
+    return params, _REPO_FILTER, _BRANCH_FILTER, exclusion
 
 
 def _missing_vector_capability(exc: sqlite3.OperationalError) -> bool:
@@ -269,7 +266,6 @@ class HybridRetriever:
         )
         self._vec = VectorRetriever(db_config=self._db_config)
         self._rrf_k = rrf_k
-        self._recency_days = recency_days
         self.embed_client: EmbeddingClient | None = embed_client
         self.last_retrieval_mode: str = "unknown"
         self.fts_fallback_count: int = 0

@@ -299,7 +299,6 @@ def _build_memory_services(
         store=store,
         retriever=retriever,
         embedding_client=embed_client,
-        db_config=ctx.cfg.db,
     )
 
 

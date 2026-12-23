@@ -139,7 +139,7 @@ class MemoryIngestionService:
     async def _persist_event_with_dedup(
         self,
         event: EpisodicEvent,
-        index: dict[tuple[EventType, str], EpisodicEvent] | None = None,
+        index: dict[tuple[EventType, str], EpisodicEvent],
     ) -> None:
         """Exact-hash dedup, then embed and persist one canonical event.
 
@@ -162,9 +162,8 @@ class MemoryIngestionService:
             event.content, event.event_id
         )
         await self._persist_event_with_embedding(event, embed_result)
-        if index is not None:
-            # An older stored candidate keeps precedence, as in the first-match walk.
-            index.setdefault((event.event_type, _normalized_hash(event.content)), event)
+        # An older stored candidate keeps precedence, as in the first-match walk.
+        index.setdefault((event.event_type, _normalized_hash(event.content)), event)
 
     async def _persist_event_with_embedding(
         self, event: EpisodicEvent, embed_result: EmbeddingResult
@@ -188,18 +187,16 @@ class MemoryIngestionService:
         )
 
     def _build_dedup_index(
-        self, repository: str, branch: str, exclude_event_id: str | None = None
+        self, repository: str, branch: str
     ) -> dict[tuple[EventType, str], EpisodicEvent]:
         """Walk the stored events of the scope once into a first-match dedup index.
 
         The key is (`event_type`, normalized content hash) and the value is the first stored
         event in `iter_events` order, so the result of a lookup equals the first match of a
-        linear walk. `exclude_event_id` skips one candidate (the event being checked).
+        linear walk.
         """
         index: dict[tuple[EventType, str], EpisodicEvent] = {}
         for candidate in self._store.iter_events(repository, branch):
-            if candidate.event_id == exclude_event_id:
-                continue
             index.setdefault(
                 (candidate.event_type, _normalized_hash(candidate.content)), candidate
             )
@@ -208,30 +205,17 @@ class MemoryIngestionService:
     def _find_exact_hash_duplicate(
         self,
         event: EpisodicEvent,
-        index: dict[tuple[EventType, str], EpisodicEvent] | None = None,
+        index: dict[tuple[EventType, str], EpisodicEvent],
     ) -> EpisodicEvent | None:
         """Return the in-scope canonical event with the same normalized content hash and type.
 
         The match key is the pair (`event_type`, normalized content hash): a failure and a
         resolution with identical text are different statements and never match each other.
-        With no `index` a single-use index is built from the store's batched full-scope
-        accessor, skipping the event's own id; the candidate window is the whole repository and
-        branch scope, not an accessor's default limit. A caller that checks several events
-        passes one shared index so the store is walked once.
+        The caller passes one shared index built from the store's batched full-scope accessor,
+        so the store is walked once and the candidate window is the whole repository and branch
+        scope, not an accessor's default limit.
         """
-        if index is None:
-            index = self._build_dedup_index(
-                event.repository, event.branch, exclude_event_id=event.event_id
-            )
         return index.get((event.event_type, _normalized_hash(event.content)))
-
-    def _canonical_dedup_threshold(self) -> float:
-        """Return the near-duplicate threshold the canonical path uses.
-
-        The configured policy threshold is the only source: an L2 distance below which a
-        nearest neighbor is recorded as `duplicate_of`.
-        """
-        return self._dedup_policy.threshold
 
     def _canonical_neighbor_ids(
         self, embedding: list[float], event_id: str
@@ -242,7 +226,7 @@ class MemoryIngestionService:
         here as they do at retrieval, so the comparison stays inside the current repository and
         branch; no session value is passed, so events from the current session remain candidates.
         """
-        threshold = self._canonical_dedup_threshold()
+        threshold = self._dedup_policy.threshold
         hits = self._retriever.knn_search(
             embedding,
             limit=5,

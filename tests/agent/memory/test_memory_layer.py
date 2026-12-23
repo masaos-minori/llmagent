@@ -90,6 +90,13 @@ def _make_injection_svc(
     return svc, mock_retriever, mock_embed
 
 
+async def _persist_with_index(
+    svc: MemoryIngestionService, event: EpisodicEvent
+) -> None:
+    """Persist one event the way `on_session_stop` does: with the scope's dedup index."""
+    await svc._persist_event_with_dedup(event, svc._build_dedup_index("repo", "main"))
+
+
 def _make_ingestion_svc(
     dedup_threshold: float = 0.3,
 ) -> tuple[MemoryIngestionService, MagicMock, MagicMock]:
@@ -636,9 +643,7 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event") as mock_save,
             patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
         ):
-            await svc._persist_event_with_dedup(
-                _make_event(content="the run failed again")
-            )
+            await _persist_with_index(svc, _make_event(content="the run failed again"))
         mock_increment.assert_called_once_with(
             "existing-event", db_config=MIN_DB_CONFIG
         )
@@ -660,17 +665,15 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event") as mock_save,
             patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
         ):
-            await svc._persist_event_with_dedup(
-                _make_event(content="the run failed again")
-            )
+            await _persist_with_index(svc, _make_event(content="the run failed again"))
         mock_store.iter_events.assert_called_once_with("repo", "main")
         mock_increment.assert_called_once_with(
             "deep-duplicate", db_config=MIN_DB_CONFIG
         )
         mock_save.assert_not_called()
 
-    def test_first_matching_candidate_wins_and_self_never_matches(self) -> None:
-        """Only the first matching candidate is returned, and the event's own id is skipped."""
+    def test_first_matching_candidate_wins(self) -> None:
+        """Only the first matching candidate of the same type is returned."""
         svc, mock_store, _ = _make_ingestion_svc()
         event = _make_event(content="the run failed again")
         mock_store.iter_events.return_value = [
@@ -680,10 +683,11 @@ class TestCanonicalPipeline:
                 content="the run failed again",
                 event_type=EventType.RESOLUTION,
             ),
-            _make_event(event_id=event.event_id, content="the run failed again"),
             _make_event(event_id="match-two", content="THE RUN FAILED AGAIN!"),
         ]
-        found = svc._find_exact_hash_duplicate(event)
+        found = svc._find_exact_hash_duplicate(
+            event, svc._build_dedup_index("repo", "main")
+        )
         assert found is not None
         assert found.event_id == "match-two"
 
@@ -702,10 +706,11 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event") as mock_save,
             patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
         ):
-            await svc._persist_event_with_dedup(
+            await _persist_with_index(
+                svc,
                 _make_event(
                     content="the run failed again", event_type=EventType.RESOLUTION
-                )
+                ),
             )
         mock_save.assert_called_once()
         mock_increment.assert_not_called()
@@ -727,10 +732,11 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event") as mock_save,
             patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
         ):
-            await svc._persist_event_with_dedup(
+            await _persist_with_index(
+                svc,
                 _make_event(
                     content="the run failed again", event_type=EventType.RESOLUTION
-                )
+                ),
             )
         mock_increment.assert_called_once_with(
             "existing-resolution", db_config=MIN_DB_CONFIG
@@ -748,9 +754,7 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event"),
             patch("agent.memory.ingestion.increment_recurrence"),
         ):
-            await svc._persist_event_with_dedup(
-                _make_event(content="the run failed again")
-            )
+            await _persist_with_index(svc, _make_event(content="the run failed again"))
         mock_retriever.knn_search.assert_not_called()
 
     @pytest.mark.asyncio
@@ -766,7 +770,7 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event") as mock_save,
             patch("agent.memory.ingestion.write_relation") as mock_relation,
         ):
-            await svc._persist_event_with_dedup(_make_event())
+            await _persist_with_index(svc, _make_event())
         mock_save.assert_called_once()
         mock_relation.assert_called_once_with(
             "test-event",
@@ -804,7 +808,7 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.save_event"),
             patch("agent.memory.ingestion.write_relation") as mock_relation,
         ):
-            await svc._persist_event_with_dedup(_make_event())
+            await _persist_with_index(svc, _make_event())
         assert mock_relation.called is linked
 
     @pytest.mark.asyncio
@@ -862,7 +866,7 @@ class TestStatEmbedSkip:
             return_value=EmbeddingResult(success=False, error_kind="http_error")
         )
         with patch("agent.memory.ingestion.save_event"):
-            await svc._persist_event_with_dedup(_make_event())
+            await _persist_with_index(svc, _make_event())
         assert svc.stat_embed_skip == 1
 
     @pytest.mark.asyncio
@@ -874,7 +878,7 @@ class TestStatEmbedSkip:
             return_value=EmbeddingResult(success=True, embedding=[0.1])
         )
         with patch("agent.memory.ingestion.save_event"):
-            await svc._persist_event_with_dedup(_make_event())
+            await _persist_with_index(svc, _make_event())
         assert svc.stat_embed_skip == 0
 
     @pytest.mark.asyncio
@@ -939,7 +943,7 @@ class TestMemoryServicesFacade:
             ingestion=ing,
             store=MagicMock(spec=MemoryStore),
             retriever=MagicMock(spec=HybridRetriever),
-            db_config=MIN_DB_CONFIG,
+            embedding_client=MagicMock(spec=EmbeddingClient),
         )
 
     @pytest.mark.asyncio
@@ -975,11 +979,7 @@ class TestMemoryServicesFacade:
             return_value=[MemorySnippet(text="hit")]
         )
         result = await svc.on_user_prompt(query="test query", session_id=1)
-        # The facade forwards the budget inputs it received, and both are absent here, so
-        # the delegation call carries them as None.
-        svc.injection.on_user_prompt.assert_called_once_with(
-            "test query", 1, budget_allowance=None, exact_count=None
-        )
+        svc.injection.on_user_prompt.assert_called_once_with("test query", 1)
         assert result == [MemorySnippet(text="hit")]
 
 
@@ -1008,7 +1008,6 @@ class TestMemoryCounters:
             store=MagicMock(spec=MemoryStore),
             retriever=retriever,
             embedding_client=embed,
-            db_config=MIN_DB_CONFIG,
         )
         return services, retriever, ingestion
 

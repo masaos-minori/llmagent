@@ -205,7 +205,7 @@ the policy means comparing each key the file states with the Code default column
 |---|---|---|---|---|---|
 | `use_memory_layer` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_max_inject_episodic` | `InjectionPolicy.max_episodic`, set by `_build_memory_services` in `agent/factory.py` | integer | entries | `3` | [RESTART] |
-| `memory_dedup_threshold` | `DedupPolicy.threshold` set by `_build_memory_services`, applied by `_canonical_dedup_threshold()` in `agent/memory/ingestion.py`; the shipped 0.3 is provisional until calibrated on real event pairs, a condition of production enablement | float | L2 distance | `0.3` | [RESTART] |
+| `memory_dedup_threshold` | `DedupPolicy.threshold` set by `_build_memory_services`, applied by `_canonical_neighbor_ids()` in `agent/memory/ingestion.py`; the shipped 0.3 is provisional until calibrated on real event pairs, a condition of production enablement | float | L2 distance | `0.3` | [RESTART] |
 | `memory_embed_url` | embedding client | string | URL | `''` | [OK] |
 | `memory_embed_enabled` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |

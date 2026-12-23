@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime
 import re
 
+from shared.memory_defaults import MEMORY_RECENCY_DAYS
+
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
 from agent.memory.models import EpisodicHit
@@ -12,14 +14,13 @@ from agent.memory.models import EpisodicHit
 # Boost amounts
 _RESOLUTION_BOOST = 0.15
 _RECURRENCE_BOOST = 0.05
-_RECENCY_MAX_BOOST = (
-    0.2  # applied to entries within 7 days; also the cap for the recurrence factor
-)
+_RECENCY_MAX_BOOST = 0.2  # bounds the recency factor only (entries within the window)
+_RECURRENCE_MAX_BOOST = 0.2  # caps the recurrence factor
 _CONTEXT_MATCH_BOOST = 0.1
+_BRANCH_MATCH_BOOST = _CONTEXT_MATCH_BOOST + 0.05  # repository match plus branch match
 
 # Seconds per day
 _SECS_PER_DAY = 86_400.0
-_RECENCY_DAYS = 7.0
 
 # Query terms that make an unresolved failure relevant to the current query. The ASCII terms are
 # matched at word boundaries; the Japanese terms are matched as substrings, which is the same rule the
@@ -31,7 +32,7 @@ _QUERY_INTENT_PATTERN = re.compile(
 )
 
 
-def recency_boost(created_at: str, recency_days: float = _RECENCY_DAYS) -> float:
+def recency_boost(created_at: str, recency_days: float = MEMORY_RECENCY_DAYS) -> float:
     """Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher)."""
     try:
         dt = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
@@ -50,7 +51,7 @@ def score(
     bm25_rank: float,
     hit: EpisodicHit,
     repo: str,
-    recency_days: float = _RECENCY_DAYS,
+    recency_days: float = MEMORY_RECENCY_DAYS,
     branch: str = "",
     query: str = "",
 ) -> float:
@@ -79,11 +80,11 @@ def score(
     ):
         resolution = _RESOLUTION_BOOST
 
-    recurrence = min(event.recurrence * _RECURRENCE_BOOST, _RECENCY_MAX_BOOST)
+    recurrence = min(event.recurrence * _RECURRENCE_BOOST, _RECURRENCE_MAX_BOOST)
 
     context = 0.0
     if branch and event.branch == branch:
-        context = _CONTEXT_MATCH_BOOST + 0.05
+        context = _BRANCH_MATCH_BOOST
     elif repo and event.repository == repo:
         context = _CONTEXT_MATCH_BOOST
 

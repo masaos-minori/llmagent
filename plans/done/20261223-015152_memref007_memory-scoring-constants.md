@@ -69,7 +69,7 @@ Path A: one source file. The only importers use `score` and `recency_boost`, who
 1. **Phase 1: Constants**
    - [ ] Add the constants and use the shared default (`REQ-001`, `REQ-002`, `REQ-003`; `scripts/agent/memory/scoring.py`)
 2. **Phase 2: Verification**
-   - [ ] Run the validation plan; the change is rsynced by `deploy.sh`, and deploying is the user's decision after commit and push (`REQ-003`; `scripts/agent/memory/scoring.py`)
+   - [ ] Run the validation plan; `deploy.sh` rsyncs the file, and deploying is the user's decision after commit and push (`REQ-003`; `scripts/agent/memory/scoring.py`)
 
 ### Release units
 N/A: no release unit
@@ -91,8 +91,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Name the constants | Pending | — | — | |
-| 2 | Run validation and deployment check | Pending | — | — | |
+| 1 | Name the constants | Completed | — | 20261223-153807 |  |
+| 2 | Run validation and deployment check | Completed | — | 20261223-153807 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -102,7 +102,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-152538_1_scripts_agent_memory_scoring.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -121,3 +121,5 @@ N/A: no release unit
 | REQ-001 | Issue Required Changes | `scripts/agent/memory/scoring.py` | 1, 2 | AC-1, AC-2 | `tests/agent/memory/test_memory_retriever.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `scripts/agent/memory/scoring.py` | 1, 2 | AC-1, AC-2 | `tests/agent/memory/test_memory_retriever.py` | Explicit in issue |
 | REQ-003 | Issue Constraints | `scripts/agent/memory/scoring.py` | 1, 2 | AC-1, AC-2 | `tests/agent/memory/test_memory_retriever.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-152538 -->

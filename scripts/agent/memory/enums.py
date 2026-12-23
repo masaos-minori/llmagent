@@ -24,14 +24,6 @@ from shared.episodic_values import (
 )
 
 
-class RetrievalMode(StrEnum):
-    """Modes for retrieving memory entries."""
-
-    FTS = "fts"
-    KNN = "knn"
-    HYBRID = "hybrid"
-
-
 class EventType(StrEnum):
     """Canonical episodic event types."""
 

@@ -113,10 +113,10 @@ Required: `agent_11_01` and `agent_11_03` (`REQ-003`). The generated reference l
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the unused facade inputs | Pending | — | — | |
-| 2 | Update the facade constructions | Pending | — | — | |
-| 3 | Correct the /stats label sentences | Pending | — | — | |
-| 4 | Run validation and deployment check | Pending | — | — | |
+| 1 | Remove the unused facade inputs | Completed | — | 20261223-153816 |  |
+| 2 | Update the facade constructions | Completed | — | 20261223-153816 |  |
+| 3 | Correct the /stats label sentences | Completed | — | 20261223-153816 |  |
+| 4 | Run validation and deployment check | Completed | — | 20261223-153816 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,7 +126,10 @@ Required: `agent_11_01` and `agent_11_03` (`REQ-003`). The generated reference l
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-153458_1_scripts_agent_memory_services.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-153458_2_scripts_agent_factory.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-153458_5_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-153458_6_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +154,5 @@ Required: `agent_11_01` and `agent_11_03` (`REQ-003`). The generated reference l
 | REQ-002 | Issue Required Changes (fallback, label) | `tests/agent/memory/test_injection.py` | 2 | AC-2 | `tests/agent/memory/test_injection.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 3 | AC-3 | /stats tests | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria | `docs/23_agent/agent_11_03_memory-module-reference.md` | 3 | AC-3 | /stats tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-153458 -->

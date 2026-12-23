@@ -66,7 +66,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 
 ## Context Budget
 
-The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. Reduction order: low-ranked Episodic Memory first, then low-ranked Repository Context sections, then older conversation history. Mandatory canonical Repository Context is never silently removed. When mandatory input alone still exceeds the context limit after that order, the payload is refused fail-closed rather than trimmed silently, recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. `/context` reports the usage (see agent_07_08).
+The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. The budget evaluation classifies content in this reduction order: low-ranked Episodic Memory, then low-ranked Repository Context sections, then older conversation history, and the diagnostics report that classification. The turn path removes nothing at the send point: a payload that would need a reduction is refused fail-closed and recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. Mandatory canonical Repository Context is never silently removed. `/context` reports the usage (see agent_07_08).
 
 ## Key Constraints
 
@@ -75,7 +75,7 @@ The final payload is budgeted across the system prompt, Repository Context, Epis
 
 ### Memory Modes
 
-The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats`, which prints the short mode label (`hybrid`, `fts-only`, `degraded`, or `disabled`, matching the rows below in order) together with the embedding circuit and FTS fallback state.
+The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats`, which prints the short mode label (`hybrid`, `fts-only`, or `degraded`, matching the first three rows below in order) together with the embedding circuit and FTS fallback state; without a memory layer `/stats` prints no memory line.
 
 | Mode | Description | Retrieval Behavior |
 |---|---|---|
@@ -114,7 +114,7 @@ When persisting events at session end, each event is written to SQLite only; the
 
 If embedding retrieval fails, processing continues and the entry is saved without embeddings (incrementing `stat_embed_skip` and logging `memory.embed_skip` at INFO level).
 
-Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor whose L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated on real event pairs before production enablement; applied by `_canonical_dedup_threshold` in `scripts/agent/memory/ingestion.py`). A failed relation write is logged as a warning and persistence continues.
+Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor whose L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated on real event pairs before production enablement; applied by `_canonical_neighbor_ids` in `scripts/agent/memory/ingestion.py`). A failed relation write is logged as a warning and persistence continues.
 
 Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event of the same type increments the recurrence of the existing event instead of creating a second one. The same text stored under a different event type is a different statement and is persisted as its own event.
 

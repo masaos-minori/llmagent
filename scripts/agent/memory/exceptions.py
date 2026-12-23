@@ -14,17 +14,5 @@ class MemoryStorageError(RuntimeError):
     """Raised when a DB write operation fails."""
 
 
-class EmbeddingTransportError(RuntimeError):
-    """Raised when an HTTP-level error prevents embedding retrieval."""
-
-
-class EmbeddingProtocolError(ValueError):
-    """Raised when the embedding service response violates the expected schema."""
-
-
-class ExtractionError(RuntimeError):
-    """Raised when memory extraction from conversation history fails."""
-
-
 class InjectionValidationError(ValueError):
     """Raised when injection inputs fail validation (e.g. empty query)."""

@@ -24,10 +24,11 @@ from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import EpisodicEvent, EpisodicHit
 from agent.memory.retrieval_helpers import build_fts_query, rrf_merge
 from agent.memory.retriever import (
+    _BRANCH_FILTER,
+    _REPO_FILTER,
     HybridRetriever,
     VectorRetriever,
     _build_exclusion,
-    _build_filters,
     _build_query_params,
 )
 from agent.memory.scoring import recency_boost as _recency_boost
@@ -282,7 +283,10 @@ class TestQueryBuilder:
     """The hard filter clauses and the clause order the search SQL is assembled from."""
 
     def test_filter_clauses_compare_values_exactly(self) -> None:
-        assert _build_filters("", "") == ("AND m.repository = ?", "AND m.branch = ?")
+        assert (_REPO_FILTER, _BRANCH_FILTER) == (
+            "AND m.repository = ?",
+            "AND m.branch = ?",
+        )
 
     def test_no_exclusion_clause_without_a_session(self) -> None:
         assert _build_exclusion(None) == ""
@@ -670,7 +674,7 @@ class TestRetrieverInit:
         r = MemoryRetriever(db_config=MIN_DB_CONFIG)
         assert r._fts._fts_limit == 50
         assert r._rrf_k == 60
-        assert r._recency_days == 7.0
+        assert r._fts._recency_days == 7.0
 
     def test_custom_values(self) -> None:
         """MemoryRetriever stores custom fts_limit, rrf_k, recency_days."""
@@ -679,7 +683,7 @@ class TestRetrieverInit:
         )
         assert r._fts._fts_limit == 10
         assert r._rrf_k == 30
-        assert r._recency_days == 3.0
+        assert r._fts._recency_days == 3.0
 
 
 # ── fts_fallback_count counter ────────────────────────────────────────────────
