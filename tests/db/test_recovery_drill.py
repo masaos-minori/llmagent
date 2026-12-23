@@ -492,7 +492,9 @@ def test_rag_unverified_probe_fails_drill(
         **unverified_fields,  # type: ignore[arg-type] — kwargs are RagConsistencyReport fields
     )
     with (
-        patch("db.recovery_drill.check_rag_consistency", return_value=unverified),
+        patch(
+            "db.recovery_verification.check_rag_consistency", return_value=unverified
+        ),
     ):
         assert (
             run_drill(cfg, MIN_MAINTENANCE_CONFIG, "rag", str(archive), str(drill))
@@ -949,3 +951,27 @@ def test_drill_reports_a_schema_mismatch_for_the_other_mode(
     assert ok is False
     artifact = _load_artifacts(drill)[0]
     assert artifact["verification"]["schema_matches"] is False
+
+
+def test_verification_error_keeps_the_artifact_shape(
+    _domain_dbs: dict[str, Path],
+    tmp_path: Path,
+) -> None:
+    drill = tmp_path / "drills"
+    with patch(
+        "db.recovery_drill.run_integrity_check", side_effect=sqlite3.Error("boom")
+    ):
+        ok = run_drill(
+            _config(_domain_dbs),
+            MIN_MAINTENANCE_CONFIG,
+            "rag",
+            str(tmp_path / "archive"),
+            str(drill),
+        )
+    assert ok is False
+    (art,) = _load_artifacts(drill)
+    assert art["verification"] == {
+        "integrity": False,
+        "restore_error": False,
+        "schema_matches": True,
+    }

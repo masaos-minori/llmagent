@@ -160,9 +160,16 @@ def _verify_rag_logic(db: SQLiteHelper) -> tuple[bool, str | None]:
     return False, _rag_inconsistency_detail(report)
 
 
-def _verify_session_logic(db: SQLiteHelper) -> tuple[bool, str | None]:
-    """Return (consistent, count-only detail) for the session domain."""
-    report = check_session_consistency(db, vector_enabled=db.session_vector_enabled)
+def _verify_session_logic(
+    db: SQLiteHelper, vector_enabled: bool | None = None
+) -> tuple[bool, str | None]:
+    """Return (consistent, count-only detail) for the session domain.
+
+    `None` takes the vector mode from the helper.
+    """
+    if vector_enabled is None:
+        vector_enabled = db.session_vector_enabled
+    report = check_session_consistency(db, vector_enabled=vector_enabled)
     if session_is_consistent(report):
         return True, None
     return False, _session_inconsistency_detail(report)
@@ -174,6 +181,19 @@ _LOGICAL_VERIFIERS: dict[str, Callable[[SQLiteHelper], tuple[bool, str | None]]]
     "rag": _verify_rag_logic,
     "session": _verify_session_logic,
 }
+
+
+def verify_logical(
+    db: SQLiteHelper, domain: str, *, session_vector_enabled: bool | None = None
+) -> tuple[bool, str | None]:
+    """Apply the logical pass rule of `domain` (rag or session) to an open database.
+
+    `session_vector_enabled` selects the session schema mode; `None` takes it
+    from the helper. Exceptions propagate to the caller.
+    """
+    if domain == "session":
+        return _verify_session_logic(db, session_vector_enabled)
+    return _LOGICAL_VERIFIERS[domain](db)
 
 
 _MANDATORY_LOGICAL_TARGETS = frozenset({"rag", "session"})

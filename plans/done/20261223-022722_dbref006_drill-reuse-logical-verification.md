@@ -117,10 +117,10 @@ Path B (new public function). Consumers of `_verify_rag_logic` / `_verify_sessio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add verify_logical | Pending | — | — | |
-| 2 | Call it from the drill | In Progress | — | — |  |
-| 3 | Move patch and add error test | In Progress | — | — |  |
-| 4 | Run the checks | In Progress | — | — |  |
+| 1 | Add verify_logical | Completed | — | 20261223-165212 |  |
+| 2 | Call it from the drill | Completed | — | 20261223-165212 |  |
+| 3 | Move patch and add error test | Completed | — | 20261223-165212 |  |
+| 4 | Run the checks | Completed | — | 20261223-165212 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,9 +130,9 @@ Path B (new public function). Consumers of `_verify_rag_logic` / `_verify_sessio
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163709_01_scripts_db_recovery_verification.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-163709_02_scripts_db_recovery_drill.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-163709_03_tests_db_test_recovery_drill.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-163709_01_scripts_db_recovery_verification.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-163709_02_scripts_db_recovery_drill.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-163709_03_tests_db_test_recovery_drill.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

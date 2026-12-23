@@ -37,21 +37,14 @@ from shared.schema_fingerprint import assert_matches
 from db.config import DbConfig, build_db_config, format_timestamp, resolve_unique_path
 from db.helper import SQLiteHelper
 from db.maintenance import DbMaintenanceConfig
-from db.rag_consistency import check_rag_consistency
-from db.rag_consistency import is_consistent as rag_is_consistent
 from db.recovery import run_integrity_check, verify_domain_identity
 from db.recovery_classification import DbCondition
+from db.recovery_verification import verify_logical
 from db.rotation import archive_db_file, resolve_archive_dir
 from db.schema_sql import (
     build_rag_schema_sql,
     build_session_schema_sql,
     build_workflow_schema_sql,
-)
-from db.session_consistency import (
-    check_session_consistency,
-)
-from db.session_consistency import (
-    is_consistent as session_is_consistent,
 )
 from db.store_protocols import get_embedding_dims
 
@@ -127,13 +120,8 @@ def _verify_rag_session(
         with SQLiteHelper(
             "rag", db_path=str(isolated), sqlite_vec_so=sqlite_vec_so
         ).open() as db:
-            report = check_rag_consistency(db)
-        verification["rag_consistency"] = bool(
-            not report.fk_unverified
-            and not report.embedding_unverified
-            and not report.schema_unverified
-            and rag_is_consistent(report)
-        )
+            consistent, _ = verify_logical(db, domain)
+        verification["rag_consistency"] = consistent
     elif domain == "session":
         # Fail-closed logical layer (drillmetrics001): an inconsistent report fails
         # the domain in the artifact. Read-only; no write path is added to the live
@@ -144,10 +132,10 @@ def _verify_rag_session(
             db_path=str(isolated),
             sqlite_vec_so=sqlite_vec_so if session_vector_enabled else "",
         ).open() as db:
-            sess_report = check_session_consistency(
-                db, vector_enabled=session_vector_enabled
+            consistent, _ = verify_logical(
+                db, domain, session_vector_enabled=session_vector_enabled
             )
-        verification["session_consistent"] = session_is_consistent(sess_report)
+        verification["session_consistent"] = consistent
     return verification
 
 
