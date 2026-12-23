@@ -110,9 +110,9 @@ Required: `docs/22_mcp/mcp_02_01_endpoints-and-transport.md`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the method | In Progress | — | — |  |
-| 2 | Remove its tests | In Progress | — | — |  |
-| 3 | Correct the endpoint table | In Progress | — | — |  |
+| 1 | Remove the method | Completed | — | 20261223-202854 |  |
+| 2 | Remove its tests | Completed | — | 20261223-202854 |  |
+| 3 | Correct the endpoint table | Completed | — | 20261223-202854 |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -123,9 +123,9 @@ Required: `docs/22_mcp/mcp_02_01_endpoints-and-transport.md`.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-095454_01_scripts_agent_mcp_call_recovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-095454_03_tests_integration_test_call_state_crash_injection_across_processes.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-095454_04_docs_22_mcp_mcp_02_01_endpoints-and-transport.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-095454_01_scripts_agent_mcp_call_recovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-095454_03_tests_integration_test_call_state_crash_injection_across_processes.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-095454_04_docs_22_mcp_mcp_02_01_endpoints-and-transport.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

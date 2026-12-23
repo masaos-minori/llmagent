@@ -33,7 +33,7 @@ N/A: decided in the Plan
 
 ### Companion test files
 - `tests/agent/test_mcp_call_recovery.py`
-  - Procedure: Delete `test_reconcile_is_called_only_when_asked` and `test_git_remote_update_evidence_reuse_does_not_push_again`, and the `/reconcile` suffix handling in the fake plane.
+  - Procedure: Delete test_reconcile_is_called_only_when_asked and test_git_remote_update_evidence_reuse_does_not_push_again, and the `/reconcile` suffix handling in the fake plane.
   - Validation: `uv run pytest tests/agent/test_mcp_call_recovery.py` passes.
 
 ## Compatibility considerations
@@ -63,9 +63,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented; module pytest+ruff+mypy+lint-imports pass; stale-ref fixed (deleted test names in plain wording) |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Implemented; module pytest+ruff+mypy+lint-imports pass; stale-ref fixed (deleted test names in plain wording) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented; module pytest+ruff+mypy+lint-imports pass; stale-ref fixed (deleted test names in plain wording) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

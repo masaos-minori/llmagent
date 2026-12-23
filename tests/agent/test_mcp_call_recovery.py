@@ -66,7 +66,7 @@ class FakeControlPlane:
             self.tool_calls += 1
             return httpx.Response(500, json={"error": "handler executed"})
         self.control_calls += 1
-        key = path[len(_PREFIX) :].removesuffix("/reconcile")
+        key = path[len(_PREFIX) :]
         body = self.payloads.get(key)
         if body is None:
             return httpx.Response(404, json={"error_code": "unknown_key"})
@@ -305,35 +305,6 @@ class TestNoReexecution:
         assert headers["authorization"] == f"Bearer {_CONTROL_TOKEN}"
         assert _TOOL_TOKEN not in headers["authorization"]
 
-    def test_reconcile_is_called_only_when_asked(self, env: Env) -> None:
-        key = "call-reconcile"
-        plane = FakeControlPlane(
-            {
-                key: {
-                    "key": key,
-                    "decision": "reconciled",
-                    "outcome": "evidence_found",
-                    "ledger_status": "interrupted",
-                    "agent_state": "reconciliation_required",
-                    "operator_review": True,
-                    "evidence_digest": "sha256:abc",
-                    "error_code": "none",
-                    "lease_live": False,
-                }
-            }
-        )
-        _seed_row(env, key)
-        with respx.mock:
-            route = respx.post(url__regex=_PREFIX + ".*reconcile").mock(
-                side_effect=plane.handle
-            )
-            resolution = _service(plane).reconcile(_row(env, key))
-        assert route.call_count == 1
-        assert resolution is not None
-        assert resolution.agent_state == "reconciliation_required"
-        assert resolution.result_class == ""
-        assert plane.tool_calls == 0
-
 
 class TestDegradation:
     """Every control problem leaves the row at the outcome it would have had anyway."""
@@ -493,34 +464,6 @@ class TestScenarios:
             )
         assert resolution is not None and resolution.external_ref == "ref-7"
         assert [c.state for c in classified] == ["completed"]
-        assert plane.tool_calls == 0
-
-    def test_git_remote_update_evidence_reuse_does_not_push_again(
-        self, env: Env
-    ) -> None:
-        key = "call-remote-update"
-        plane = FakeControlPlane(
-            {
-                key: {
-                    "key": key,
-                    "decision": "reconciled",
-                    "outcome": "evidence_found",
-                    "ledger_status": "interrupted",
-                    "agent_state": "reconciliation_required",
-                    "operator_review": False,
-                    "evidence_digest": "sha256:remote-ref",
-                    "error_code": "none",
-                    "lease_live": False,
-                }
-            }
-        )
-        _seed_row(env, key)
-        with respx.mock:
-            _control_route(plane)
-            resolution = _service(plane).reconcile(_row(env, key))
-        assert resolution is not None
-        assert resolution.agent_state == "reconciliation_required"
-        # Evidence reuse is a read: the duplicated push the plan names never happens.
         assert plane.tool_calls == 0
 
     def test_deletion_already_completed_is_reported_without_replaying(

@@ -102,12 +102,12 @@ The startup drift verification and its FATAL outcome are described in [mcp_06_09
 
 ## Call-State Control Endpoints
 
-Two control paths are served alongside the tool paths. They are evidence paths for the Agent: a control path never runs a tool handler.
+Two control paths are served alongside the tool paths. They are evidence paths for the Agent's call-state read: a control path never runs a tool handler. The Agent has no built-in trigger for the reconcile path; it only reads call state.
 
 | Path | Method | Caller | Returns |
 |---|---|---|---|
 | `/v1/call_state/{key}` | GET | the Agent, with the control Bearer token | one call-state record |
-| `/v1/call_state/{key}/reconcile` | POST | the Agent, with the control Bearer token | one reconcile decision |
+| `/v1/call_state/{key}/reconcile` | POST | a holder of the control Bearer token | one reconcile decision |
 
 `{key}` is the logical call id the caller already holds; it is checked against the same closed key pattern the ledger accepts, so a value that cannot be a ledger key is refused before any lookup. Control requests carry `X-Request-Id` like any other request on a server. Authorization posture: [mcp_05_01](./mcp_05_01_access-control-and-allowlists.md); logging rules: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md).
 

@@ -609,11 +609,8 @@ async def test_c08_a_lost_response_is_resolved_without_re_executing(
     assert payload["agent_state"] == "reconciliation_required"
     assert _effects(effects) == ["c1"]
 
-    # The Agent side cannot accept that reconcile answer: `_validated_resolution` requires
-    # lease_live, which `ReconcileResponse` does not define, so nothing is established by
-    # that request. The state read for the same key answers through the model that does
-    # carry the field, and that is what recovery reports here.
-    assert _recovery(proc).reconcile(_state_row(key)) is None
+    # The state read for the same key answers through the model that does carry the
+    # `lease_live` field, and that is what recovery reports here.
     assert _recovery(proc).resolve_state(_state_row(key)) == "reconciliation_required"
 
     # Answering from evidence did not run the handler: the counted runs are still one.

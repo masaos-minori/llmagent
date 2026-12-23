@@ -58,8 +58,7 @@ _BAD_PAYLOAD = "bad_payload"
 class RecoveryResolution:
     """Validated answer for one stale call.
 
-    Every field is a closed-vocabulary value or an opaque identifier. A reconcile answer
-    carries no result facts, so `result_class` and `external_ref` are empty there.
+    Every field is a closed-vocabulary value or an opaque identifier.
     """
 
     agent_state: str
@@ -169,17 +168,9 @@ class McpCallRecoveryService:
 
     def resolve(self, row: ToolCallState) -> RecoveryResolution | None:
         """Read the call state for one row from the server that owns its tool."""
-        return self._read(row, request="state")
+        return self._read(row)
 
-    def reconcile(self, row: ToolCallState) -> RecoveryResolution | None:
-        """Ask the owning server to reconcile one row (operator-triggered path).
-
-        The resolver path never calls this: reconciliation is a decision an operator or a
-        registered reconciler makes, not something recovery does on its own.
-        """
-        return self._read(row, request="reconcile")
-
-    def _read(self, row: ToolCallState, request: str) -> RecoveryResolution | None:
+    def _read(self, row: ToolCallState) -> RecoveryResolution | None:
         """One control request for one row, with the lookup bound applied first."""
         server_key = self._server_for_tool(row.tool)
         if server_key is None:
@@ -194,11 +185,7 @@ class McpCallRecoveryService:
             return None
         client = self._client_for(cfg)
         self._lookups_used += 1
-        result = (
-            client.get_call_state(row.idempotency_key)
-            if request == "state"
-            else client.request_reconcile(row.idempotency_key)
-        )
+        result = client.get_call_state(row.idempotency_key)
         if not result.ok:
             self._refuse(row, server_key, result.error)
             return None
