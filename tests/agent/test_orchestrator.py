@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.bg_task_monitor import current_task_target
+from agent.capacity_monitor import CapacityMonitor
 from agent.context import ConversationState, TurnState, WorkflowState
 from agent.history import CompressResult, HistoryCompressionError
 from agent.llm_turn_executor import LlmTurnExecutor
@@ -41,9 +42,10 @@ from agent.workflow.state_store import StateStore
 from agent.workflow.workflow_engine import TurnControl, WorkflowEngine
 from agent.workflow_engine_adapter import WorkflowEngineAdapter, _status_for_exit
 from audit_store.client import AuditUnavailableError
-from db.config import DbConfig
+from db.config import CapacityThresholds, DbConfig
 from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.llm_exceptions import LLMErrorKind, LLMTransportError
 from shared.llm_types import LLMMessage, LLMResponse
 
@@ -462,10 +464,15 @@ class TestHandleTurnInvokesWorkflowEngine:
 
         # Replace StateStore with one that uses our temp DB (bypasses autouse fixture patch)
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         # Restore real classes that were patched by autouse _patch_workflow_loader fixture
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
@@ -556,10 +563,15 @@ class TestHandleTurnInvokesWorkflowEngine:
 
         # Replace StateStore with one that uses our temp DB (bypasses autouse fixture patch)
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         # Restore real classes that were patched by autouse _patch_workflow_loader fixture
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
@@ -647,10 +659,15 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
         create_workflow_schema(db_config=cfg)
 
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
         monkeypatch.setattr(
@@ -751,10 +768,12 @@ def _temp_workflow_store(monkeypatch: Any, tmp_path: Path) -> str:
     create_workflow_schema(db_config=cfg)
 
     class TempStateStore(StateStore):
-        def __init__(self, *, db_config: DbConfig) -> None:
+        def __init__(
+            self, *, db_config: DbConfig, capacity: RevalidationTracker | None = None
+        ) -> None:
             # Orchestrator passes the MagicMock context config; pin this store
             # to the temp workflow DB this test created.
-            super().__init__(db_config=cfg)
+            super().__init__(db_config=cfg, capacity=capacity)
 
     monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
     return db_path
@@ -931,10 +950,15 @@ class TestEntryWorkFailureIsNotRetried:
         create_workflow_schema(db_config=cfg)
 
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
         monkeypatch.setattr(
@@ -1014,8 +1038,13 @@ class TestEntryWorkFailureIsNotRetried:
         create_workflow_schema(db_config=cfg)
 
         class FailingHaltStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
-                super().__init__(db_config=cfg)
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
+                super().__init__(db_config=cfg, capacity=capacity)
 
             def update_task_status(self, task_id: str, status: str, *args, **kwargs):
                 if status == "halted":
@@ -1106,10 +1135,15 @@ class TestEntryWorkOutsideStageTimeout:
         create_workflow_schema(db_config=cfg)
 
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
         monkeypatch.setattr(
@@ -1202,10 +1236,15 @@ class TestEntryWorkOutsideStageTimeout:
         create_workflow_schema(db_config=cfg)
 
         class TempStateStore(StateStore):
-            def __init__(self, *, db_config: DbConfig) -> None:
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:
                 # Orchestrator passes the MagicMock context config; pin this store
                 # to the temp workflow DB this test created.
-                super().__init__(db_config=cfg)
+                super().__init__(db_config=cfg, capacity=capacity)
 
         monkeypatch.setattr("agent.orchestrator.StateStore", TempStateStore)
         monkeypatch.setattr(
@@ -4626,7 +4665,12 @@ class TestStartupRetentionPurge:
         class SpyStateStore(StateStore):
             """Real method surface, but no DB: construction order is all we assert."""
 
-            def __init__(self, *, db_config: DbConfig) -> None:  # noqa: ARG002 — the config is accepted so the real constructor contract holds; this store has no DB
+            def __init__(
+                self,
+                *,
+                db_config: DbConfig,
+                capacity: RevalidationTracker | None = None,
+            ) -> None:  # noqa: ARG002 — the config is accepted so the real constructor contract holds; this store has no DB
                 self.last_recovery_report = RecoveryReport()
 
             def recover_stale_attempts(self) -> int:
@@ -4644,3 +4688,87 @@ class TestStartupRetentionPurge:
         _make_orchestrator(_make_ctx())
 
         assert calls == ["recover", "purge"]
+
+
+# ── Workflow capacity gate on the production construction path ───────────────
+
+# Synthetic pairs, not shipped magnitudes: a tiny pair forces `critical` on any
+# measured store and a huge pair admits `ok`.
+_CRITICAL_PAIRS = CapacityThresholds(db_size_warning_mb=0, db_size_critical_mb=0)
+_OK_PAIRS = CapacityThresholds(db_size_warning_mb=10_000, db_size_critical_mb=10_001)
+
+
+class TestWorkflowCapacityGate:
+    """The Orchestrator hands the monitor's tracker to the StateStore it builds."""
+
+    def _build(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        thresholds: CapacityThresholds,
+    ) -> tuple[MagicMock, Orchestrator, DbConfig]:
+        cfg = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        )
+        create_workflow_schema(db_config=cfg)
+        # Restore the real class that the autouse fixture patched out.
+        monkeypatch.setattr("agent.orchestrator.StateStore", StateStore)
+        ctx = _make_ctx()
+        ctx.cfg.db = cfg
+        ctx.capacity_monitor = CapacityMonitor(cfg, thresholds)
+        engine = MagicMock()
+        engine.version = "1.0.0"
+        engine.run = AsyncMock()
+        orch = _make_orchestrator(ctx, workflow_engine=engine)
+        return ctx, orch, cfg
+
+    def _task_count(self, cfg: DbConfig) -> int:
+        db = sqlite3.connect(cfg.workflow_db_path)
+        try:
+            return int(db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0])
+        finally:
+            db.close()
+
+    @pytest.mark.asyncio
+    async def test_critical_capacity_refuses_the_turn(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ctx, orch, cfg = self._build(tmp_path, monkeypatch, _CRITICAL_PAIRS)
+        ctx.capacity_monitor.refresh()
+        assert ctx.capacity_monitor.level("workflow") is CapacityLevel.CRITICAL
+
+        with pytest.raises(RuntimeError, match="critical"):
+            await orch.handle_turn("hello")
+
+        assert self._task_count(cfg) == 0
+
+    def test_construction_still_recovers_and_purges_at_critical(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with (
+            patch.object(
+                StateStore, "recover_stale_attempts", autospec=True, return_value=0
+            ) as recover,
+            patch.object(
+                StateStore,
+                "purge_finished_workflow_events",
+                autospec=True,
+                return_value=0,
+            ) as purge,
+        ):
+            self._build(tmp_path, monkeypatch, _CRITICAL_PAIRS)
+
+        recover.assert_called_once()
+        purge.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_ok_capacity_creates_the_task(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _ctx, orch, cfg = self._build(tmp_path, monkeypatch, _OK_PAIRS)
+
+        await orch.handle_turn("hello")
+
+        assert self._task_count(cfg) == 1

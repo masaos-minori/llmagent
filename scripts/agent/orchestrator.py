@@ -93,7 +93,9 @@ class Orchestrator:
             diagnostics_cfg=ctx.cfg.diagnostics, db_config=ctx.cfg.db
         )
         ctx.diagnostics = self._diagnostic_store
-        self._state_store = StateStore(db_config=ctx.cfg.db)
+        self._state_store = StateStore(
+            db_config=ctx.cfg.db, capacity=ctx.capacity_monitor.tracker
+        )
         self._state_store.recover_stale_attempts()
         self._state_store.purge_finished_workflow_events()
 
