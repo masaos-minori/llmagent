@@ -22,10 +22,13 @@ Move the constants into the importer and delete the module. The owner's 2026-12-
 ## Target Files or Areas
 - `scripts/agent/constants.py`
 - `scripts/agent/config_dataclasses.py`
+- `scripts/agent/services/config_validators.py`
 
 ## Required Changes
+
 - Move the constants and delete `agent/constants.py`.
-- Update the ADR-019 inventory and the documents that cite the module.
+- Reword the comment in `services/config_validators.py` that names the module.
+- Record the merge in ADR-019 with a dated decision entry; the inventory table stays as the dated measurement.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
@@ -38,7 +41,8 @@ Move the constants into the importer and delete the module. The owner's 2026-12-
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update the ADR-019 inventory row and `docs/23_agent/` citations.
+
+Add the ADR-019 decision entry. No `docs/23_agent/` page cites the module (they cite the constant names only).
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -59,4 +63,4 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261223-234332
-- **Related target files**: `scripts/agent/constants.py`, `scripts/agent/config_dataclasses.py`
+- **Related target files**: `scripts/agent/constants.py`, `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`

@@ -7,8 +7,11 @@ Medium
 The config-stage routing drift check runs before tool discovery, so its input is always empty.
 
 ## Background
-- `check_config` runs before `_discover_tools`, the only assignment of `runtime_tools`, so `check_routing_safety_tiers` returns an empty list.
+
+- `check_config` runs before `_discover_tools`, the only production assignment of `runtime_tools`, so `check_routing_safety_tiers` returns an empty list.
 - `rg -n check_routing_safety_tiers scripts tests config deploy docs tools` shows one production call.
+- `check_tool_safety_tiers` in `shared/tool_routing_validation.py` is also called by `verify_tool_safety_tiers` in the same module and is cited by MCP documentation, so it stays.
+- Coverage after removal: `validate_tool_schema_v2` rejects an entry without a declared `agent_safety_tier` (FATAL for a required server, otherwise the tool is not registered), and discovery reports live routing drift as FATAL.
 
 ## Problem
 A safety check appears to exist at startup but cannot fire.
@@ -23,9 +26,11 @@ Remove the stage and its wrapper. Do not move it after discovery: tools of unrea
 - `scripts/agent/startup_validation.py`
 
 ## Required Changes
+
 - Remove the `routing_drift` stage and `check_routing_safety_tiers`.
-- Remove `check_tool_safety_tiers` in `shared/tool_routing_validation.py` if nothing else in production uses it.
-- Update the startup tests and documents that describe the stage.
+- Keep `check_tool_safety_tiers`; `verify_tool_safety_tiers` uses it.
+- Delete `tests/agent/services/test_routing_drift.py` and its line in `tools/test_taxonomy_baseline.txt`; update the other startup tests that patch or assert the stage.
+- Update the startup documents, `mcp_03_02_tool-registry.md` (which names a nonexistent caller module), the registry manifest, and the generated reference.
 
 ## Constraints
 - Before removal, confirm that the ADR-004 invariants mentioning routing drift and safety tier are covered by discovery ownership checks and the strict tier builder; if not, stop and report.
@@ -38,7 +43,8 @@ Remove the stage and its wrapper. Do not move it after discovery: tools of unrea
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update the startup documents that list the stage.
+
+Update `agent_10_01`, `agent_10_04`, `mcp_03_02_tool-registry.md`, and the generated reference; record which checks cover routing drift and safety tiers.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
