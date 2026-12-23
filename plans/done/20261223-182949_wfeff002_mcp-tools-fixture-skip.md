@@ -100,7 +100,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185612_01_tests_mcp_servers_file_test_mcp_tools_validation.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -119,3 +119,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-001 | Implementation Intent | `tests/mcp_servers/file/test_mcp_tools_validation.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/file/test_mcp_tools_validation.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `tests/mcp_servers/file/test_mcp_tools_validation.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/file/test_mcp_tools_validation.py` | Derived from confirmed evidence |
 | REQ-003 | Constraints | `tests/mcp_servers/file/test_mcp_tools_validation.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/file/test_mcp_tools_validation.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185612 -->

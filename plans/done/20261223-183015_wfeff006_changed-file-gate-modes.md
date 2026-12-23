@@ -129,7 +129,13 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185616_01_tools_check_test_taxonomy.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185616_02_tools_check_workitem_structure.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185616_03_tools__validation_gate_defs.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185616_04_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185616_07_tests_tools_test_run_validation_gates.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-185616_08_rules_tool-gates.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-185616_09_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +160,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Required Changes | `tests/tools/test_run_validation_gates.py` | 3 | AC-3 | `tests/tools/test_run_validation_gates.py` | Explicit in issue |
 | REQ-004 | Required Changes | `rules/tool-gates.md` | 4 | AC-4 | recorded timing | Explicit in issue |
 | REQ-004 | Required Changes | `tools/TOOL_DESCRIPTIONS.md` | 4 | AC-4 | recorded timing | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185616 -->

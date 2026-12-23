@@ -119,7 +119,10 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185614_01_tools_generate_workitem.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185614_02_tools_generate_repeated_procedures.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185614_05_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-185614_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +148,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Constraints | `tests/tools/test_generate_repeated_procedures.py` | 2 | AC-1, AC-3 | `tests/tools/test_generate_repeated_procedures.py` | Derived from confirmed evidence |
 | REQ-004 | Required Changes | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-2, AC-4 | skill reference and size checks | Explicit in issue |
 | REQ-004 | Required Changes | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-4 | skill reference and size checks | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185614 -->

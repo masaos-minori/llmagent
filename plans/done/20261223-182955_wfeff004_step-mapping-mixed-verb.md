@@ -108,7 +108,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185613_01_tools_propose_step_mapping.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185613_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +130,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-001 | Implementation Intent | `tests/tools/test_propose_step_mapping.py` | 2 | AC-1, AC-2 | `tests/tools/test_propose_step_mapping.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints | `tests/tools/test_propose_step_mapping.py` | 2 | AC-1, AC-2 | `tests/tools/test_propose_step_mapping.py` | Explicit in issue |
 | REQ-003 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-3 | tool description sync check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185613 -->

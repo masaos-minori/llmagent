@@ -111,7 +111,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185615_01_pyproject.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185615_02_rules_toolchain.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185615_03_skills_python-test-and-fix_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185615_04_skills_test-audit_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185615_05_tools_check_ci_results.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,3 +137,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Documentation Impact | `skills/python-test-and-fix/workflow.md` | 2 | AC-2 | rg over the three files | Confirmed by repository evidence |
 | REQ-002 | Documentation Impact | `skills/test-audit/workflow.md` | 2 | AC-2 | rg over the three files | Confirmed by repository evidence |
 | REQ-003 | Constraints | `tools/check_ci_results.py` | 2 | AC-3 | `tests/tools/` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185615 -->

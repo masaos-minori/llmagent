@@ -105,7 +105,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185611_01_tools_check_workitem_traceability.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -126,3 +126,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Required Changes | `tools/check_workitem_traceability.py` | 1 | AC-1, AC-2, AC-3 | `tests/tools/test_check_workitem_traceability.py` | Explicit in issue |
 | REQ-001 | Required Changes | `tests/tools/test_check_workitem_traceability.py` | 2 | AC-1 | `tests/tools/test_check_workitem_traceability.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `tests/tools/test_check_workitem_traceability.py` | 2 | AC-1 | `tests/tools/test_check_workitem_traceability.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185611 -->

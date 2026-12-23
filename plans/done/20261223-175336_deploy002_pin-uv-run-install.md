@@ -153,7 +153,13 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-185610_01_deploy_start_agent.sh.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185610_02_deploy_setup_services.sh.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185610_03_deploy_load_env.sh.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185610_04_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185610_05_deploy_deploy.sh.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185610_06_tests_deploy_test_uv_run_root_pinning.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-185610_10_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -185,3 +191,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Problem; verified REPO_ROOT derivation | `tests/deploy/test_setup_services_llm_gate.py` | 3 | AC-4 | `tests/deploy/test_setup_services_llm_gate.py` | Confirmed by repository evidence |
 | REQ-002 | Problem; verified REPO_ROOT derivation | `tests/deploy/test_load_env_gate.py` | 3 | AC-4 | `tests/deploy/test_load_env_gate.py` | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact | `docs/90_deployment/deployment_01_deployment.md` | 3 | AC-6 | validation gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-185610 -->
