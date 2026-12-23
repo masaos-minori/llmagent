@@ -184,23 +184,6 @@ class TestContextBudgetDomainException:
         assert result.exception is exc
         assert result.error_kind == "context_budget_exceeded"
 
-    def test_process_turn_result_reports_the_documented_kind_with_no_partial_text(
-        self,
-    ) -> None:
-        # Only an LLMTransportError carries partial text, so the domain exception yields
-        # is_partial False (llm_turn_executor.py:122).
-        executor = _make_executor()
-        answer, error_kind, is_partial = executor.process_turn_result(
-            TurnResult(
-                action="fail",
-                error_kind=ERROR_KIND_CONTEXT_BUDGET_EXCEEDED,
-                exception=self._exception(),
-            )
-        )
-        assert answer == ""
-        assert error_kind == "context_budget_exceeded"
-        assert is_partial is False
-
 
 class TestBudgetOutcomeMapping:
     """amem007 REQ-003, REQ-007 (AC-3): the executor maps the enforcement outcome."""

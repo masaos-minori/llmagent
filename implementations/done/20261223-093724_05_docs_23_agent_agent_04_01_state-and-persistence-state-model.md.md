@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Compensation status bullet sentence | Pending | — | — | Land with document 03 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the Compensation status bullet sentence | Completed | 20261223-114803 | 20261223-114803 | Land with document 03 |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261223-114803 | 20261223-114803 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

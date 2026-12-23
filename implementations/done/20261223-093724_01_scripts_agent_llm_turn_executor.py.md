@@ -60,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the method, parameter, attribute, imports, and docstring lines | Pending | — | — | Land with documents 02 and 04 in one commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the method, parameter, attribute, imports, and docstring lines | Completed | 20261223-114803 | 20261223-114803 | Method docstring deleted with the method; class docstring bullet removed. Module docstring kept: handle_llm_turn still returns the TurnResult. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-114803 | 20261223-114803 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

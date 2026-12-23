@@ -11,7 +11,6 @@ import inspect
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
-from shared.llm_exceptions import LLMTransportError
 from shared.otel_tracer import TracerProtocol
 
 from agent.llm_turn_runner import LLMTurnRunner
@@ -24,7 +23,6 @@ from agent.turn_result import (
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
-    from agent.diagnostic_store import DiagnosticStore
     from agent.turn_persistence import TurnPersistence
 
 
@@ -33,7 +31,6 @@ class LlmTurnExecutor:
 
     Responsibilities:
       - Run the LLM turn via LLMTurnRunner
-      - Process TurnResult (answer, error_kind, is_partial)
       - Invoke callbacks on turn completion
     """
 
@@ -41,7 +38,6 @@ class LlmTurnExecutor:
         self,
         ctx: AgentContext,
         *,
-        diagnostic_store: DiagnosticStore | None = None,
         tracer: TracerProtocol | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_llm_wait_start: Callable[[str], Awaitable[None] | None] | None = None,
@@ -49,7 +45,6 @@ class LlmTurnExecutor:
     ) -> None:
         """Initialize the LLM turn executor."""
         self._ctx = ctx
-        self._diagnostic_store = diagnostic_store
         self._tracer = tracer
         self._on_error = on_error
         self._on_llm_wait_start = on_llm_wait_start
@@ -129,22 +124,3 @@ class LlmTurnExecutor:
         finally:
             self.call_on_llm_wait_end()
         return result
-
-    def process_turn_result(
-        self,
-        result: TurnResult,
-    ) -> tuple[str, str | None, bool]:
-        """Process a TurnResult and return (answer, error_kind, is_partial)."""
-        answer = result.answer
-        error_kind = None
-        is_partial = False
-
-        if result.action != "continue":
-            error_kind = result.error_kind or result.reason or result.action
-            if (
-                isinstance(result.exception, LLMTransportError)
-                and result.exception.partial_text
-            ):
-                is_partial = True
-
-        return answer, error_kind, is_partial

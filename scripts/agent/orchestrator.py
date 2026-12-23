@@ -124,7 +124,6 @@ class Orchestrator:
         )
         self._llm_executor = LlmTurnExecutor(
             ctx,
-            diagnostic_store=self._diagnostic_store,
             tracer=tracer,
             on_error=on_error,
             on_llm_wait_start=on_llm_wait_start,

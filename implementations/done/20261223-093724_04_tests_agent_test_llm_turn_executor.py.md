@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the test of the removed method | Pending | — | — | Land with documents 01 and 02 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the test of the removed method | Completed | 20261223-114803 | 20261223-114804 | The in-test citation llm_turn_executor.py:122 was stale (method was at 133); the whole case was deleted, so the citation goes with it. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-114803 | 20261223-114803 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

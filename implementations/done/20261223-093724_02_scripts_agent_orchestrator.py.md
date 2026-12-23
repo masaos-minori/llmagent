@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the argument from the executor call | Pending | — | — | Land with document 01 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the argument from the executor call | Completed | 20261223-114803 | 20261223-114804 | Drift: 'four other' claim stale - two other call sites remain (AuditEventEmitter, WorkflowEngineAdapter); ConversationStateManager does not receive diagnostic_store. Argument deleted at the LlmTurnExecutor call. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-114803 | 20261223-114803 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
