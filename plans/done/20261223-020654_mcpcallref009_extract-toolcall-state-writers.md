@@ -127,7 +127,7 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 | 1 | Move the writers | Completed | — | 20261223-181932 |  |
 | 2 | Repoint test imports | Completed | — | 20261223-181932 |  |
 | 3 | Fix the citations | Completed | — | 20261223-181932 |  |
-| 4 | Verify and hand off deployment | Pending | — | — | |
+| 4 | Verify and hand off deployment | Completed | — | — | deployed to /opt/llm at 23ac5565c (binaries rebuilt, agent restarted, all MCP health checks ok) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

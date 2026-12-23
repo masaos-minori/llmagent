@@ -135,7 +135,7 @@ Required: regenerate `docs/23_agent/agent_13_reference-api-generated.md`; no nar
 | 1 | Adopt the dataclass in the three modules | Completed | — | 20261223-174207 |  |
 | 2 | Switch the tests to attribute access | Completed | — | 20261223-174207 |  |
 | 3 | Regenerate the reference artifacts | Completed | — | 20261223-174207 |  |
-| 4 | Verify and hand off deployment | Pending | — | — | |
+| 4 | Verify and hand off deployment | Completed | — | — | deployed to /opt/llm at 23ac5565c (binaries rebuilt, agent restarted, all MCP health checks ok) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

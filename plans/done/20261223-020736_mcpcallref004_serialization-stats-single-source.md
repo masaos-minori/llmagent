@@ -133,7 +133,7 @@ Required: `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` and the regene
 | 1 | Make the session list the only store | Completed | 20261223-185247 | 20261223-190801 |  |
 | 2 | Update the tests of the removed names | Completed | 20261223-185247 | 20261223-190801 |  |
 | 3 | Rewrite the section and regenerate | Completed | 20261223-185247 | 20261223-190801 |  |
-| 4 | Verify and hand off deployment | Pending | — | — | |
+| 4 | Verify and hand off deployment | Completed | — | — | deployed to /opt/llm at 23ac5565c (binaries rebuilt, agent restarted, all MCP health checks ok) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
