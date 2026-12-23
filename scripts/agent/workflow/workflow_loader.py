@@ -18,7 +18,7 @@ import orjson
 from shared.config_field_types import is_strict_int
 from shared.runtime_paths import resolve_config_dir
 
-from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
+from agent.workflow.models import RETRY_KINDS, RetryPolicy, StageDefinition, WorkflowDef
 
 
 class _RetryPolicyJson(TypedDict, total=True):
@@ -67,23 +67,20 @@ class WorkflowLoadError(Exception):
     """Raised when a workflow JSON file cannot be loaded or fails validation."""
 
 
-_RETRY_KINDS = frozenset({"exception", "timeout", "llm_failure"})
-
-
 def _validate_retry_on(policy: _RetryPolicyJson) -> tuple[str, ...]:
     """Validate a present retry_policy.retry_on and return it as a tuple of kinds.
 
     The key is required (enforced by _REQUIRED_POLICY_KEYS); a present key must be
-    a list of strings drawn from _RETRY_KINDS. An empty list means "retry nothing".
+    a list of strings drawn from RETRY_KINDS. An empty list means "retry nothing".
     """
     raw = policy["retry_on"]
     if not isinstance(raw, list) or not all(isinstance(kind, str) for kind in raw):
         raise WorkflowLoadError("retry_policy.retry_on must be a list of strings")
     for kind in raw:
-        if kind not in _RETRY_KINDS:
+        if kind not in RETRY_KINDS:
             raise WorkflowLoadError(
                 f"retry_policy.retry_on contains unknown kind {kind!r} "
-                "(allowed: exception, timeout, llm_failure)"
+                f"(allowed: {', '.join(RETRY_KINDS)})"
             )
     return tuple(raw)
 

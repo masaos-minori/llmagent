@@ -19,7 +19,13 @@ import pytest
 from agent.tool_preparation import _canonical_args_hash
 from agent.workflow import tool_call_state_ops
 from agent.workflow.attempt_ops import begin_stage_if_new, finish_attempt
-from agent.workflow.models import ATTEMPT_STATUSES, TASK_STATUSES, TOOL_CALL_STATES
+from agent.workflow.models import (
+    ATTEMPT_STATUSES,
+    RETRY_KINDS,
+    TASK_STATUSES,
+    TERMINAL_TASK_STATUSES,
+    TOOL_CALL_STATES,
+)
 from agent.workflow.task_ops import create_task, get_task_by_id, update_task_status
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema
@@ -190,3 +196,11 @@ class TestUpdateTaskStatusCommitFlag:
         found = get_task_by_id(store._db, task.task_id)
         assert found is not None
         assert found.status == "pending"
+
+
+def test_retry_kinds_are_declared_in_order() -> None:
+    assert RETRY_KINDS == ("exception", "timeout", "llm_failure")
+
+
+def test_terminal_task_statuses_are_task_statuses() -> None:
+    assert set(TERMINAL_TASK_STATUSES) <= TASK_STATUSES

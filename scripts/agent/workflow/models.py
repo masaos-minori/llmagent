@@ -16,6 +16,12 @@ from dataclasses import dataclass
 TASK_STATUSES = frozenset({"pending", "running", "completed", "failed", "halted"})
 # Statuses a task never leaves; a tuple because SQL placeholders need an order.
 TERMINAL_TASK_STATUSES = ("completed", "failed", "halted")
+# Retry kinds a failed attempt is classified as (attempts.error_kind), and the
+# values retry_policy.retry_on accepts; a tuple because the loader's text lists them.
+RETRY_KIND_EXCEPTION = "exception"
+RETRY_KIND_TIMEOUT = "timeout"
+RETRY_KIND_LLM_FAILURE = "llm_failure"
+RETRY_KINDS = (RETRY_KIND_EXCEPTION, RETRY_KIND_TIMEOUT, RETRY_KIND_LLM_FAILURE)
 # attempts.status
 ATTEMPT_STATUSES = frozenset({"running", "completed", "failed"})
 # tool_call_state.state — the dispatch-intent vocabulary. Never-dispatched rows
@@ -112,7 +118,7 @@ class StageDefinition:
 class RetryPolicy:
     """Retry policy configuration for a workflow.
 
-    retry_on kinds: exception | timeout | llm_failure.
+    retry_on holds members of RETRY_KINDS.
     """
 
     max_attempts: int

@@ -21,15 +21,17 @@ from shared.store_offload import run_store_call
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.tool_preparation import ReplayDirective
-from agent.workflow.models import TaskRecord, WorkflowDef
+from agent.workflow.models import (
+    RETRY_KIND_EXCEPTION,
+    RETRY_KIND_LLM_FAILURE,
+    RETRY_KIND_TIMEOUT,
+    TaskRecord,
+    WorkflowDef,
+)
 from agent.workflow.state_store import StateStore
 from agent.workflow.tool_call_state_ops import CallStateResolver, ToolCallState
 
 logger = logging.getLogger(__name__)
-
-_ERROR_KIND_TIMEOUT = "timeout"
-_ERROR_KIND_EXCEPTION = "exception"
-_ERROR_KIND_LLM_FAILURE = "llm_failure"
 
 # Lease horizon added on top of a stage's enforced timeout (wflease001
 # Plan UNK-03: named constant, not configuration). A normal stage
@@ -61,7 +63,7 @@ class WorkflowStageFailure(Exception):
         self,
         message: str = "stage failure",
         *,
-        kind: str = _ERROR_KIND_LLM_FAILURE,
+        kind: str = RETRY_KIND_LLM_FAILURE,
         answer: str | None = None,
         error_kind: str | None = None,
         is_partial: bool = False,
@@ -292,11 +294,11 @@ class WorkflowEngine:
                 raise
             except Exception as exc:  # noqa: BLE001 — catch-all to apply retry/halt logic before re-raising
                 if isinstance(exc, WorkflowTimeoutError):
-                    kind = _ERROR_KIND_TIMEOUT
+                    kind = RETRY_KIND_TIMEOUT
                 elif isinstance(exc, WorkflowStageFailure):
-                    kind = _ERROR_KIND_LLM_FAILURE
+                    kind = RETRY_KIND_LLM_FAILURE
                 else:
-                    kind = _ERROR_KIND_EXCEPTION
+                    kind = RETRY_KIND_EXCEPTION
                 if kind not in policy.retry_on:
                     # Terminal kind: propagate the original exception at once;
                     # run() writes the task status (AC-3).
@@ -331,6 +333,24 @@ class WorkflowEngine:
                     retry_span.set_attribute("retry.max_attempts", policy.max_attempts)
                     retry_span.set_attribute("retry.error_type", type(exc).__name__)
                 await asyncio.sleep(wait)
+
+    async def _record_failed_attempt(
+        self,
+        attempt_id: str,
+        *,
+        error_msg: str,
+        error_kind: str,
+        error_detail: str,
+    ) -> None:
+        """Write a stage attempt as failed with its classification."""
+        await run_store_call(
+            self._store.finish_attempt,
+            attempt_id,
+            "failed",
+            error_msg=error_msg,
+            error_kind=error_kind,
+            error_detail=error_detail,
+        )
 
     async def _run_stage(
         self,
@@ -376,12 +396,10 @@ class WorkflowEngine:
                 async with asyncio.timeout(timeout) as deadline:
                     artifact_uri = await fn()
             except WorkflowStageFailure as exc:
-                await run_store_call(
-                    self._store.finish_attempt,
+                await self._record_failed_attempt(
                     attempt_rec.attempt_id,
-                    "failed",
                     error_msg=str(exc),
-                    error_kind=_ERROR_KIND_LLM_FAILURE,
+                    error_kind=RETRY_KIND_LLM_FAILURE,
                     error_detail=repr(exc),
                 )
                 raise
@@ -389,33 +407,27 @@ class WorkflowEngine:
                 if not deadline.expired():
                     # TimeoutError raised by the callback itself, not by the stage
                     # deadline: kind exception, propagated unchanged (AC-2).
-                    await run_store_call(
-                        self._store.finish_attempt,
+                    await self._record_failed_attempt(
                         attempt_rec.attempt_id,
-                        "failed",
                         error_msg=str(exc),
-                        error_kind=_ERROR_KIND_EXCEPTION,
+                        error_kind=RETRY_KIND_EXCEPTION,
                         error_detail=repr(exc),
                     )
                     raise
-                await run_store_call(
-                    self._store.finish_attempt,
+                await self._record_failed_attempt(
                     attempt_rec.attempt_id,
-                    "failed",
                     error_msg=f"timeout after {timeout}s",
-                    error_kind=_ERROR_KIND_TIMEOUT,
+                    error_kind=RETRY_KIND_TIMEOUT,
                     error_detail=str(exc),
                 )
                 raise WorkflowTimeoutError(
                     f"stage {stage_id!r} timed out after {timeout}s"
                 ) from exc
             except Exception as exc:  # noqa: BLE001 — catch-all to persist failure state before re-raising
-                await run_store_call(
-                    self._store.finish_attempt,
+                await self._record_failed_attempt(
                     attempt_rec.attempt_id,
-                    "failed",
                     error_msg=str(exc),
-                    error_kind=_ERROR_KIND_EXCEPTION,
+                    error_kind=RETRY_KIND_EXCEPTION,
                     error_detail=repr(exc),
                 )
                 raise
