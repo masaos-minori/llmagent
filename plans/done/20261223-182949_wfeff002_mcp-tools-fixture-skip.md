@@ -90,7 +90,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the exit check, the stderr line, and the early-exit test | Pending | — | — | |
+| 1 | Add the exit check, the stderr line, and the early-exit test | Completed | — | 20261223-190340 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -100,7 +100,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185612_01_tests_mcp_servers_file_test_mcp_tools_validation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185612_01_tests_mcp_servers_file_test_mcp_tools_validation.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

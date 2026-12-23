@@ -69,10 +69,10 @@ def _port_is_free(port: int) -> bool:
         return True
 
 
-def _wait_for_health(url: str, timeout: float = 10.0) -> bool:
-    """Poll /health until 200 or timeout (seconds)."""
+def _wait_for_health(url: str, proc: subprocess.Popen, timeout: float = 10.0) -> bool:
+    """Poll /health until 200, the server process exits, or timeout (seconds)."""
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+    while time.monotonic() < deadline and proc.poll() is None:
         try:
             resp = httpx.get(url, headers=MCP_TEST_AUTH_HEADERS, timeout=1.0)
             if resp.status_code == 200:
@@ -112,6 +112,14 @@ def _terminate_process(proc: subprocess.Popen, timeout: float) -> None:
     )
 
 
+def _last_stderr_line(proc: subprocess.Popen) -> str:
+    """Return the last non-empty stderr line of a process that has already exited."""
+    if proc.stderr is None:
+        return ""
+    lines = proc.stderr.read().decode(errors="replace").strip().splitlines()
+    return lines[-1] if lines else ""
+
+
 @pytest.fixture()
 def mcp_server(request: pytest.FixtureRequest) -> Any:
     """Fixture: start an MCP server subprocess, yield (port, expected_tools), then stop it."""
@@ -136,16 +144,30 @@ def mcp_server(request: pytest.FixtureRequest) -> Any:
         start_new_session=True,
     )
     health_url = f"http://127.0.0.1:{port}/health"
-    healthy = _wait_for_health(health_url, timeout=15.0)
+    healthy = _wait_for_health(health_url, proc, timeout=15.0)
     if not healthy:
         _terminate_process(proc, timeout=3)
         pytest.skip(
-            f"Server {module}:{port} did not become healthy — possibly missing deps"
+            f"Server {module}:{port} did not become healthy "
+            f"(exit code {proc.returncode}): {_last_stderr_line(proc)}"
         )
 
     yield port, tools
 
     _terminate_process(proc, timeout=5)
+
+
+def test_health_wait_returns_when_the_server_has_exited() -> None:
+    proc = subprocess.Popen(
+        [_PYTHON, "-c", "import sys; sys.exit('boom')"], stderr=subprocess.PIPE
+    )
+    proc.wait(timeout=30)
+    started = time.monotonic()
+
+    assert not _wait_for_health("http://127.0.0.1:9/health", proc, timeout=15.0)
+
+    assert time.monotonic() - started < 5.0
+    assert _last_stderr_line(proc) == "boom"
 
 
 def test_read_tools_schema_matches_hand_written() -> None:

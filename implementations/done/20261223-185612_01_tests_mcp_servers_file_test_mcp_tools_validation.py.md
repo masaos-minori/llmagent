@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190340 | 20261223-190340 | Verified: 4 passed, 4 skipped in 6.26 s (was 63.67 s); skip messages name the cause; gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190340 | 20261223-190340 | Verified: 4 passed, 4 skipped in 6.26 s (was 63.67 s); skip messages name the cause; gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190340 | 20261223-190340 | Verified: 4 passed, 4 skipped in 6.26 s (was 63.67 s); skip messages name the cause; gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190340 | 20261223-190340 | Verified: 4 passed, 4 skipped in 6.26 s (was 63.67 s); skip messages name the cause; gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
