@@ -108,22 +108,11 @@ class TestGetHttpStatusSandboxBackend:
             async def get(self, url: str, timeout: float = 5.0):
                 return _FakeResponse()
 
-        (
-            avail,
-            sandbox,
-            _restart_rec,
-            _op_action,
-            _reason,
-            _self_reported,
-            _dep_summary,
-            _detail_summary,
-            _parse_failure,
-            _probe_result,
-        ) = await service._get_http_status_with_interpretation(
+        status = await service._get_http_status_with_interpretation(
             _FakeClient(), "http://localhost:8009"
         )
-        assert avail == McpAvailability.OK
-        assert sandbox == "firejail"
+        assert status.availability == McpAvailability.OK
+        assert status.sandbox == "firejail"
 
     @pytest.mark.asyncio
     async def test_returns_empty_when_sandbox_backend_missing_from_details(
@@ -146,22 +135,144 @@ class TestGetHttpStatusSandboxBackend:
             async def get(self, url: str, timeout: float = 5.0):
                 return _FakeResponse()
 
-        (
-            avail,
-            sandbox,
-            _restart_rec,
-            _op_action,
-            _reason,
-            _self_reported,
-            _dep_summary,
-            _detail_summary,
-            _parse_failure,
-            _probe_result,
-        ) = await service._get_http_status_with_interpretation(
+        status = await service._get_http_status_with_interpretation(
             _FakeClient(), "http://localhost:8009"
         )
-        assert avail == McpAvailability.OK
-        assert sandbox == ""
+        assert status.availability == McpAvailability.OK
+        assert status.sandbox == ""
+
+
+class TestGetHttpStatusInterpretation:
+    """mcpcallref010: `_get_http_status_with_interpretation()` interprets every
+    probed body once and carries the result on the named result (REQ-001/REQ-002)."""
+
+    @staticmethod
+    def _service_with_body(
+        body: dict[str, object],
+    ) -> tuple[McpStatusService, object]:
+        service = McpStatusService.__new__(McpStatusService)
+
+        class _FakeResponse:
+            status_code = 200
+
+            def json(self):
+                return dict(body)
+
+        class _FakeClient:
+            async def get(self, url: str, timeout: float = 5.0):
+                return _FakeResponse()
+
+        return service, _FakeClient()
+
+    @pytest.mark.asyncio
+    async def test_interpretation_filled_for_ok_body(self) -> None:
+        service, client = self._service_with_body(
+            {"status": "ok", "ready": True, "dependencies": {"db": "up"}}
+        )
+        status = await service._get_http_status_with_interpretation(
+            client, "http://localhost:8009"
+        )
+        assert status.availability == McpAvailability.OK
+        assert status.interpretation is not None
+        assert status.interpretation.self_reported_status == "ok"
+
+    @pytest.mark.asyncio
+    async def test_interpretation_filled_for_empty_body(self) -> None:
+        """An empty body still interprets (status unknown); the row fields stay
+        empty, covered by the probe_all row test below."""
+        service, client = self._service_with_body({})
+        status = await service._get_http_status_with_interpretation(
+            client, "http://localhost:8009"
+        )
+        assert status.availability == McpAvailability.OK
+        assert status.sandbox == ""
+        assert status.interpretation is not None
+        assert status.interpretation.self_reported_status == "unknown"
+        assert status.interpretation.parse_failure_reason is None
+
+    @pytest.mark.asyncio
+    async def test_interpretation_none_when_interpretation_raises(self) -> None:
+        """A dict `details` body makes the interpreter raise; interpretation stays
+        None while the availability and sandbox values still come through."""
+        service, client = self._service_with_body(
+            {
+                "status": "ok",
+                "ready": True,
+                "dependencies": {},
+                "details": {"sandbox_backend": "firejail"},
+            }
+        )
+        status = await service._get_http_status_with_interpretation(
+            client, "http://localhost:8009"
+        )
+        assert status.availability == McpAvailability.OK
+        assert status.sandbox == "firejail"
+        assert status.interpretation is None
+
+
+class _BodyClient:
+    """Async httpx.AsyncClient stand-in whose every GET returns the given body."""
+
+    def __init__(self, body: dict[str, object]) -> None:
+        self._body = body
+
+    async def __aenter__(self) -> _BodyClient:
+        return self
+
+    async def __aexit__(self, *args: object) -> None:
+        pass
+
+    async def get(self, *args: object, **kwargs: object) -> MagicMock:
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = dict(self._body)
+        return resp
+
+
+class TestProbeAllRowInterpretationFields:
+    """mcpcallref010: the displayed row carries the probe's interpretation, and
+    its interpretation-derived fields are copied only for a non-empty dict body."""
+
+    @staticmethod
+    def _cfg() -> McpServerConfig:
+        return McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://127.0.0.1:8000",
+            startup_mode=StartupMode.PERSISTENT,
+            auth_token="test-token",
+        )
+
+    async def _probe_one(self, body: dict[str, object]) -> McpProbeResult:
+        cfg = self._cfg()
+        ctx = MagicMock()
+        ctx.cfg.mcp.mcp_servers = {"srv": cfg}
+        ctx.services_required.runtime_tools = None
+        with patch(
+            "agent.services.mcp_status.httpx.AsyncClient",
+            lambda **kwargs: _BodyClient(body),
+        ):
+            status = McpStatusService(ctx=ctx)
+            results = await status.probe_all()
+        return results[0]
+
+    @pytest.mark.asyncio
+    async def test_row_fields_stay_empty_for_empty_body(self) -> None:
+        row = await self._probe_one({})
+        assert row.interpretation is not None
+        assert row.interpretation.self_reported_status == "unknown"
+        assert row.self_reported_status == ""
+        assert row.dependency_summary == []
+        assert row.details_summary == []
+
+    @pytest.mark.asyncio
+    async def test_row_copies_interpretation_fields_for_ok_body(self) -> None:
+        row = await self._probe_one(
+            {"status": "ok", "ready": True, "dependencies": {"db": "up"}}
+        )
+        assert row.interpretation is not None
+        assert row.self_reported_status == "ok"
+        assert row.dependency_summary == ["db: up"]
+        assert row.details_summary == []
 
 
 class TestProbeAllHealthTimeout:

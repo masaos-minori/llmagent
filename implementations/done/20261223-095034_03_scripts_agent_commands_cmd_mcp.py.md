@@ -64,9 +64,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

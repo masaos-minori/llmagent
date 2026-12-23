@@ -18,6 +18,7 @@ from agent.services.config_pending_state import PendingConfigState, PendingMcpRe
 from agent.services.enums import McpAvailability, McpTier
 from agent.services.mcp_status import McpStatusService
 from agent.services.models import McpProbeResult, ProcessInfoSnapshot
+from agent.shared.health_models import interpret_health_body
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import McpServerHealthState
 from shared.runtime_tool import RuntimeTool, build_runtime_tool
@@ -1285,6 +1286,122 @@ class TestLlmVisibleToolCount:
 
     def test_rows_lacking_the_key_do_not_count(self) -> None:
         assert llm_visible_tool_count([{"name": "a"}]) == 0
+
+
+class TestHealthInterpretationCarried:
+    """mcpcallref010: the probe carries the interpretation on the row, so the
+    formatter reads it instead of re-interpreting the body (REQ-002/REQ-003)."""
+
+    _OK_BODY: dict[str, object] = {
+        "status": "ok",
+        "ready": True,
+        "dependencies": {"db": "up"},
+    }
+    _VIOLATION_BODY: dict[str, object] = {"audit_availability": "nonsense"}
+
+    @staticmethod
+    def _row(
+        body: dict[str, object],
+        *,
+        interpretation: object,
+        reachable: bool = True,
+    ) -> McpProbeResult:
+        return McpProbeResult(
+            key="srv",
+            transport="http",
+            startup_mode="persistent",
+            auth=False,
+            tier=McpTier.READ_ONLY,
+            role="",
+            availability=McpAvailability.OK,
+            health="HEALTHY",
+            endpoint="http://127.0.0.1:8000",
+            reachable=reachable,
+            body=body,
+            interpretation=interpretation,
+        )
+
+    @pytest.mark.parametrize(
+        "body",
+        [_OK_BODY, _VIOLATION_BODY, {}],
+        ids=["ok", "contract-violation", "empty"],
+    )
+    def test_output_identical_with_and_without_carried_interpretation(
+        self, body: dict[str, object]
+    ) -> None:
+        from agent.commands import cmd_mcp
+
+        real = interpret_health_body
+        carried = self._row(body, interpretation=real(body))
+        bare = self._row(body, interpretation=None)
+        with patch.object(cmd_mcp, "interpret_health_body", wraps=real) as fmt_mock:
+            with_carried = cmd_mcp._format_health_interpretation(carried)
+            without = cmd_mcp._format_health_interpretation(bare)
+        assert with_carried == without
+        # Only the bare row triggers the fallback; the carried row never calls.
+        assert fmt_mock.call_count == 1
+
+    def test_unreachable_row_output_identical_with_and_without(self) -> None:
+        from agent.commands import cmd_mcp
+
+        real = interpret_health_body
+        carried = self._row(
+            self._OK_BODY, interpretation=real(self._OK_BODY), reachable=False
+        )
+        bare = self._row(self._OK_BODY, interpretation=None, reachable=False)
+        assert cmd_mcp._format_health_interpretation(carried) == (
+            cmd_mcp._format_health_interpretation(bare)
+        )
+        assert "Agent observed: unreachable" in cmd_mcp._format_health_interpretation(
+            carried
+        )
+
+    def test_error_line_when_interpretation_raises(self) -> None:
+        from agent.commands import cmd_mcp
+
+        # A dict `details` body makes the real interpreter raise; the row built
+        # without a carried interpretation keeps the error line (AC-3).
+        body = {"status": "ok", "details": {"sandbox_backend": "firejail"}}
+        out = cmd_mcp._format_health_interpretation(
+            self._row(body, interpretation=None)
+        )
+        assert "[!] Interpretation error" in out
+
+    @pytest.mark.asyncio
+    async def test_probe_interprets_each_body_once(self) -> None:
+        """AC-2: the service interprets the probed body once and the formatter
+        on the resulting row adds no second call."""
+        from agent.commands import cmd_mcp
+        from agent.services import mcp_status
+
+        real = interpret_health_body
+        ok_body = dict(self._OK_BODY)
+
+        class _FakeResponse:
+            status_code = 200
+
+            def json(self):
+                return dict(ok_body)
+
+        class _FakeClient:
+            async def get(self, url: str, timeout: float = 5.0):
+                return _FakeResponse()
+
+        service = McpStatusService.__new__(McpStatusService)
+        with (
+            patch.object(mcp_status, "interpret_health_body", wraps=real) as probe_mock,
+            patch.object(cmd_mcp, "interpret_health_body", wraps=real) as fmt_mock,
+        ):
+            status = await service._get_http_status_with_interpretation(
+                _FakeClient(), "http://localhost:8009"
+            )
+            assert status.interpretation is not None
+            row = self._row(
+                status.probe_result.body, interpretation=status.interpretation
+            )
+            cmd_mcp._format_health_interpretation(row)
+        assert probe_mock.call_count == 1
+        assert fmt_mock.call_count == 0
 
 
 # ── /mcp command definition verification ────────────────────────────────────────

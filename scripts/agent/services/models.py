@@ -33,6 +33,7 @@ from agent.services.enums import (
     McpTier,
 )
 from agent.services.exceptions import ConfigReloadValidationError
+from agent.shared.health_models import HealthInterpretation
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,9 @@ class McpProbeResult:
         parse_failure_reason: Reason why the /health body could not be parsed
         static_visibility: Whether the server's tools are statically visible to the
             LLM (config-derived; False when startup_mode=none)
+        interpretation: Structured interpretation of the /health body, carried from
+            the probe so the formatter does not re-interpret; None only when
+            interpretation raised on the probed body
     """
 
     key: str
@@ -123,6 +127,7 @@ class McpProbeResult:
     details_summary: list[str] = field(default_factory=list)
     parse_failure_reason: str | None = None
     static_visibility: bool = True
+    interpretation: HealthInterpretation | None = None
 
 
 @dataclass(frozen=True)

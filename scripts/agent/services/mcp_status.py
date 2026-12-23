@@ -21,7 +21,11 @@ from agent.services.enums import McpAvailability, McpTier
 from agent.services.exceptions import McpProbeError
 from agent.services.mcp_health import _probe_mcp_health_detail
 from agent.services.models import McpProbeResult
-from agent.shared.health_models import McpHealthProbeResult, interpret_health_body
+from agent.shared.health_models import (
+    HealthInterpretation,
+    McpHealthProbeResult,
+    interpret_health_body,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +98,32 @@ class McpPendingRow:
     field_paths: tuple[str, ...]
 
 
+@dataclasses.dataclass(frozen=True)
+class _HttpHealthStatus:
+    """Named result of `_get_http_status_with_interpretation()` (mcpcallref010).
+
+    Replaces the ten-element tuple return so the caller reads each value by name.
+
+    Attributes:
+        availability: Availability status enum for the probed endpoint.
+        sandbox: Sandbox backend read from the body details, "" when absent.
+        restart_recommended: Whether the probe result recommends a restart.
+        operator_action_required: Whether the probe result asks for operator action.
+        parse_failure_reason: Probe parse error; None when the body parsed.
+        interpretation: Structured interpretation of the probed body; None when
+            interpretation raised, and always None on the no-URL path.
+        probe_result: The raw probe result the displayed row reads from.
+    """
+
+    availability: McpAvailability
+    sandbox: str
+    restart_recommended: bool
+    operator_action_required: bool
+    parse_failure_reason: str | None
+    interpretation: HealthInterpretation | None
+    probe_result: McpHealthProbeResult
+
+
 class McpStatusService:
     """Probe all configured MCP servers and collect their health statuses."""
 
@@ -155,20 +185,29 @@ class McpStatusService:
             if t.server_key == key
         ]
         tier = _tier_for_server(_server_tool_tiers)
-        (
-            availability,
-            sandbox_backend,
-            restart_rec_http,
-            op_action_http,
-            _body_reason,
-            self_reported_status,
-            dep_summary,
-            detail_summary,
-            parse_failure_reason,
-            probe_result,
-        ) = await self._get_http_status_with_interpretation(
+        http_status = await self._get_http_status_with_interpretation(
             probe, cfg.url, cfg.auth_headers(), timeout_sec=timeout_sec
         )
+        availability = http_status.availability
+        sandbox_backend = http_status.sandbox
+        restart_rec_http = http_status.restart_recommended
+        op_action_http = http_status.operator_action_required
+        parse_failure_reason = http_status.parse_failure_reason
+        probe_result = http_status.probe_result
+        # The row's interpretation-derived fields are copied only for a non-empty
+        # dict body, which keeps today's values (mcpcallref010).
+        self_reported_status = ""
+        dep_summary: list[str] = []
+        detail_summary: list[str] = []
+        interp = http_status.interpretation
+        if (
+            interp is not None
+            and probe_result.body
+            and isinstance(probe_result.body, dict)
+        ):
+            self_reported_status = interp.self_reported_status
+            dep_summary = interp.dependency_summary
+            detail_summary = interp.details_summary
         health = _resolve_health_state(ctx, key).value.upper()
         lifecycle = ctx.services_required.lifecycle
         lifecycle_state = lifecycle.get_transport_state(key).value
@@ -234,6 +273,7 @@ class McpStatusService:
             details_summary=detail_summary,
             parse_failure_reason=parse_failure_reason,
             static_visibility=not cfg.is_disabled,
+            interpretation=interp,
         )
         return result
 
@@ -244,41 +284,26 @@ class McpStatusService:
         headers: dict[str, str] | None = None,
         *,
         timeout_sec: float | None = None,
-    ) -> tuple[
-        McpAvailability,
-        str,
-        bool,
-        bool,
-        str,
-        str,
-        list[str],
-        list[str],
-        str | None,
-        McpHealthProbeResult,
-    ]:
+    ) -> _HttpHealthStatus:
         """Probe the MCP server health endpoint and return availability with interpretation.
 
         `timeout_sec` is the server's effective `health_timeout` (REQ-001); the client's own
         timeout applies when it is not supplied.
 
-        Returns (availability, sandbox, restart_rec, op_action, reason,
-                 self_reported_status, dep_summary, detail_summary, parse_failure_reason,
-                 probe_result).
+        Returns an `_HttpHealthStatus`: availability, sandbox, restart_rec, op_action,
+        parse_failure_reason, interpretation and the raw probe_result. The interpretation
+        runs once per probed body, including an empty one, so the formatter never
+        re-interprets (mcpcallref010 REQ-002).
         """
-        from agent.shared.health_models import McpHealthProbeResult
-
         if not url:
-            return (
-                McpAvailability.NO_URL,
-                "",
-                False,
-                False,
-                "",
-                "",
-                [],
-                [],
-                None,
-                McpHealthProbeResult(
+            return _HttpHealthStatus(
+                availability=McpAvailability.NO_URL,
+                sandbox="",
+                restart_recommended=False,
+                operator_action_required=False,
+                parse_failure_reason=None,
+                interpretation=None,
+                probe_result=McpHealthProbeResult(
                     reachable=False,
                     status_code=None,
                     restart_recommended=False,
@@ -290,69 +315,48 @@ class McpStatusService:
             probe, url, headers, timeout_sec=timeout_sec
         )
         sandbox = ""
-        reason = ""
-        self_reported_status = ""
-        dep_summary: list[str] = []
-        detail_summary: list[str] = []
-        parse_failure_reason: str | None = None
+        interpretation: HealthInterpretation | None = None
+        try:
+            interpretation = interpret_health_body(probe_result.body)
+        except Exception:  # noqa: BLE001 — non-crashing on interpretation error
+            pass
         if probe_result.body and isinstance(probe_result.body, dict):
             details = probe_result.body.get("details", {})
             if isinstance(details, dict):
                 sb = details.get("sandbox_backend", "")
                 if sb:
                     sandbox = str(sb)
-            reason_raw = probe_result.body.get("reason") or probe_result.body.get(
-                "message"
-            )
-            if reason_raw is not None:
-                reason = str(reason_raw)
-            # Interpret the health body for structured fields
-            try:
-                interp = interpret_health_body(probe_result.body)
-                self_reported_status = interp.self_reported_status
-                dep_summary = interp.dependency_summary
-                detail_summary = interp.details_summary
-            except Exception:  # noqa: BLE001 — non-crashing on interpretation error
-                pass
+        parse_failure_reason: str | None = None
         if probe_result.parse_failed:
             parse_failure_reason = probe_result.parse_error
         elif not probe_result.reachable or probe_result.status_code is None:
-            return (
-                McpAvailability.FAIL,
-                sandbox,
-                False,
-                False,
-                reason,
-                self_reported_status,
-                dep_summary,
-                detail_summary,
-                parse_failure_reason,
-                probe_result,
+            return _HttpHealthStatus(
+                availability=McpAvailability.FAIL,
+                sandbox=sandbox,
+                restart_recommended=False,
+                operator_action_required=False,
+                parse_failure_reason=parse_failure_reason,
+                interpretation=interpretation,
+                probe_result=probe_result,
             )
         if probe_result.status_code == HTTPStatus.OK:
-            return (
-                McpAvailability.OK,
-                sandbox,
-                probe_result.restart_recommended,
-                probe_result.operator_action_required,
-                reason,
-                self_reported_status,
-                dep_summary,
-                detail_summary,
-                parse_failure_reason,
-                probe_result,
+            return _HttpHealthStatus(
+                availability=McpAvailability.OK,
+                sandbox=sandbox,
+                restart_recommended=probe_result.restart_recommended,
+                operator_action_required=probe_result.operator_action_required,
+                parse_failure_reason=parse_failure_reason,
+                interpretation=interpretation,
+                probe_result=probe_result,
             )
-        return (
-            McpAvailability.HTTP_ERROR,
-            sandbox,
-            probe_result.restart_recommended,
-            probe_result.operator_action_required,
-            reason,
-            self_reported_status,
-            dep_summary,
-            detail_summary,
-            parse_failure_reason,
-            probe_result,
+        return _HttpHealthStatus(
+            availability=McpAvailability.HTTP_ERROR,
+            sandbox=sandbox,
+            restart_recommended=probe_result.restart_recommended,
+            operator_action_required=probe_result.operator_action_required,
+            parse_failure_reason=parse_failure_reason,
+            interpretation=interpretation,
+            probe_result=probe_result,
         )
 
 

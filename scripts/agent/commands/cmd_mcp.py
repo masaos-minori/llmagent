@@ -89,7 +89,9 @@ def _format_health_interpretation(result: McpProbeResult) -> str:
     max_detail_len = 200
     lines: list[str] = []
     try:
-        interp = interpret_health_body(result.body)
+        # The probe carries the interpretation when it succeeded (mcpcallref010
+        # REQ-002); the fallback keeps rows built without one working.
+        interp = result.interpretation or interpret_health_body(result.body)
         # Status comparison
         agent_observed = "reachable" if result.reachable else "unreachable"
         lines.append(f"  Self-reported: {_display_value(interp.self_reported_status)}")

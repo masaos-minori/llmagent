@@ -6,7 +6,7 @@
 - One file: `scripts/agent/services/mcp_status.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Ten-element return type, `_body_reason`, `from agent.shared.health_models import McpHealthProbeResult` inside the method (checked in Step 2).
+- Repository evidence (from the Plan): Ten-element return type, the _body_reason unpacking, `from agent.shared.health_models import McpHealthProbeResult` inside the method (checked in Step 2). Verified 20261223 against the current source: the ten-element tuple return, the _body_reason value and the method-local import all exist; this procedure removes all three.
 - An empty body yields `HealthInterpretation` with status `unknown`, the same object the formatter computes today, while `self_reported_status` on the row stays empty.
 
 ## Design decisions
@@ -62,9 +62,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-020736_mcpcallref004_serialization-stats-single-source.md phase all - both edit cmd_mcp.py and test_cmd_mcp.py |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gate cleared by owner decision 20261223: blocking plan mcpcallref004 executed and archived on origin/master (23ac5565c) Implemented; module pytest+ruff+mypy+lint-imports+full gates pass (stale-ref fixed: _body_reason plain wording) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
