@@ -301,9 +301,9 @@ class TestInterruptibleSleep:
 
         begin = time.monotonic()
         task = asyncio.ensure_future(set_later())
-        assert await interruptible_sleep(event, 0.1) is True
+        assert await interruptible_sleep(event, 10.0) is True
         await task
-        assert time.monotonic() - begin < 0.1
+        assert time.monotonic() - begin < 5.0
 
     @pytest.mark.asyncio
     async def test_none_event_returns_false_after_the_delay(self):

@@ -30,11 +30,11 @@ Base response shape: `{"status":"ok","ready":bool,"liveness":true,"restart_recom
 - **HTTP 200**: Server is fully healthy (`status="ok"`, `ready=true`)
 - **HTTP 503**: Server has dependency or Security Posture failures (`status="degraded"`, `ready=false`)
 
-The mcp subcommand's `status` action (`McpStatusService.probe_all()`) reads both the HTTP status code and the `restart_recommended`/`operator_action_required` fields in the response body, reflecting them in the `health_reason` column. This is for display only and does not trigger automatic restarts (see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md) for manual recovery).
+The mcp subcommand's `status` action (`McpStatusService.probe_all()`) reads both the HTTP status code and the `restart_recommended`/`operator_action_required` fields in the response body. The `health_reason` column is the first readiness reason code derived from the body (see [mcp_06_10_health-reasons-and-error-kinds.md](mcp_06_10_health-reasons-and-error-kinds.md), Display Reason). This is for display only and does not trigger automatic restarts (see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md) for manual recovery).
 
 ### Degraded responses
 
-A degraded server returns HTTP 503 with `status="degraded"`, `ready=false`, and a server-specific unmet condition in `dependencies` (for example `{"shell": "sh not found in PATH"}` for shell-mcp, or `{"embed_url": "unreachable"}` for rag-pipeline-mcp when the embedding URL is configured but unreachable). The mcp subcommand's `status` action reflects it in `health_reason` as `operator_action_required` (display only; no automatic restart occurs).
+A degraded server returns HTTP 503 with `status="degraded"`, `ready=false`, and a server-specific unmet condition in `dependencies` (for example `{"shell": "sh not found in PATH"}` for shell-mcp, or `{"embed_url": "unreachable"}` for rag-pipeline-mcp when the embedding URL is configured but unreachable). The mcp subcommand's `status` action reports the first readiness reason code in `health_reason`.
 
 ## Verification via /v1/tools
 
