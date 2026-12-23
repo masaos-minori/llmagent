@@ -101,7 +101,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the checks out of the loop | Pending | — | — | |
+| 1 | Move the checks out of the loop | Completed | — | 20261223-213037 |  |
 | 2 | Qualify the two sentences | Pending | — | — | |
 
 ### Blocker Log
@@ -112,7 +112,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213024_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213024_02_skills_plan-to-implementation-procedure_quickref.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213024_03_skills_code-implementation_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +136,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-001 | Required Changes | `skills/plan-to-implementation-procedure/quickref.md` | 1 | AC-1, AC-2 | text review | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `skills/plan-to-implementation-procedure/quickref.md` | 1 | AC-1, AC-2 | text review | Confirmed by repository evidence |
 | REQ-004 | Required Changes | `skills/code-implementation/workflow.md` | 2 | AC-4 | text review | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213024 -->

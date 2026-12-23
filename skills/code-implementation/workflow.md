@@ -360,7 +360,7 @@ recorded as `Not run: {reason}` in the row's Notes, never dropped silently.
 The gate tool below applies the `rules/tool-gates.md` rows each changed non-`docs/` file triggers (Step 6 covers `docs/*.md`).
 A changed `tools/*.py` file follows `rules/pipeline.md` "Adding a new tool": pass the file
 path to `uv run mypy` explicitly as the narrowest check (a bare `uv run mypy` also covers `tools/` but reports every file's findings).
-Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once, not the table by hand (exceptions below): it selects
+Run `uv run python tools/run_validation_gates.py` (default fast mode) once per cycle, not the table by hand (exceptions below): it selects
 the `rules/tool-gates.md` checkers for every changed file, `docs/*.md` included (Step 4's
 documentation-only case and Step 6 reuse this run); it never sees an untracked file, so run
 `git add -N <path>` for each new file first. Run a row by hand
@@ -454,7 +454,7 @@ If Step 5 made no edits (no changed file matched a Task scope row), skip this st
 content checks entirely and mark Step 6 Completed with Notes = `N/A: no documentation
 changes to validate`.
 
-Run `uv run python tools/run_validation_gates.py` once after Step 5's edits: it maps each
+Run `uv run python tools/run_validation_gates.py` once per cycle, after Step 5's edits: it maps each
 edited `docs/*.md` file to the checkers `rules/tool-gates.md` "When to run which tool" requires
 (`AGENTS.md` Global Rule 9: MUST NOT rely on manual review alone for what they automate).
 Run a row by hand only as Step 3e says. MUST NOT hardcode checker invocations here (that table is the single source of truth).

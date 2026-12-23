@@ -181,7 +181,7 @@ Four sub-steps: 3b runs once before the row loop; then, per target-file row in o
 
 ### Step 3a: Verify the Plan's claims (adversarial verification; per row)
 
-First action: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify; 1: only the files it lists; 2: all). For `path:LINE` claims, then run `uv run python tools/check_plan_citations.py {plan_path} --drift`: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift.
+Use Step 3b's Plan-wide check results; re-run them only after a Plan correction.
 
 Treat the Plan's descriptions of current source-code behavior as claims (they may have gone
 stale since approval). Apply `rules/ai-execution.md` Adversarial Verification (Base) before
@@ -220,7 +220,9 @@ Scope this check to the corrected claim, not a full re-verification of every pri
 related tests have each been checked once against the Plan's claim about them, and any
 disconfirming finding has been corrected in the Plan document.
 
-### Step 3b: Prepare the shared pass timestamp (once, first)
+### Step 3b: Plan-wide checks and pass timestamp (once, first)
+
+Once per Plan, run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code per `rules/ai-execution.md` Adversarial Verification (Base) (0: MUST NOT re-verify; 1: only the listed files; 2: all). For `path:LINE` claims, then run `uv run python tools/check_plan_citations.py {plan_path} --drift` (exit 1 on drift).
 
 Apply `rules/workflow-lifecycle.md` Evidence-Only vs. Target Files: a file belongs under
 `Target file` only if it is a row in the Plan's `Implementation Target Files` table
@@ -309,8 +311,8 @@ For each row in `Implementation Target Files`, in the order they appear in that 
     this row's `seq`.
   - Before writing, follow the "Names a procedure creates or cites" checklist of `templates/implementation-procedure.md` (`tools/mark_procedure_new_symbols.py` marks symbols).
   - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` and
-    `uv run python tools/check_workitem_traceability.py --file {document_path}`. For each mismatch, or
-    for the whole Plan: `uv run python tools/finalize_procedures.py {plan_path}`:
+    `uv run python tools/check_workitem_traceability.py --file {document_path}`. On a mismatch, run
+    `uv run python tools/finalize_procedures.py {plan_path}` (Step 4's finish command covers the pass) and
     read the "Step 3c: stale mismatch classification" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
   - If the resulting path already exists (an interrupted cycle is being resumed): read the "Step 3c: existing output path" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 - Classify each evidence gap encountered while investigating a row as Blocking or
