@@ -11,7 +11,12 @@ import dataclasses
 import inspect
 
 import pytest
-from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
+from agent.memory.embedding_client import (
+    EmbeddingClient,
+    EmbeddingClientConfig,
+    EmbeddingErrorKind,
+    EmbeddingResult,
+)
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.extract import _make_summary
 from agent.memory.models import (
@@ -22,10 +27,6 @@ from agent.memory.models import (
     MemorySnippet,
 )
 from agent.memory.retrieval_helpers import rrf_merge
-from agent.memory.types import (
-    EmbeddingErrorKind,
-    EmbeddingResult,
-)
 from shared.memory_defaults import MEMORY_MAX_SUMMARY_CHARS
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

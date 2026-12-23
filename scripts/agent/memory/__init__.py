@@ -15,6 +15,5 @@ Sub-modules:
   services          : MemoryServices facade
   snippet_filter    : filtering policies for memory snippets before injection
   store             : read accessors for the canonical episodic tables
-  types             : Runtime types (EmbeddingResult, EmbeddingErrorKind)
   write_ops         : canonical event write path
 """

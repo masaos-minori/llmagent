@@ -1,6 +1,16 @@
 entries:
 - file: scripts/agent/memory/embedding_client.py
   kind: class
+  name: EmbeddingErrorKind
+  signature: class EmbeddingErrorKind
+  summary: Enumeration of embedding failure reasons.
+- file: scripts/agent/memory/embedding_client.py
+  kind: class
+  name: EmbeddingResult
+  signature: class EmbeddingResult
+  summary: Result of an embedding generation attempt.
+- file: scripts/agent/memory/embedding_client.py
+  kind: class
   name: EmbeddingClientConfig
   signature: class EmbeddingClientConfig
   summary: Configuration for the embedding client connection.
@@ -217,16 +227,6 @@ entries:
   name: MemoryStore
   signature: class MemoryStore
   summary: Canonical event read accessors on the store's connection.
-- file: scripts/agent/memory/types.py
-  kind: class
-  name: EmbeddingErrorKind
-  signature: class EmbeddingErrorKind
-  summary: Enumeration of embedding failure reasons.
-- file: scripts/agent/memory/types.py
-  kind: class
-  name: EmbeddingResult
-  signature: class EmbeddingResult
-  summary: Result of an embedding generation attempt.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: save_event

@@ -17,7 +17,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.memory import write_ops
-from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
+from agent.memory.embedding_client import (
+    EmbeddingClient,
+    EmbeddingClientConfig,
+    EmbeddingResult,
+)
 from agent.memory.enums import EventType, RelationType
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.extract import ExtractionPolicy
@@ -36,7 +40,6 @@ from agent.memory.models import (
 from agent.memory.retriever import HybridRetriever
 from agent.memory.snippet_filter import PAST_OBSERVATION_LABEL
 from agent.memory.store import MemoryStore
-from agent.memory.types import EmbeddingResult
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG

@@ -14,8 +14,8 @@ import pytest
 from agent.memory.embedding_client import (
     EmbeddingClient,
     EmbeddingClientConfig,
+    EmbeddingResult,
 )
-from agent.memory.types import EmbeddingResult
 from db.store_protocols import get_embedding_dims
 
 _VALID_EMBEDDING = [0.1] * get_embedding_dims()

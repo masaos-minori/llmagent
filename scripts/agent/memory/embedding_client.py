@@ -1,6 +1,7 @@
 """scripts/agent/memory/embedding_client.py
 
-EmbeddingClient — HTTP embedding service with retry and circuit breaker.
+EmbeddingClient — HTTP embedding service with retry and circuit breaker, and the
+embedding outcome types it produces (`EmbeddingResult`, `EmbeddingErrorKind`).
 """
 
 from __future__ import annotations
@@ -9,14 +10,13 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
+from enum import StrEnum
 
 import httpx
 from db.store_protocols import get_embedding_dims
 from shared.json_utils import parse_http_json_value
 from shared.memory_defaults import MEMORY_EMBED_TIMEOUT_SEC
 from shared.vector_validation import embedding_from_payload, first_element_violation
-
-from agent.memory.types import EmbeddingErrorKind, EmbeddingResult
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,29 @@ _LOCAL_PREFIXES = (
     "https://localhost",
     "https://127.0.0.1",
 )
+
+
+class EmbeddingErrorKind(StrEnum):
+    """Enumeration of embedding failure reasons.
+
+    StrEnum allows: result.error_kind == "disabled" → True without .value access.
+    """
+
+    DISABLED = "disabled"
+    CIRCUIT_OPEN = "circuit_open"
+    TIMEOUT = "timeout"
+    HTTP_ERROR = "http_error"
+    INVALID_RESPONSE = "invalid_response"
+    UNKNOWN_ERROR = "unknown_error"
+
+
+@dataclass
+class EmbeddingResult:
+    """Result of an embedding generation attempt."""
+
+    success: bool
+    embedding: list[float] | None = None
+    error_kind: EmbeddingErrorKind | None = None
 
 
 @dataclass

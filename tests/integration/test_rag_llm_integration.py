@@ -9,7 +9,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.memory.types import EmbeddingResult
+from agent.memory.embedding_client import EmbeddingResult
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 

@@ -16,13 +16,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent import capacity_monitor as capacity_monitor_module
 from agent.capacity_monitor import _FRESHNESS_WINDOW_SECONDS, CapacityMonitor
-from agent.memory.embedding_client import EmbeddingClient
+from agent.memory.embedding_client import EmbeddingClient, EmbeddingResult
 from agent.memory.enums import EventType
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.models import EpisodicEvent
 from agent.memory.retriever import HybridRetriever
-from agent.memory.types import EmbeddingResult
 from agent.session_persister import SessionPersister
 from agent.workflow.state_store import StateStore
 from db.config import CapacityThresholds, DbConfig

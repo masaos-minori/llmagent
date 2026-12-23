@@ -38,7 +38,9 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
-| `scripts/agent/memory/embedding_client.py` | `EmbeddingClientConfig` | `class EmbeddingClientConfig` | Configuration for the embedding client connection. |
+| `scripts/agent/memory/embedding_client.py` | `EmbeddingErrorKind` | `class EmbeddingErrorKind` | Enumeration of embedding failure reasons. |
+|  | `EmbeddingResult` | `class EmbeddingResult` | Result of an embedding generation attempt. |
+|  | `EmbeddingClientConfig` | `class EmbeddingClientConfig` | Configuration for the embedding client connection. |
 |  | `EmbeddingClientStatus` | `class EmbeddingClientStatus` | Runtime health status of the embedding client. |
 |  | `EmbeddingClient` | `class EmbeddingClient` | Async HTTP client for embedding generation. |
 | `scripts/agent/memory/enums.py` | `RetrievalMode` | `class RetrievalMode` | Modes for retrieving memory entries. |
@@ -81,8 +83,6 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `neutralize_snippet_text` | `def neutralize_snippet_text(text) -> str` | Return *text* as a single line that cannot forge the memory block header. |
 |  | `build_memory_block` | `def build_memory_block(snippets) -> str` | Return the memory block for *snippets*, or an empty string for none. |
 | `scripts/agent/memory/store.py` | `MemoryStore` | `class MemoryStore` | Canonical event read accessors on the store's connection. |
-| `scripts/agent/memory/types.py` | `EmbeddingErrorKind` | `class EmbeddingErrorKind` | Enumeration of embedding failure reasons. |
-|  | `EmbeddingResult` | `class EmbeddingResult` | Result of an embedding generation attempt. |
 | `scripts/agent/memory/write_ops.py` | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, db, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
 |  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config, db) -> None` | Record one canonical relation between two events. |
 |  | `increment_recurrence` | `def increment_recurrence(event_id, *, db_config, db) -> None` | Increment the recurrence counter of one canonical event. |

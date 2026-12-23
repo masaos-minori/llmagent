@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """tests/test_memory_types.py
-Unit tests for agent/memory/types.py — EmbeddingResult.
+Unit tests for agent/memory/embedding_client.py — EmbeddingResult.
 
 The retired DTOs this file used to assert (`MemoryEntry`, `MemoryQuery`, `MemoryHit`) have no
 canonical replacement shape, so the retained coverage is the vocabulary and the embedding outcome.
@@ -9,7 +9,7 @@ canonical replacement shape, so the retained coverage is the vocabulary and the 
 
 from __future__ import annotations
 
-from agent.memory.types import EmbeddingResult
+from agent.memory.embedding_client import EmbeddingResult
 
 # ── EmbeddingResult ──
 

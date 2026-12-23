@@ -12,7 +12,7 @@ import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.memory.embedding_client import EmbeddingClient
+from agent.memory.embedding_client import EmbeddingClient, EmbeddingResult
 from agent.memory.enums import EventType
 from agent.memory.injection import InjectionPolicy, MemoryInjectionService
 from agent.memory.models import EpisodicEvent, EpisodicHit
@@ -23,7 +23,6 @@ from agent.memory.snippet_filter import (
     filter_pii,
     truncate_snippet,
 )
-from agent.memory.types import EmbeddingResult
 from agent.repository_context import BLOCK_END, BLOCK_START
 
 # ── PII Filtering ──────────────────────────────────────────────────────────────

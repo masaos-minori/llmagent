@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 from agent.memory import write_ops
+from agent.memory.embedding_client import EmbeddingResult
 from agent.memory.enums import EventType
 from agent.memory.extract import extract_memories
 from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever, VectorRetriever
 from agent.memory.store import MemoryStore
-from agent.memory.types import EmbeddingResult
 from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql

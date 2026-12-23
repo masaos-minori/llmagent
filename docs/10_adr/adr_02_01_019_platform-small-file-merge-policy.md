@@ -313,6 +313,14 @@ cycle. The Plan recorded fan-in 7 with fan-in 8 as the consequence of the
 eighth producer `token_display`, so 8 is the count at this note. The base is
 not mergeable into any mixin. (Plan `cmdrev010: mixin-base-helper-claim`.)
 
+Decision 2026-12-23 for `agent/memory/types.py` (not a row of the table above): re-verified with
+`tools/scan_import_graph.py` as fan-in 1, fan-out 0, no cycle, one production importer
+`agent.memory.embedding_client`. The merge was approved under the owner's standing instruction to
+proceed with the recommended option, and the two types (`EmbeddingErrorKind`, `EmbeddingResult`) now
+live in `agent/memory/embedding_client.py`. Nine test imports, the manifest row, and the generated
+reference rows were updated, the last two through `tools/generate_reference_table.py`.
+`enums.py` and `exceptions.py` are not part of this decision.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |

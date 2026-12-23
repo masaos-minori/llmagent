@@ -14,6 +14,7 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from agent.memory.embedding_client import EmbeddingResult
 from agent.memory.enums import EventType
 from agent.memory.exceptions import InjectionValidationError
 from agent.memory.injection import (
@@ -24,7 +25,6 @@ from agent.memory.injection import (
 from agent.memory.models import EpisodicEvent, EpisodicHit, MemorySnippet
 from agent.memory.services import MemoryServices
 from agent.memory.snippet_filter import PAST_OBSERVATION_LABEL
-from agent.memory.types import EmbeddingResult
 
 pytestmark = pytest.mark.contract
 
