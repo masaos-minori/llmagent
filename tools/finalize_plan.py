@@ -9,7 +9,8 @@ Two stages, chosen with `--stage`:
   - `tools/backtick_plan_related_tests.py` (a pending citation to wrap is a finding;
     `--apply` writes the wrap, which is idempotent);
   - `tools/check_workitem_structure.py --file <plan>`;
-  - `tools/audit_plan_target_paths.py <plan>`.
+  - `tools/audit_plan_target_paths.py <plan>`;
+  - `tools/_plan_content_checks.py <plan>` (traceability, `Affected areas`, risks, step order).
 - `post-freeze`: `tools/check_plan_target_overlaps.py --plan <plan>`. It is report-only: a
   listed overlap is printed for the judgment of `issue-to-plan` Step 8b (compatible,
   sequencing dependency, or conflict) and never changes the exit code.
@@ -72,6 +73,7 @@ def pre_freeze_checks(
         backtick_result(root, plan, apply, dry_run),
         run_check(root, "check_workitem_structure.py", "--file", plan),
         run_check(root, "audit_plan_target_paths.py", plan),
+        run_check(root, "_plan_content_checks.py", plan),
     ]
 
 

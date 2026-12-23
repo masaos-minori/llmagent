@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import tools.finalize_plan as fpl
+from tools._plan_content_checks import content_findings
 from tools.finalize_procedures import CheckResult
 
 PLAN = "plans/20261201-000000_demo_plan.md"
@@ -44,6 +45,7 @@ def test_pre_freeze_passes_when_all_checks_pass(
         fpl.BACKTICK_TOOL,
         "check_workitem_structure.py",
         "audit_plan_target_paths.py",
+        "_plan_content_checks.py",
     ]
     assert capsys.readouterr().out.count("OK:") == 1
 
@@ -85,7 +87,7 @@ def test_every_check_runs_after_a_failure_and_only_failures_print(
     )
     assert fpl.run(Path(PLAN), Path("."), fpl.PRE_FREEZE, False, False) == 1
     out = capsys.readouterr().out
-    assert len(calls) == 3
+    assert len(calls) == 4
     assert "check_workitem_structure.py | exit 1" in out
     assert "audit_plan_target_paths.py | exit 1" in out
     assert fpl.BACKTICK_TOOL not in out
@@ -154,3 +156,51 @@ def test_post_freeze_without_overlap_prints_ok(
 
 def test_missing_plan_is_a_usage_error(tmp_path: Path) -> None:
     assert fpl.main([str(tmp_path / "missing.md")]) == 2
+
+
+def _plan(**overrides: str) -> str:
+    parts = {
+        "requirements": "- `REQ-001`: x",
+        "targets": "| File Path | Change Responsibility |\n|---|---|\n| `a.py` | x |\n| `b.md` | y |",
+        "steps": "1. **Phase 1** (REQ-001; `a.py`, `b.md`)",
+        "criteria": "- `AC-1` (`REQ-001`): x",
+        "tests": "- `REQ-001`: x",
+        "areas": "| File | Change |\n|---|---|\n| `a.py` | Modify |",
+        "risks": "- **Risk**: r. **Mitigation**: m.",
+        "trace": "| Requirement ID | Test |\n|---|---|\n| REQ-001 | t |",
+    }
+    parts.update(overrides)
+    return (
+        f"## Requirements\n{parts['requirements']}\n\n"
+        f"## Implementation Target Files\n{parts['targets']}\n\n"
+        f"## Implementation steps\n{parts['steps']}\n\n"
+        f"## Acceptance Criteria\n{parts['criteria']}\n\n"
+        f"## Tests\n{parts['tests']}\n\n"
+        f"## Affected areas\n{parts['areas']}\n\n"
+        f"## Risks\n{parts['risks']}\n\n"
+        f"### Requirement Traceability\n{parts['trace']}\n"
+    )
+
+
+def test_a_complete_plan_has_no_content_finding() -> None:
+    assert content_findings(_plan()) == []
+
+
+@pytest.mark.parametrize(
+    ("section", "text", "expected"),
+    [
+        ("trace", "| Requirement ID | Test |\n|---|---|\n| REQ-001 | |", "empty Test"),
+        ("criteria", "- `AC-1`: x", "absent from Acceptance Criteria"),
+        ("areas", "| File | Change |\n|---|---|\n| `c.py` | |", "not a target row"),
+        ("areas", "| File | Change |\n|---|---|\n| `a.py` | |", "empty Change"),
+        ("areas", "no table here", "no readable table"),
+        ("risks", "- **Risk**: r.", "no Mitigation"),
+        ("steps", "1. (REQ-001; `b.md`, `a.py`)", "cited before"),
+        ("steps", "1. (REQ-001; `a.py`)", "b.md is not cited"),
+    ],
+)
+def test_each_violation_yields_a_finding(
+    section: str, text: str, expected: str
+) -> None:
+    findings = content_findings(_plan(**{section: text}))
+    assert any(expected in finding for finding in findings), findings

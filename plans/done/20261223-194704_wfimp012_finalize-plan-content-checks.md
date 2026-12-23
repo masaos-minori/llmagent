@@ -109,8 +109,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement and test the checks | Pending | — | — | |
-| 2 | Reduce Step 8a and update the inventory | Pending | — | — | |
+| 1 | Implement and test the checks | Completed | — | 20261223-213837 |  |
+| 2 | Reduce Step 8a and update the inventory | Completed | — | 20261223-213837 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213638_01_tools__plan_content_checks.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213638_02_tools_finalize_plan.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213638_03_tests_tools_test_finalize_plan.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213638_04_skills_issue-to-plan_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-213638_05_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +151,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Constraints | `tests/tools/test_finalize_plan.py` | 1 | AC-1, AC-2, AC-3 | `tests/tools/test_finalize_plan.py` | Explicit in issue |
 | REQ-004 | Acceptance Criteria | `skills/issue-to-plan/workflow.md` | 2 | AC-4 | text review | Explicit in issue |
 | REQ-004 | Acceptance Criteria | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | text review | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213638 -->
