@@ -21,6 +21,7 @@ from agent.commands.exceptions import (
     CommandValidationError,
     UnknownSubcommandError,
 )
+from agent.commands.maintenance_job_runner import MaintenanceJobRunner
 from agent.repl_input_controller import (
     InputState,
     InterruptAction,
@@ -180,8 +181,9 @@ def _make_cmd(
 
     cmd._db_session_ops = DbSessionOps(ctx, cmd._out)  # type: ignore[attr-defined]
     # The approval step reads stdin; the fixture answers it so the run is recorded.
-    cmd._confirm_for_job = AsyncMock(return_value=confirmed)  # type: ignore[assignment]
-    cmd._free_space_guard = MagicMock(return_value=guard_ok)  # type: ignore[assignment]
+    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]
+    cmd._job_runner._confirm_for_job = AsyncMock(return_value=confirmed)  # type: ignore[assignment]
+    cmd._job_runner._free_space_guard = MagicMock(return_value=guard_ok)  # type: ignore[assignment]
     return cmd
 
 
@@ -1071,7 +1073,7 @@ class TestCmdSessionPurge:
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
-            cmd._confirm_for_job.assert_not_called()
+            cmd._job_runner._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 
@@ -1097,7 +1099,7 @@ class TestCmdSessionPurge:
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
-            cmd._confirm_for_job.assert_not_called()
+            cmd._job_runner._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 
@@ -1129,7 +1131,7 @@ class TestCmdSessionPurge:
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
-            cmd._confirm_for_job.assert_not_called()
+            cmd._job_runner._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 

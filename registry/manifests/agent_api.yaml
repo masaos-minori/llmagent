@@ -101,6 +101,11 @@ entries:
   name: UnknownSubcommandError
   signature: class UnknownSubcommandError
   summary: Raised when a slash-command subcommand name is not recognized.
+- file: scripts/agent/commands/maintenance_job_runner.py
+  kind: class
+  name: MaintenanceJobRunner
+  signature: class MaintenanceJobRunner
+  summary: Register, approve, run, and report one maintenance job.
 - file: scripts/agent/commands/mixin_base.py
   kind: class
   name: MixinBase

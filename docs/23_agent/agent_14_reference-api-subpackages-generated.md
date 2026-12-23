@@ -48,6 +48,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/exceptions.py` | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |
 |  | `UnknownSubcommandError` | `class UnknownSubcommandError` | Raised when a slash-command subcommand name is not recognized. |
+| `scripts/agent/commands/maintenance_job_runner.py` | `MaintenanceJobRunner` | `class MaintenanceJobRunner` | Register, approve, run, and report one maintenance job. |
 | `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
 | `scripts/agent/commands/models.py` | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
 | `scripts/agent/commands/registry.py` | `CommandRegistry` | `class CommandRegistry` | Slash-command dispatcher for AgentREPL. |

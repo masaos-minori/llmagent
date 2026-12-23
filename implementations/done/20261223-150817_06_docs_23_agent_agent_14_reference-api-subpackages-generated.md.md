@@ -1,9 +1,9 @@
 ## Goal
-- Modify the fixture to build the runner and replace approval and guard on it.
+- Modify the generated block by regenerating it.
 
 ## Scope
-**Release unit**: runner extraction
-- One file: `tests/agent/commands/test_command_blocking_offload.py`.
+**Release unit**: N/A: not part of a release unit
+- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
 
 ## Assumptions
 - The runner keeps reading the job registry from `ctx.services_required` at call time, as the mixin does.
@@ -21,14 +21,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/agent/commands/test_command_blocking_offload.py`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 ### Procedure
-- Update both fixtures (`REQ-005`; `tests/agent/commands/test_agent_cmd_session.py`, `tests/agent/commands/test_command_blocking_offload.py`).
+- Run `uv run python tools/generate_reference_table.py --type agent_subpackages --manifests` (`REQ-006`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`).
 ### Method
-- The methods move.
+- A public class is added.
 ### Details
-- The methods move.
-- `REQ-005`: Tests that replace `_confirm_for_job` and `_free_space_guard` replace them on the runner, and `object.__new__` fixtures that dispatch jobs build the runner.
+- A public class is added.
+- `REQ-006`: The generated reference and manifest list the new class; the module size and layer checks pass.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -40,15 +40,10 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/commands`
-- `uv run python tools/check_module_size.py`; `uv run python tools/generate_reference_table.py --type agent_subpackages --check`
-- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
-- `PYTHONPATH=scripts uv run lint-imports`
-- `rules/toolchain.md` section 7
-- `uv run python tools/run_validation_gates.py`
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-4` (`REQ-005`): No test sets `_confirm_for_job` or `_free_space_guard` on a mixin instance.
+- `AC-5` (`REQ-006`): `tools/check_module_size.py`, `lint-imports`, and the reference check pass.
 
 ## Out of Scope
 - Job semantics, a new mixin class, moving `/jobs` (`_cmd_jobs` stays in `_SessionMixin`, OD-02), and the `DbSessionOps` carrier.
@@ -58,9 +53,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152600 | 20261223-152600 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-152600 | 20261223-152600 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -74,10 +68,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261223-003824_cmdref004_split-session-jobs-mixin.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014452_cmdref004_split-session-jobs-mixin.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150817
-- **Related target files**: `tests/agent/commands/test_command_blocking_offload.py`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

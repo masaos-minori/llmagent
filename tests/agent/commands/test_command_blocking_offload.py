@@ -25,6 +25,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.commands.cmd_session import _SessionMixin
+from agent.commands.maintenance_job_runner import MaintenanceJobRunner
 from agent.services.maintenance_jobs import JobState, MaintenanceJobRegistry
 from agent.services.models import DbPurgeResult
 
@@ -78,8 +79,9 @@ def _make_cmd(
     from agent.commands.db_session_ops import DbSessionOps
 
     cmd._db_session_ops = DbSessionOps(ctx, cmd._out)  # type: ignore[arg-type]  # — bare object.__new__ harness passes a SimpleNamespace stub instead of a real AgentContext
-    cmd._confirm_for_job = AsyncMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the approval answer in place of the async handler method
-    cmd._free_space_guard = MagicMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the guard decision in place of the method
+    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]
+    cmd._job_runner._confirm_for_job = AsyncMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the approval answer in place of the async handler method
+    cmd._job_runner._free_space_guard = MagicMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the guard decision in place of the method
     return cmd
 
 
