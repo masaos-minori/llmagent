@@ -62,9 +62,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-072921_gov003_stale-line-citations.md phase all - acceptance run needs the re-anchored inventory |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-072921_gov003_stale-line-citations.md phase all - acceptance run needs the re-anchored inventory |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-072921_gov003_stale-line-citations.md phase all - acceptance run needs the re-anchored inventory |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass; gate on gov003 satisfied in this batch, Gated marker cleared |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass; gate on gov003 satisfied in this batch, Gated marker cleared |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass; gate on gov003 satisfied in this batch, Gated marker cleared |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

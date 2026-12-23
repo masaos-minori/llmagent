@@ -108,7 +108,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Current Description:** ADR-004 Decision Group 7 records the repository owner instruction of 2026-11-10 (option B) that every registry component is classified `required`, and the registry rationale cites it; item 10's criteria decide only a non-mandatory classification (item 12 forbids assuming one). The `failure_category` values were not part of that instruction.
 - **Observed Implementation:** every server is classified `required` with `startup_consequence: abort_startup` and `failure_category: safety-integrity`; the startup outcome is abort either way (item 8), so the field affects classification wording, not behavior. Item 7's own classification of RAG derived-index results was approved on 2026-12-04 (ADR-004 Approval Record).
 - **Impact:** the category of an MCP server's unavailability may be read two ways (safety/integrity versus availability) with no recorded decision; no startup behavior depends on it.
-- **Recommended Action:** the maintainer states whether `failure_category` stays uniform `safety-integrity` or follows ADR-004 Group 2 item 7 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md:73`); recorded pending that decision, no value changes here and no approval is written.
+- **Recommended Action:** the maintainer states whether `failure_category` stays uniform `safety-integrity` or follows ADR-004 Group 2 item 7 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md:76`); recorded pending that decision, no value changes here and no approval is written.
 - **Resolution Target:** maintainer decision on `failure_category` recorded in the registry via an approved change
 
 #### MCP-004
@@ -145,8 +145,8 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
 - **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. What this item keeps open is the memory-model scope of INV-21 recorded under `SHARED-004`.
-- **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:140`). Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:139`). Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:143`, Approval Record `:421`), and the memory cutover commit `34e285b12` implements the decision that record covers.
-- **Observed Implementation:** The four layers are historical record: `scripts/db/schema_sql.py` declares no memory table, and its session group is `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations`, `episodic_events_fts`, `episodic_events_vec`; `scripts/agent/memory/` holds 17 `.py` modules, and none of `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, `rebuild_ops.py`, `count_ops.py` is present there; `config/agent.toml` defines none of the historical keys `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`; `/memory` is not in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, and the command modules that served it are not in `scripts/agent/commands/`; `scripts/db/` defines neither `delete_memories_before` nor `prune_old_memories`, so age alone does not authorize deletion. The session consistency report keeps the historical `memories` and `memory_links` counts at their defaults (`scripts/db/models.py:190`, `scripts/db/session_consistency.py:10`). The `session` `vec0` enablement switch is implemented: `DbConfig.session_vector_enabled` (`scripts/db/config.py`) selects the vector-mode schema in `scripts/db/schema_sql.py`, and `SQLiteHelper` skips the default `sqlite-vec` load for `session` when it is false (`scripts/db/helper.py`); `tests/db/test_session_vector_mode.py` pins the enabled and disabled modes.
+- **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:141`). Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:140`). Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:144`, Approval Record `:421`), and the memory cutover commit `34e285b12` implements the decision that record covers.
+- **Observed Implementation:** The four layers are historical record: `scripts/db/schema_sql.py` declares no memory table, and its session group is `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations`, `episodic_events_fts`, `episodic_events_vec`; `scripts/agent/memory/` holds 17 `.py` modules, and none of `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, `rebuild_ops.py`, `count_ops.py` is present there; `config/agent.toml` defines none of the historical keys `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`; `/memory` is not in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, and the command modules that served it are not in `scripts/agent/commands/`; `scripts/db/` defines neither `delete_memories_before` nor `prune_old_memories`, so age alone does not authorize deletion. The session consistency report keeps the historical `memories` and `memory_links` counts at their defaults (`scripts/db/models.py:216`, `scripts/db/session_consistency.py:10`). The `session` `vec0` enablement switch is implemented: `DbConfig.session_vector_enabled` (`scripts/db/config.py`) selects the vector-mode schema in `scripts/db/schema_sql.py`, and `SQLiteHelper` skips the default `sqlite-vec` load for `session` when it is false (`scripts/db/helper.py`); `tests/db/test_session_vector_mode.py` pins the enabled and disabled modes.
 - **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup) has no verifying test or record.
 - **Recommended Action:** Verify the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup). `tests/tools/test_removed_memory_surface_scan.py` is the surviving evidence for the historical memory names: it asserts each name is absent from its scan roots (`scripts`, `config`, `deploy`, `tools`), while `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record and is checked by `tools/check_docs_consistency.py` (`removedfiles` with the `is_historical_line` exemption). `tests/tools/test_legacy_memory_surface_inventory.py` is historical record and is not present in `tests/tools/`; the scan test replaced it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once that scope is verified.
 - **Resolution Target:** INV-20 to INV-22 are verified
@@ -201,6 +201,9 @@ An inventory of active "Needs confirmation" items, so unconfirmed statements are
 
 Each entry must contain these fifteen fields: ID, Source File, Section, Line Number, Question, Evidence, Impact, Required Action, Status, Assigned To, Last Reviewed, Priority, Related NC, Resolution Target, Blocking.
 
+`Line Number` is the line of the cited statement inside the cited `Section`. Where an inline marker exists, it
+is that marker's line; an inline marker is not required.
+
 ### Status Values
 
 - **open** — Acknowledged but not investigated
@@ -252,7 +255,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-013
 - **Source File:** `agent_11_01_memory-overview-and-modes.md`
 - **Section:** Known Limitations / Unresolved Issues
-- **Line Number:** 121
+- **Line Number:** 131
 - **Question:** What is the approved value of the Episodic retention recurrence step, and who approves it?
 - **Evidence:** `memory_episodic_retention_recurrence_step` is `0` in `config/agent.toml` (no extension), with a comment that
   calls the candidate value unapproved; `scripts/db/episodic_retention.py` applies it. No owner decision is recorded in the
@@ -274,7 +277,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-014
 - **Source File:** `agent_11_01_memory-overview-and-modes.md`
 - **Section:** Known Limitations / Unresolved Issues
-- **Line Number:** 121
+- **Line Number:** 131
 - **Question:** Is a scheduled Episodic retention cadence required, and if so who approves it and at what interval?
 - **Evidence:** The only maintenance invocation is the operator command path: `scripts/agent/commands/db_session_ops.py` calls
   `run_retention` of `scripts/agent/services/db_maintenance_service.py`. No scheduler exists, and
@@ -296,7 +299,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-015
 - **Source File:** `governance_01_documentation-policy.md`
 - **Section:** ADR Acceptance Evidence Standard
-- **Line Number:** 293
+- **Line Number:** 297
 - **Question:** Which original instruction approved each of ADR-001, ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-013, and ADR-014?
 - **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, and ADR-018 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
 - **Impact:** All of these approvals stay valid by grandfathering (ADR Acceptance Evidence Standard), but their instruction and date cannot be audited.
@@ -332,7 +335,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-022
 - **Source File:** `rules/toolchain.md`
 - **Section:** Standard validation sequence > 2. Type check (the `--no-incremental` measurement paragraphs)
-- **Line Number:** 72
+- **Line Number:** 69
 - **Question:** Is the cost of keeping `--no-incremental` in the pre-commit mypy hook approved as the price of a verdict independent of cache state, or should the flag be removed so the hook runs mypy the way CI and the gate already do?
 - **Evidence:** Four runs on 2026-12-14 at HEAD `17ffba811` on the 4-thread `Intel(R) N100` host with mypy 2.1.0: 20.85 s incremental with a fresh `--cache-dir`, 0.43 s incremental warm, 20.73 s with `--no-incremental` against a fresh cache dir, and 20.87 s with `--no-incremental` against a warm one, all exit 0 with `Success: no issues found in 732 source files`. The mypy hook took 21.09 s for the 27-hook `--all-files` run. A content change that preserves both mtime and size yields a clean verdict from a warm incremental run and `Unused "type: ignore" comment  [unused-ignore]` with exit 1 from `--no-incremental`, while a change to either mtime or size is detected by a warm run. The gate path (`tools/_validation_gate_toolchain.py`) and CI (`.github/workflows/ci.yml`) run mypy incrementally. The flag was added by commit `56f41cc4f3b4c02934dd07c59984bb56e94d1155` with the stated reason "without incremental cache". The undetected-change case has only been produced by an artificially mtime-and-size-preserving write, and pre-commit's own staged-files-only path reported the change with exit 1 and `unused-ignore` in 1.37 s, because that path restores with `git checkout -- .` in `pre_commit/staged_files_only.py` under the dev venv, which rewrites the file and advances its mtime. The earlier hookperf001 plan recorded this question as `UNK-05`.
 - **Impact:** Keeping the flag costs about 20.4 s on every commit that triggers the mypy hook, against a stale-verdict class measured only through an artificial write and not reproduced by this repository's own tooling; removing it would make the hook, CI and the gate three identical invocations, at the price of a verdict that depends on cache mtime and size state. `types: [python]` makes every staged `.py` change a trigger.
@@ -463,7 +466,7 @@ and to `GV-017`'s removed-name reintroduction findings, which block a merge unle
 approved exception covers them. A `Warning`
 finding does not block merge by itself, but leaving it neither fixed nor formally
 excepted is not a complete review (see `docs/00_governance/governance_04_documentation-checks.md`
-`### 20. Merge Condition Validation`).
+`### 22. Merge Condition Validation`).
 
 ### Exception Record Fields
 
@@ -477,7 +480,7 @@ Record the exception inline, next to the flagged line, as:
 
 An exception past its expiration date is treated as an unexplained finding (see
 `docs/00_governance/governance_04_documentation-checks.md`
-`### 20. Merge Condition Validation`) — not as still-covered.
+`### 22. Merge Condition Validation`) — not as still-covered.
 
 ## Non-Goals
 

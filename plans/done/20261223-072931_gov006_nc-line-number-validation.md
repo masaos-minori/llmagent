@@ -120,11 +120,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add tests | In Progress | — | — |  |
-| 2 | Implement the check | In Progress | — | — |  |
-| 3 | Describe the tool | In Progress | — | — |  |
-| 4 | Describe the check | In Progress | — | — |  |
-| 5 | State the rule and verify | In Progress | — | — |  |
+| 1 | Add tests | Completed | — | 20261223-095916 |  |
+| 2 | Implement the check | Completed | — | 20261223-095916 |  |
+| 3 | Describe the tool | Completed | — | 20261223-095916 |  |
+| 4 | Describe the check | Completed | — | 20261223-095916 |  |
+| 5 | State the rule and verify | Completed | — | 20261223-095916 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,10 +134,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093515_02_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093515_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-093515_04_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261223-093515_05_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261223-093515_02_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093515_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-093515_04_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-093515_05_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

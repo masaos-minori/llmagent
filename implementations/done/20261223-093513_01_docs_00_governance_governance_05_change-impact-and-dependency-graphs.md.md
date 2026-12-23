@@ -1,13 +1,14 @@
 ## Goal
-- Implement REQ-001: move the Test Taxonomy Check under Automated Checks and renumber.
+- Implement REQ-001 and REQ-002: make all seven change categories resolve to an approval decision.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `docs/00_governance/governance_04_documentation-checks.md`.
+- One file: `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`.
 
 ## Assumptions
 - RACI approval of this governance-class change is given when the implementation is requested.
 - Other gov Plans edit other lines of the same files; re-read each target right before editing.
+- The mapping of command to Behavior and deployment to Config is the Plan's recommendation; the owner may override it.
 
 ## Design decisions
 - Change only what the Requirement names; English only.
@@ -17,16 +18,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/00_governance/governance_04_documentation-checks.md`
+`docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`
 ### Procedure
-- Move the whole `### 23. Test Taxonomy Check` section to the end of `## Automated Checks`, directly above `## Manual Checks`, as number 17.
-- Renumber the manual headings from the highest number down (22 to 23, then 21 to 22, down to 17 to 18).
-- Update the numbering sentence under `## Manual Checks`.
+- Insert one short paragraph between the Change-Impact Matrix and `### Reading the Approval Required Column`.
 ### Method
 - Edit in place.
 ### Details
-- Numbering after the move: Test Taxonomy 17, Canonical Source Verification 18, Evidence Label Validation 19, ADR Section Header Compliance 20, Area Dependency Graph Validation 21, Merge Condition Validation 22, Cross-Area Reference Validation 23.
-- The sentence reads: Numbering continues from `## Automated Checks` above (items 1-17); the manual checks are items 18-23.
+- Say: a command change uses the Behavior row; a deployment change uses the Config row; a governance-policy change has no impact ratings and takes its approval from the `Governance-class document change` row of the table under `Reading the Approval Required Column`.
+- Do not add matrix rows or ratings, and do not restate that approval is Required.
 
 ## Compatibility considerations
 N/A: documentation only
@@ -41,18 +40,18 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py` reports no new failure; `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `check_needs_confirmation_inventory.py` show no new finding against a baseline taken before the edit.
 
 ## Completion criteria
-- Headings run 1 to 23 in order and the sentence matches.
+- All seven categories resolve to a matrix row or the table row.
 
 ## Out of Scope
-- Renaming check titles, changing checker behavior, reordering items 1-16.
+- The categories and both tables.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +65,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
-- **Source issue**: issues/20261223-003415_gov001_manual-check-numbering.md
+- **Requirement ID**: `REQ-001`, `REQ-002`
+- **Source issue**: issues/20261223-003419_gov005_change-impact-matrix-rows.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261223-072857_gov001_manual-check-numbering.md
+- **Source plan**: plans/20261223-072927_gov005_change-impact-matrix-rows.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261223-093507
-- **Related target files**: `docs/00_governance/governance_04_documentation-checks.md`
+- **Generated at**: 20261223-093513
+- **Related target files**: `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`

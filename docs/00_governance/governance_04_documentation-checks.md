@@ -23,7 +23,7 @@ This document defines the automated and manual checks that validate the quality,
 
 ## Automated Checks
 
-The full list of checkers and when to run each is in `routing.md`; that table is authoritative. The sections below describe what each governance-relevant check verifies and where it is enforced (pre-commit or CI).
+The full list of checkers and when to run each is in `rules/tool-gates.md` "When to run which tool"; that table is authoritative. The sections below describe what each governance-relevant check verifies and where it is enforced (pre-commit or CI).
 
 ### 1. Document Quality Check (`check_docs_quality.py`)
 
@@ -86,6 +86,7 @@ Verifies the NC inventory stays in sync with `docs/*.md`.
 - "Needs confirmation" mentions in docs are registered in the centralized inventory (`governance_03_issue-and-uncertainty-management.md`)
 - Resolved NC items do not leave markers in source documents
 - Field count declarations match actual list item counts
+- An open entry's `Line Number` is a non-blank line inside its cited `Section` (reported as a WARNING)
 
 **Exit behavior:** WARNING findings (including untracked inline markers) do not cause a non-zero exit; only ERROR findings produce a non-zero exit.
 
@@ -128,10 +129,11 @@ measured 2026-12-14 at `62bfeb160` over the default scan set `main()` builds, 1,
   has no path scope. Measured 0.34 s, 8%.
 
 **Trigger set versus scan set:** the `check-compat-shims` hook's `files:` regex
-(`.pre-commit-config.yaml:41`) matches 1,467 tracked paths, of which 1,466 are scanned files
+(`.pre-commit-config.yaml:41`) matches 1,477 tracked paths (measured 2026-12-23 at
+`82b1135f9`), of which 1,476 are scanned files
 (`tools/compat_exceptions.toml` matches the regex but is neither `.py` nor `.md`), while the tool's
-default scan set is 1,641 files, so 175 scanned files are checked by the CI job yet never trigger
-the hook: 173 `tools/*.py` beyond the two tool files the regex names (including the helper
+default scan set is 1,644 files, so 168 scanned files are checked by the CI job yet never trigger
+the hook: 166 `tools/*.py` beyond the two tool files the regex names (including the helper
 `tools/_compat_pattern_prefilter.py`), `scripts/eventbus/README.md`, and
 `tools/TOOL_DESCRIPTIONS.md`. The hook's set is the narrower one, so the CI scan is the broader
 gate, not the weaker one.
@@ -280,11 +282,22 @@ A finding names the mismatched key and both source files, findings are sorted so
 
 **Enforcement:** `.github/workflows/ci.yml` (`lint` job) and `tools/run_validation_gates.py`. The domain pairing mapping lives in `tools/_contract_manifests.py`.
 
+### 17. Test Taxonomy Check (`check_test_taxonomy.py`)
+
+Verify that every test module in a classified area carries a taxonomy marker or a baseline entry,
+that `contract` modules carry a requirement citation, that no module or test claims both kinds,
+that markers are registered in `pyproject.toml`, and that baseline entries shrink. Six finding
+categories are hard failures. The check additionally reports unconditional `skip` and
+`skipif(<literal true>)` markers at module, class, and function level as an informational printed
+list: that list never adds a finding and never changes the exit code. The rule and its
+classification semantics are in
+[governance_01_documentation-policy.md](governance_01_documentation-policy.md#test-taxonomy-contract-versus-characterization).
+
 ## Manual Checks
 
-Numbering continues from `## Automated Checks` above (items 1-16); the manual checks are items 17-22.
+Numbering continues from `## Automated Checks` above (items 1-17); the manual checks are items 18-23.
 
-### 17. Canonical Source Verification
+### 18. Canonical Source Verification
 
 When conflicts arise between documentation and code/config, apply the precedence hierarchy defined in `governance_01_documentation-policy.md`:
 
@@ -292,7 +305,7 @@ When conflicts arise between documentation and code/config, apply the precedence
 2. Recency (review/modification/commit date) never determines canonical authority — see `governance_01_documentation-policy.md`'s Recency Is Not Authority subsection
 3. The area's document-guide identifies the canonical source within that area
 
-### 18. Evidence Label Validation
+### 19. Evidence Label Validation
 
 Verify evidence labels on statements match their actual grounding level:
 
@@ -305,11 +318,11 @@ Notation: write the label in parentheses, optionally followed by an em dash and 
 5. **Verified by test** — Confirmed through automated tests
 6. **Operationally observed** — Based on runtime behavior observations
 
-### 19. ADR Section Header Compliance
+### 20. ADR Section Header Compliance
 
 The heading list, heading order, template-instruction residue, global `INV-NNN` ids, and the decision-item `DD-NN` identifier rules are verified automatically by `check_adr_structure.py` (section ADR Structure Check above). The single normative source of the headings is the `check_adr_structure.py` constants; the readable list in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization) is a generated mirror of those constants written only by `generate_adr_authority.py` inside a guard block, with drift gated by `generate_adr_authority.py --check`. That Policy section also lists the duplicate notes shared across all ADRs. The `DD-NN` notation those rules read is stated in Policy's "ADR Decision and Invariant Identifiers" subsection; the rules read that notation form only, so a decision list that carries no identifier produces no finding, and a positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to. The review below covers what the tool cannot check.
 
-### 20. Area Dependency Graph Validation
+### 21. Area Dependency Graph Validation
 
 Canonical source: the dependency-graph taxonomy (Software Runtime Dependency Graph,
 Deployment Management Graph, Documentation Reference Graph, Governance Applicability
@@ -328,7 +341,7 @@ tool — see each section's own cycle-tolerance statement in
 `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` — and remain subject to human review
 only.
 
-### 21. Merge Condition Validation
+### 22. Merge Condition Validation
 
 Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy.md#merge-conditions)
 (Blocking/Non-Blocking conditions and the Merge Workflow) — see that
@@ -346,20 +359,9 @@ alongside the pre-commit hook and the validation gate.
 Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
-### 22. Cross-Area Reference Validation
+### 23. Cross-Area Reference Validation
 
 Verify cross-document links against the Link Rules in [governance_02_documentation-metadata.md](governance_02_documentation-metadata.md#link-rules).
-
-### 23. Test Taxonomy Check (`check_test_taxonomy.py`)
-
-Verify that every test module in a classified area carries a taxonomy marker or a baseline entry,
-that `contract` modules carry a requirement citation, that no module or test claims both kinds,
-that markers are registered in `pyproject.toml`, and that baseline entries shrink. Six finding
-categories are hard failures. The check additionally reports unconditional `skip` and
-`skipif(<literal true>)` markers at module, class, and function level as an informational printed
-list: that list never adds a finding and never changes the exit code. The rule and its
-classification semantics are in
-[governance_01_documentation-policy.md](governance_01_documentation-policy.md#test-taxonomy-contract-versus-characterization).
 
 ## Governance Verification Matrix
 

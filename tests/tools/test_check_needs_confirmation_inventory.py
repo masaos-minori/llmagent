@@ -11,7 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from tools._docs_markdown import discover_md_files
+import pytest
+
+import tools.check_needs_confirmation_inventory as mod
+from tools._docs_consistency_lib import Issue
+from tools._docs_markdown import DocFile, discover_md_files
 from tools.check_needs_confirmation_inventory import (
     _GOVERNANCE_META_DOCS,
     INVENTORY_DOC_PATH,
@@ -19,6 +23,7 @@ from tools.check_needs_confirmation_inventory import (
     _parse_inventory_entries,
     check_blocking_reference,
     check_last_reviewed,
+    check_line_numbers,
     check_missing_nc_fields,
     check_priority_valid,
     check_untracked_inline_markers,
@@ -376,3 +381,139 @@ class TestCheckBlockingReference:
         issues = check_blocking_reference([e1])
         assert len(issues) == 1
         assert issues[0].severity == "WARNING"
+
+
+_LINE_DOC = """# Title
+
+## Outer
+
+intro
+
+### Inner
+
+statement
+
+```bash
+## Fenced
+```
+
+tail
+
+**Label:** bold section
+
+labelled statement
+
+## Other
+
+other statement
+"""
+
+
+class TestCheckLineNumbers:
+    """check_line_numbers warns when an open entry's Line Number is stale."""
+
+    @staticmethod
+    def _check(
+        tmp_path: Path,
+        line_number: str | None,
+        section: str = "Outer",
+        source_file: str = "example.md",
+        status: str = "open",
+    ) -> list[Issue]:
+        _write(tmp_path / "docs" / "area", "example.md", _LINE_DOC)
+        entry = NcEntry(
+            "NC-1",
+            source_file,
+            status,
+            section=section,
+            line_number=line_number,
+        )
+        return check_line_numbers(tmp_path, [entry])
+
+    @staticmethod
+    def _line_of(text: str) -> str:
+        return str(_LINE_DOC.splitlines().index(text) + 1)
+
+    def _assert_one_warning(self, issues: list[Issue], fragment: str) -> None:
+        assert len(issues) == 1
+        assert issues[0].severity == "WARNING"
+        assert "NC-1" in issues[0].message
+        assert fragment in issues[0].message
+
+    def test_heading_section_match_passes(self, tmp_path: Path) -> None:
+        assert self._check(tmp_path, self._line_of("intro")) == []
+
+    def test_nested_path_passes(self, tmp_path: Path) -> None:
+        line = self._line_of("statement")
+        assert self._check(tmp_path, line, "Outer > Inner (note)") == []
+
+    def test_unmatched_trailing_segment_is_ignored(self, tmp_path: Path) -> None:
+        line = self._line_of("intro")
+        assert self._check(tmp_path, line, "Outer > item 14 (x)") == []
+
+    def test_bold_label_section_passes(self, tmp_path: Path) -> None:
+        line = self._line_of("labelled statement")
+        assert self._check(tmp_path, line, "Label:") == []
+
+    def test_fenced_heading_does_not_end_section(self, tmp_path: Path) -> None:
+        assert self._check(tmp_path, self._line_of("tail")) == []
+
+    def test_path_source_is_repository_relative(self, tmp_path: Path) -> None:
+        issues = self._check(
+            tmp_path, self._line_of("intro"), source_file="docs/area/example.md"
+        )
+        assert issues == []
+
+    def test_missing_value_is_flagged(self, tmp_path: Path) -> None:
+        self._assert_one_warning(self._check(tmp_path, None), "Line Number")
+
+    def test_non_integer_is_flagged(self, tmp_path: Path) -> None:
+        self._assert_one_warning(self._check(tmp_path, "12-14"), "not an integer")
+
+    def test_out_of_range_is_flagged(self, tmp_path: Path) -> None:
+        self._assert_one_warning(self._check(tmp_path, "999"), "out of range")
+
+    def test_blank_line_is_flagged(self, tmp_path: Path) -> None:
+        self._assert_one_warning(self._check(tmp_path, "2"), "blank")
+
+    def test_unresolvable_source_is_flagged(self, tmp_path: Path) -> None:
+        issues = self._check(tmp_path, "1", source_file="absent.md")
+        self._assert_one_warning(issues, "Source File")
+
+    def test_unknown_section_is_flagged(self, tmp_path: Path) -> None:
+        issues = self._check(tmp_path, "1", "Nowhere")
+        self._assert_one_warning(issues, "not found")
+
+    def test_line_outside_section_is_flagged(self, tmp_path: Path) -> None:
+        issues = self._check(tmp_path, self._line_of("other statement"))
+        self._assert_one_warning(issues, "outside section")
+
+    def test_non_open_entry_is_skipped(self, tmp_path: Path) -> None:
+        assert self._check(tmp_path, "999", status="deferred") == []
+
+    def test_warnings_only_run_returns_zero(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        docs_dir = tmp_path / "docs"
+        _write(
+            docs_dir,
+            "inventory.md",
+            "## Part 2:\n#### NC-1\n**Status:** open\n**Source File:** `absent.md`\n"
+            "**Section:** Outer\n**Line Number:** 1\n",
+        )
+        monkeypatch.setattr(mod, "DOCS_DIR", docs_dir)
+        monkeypatch.setattr(mod, "INVENTORY_DOC_PATH", docs_dir / "inventory.md")
+        assert mod.main() == 0
+
+    def test_section_and_line_number_are_parsed_per_entry(self) -> None:
+        lines = [
+            "## Part 2:",
+            "#### NC-1",
+            "- **Section:** Outer > Inner",
+            "- **Line Number:** 7",
+            "#### NC-2",
+        ]
+        inventory = DocFile(path=Path("inv.md"), rel_path="inv.md", lines=lines)
+        first, second = _parse_inventory_entries(inventory)
+        assert (first.section, first.line_number) == ("Outer > Inner", "7")
+        assert (second.section, second.line_number) == (None, None)

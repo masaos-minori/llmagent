@@ -113,10 +113,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Restructure governance_04 | In Progress | — | — |  |
-| 2 | Repoint governance_01 | In Progress | — | — |  |
-| 3 | Repoint governance_05 | In Progress | — | — |  |
-| 4 | Repoint the tool comment and verify | In Progress | — | — |  |
+| 1 | Restructure governance_04 | Completed | — | 20261223-095852 |  |
+| 2 | Repoint governance_01 | Completed | — | 20261223-095852 |  |
+| 3 | Repoint governance_05 | Completed | — | 20261223-095852 |  |
+| 4 | Repoint the tool comment and verify | Completed | — | 20261223-095852 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,11 +126,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093507_01_docs_00_governance_governance_04_documentation-checks.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-093507_02_docs_00_governance_governance_01_documentation-policy.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093507_03_docs_00_governance_governance_05_change-impact-and-dependency-graphs.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-093507_04_tools_check_adr_structure.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261223-093507_05_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-093507_01_docs_00_governance_governance_04_documentation-checks.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-093507_02_docs_00_governance_governance_01_documentation-policy.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093507_03_docs_00_governance_governance_05_change-impact-and-dependency-graphs.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-093507_04_tools_check_adr_structure.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-093507_05_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -396,13 +396,13 @@ Decision items are addressed by stable identifiers, not by list position; `### A
 - A citation names the ADR whose item it refers to: `ADR-008 DD-04`, also when the citation sits inside ADR-008 itself. A positional citation (`Decision Detail 4`, `Decision Details #23`) names a list position and resolves only against the document it sits in.
 - An edit that only adds identifiers, or rewrites a positional citation into identifier form, labels existing approved text: it is the edit class this section already defines as not reopening approval, and it needs no new approval record. Changing what a decision says still needs one in the same change.
 - `check_adr_structure.py` reports a violation of these rules as an error (see governance_04 §10 "ADR Structure Check"). The rules read the `DD-NN` form only: a decision list that carries no identifier produces no finding.
-- `INV-NN` identifiers follow the same append-only rule. The statements an ADR already makes for its own invariants stay as they are: the do-not-renumber rule at `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md:224` and the gap form at `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:169` (`INV-09 is not used.`) are not restated here.
+- `INV-NN` identifiers follow the same append-only rule. The statements an ADR already makes for its own invariants stay as they are: the do-not-renumber rule at `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md:226` and the gap form at `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:176` (`INV-09 is not used.`) are not restated here.
 
 ## ADR Section Header Standardization
 
 The authoritative list of required top-level (`##`) headings, their order, and conditional markers is
 defined and enforced once by the `_REQUIRED_HEADINGS`/`_CONDITIONAL_HEADINGS` constants of
-`check_adr_structure.py` (see governance_04 §18 "ADR Section Header Compliance"); the readable list
+`check_adr_structure.py` (see governance_04 §20 "ADR Section Header Compliance"); the readable list
 below is a generated mirror of that constant, not a second normative source — it is rewritten only by
 `python tools/generate_adr_authority.py`. Template-instruction
 residue and global `INV-NNN` id rules are enforced by the same checker. No other top-level heading is

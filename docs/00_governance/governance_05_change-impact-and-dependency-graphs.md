@@ -61,6 +61,10 @@ To determine which documents are affected by a change:
 | Behavior | Medium | Low | High | Low | Yes (RACI) |
 | Doc-Only | Low | Low | Low | High | No |
 
+For the matrix, a command change uses the Behavior row and a deployment change uses the Config row. A
+governance-policy change has no impact ratings; it takes its approval from the `Governance-class document
+change` row of the table under `Reading the Approval Required Column`.
+
 ### Reading the Approval Required Column
 
 `Approval Required` means design approval of the change by the accountable party. `No` for Doc-Only means no design approval is needed and a documentation-only change does not trigger the broader reviews of the Update Rule. It does not remove the Review Rule or the Merge Conditions of [Documentation Policy](governance_01_documentation-policy.md#review-rule), which remain the canonical definition of when review is required and which conditions block a merge; this section defines only which change types also require RACI approval, as summarized in the table below.
@@ -112,7 +116,7 @@ function.
 
 **Cycles prohibited**: no circular dependencies are allowed among these 5 nodes.
 Enforced automatically by `tools/check_dependency_graph_cycles.py` (see
-`docs/00_governance/governance_04_documentation-checks.md` "19. Area Dependency Graph
+`docs/00_governance/governance_04_documentation-checks.md` "21. Area Dependency Graph
 Validation").
 
 Confirmed edges (direct source evidence: `scripts/agent/services/mcp_tool_discovery_fetch.py`

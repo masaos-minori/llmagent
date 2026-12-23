@@ -1,9 +1,9 @@
 ## Goal
-- Implement REQ-003: cite the new number of Area Dependency Graph Validation.
+- Implement REQ-004: add the check to section 3's list.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`.
+- One file: `docs/00_governance/governance_04_documentation-checks.md`.
 
 ## Assumptions
 - RACI approval of this governance-class change is given when the implementation is requested.
@@ -17,13 +17,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`
+`docs/00_governance/governance_04_documentation-checks.md`
 ### Procedure
-- In the cycle-check sentence, replace "19. Area Dependency Graph Validation" with "21. Area Dependency Graph Validation" (the title may wrap over two lines).
+- Add one bullet under `**Checks:**` of `### 3. Needs Confirmation Inventory Check`.
 ### Method
 - Edit in place.
 ### Details
-- Numbering after the move: Test Taxonomy 17, Canonical Source Verification 18, Evidence Label Validation 19, ADR Section Header Compliance 20, Area Dependency Graph Validation 21, Merge Condition Validation 22, Cross-Area Reference Validation 23.
+- State that an open entry's `Line Number` is a non-blank line inside its cited `Section`, reported as a WARNING.
 
 ## Compatibility considerations
 N/A: documentation only
@@ -38,18 +38,18 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py` reports no new failure; `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `check_needs_confirmation_inventory.py` show no new finding against a baseline taken before the edit.
 
 ## Completion criteria
-- The citation names heading 21.
+- The list matches the tool.
 
 ## Out of Scope
-- Renaming check titles, changing checker behavior, reordering items 1-16.
+- Fixing inventory values, other checkers, the exit-status contract, and `check_stale_resolved_markers`' flat lookup.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass; gate on gov003 satisfied in this batch, Gated marker cleared |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-095845 | 20261223-095845 | Verified against source at 82b1135f9 (no procedure correction needed); gates Pass; gate on gov003 satisfied in this batch, Gated marker cleared |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +63,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
-- **Source issue**: issues/20261223-003415_gov001_manual-check-numbering.md
+- **Requirement ID**: `REQ-004`
+- **Source issue**: issues/20261223-003420_gov006_nc-line-number-validation.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261223-072857_gov001_manual-check-numbering.md
+- **Source plan**: plans/20261223-072931_gov006_nc-line-number-validation.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261223-093507
-- **Related target files**: `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`
+- **Generated at**: 20261223-093515
+- **Related target files**: `docs/00_governance/governance_04_documentation-checks.md`

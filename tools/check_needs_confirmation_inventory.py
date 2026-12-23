@@ -19,6 +19,11 @@ A third, self-contained check catches the inventory document contradicting
 itself: governance_03 states its entries "must contain the following
 eleven fields" while actually enumerating a different number.
 
+A fourth check reads each open entry's `Line Number`: it warns when the value
+is not a non-blank line inside the entry's cited `Section` of its Source File,
+or when that file or section cannot be found. A drift onto another non-blank
+line of the same section is not detected.
+
 Exit-status contract: warnings (including untracked inline markers) do not
 cause a non-zero exit; only ERROR findings produce a non-zero exit. This
 is a deliberate detection-mode design (not enforcement): the checker's role
@@ -93,6 +98,12 @@ _LAST_REVIEWED_RE = re.compile(r"\*\*Last Reviewed:\*\*\s*(.+)$")
 _PRIORITY_RE = re.compile(r"\*\*Priority:\*\*\s*(.+)$")
 _BLOCKING_RE = re.compile(r"\*\*Blocking:\*\*\s*(.+)$")
 _BLOCKING_NONE = "None"
+
+_SECTION_RE = re.compile(r"\*\*Section:\*\*\s*(.+)$")
+_LINE_NUMBER_RE = re.compile(r"\*\*Line Number:\*\*\s*(.*)$")
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+_FENCE_RE = re.compile(r"^\s*(```|~~~)")
+_TRAILING_PARENTHETICAL_RE = re.compile(r"\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*$")
 
 _DEFINITIONAL_PHRASES = [
     r"(?:defines|refers\s+to|see|indicates|means|describes)\s+(?:the\s+)?(?:label|term|phrase|concept)",
@@ -172,6 +183,8 @@ class NcEntry:
         last_reviewed: str | None = None,
         priority: str | None = None,
         blocking: str | None = None,
+        section: str | None = None,
+        line_number: str | None = None,
     ):
         self.nc_id = nc_id
         self.source_file = source_file
@@ -181,6 +194,8 @@ class NcEntry:
         self.last_reviewed = last_reviewed
         self.priority = priority
         self.blocking = blocking
+        self.section = section
+        self.line_number = line_number
 
 
 def _parse_inventory_entries(inventory: DocFile) -> list[NcEntry]:
@@ -194,6 +209,8 @@ def _parse_inventory_entries(inventory: DocFile) -> list[NcEntry]:
     current_last_reviewed: str | None = None
     current_priority: str | None = None
     current_blocking: str | None = None
+    current_section: str | None = None
+    current_line_number: str | None = None
     in_part2 = False
 
     def flush() -> None:
@@ -208,6 +225,8 @@ def _parse_inventory_entries(inventory: DocFile) -> list[NcEntry]:
                     current_last_reviewed,
                     current_priority,
                     current_blocking,
+                    current_section,
+                    current_line_number,
                 )
             )
 
@@ -230,6 +249,8 @@ def _parse_inventory_entries(inventory: DocFile) -> list[NcEntry]:
             current_last_reviewed = None
             current_priority = None
             current_blocking = None
+            current_section = None
+            current_line_number = None
             continue
         if current_id is None:
             continue
@@ -254,6 +275,12 @@ def _parse_inventory_entries(inventory: DocFile) -> list[NcEntry]:
         blocking_match = _BLOCKING_RE.search(line)
         if blocking_match:
             current_blocking = blocking_match.group(1)
+        section_match = _SECTION_RE.search(line)
+        if section_match:
+            current_section = section_match.group(1).strip()
+        line_number_match = _LINE_NUMBER_RE.search(line)
+        if line_number_match:
+            current_line_number = line_number_match.group(1).strip()
     flush()
     return entries
 
@@ -487,6 +514,109 @@ def check_blocking_reference(entries: list[NcEntry]) -> list[Issue]:
     return issues
 
 
+def _headings(lines: list[str]) -> list[tuple[int, int, str]]:
+    """Return (index, level, title) of every heading outside fenced code blocks."""
+    headings: list[tuple[int, int, str]] = []
+    fence: str | None = None
+    for index, line in enumerate(lines):
+        fence_match = _FENCE_RE.match(line)
+        if fence_match:
+            if fence is None:
+                fence = fence_match.group(1)
+            elif fence == fence_match.group(1):
+                fence = None
+            continue
+        if fence is None and (match := _HEADING_RE.match(line)):
+            headings.append((index, len(match.group(1)), match.group(2)))
+    return headings
+
+
+def _section_spans(lines: list[str], section: str) -> list[tuple[int, int]]:
+    """Return the [start, end) line-index spans that `section` can name.
+
+    Segments split on " > " match nested headings; trailing segments that are no
+    heading are ignored. A first segment that is no heading is matched as a
+    bold label, whose span ends at the next heading.
+    """
+    first, *rest = _TRAILING_PARENTHETICAL_RE.sub("", section).split(" > ")
+    headings = _headings(lines)
+
+    def end_of(start: int, level: int) -> int:
+        return next(
+            (i for i, lv, _ in headings if i > start and lv <= level), len(lines)
+        )
+
+    spans: list[tuple[int, int]] = []
+    for start, level, title in headings:
+        if title != first:
+            continue
+        end = end_of(start, level)
+        for segment in rest:
+            nested = next(
+                (h for h in headings if start < h[0] < end and h[2] == segment), None
+            )
+            if nested is None:
+                break
+            start, level = nested[0], nested[1]
+            end = end_of(start, level)
+        spans.append((start, end))
+    if spans:
+        return spans
+    return [
+        (index, next((i for i, _, _ in headings if i > index), len(lines)))
+        for index, line in enumerate(lines)
+        if line.startswith(f"**{first}**")
+    ]
+
+
+def _resolve_source(repo_root: Path, source_file: str) -> Path | None:
+    """Resolve a Source File value: a repository path, or a unique docs/ basename."""
+    if "/" in source_file:
+        path = repo_root / source_file
+        return path if path.is_file() else None
+    matches = list((repo_root / "docs").rglob(source_file))
+    return matches[0] if len(matches) == 1 else None
+
+
+def _line_number_problem(repo_root: Path, entry: NcEntry) -> str | None:
+    """Describe why the entry's Line Number is stale, or return None."""
+    path = _resolve_source(repo_root, entry.source_file) if entry.source_file else None
+    if path is None:
+        return f"'Source File' value '{entry.source_file}' does not resolve to one file"
+    if not entry.line_number:
+        return "missing required field 'Line Number'"
+    try:
+        number = int(entry.line_number)
+    except ValueError:
+        return f"'Line Number' value '{entry.line_number}' is not an integer"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not 1 <= number <= len(lines):
+        return f"'Line Number' {number} is out of range for {entry.source_file}"
+    if not lines[number - 1].strip():
+        return f"'Line Number' {number} is a blank line in {entry.source_file}"
+    spans = _section_spans(lines, entry.section) if entry.section else []
+    if not spans:
+        return f"section '{entry.section}' not found in {entry.source_file}"
+    if not any(start <= number - 1 < end for start, end in spans):
+        return f"'Line Number' {number} is outside section '{entry.section}'"
+    return None
+
+
+def check_line_numbers(repo_root: Path, entries: list[NcEntry]) -> list[Issue]:
+    """Flag open NC items whose 'Line Number' is not inside the cited section."""
+    return [
+        Issue(
+            file=INVENTORY_DOC_NAME,
+            line_no=0,
+            severity="WARNING",
+            message=f"{entry.nc_id}: {problem}",
+        )
+        for entry in entries
+        if entry.status == "open"
+        and (problem := _line_number_problem(repo_root, entry))
+    ]
+
+
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").strip().splitlines()[0]
@@ -532,6 +662,7 @@ def main(argv: list[str] | None = None) -> int:
     all_issues += check_last_reviewed(entries)
     all_issues += check_priority_valid(entries)
     all_issues += check_blocking_reference(entries)
+    all_issues += check_line_numbers(DOCS_DIR.parent, entries)
 
     return report_and_exit(all_issues)
 

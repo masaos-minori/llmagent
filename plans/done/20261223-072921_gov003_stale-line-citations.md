@@ -99,8 +99,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-anchor governance_03 | In Progress | — | — |  |
-| 2 | Re-anchor governance_01 | In Progress | — | — |  |
+| 1 | Re-anchor governance_03 | Completed | — | 20261223-095903 |  |
+| 2 | Re-anchor governance_01 | Completed | — | 20261223-095903 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -110,8 +110,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093509_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-093509_02_docs_00_governance_governance_01_documentation-policy.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093509_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-093509_02_docs_00_governance_governance_01_documentation-policy.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

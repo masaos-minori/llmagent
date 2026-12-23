@@ -164,7 +164,7 @@ def check_notes_references_drift(docs: list[DocFile]) -> list[Issue]:
 
 
 # Normative single source (plan adrchk015 REQ-013) for the "ADR Section Header
-# Standardization" list enforced by governance_04 §18 "ADR Section Header
+# Standardization" list enforced by governance_04 §20 "ADR Section Header
 # Compliance": required headings in order, then the conditional ones (allowed
 # only between Invariants and Verification). governance_01's visible block is a
 # generated mirror imported from this constant by tools/generate_adr_authority.py.
