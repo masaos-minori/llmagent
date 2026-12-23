@@ -5,7 +5,7 @@
 Low
 
 ## Scope
-- **In-Scope**: the path-pattern sentence in `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` (the canonical statement of the rule), the tool-module pattern sentence in `docs/22_mcp/mcp_07_tool_schema_export_policy.md`, the `Module paths` sentence in `skills/mcp-server-add/SKILL.md`, and the four sentences in `skills/mcp-server-add/workflow.md` that repeat the pattern.
+- **In-Scope**: the path-pattern sentence in `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` (the canonical statement of the rule), the tool-module pattern sentence in `docs/22_mcp/mcp_07_tool_schema_export_policy.md`, the `Module paths` sentence in `skills/mcp-server-add/SKILL.md`, and every server-directory, module, and test-directory path placeholder in `skills/mcp-server-add/workflow.md` and `SKILL.md`.
 - **Out-of-Scope**: renaming any file or directory; splitting `file/` into packages; the `server_key` and port checklist lines (other Plans); the `config/<name>_mcp_server.toml` and `[mcp_servers.<name>]` placeholders of the skill; the code comment at `tests/mcp_servers/file/test_mcp_tools_validation.py:33` that repeats the old pattern (a code file, outside this documentation Plan).
 - **Dependencies**: N/A: none. Three other Plans edit other lines of `mcp_06_12` (the `server_key` declaration line, the port-step line) and two edit other paragraphs of `mcp_07`; the edits are on separate lines and need no ordering.
 
@@ -16,6 +16,8 @@ Verified at current source (Step 2).
 - The launcher finds servers with `_SERVERS_DIR.rglob("*_server.py")` (`scripts/mcp_launcher.py:172`), so it depends on the file-name suffix, not on the directory name; the module paths are also fixed in `deploy/build_binaries.sh` `ENTRIES` (checked in Step 2).
 - The skill's `## Improvement feedback` section (`skills/mcp-server-add/SKILL.md:103-107`) says a missing step or changed registration point is corrected in `workflow.md`, and in the checklist when the checklist changes; `routing.md` (Documentation row exception) says such a procedure edit does not route through `python-documentation`, while an edit that documents actual code behavior does. This Plan documents actual layout, so the `docs/` rows follow the documentation rules and the skill rows follow the skill's own feedback rule (checked in Step 2).
 - Path B: 4 target rows (more than 3 files), all documentation, no interface change.
+
+- Correction (procedure phase, adversarial verification): `skills/mcp-server-add/workflow.md` carries the pattern in more places than the four listed above: the `ENTRIES` example `mcp_servers.<name>.<name>_server` (line 89) repeats it in dotted form, and lines 21, 63, 75, 93, 161, 167 (and `SKILL.md:72`) name the server or test directory with `<name>`, which is wrong for `file/`. `deploy/build_binaries.sh` `ENTRIES` shows `mcp_servers.file.read_server:mcp_file_read:...`, so the module path takes `<dir>` and `<prefix>` while the binary and config names keep `<name>` (checked against the current source).
 
 ## Problem
 A reader who follows the stated pattern looks for `scripts/mcp_servers/read/read_server.py` or `file/file_server.py`, neither of which exists, and nothing says what holds when one directory carries several servers.
@@ -33,7 +35,7 @@ The mismatch is documentation only. Renaming the files would break `build_binari
 - `REQ-001`: `mcp_06_12` states the path rule once: the package directory, the `_server.py` suffix and its launcher dependency with a reference to the launcher source, and the shared-directory case.
 - `REQ-002`: `mcp_07` states the tool module pattern so it holds for the shared directory and refers to `mcp_06_12` for the rule.
 - `REQ-003`: `skills/mcp-server-add/SKILL.md` states the module paths with `<dir>` and `<prefix>` and refers to `mcp_06_12` for the rule.
-- `REQ-004`: `skills/mcp-server-add/workflow.md` uses the same placeholders in the four sentences that repeat the pattern, and the command that finds `http_port` names a path that exists for every server.
+- `REQ-004`: `skills/mcp-server-add/workflow.md` uses `<dir>` and `<prefix>` in every module path (including the `ENTRIES` example) and `<dir>` in every server or test directory path, keeps `<name>` for configuration-key and binary names, and the command that finds `http_port` names a path that exists for every server.
 - `REQ-005`: No `docs/` or `skills/` text states `<name>/<name>_server.py` or `<server_name>/<server_name>_tools.py` as the general rule, no file tree or per-file description is added, and no code file changes.
 
 ## Implementation Target Files
@@ -44,7 +46,7 @@ The mismatch is documentation only. Renaming the files would break `build_binari
 | `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` | Modify: reword the first checklist line and state the naming rule once, with the launcher reference | Canonical statement; the line states a path the file servers do not follow | REQ-001; REQ-005; AC-1; AC-2 | Line at `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md:16`; launcher glob at `scripts/mcp_launcher.py:172` (checked in Step 2) | N/A: documentation-only row | Verified |
 | `docs/22_mcp/mcp_07_tool_schema_export_policy.md` | Modify: reword the tool module pattern in the opening rule and point to the checklist | The pattern names `<server_name>/<server_name>_tools.py` | REQ-002; REQ-005; AC-1 | Sentence at `docs/22_mcp/mcp_07_tool_schema_export_policy.md:16` (checked in Step 2) | N/A: documentation-only row | Verified |
 | `skills/mcp-server-add/SKILL.md` | Modify: reword `Module paths` with `<dir>` and `<prefix>` and point to the checklist | The skill repeats the pattern | REQ-003; REQ-005; AC-1; AC-3 | Lines at `skills/mcp-server-add/SKILL.md:32-34` (checked in Step 2) | N/A: documentation-only row | Verified |
-| `skills/mcp-server-add/workflow.md` | Modify: reword the four sentences that repeat the pattern | The same pattern appears in the file list, two check rows, and the port command | REQ-004; REQ-005; AC-1; AC-3 | Lines at `skills/mcp-server-add/workflow.md:38-39,51,56,132` (checked in Step 2) | N/A: documentation-only row | Verified |
+| `skills/mcp-server-add/workflow.md` | Modify: replace the module and directory path placeholders | The same pattern appears in the file list, two check rows, and the port command | REQ-004; REQ-005; AC-1; AC-3 | Lines at `skills/mcp-server-add/workflow.md:21,38-39,51,56,63,75,89,93,132,161,167` | N/A: documentation-only row | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -56,7 +58,7 @@ The mismatch is documentation only. Renaming the files would break `build_binari
 | `routing.md` | Documentation row and its skill-edit exception | REQ-003; REQ-004 |
 
 ## Acceptance Criteria
-- AC-1 (REQ-005): `rg -n "<name>/<name>_|<server_name>/<server_name>_" docs skills` returns no line.
+- AC-1 (REQ-005): `rg -n "<name>/<name>_|<server_name>/<server_name>_" docs skills` returns no line, and `rg -n "<name>\.<name>_|mcp_servers/<name>" skills` returns no line.
 - AC-2 (REQ-001): the `_server.py` suffix dependency is stated in one place, `mcp_06_12`, with a reference to the launcher source, and the other three documents refer to it.
 - AC-3 (REQ-003; REQ-004): `skills/mcp-server-add/SKILL.md` and `workflow.md` use `<dir>` and `<prefix>` for module paths and keep `<name>` for the configuration key.
 - AC-4 (REQ-005): `git diff --stat` lists only the four rows above, and `uv run python tools/run_validation_gates.py` passes, including the docs content-policy check.
@@ -84,7 +86,7 @@ Yes: the four documents above. The fact recorded is the naming boundary the laun
 | `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` | Modify | Low: one checklist line and one rule sentence | 2 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_07_tool_schema_export_policy.md` | Modify | Low: one sentence | 3 | High (100% single author) | not applicable (rsynced) |
 | `skills/mcp-server-add/SKILL.md` | Modify | Low: one sentence read by the new-server procedure | 1 | High (100% single author) | not applicable (not rsynced) |
-| `skills/mcp-server-add/workflow.md` | Modify | Low: four sentences read by the new-server procedure | 0 | High (95% single author) | not applicable (not rsynced) |
+| `skills/mcp-server-add/workflow.md` | Modify | Low: path placeholders read by the new-server procedure | 0 | High (95% single author) | not applicable (not rsynced) |
 
 ## Design
 - Path B because the row count is 4; the change is documentation only, with no interface, schema, or code change.
@@ -100,7 +102,7 @@ Yes: the four documents above. The fact recorded is the naming boundary the laun
 2. **Phase 2: Point to the rule**
    - [ ] Reword the tool module pattern (REQ-002; `docs/22_mcp/mcp_07_tool_schema_export_policy.md`).
    - [ ] Reword `Module paths` (REQ-003; `skills/mcp-server-add/SKILL.md`).
-   - [ ] Reword the four repeating sentences (REQ-004; `skills/mcp-server-add/workflow.md`).
+   - [ ] Replace the module and directory path placeholders (REQ-004; `skills/mcp-server-add/workflow.md`).
 3. **Phase 3: Verification**
    - [ ] Run the search check and the documentation gates (REQ-005; `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`, `docs/22_mcp/mcp_07_tool_schema_export_policy.md`, `skills/mcp-server-add/SKILL.md`, `skills/mcp-server-add/workflow.md`).
 
@@ -124,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | State the naming rule once in the checklist | Pending | — | — | |
-| 2 | Point the other three documents to it | Pending | — | — | |
+| 1 | State the naming rule once in the checklist | In Progress | — | — |  |
+| 2 | Point the other three documents to it | In Progress | — | — |  |
 | 3 | Run the search check and the gates | Pending | — | — | |
 
 ### Blocker Log
@@ -136,7 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-092718_01_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-092718_02_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-092718_03_skills_mcp-server-add_SKILL.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-092718_04_skills_mcp-server-add_workflow.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +166,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Constraints and Acceptance Criteria (no file tree, no code change, gates pass) | `skills/mcp-server-add/SKILL.md` | 2, 3 | AC-1, AC-3 | N/A | Explicit in issue |
 | REQ-004 | Target Files (`workflow.md`, only where it repeats the pattern); four places found at `workflow.md:38-39,51,56,132` | `skills/mcp-server-add/workflow.md` | 2, 3 | AC-1, AC-3 | N/A | Confirmed by repository evidence |
 | REQ-005 | Constraints and Acceptance Criteria (no file tree, no code change, gates pass) | `skills/mcp-server-add/workflow.md` | 2, 3 | AC-1, AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-092718 -->

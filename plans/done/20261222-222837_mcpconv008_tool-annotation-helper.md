@@ -19,6 +19,8 @@ Verified at current source (Step 2).
 - No test names `_annotate_tool` (`rg` over `tests/`). Existing tests read `enabled` and `disabled_reason` types and filtering for the file servers and git (`tests/mcp_servers/git/test_tools_endpoint.py:104-124,255-345`), but none compares a whole entry to an independently built expectation or asserts `server_key` for the file servers (checked in Step 2).
 - Path B: 6 target rows, one of them in the shared server base.
 
+- Correction (procedure phase, adversarial verification): the server-key declaration Plan has landed. `FileReadMCPServer`, `FileWriteMCPServer`, and `FileDeleteMCPServer` now declare `server_key = <CONSTANT>`, so no other open change remains in `read_server.py`; `git_server.py` still declares the literal `server_key = "git"` (Out-of-Scope). The annotation functions, `list_tools` bodies, and `server.py` lines cited above are unchanged.
+
 ## Problem
 Four copies of one transformation carry the server key as a literal that must match a constant and the value passed to `build_tools_response()`, which overwrites it anyway; a change in one place can leave the others stale.
 
@@ -141,9 +143,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize the `/v1/tools` bodies | Pending | — | — | |
-| 2 | Add the shared helper | Pending | — | — | |
-| 3 | Migrate the four modules | Pending | — | — | |
+| 1 | Characterize the `/v1/tools` bodies | In Progress | — | — |  |
+| 2 | Add the shared helper | In Progress | — | — |  |
+| 3 | Migrate the four modules | In Progress | — | — |  |
 | 4 | Verify and hand off to deploy | Pending | — | — | |
 
 ### Blocker Log
@@ -154,7 +156,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-092833_01_tests_mcp_servers_test_tools_endpoint_annotation.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261223-092833_02_scripts_mcp_servers_server.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-092833_03_scripts_mcp_servers_file_read_server.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-092833_04_scripts_mcp_servers_file_write_server.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-092833_05_scripts_mcp_servers_file_delete_server.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-092833_06_scripts_mcp_servers_git_git_server.py.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -183,3 +190,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Implementation Intent (one shared helper next to `build_tools_response()`) and Acceptance Criteria (no local `_annotate_tool`); four copies located in Step 2 | `scripts/mcp_servers/git/git_server.py` | 3, 4 | AC-2, AC-4 | `tests/mcp_servers/test_tools_endpoint_annotation.py`, `tests/mcp_servers/git/test_tools_endpoint.py` | Confirmed by repository evidence |
 | REQ-003 | Implementation Intent (module constants, redundant key removed); overwrite at `scripts/mcp_servers/server.py:530` | `scripts/mcp_servers/git/git_server.py` | 3, 4 | AC-2, AC-4 | `tests/mcp_servers/test_tools_endpoint_annotation.py`, `tests/mcp_servers/git/test_tools_endpoint.py` | Confirmed by repository evidence |
 | REQ-005 | Constraints (`.importlinter` holds) and AI Implementation Instruction (discovery tests unchanged) | N/A: verification only, no file row | — | AC-5 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-092833 -->
