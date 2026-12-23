@@ -95,13 +95,13 @@ Regenerate `docs/23_agent/agent_13_reference-api-generated.md` and `registry/man
 
 ## Implementation steps
 1. **Phase 1: Module**
-   - [ ] Move the logic (`REQ-001`, `REQ-003`; `scripts/agent/repository_reference.py`).
+   - [ ] Create the module by moving the logic (`REQ-001`, `REQ-003`; `scripts/agent/repository_reference.py`).
 2. **Phase 2: Delegation**
-   - [ ] Call the function and delete the helpers (`REQ-002`; `scripts/agent/conversation_state_manager.py`).
+   - [ ] Change the manager to call the function and delete the helpers (`REQ-002`; `scripts/agent/conversation_state_manager.py`).
 3. **Phase 3: Tests**
    - [ ] Create the helper and test modules and update the old one (`REQ-002`, `REQ-003`, `REQ-004`; `tests/agent/_state_manager_stubs.py`, `tests/agent/test_repository_reference.py`, `tests/agent/test_conversation_state_manager.py`).
 4. **Phase 4: Generated reference**
-   - [ ] Run `uv run python tools/generate_reference_table.py --type agent --manifests` (`REQ-005`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_13_reference-api-generated.md`).
+   - [ ] Update the generated reference with `uv run python tools/generate_reference_table.py --type agent --manifests` (`REQ-005`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_13_reference-api-generated.md`).
 5. **Phase 5: Verification and deployment hand-off**
    - [ ] Run the Validation plan commands (`REQ-005`; `scripts/agent/repository_reference.py`).
    - [ ] Hand off deployment to `skills/deploy/SKILL.md` after commit and push; deploying is the user's decision (`REQ-001`; `scripts/agent/repository_reference.py`).
@@ -128,11 +128,11 @@ Regenerate `docs/23_agent/agent_13_reference-api-generated.md` and `registry/man
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module | Pending | — | — | |
-| 2 | Delegate from the manager | Pending | — | — | |
-| 3 | Move tests and stubs | Pending | — | — | |
-| 4 | Regenerate | Pending | — | — | |
-| 5 | Validate and hand off | Pending | — | — | |
+| 1 | Create the module | Completed | — | 20261223-120320 |  |
+| 2 | Delegate from the manager | Completed | — | 20261223-120320 |  |
+| 3 | Move tests and stubs | Completed | — | 20261223-120320 |  |
+| 4 | Regenerate | Completed | — | 20261223-120320 |  |
+| 5 | Validate and hand off | Completed | — | 20261223-120320 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,7 +142,13 @@ Regenerate `docs/23_agent/agent_13_reference-api-generated.md` and `registry/man
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-115644_1_scripts_agent_repository_reference.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-115644_2_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-115644_3_tests_agent__state_manager_stubs.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-115644_4_tests_agent_test_repository_reference.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-115644_5_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-115644_6_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-115644_7_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -168,3 +174,5 @@ Regenerate `docs/23_agent/agent_13_reference-api-generated.md` and `registry/man
 | REQ-004 | Required Changes | `tests/agent/test_conversation_state_manager.py` | 3 | AC-2, AC-4 | `tests/agent/test_conversation_state_manager.py` | Confirmed by repository evidence |
 | REQ-005 | Constraints; Documentation Impact | `registry/manifests/agent_api.yaml` | 4 | AC-5 | Checkers | Derived from confirmed evidence |
 | REQ-005 | Constraints; Documentation Impact | `docs/23_agent/agent_13_reference-api-generated.md` | 4 | AC-5 | Checkers | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-115644 -->

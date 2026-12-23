@@ -149,6 +149,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `reset_input_controller` | `def reset_input_controller() -> None` | Drop the shared instance so the next get_input_controller() builds a fresh one. |
 | `scripts/agent/repl_input_loop.py` | `ReplInputLoop` | `class ReplInputLoop` | Manages REPL input reading, dispatch, and exit conditions. |
 | `scripts/agent/repository_gateway.py` | `RepositoryGateway` | `class RepositoryGateway` | Agent-side enforcement boundary for all repository mutation operations. |
+| `scripts/agent/repository_reference.py` | `build_repository_reference` | `async def build_repository_reference(ctx, line) -> str \| None` | Return the framed Repository Context reference block for this turn. |
 | `scripts/agent/resource_shutdown_coordinator.py` | `ResourceShutdownCoordinator` | `class ResourceShutdownCoordinator` | Coordinates resource shutdown as one bounded, reported step sequence. |
 | `scripts/agent/secrets_masker.py` | `mask_secrets` | `def mask_secrets(text) -> str` | Mask sensitive values in text using regex patterns. |
 |  | `detects_secrets` | `def detects_secrets(text) -> bool` | Return True when any SECRET_PATTERNS substitution would change the text. |

@@ -2,13 +2,9 @@
 """scripts/agent/conversation_state_manager.py
 
 Conversation history manipulation: ephemeral cleanup, system prompt sync,
-user message append, memory injection, repository reference injection, and
-history compression.
-
-Repository reference injection measures one tokenizer request per candidate section per
-turn (REQ-001), with the retained 3.0 s default timeout. An empty `tokenize_url`, an
-unavailable client, or a raising tokenizer keeps the stage fail closed with no injection
-(REQ-004, REQ-006).
+user message append, memory injection, appending the repository reference block, and
+history compression. Selection, exact counting, and framing of the Repository Context
+block live in `agent/repository_reference.py`.
 """
 
 from __future__ import annotations
@@ -18,24 +14,12 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-import httpx
-from shared.runtime_paths import resolve_repo_root
-from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
-from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import is_ephemeral_message, validate_message
-from agent.repository_context import (
-    RepositoryContextSnapshot,
-    SnapshotSection,
-    build_candidate,
-    frame,
-    rank_sections,
-    select,
-    swap,
-)
+from agent.repository_reference import build_repository_reference
 from agent.turn_persistence import commit_compressed_history
 
 logger = logging.getLogger(__name__)
@@ -56,7 +40,7 @@ class ConversationStateManager:
       - Sync system prompt into history[0] before each turn
       - Append user message and increment turn counter
       - Handle first-turn background task spawning
-      - Inject memory blocks and the framed repository reference block per turn
+      - Inject the episodic memory block and append the repository reference block per turn
       - Inject MDQ/RAG mode hints via classify_and_inject_mode
     """
 
@@ -136,7 +120,7 @@ class ConversationStateManager:
         meets the categories in their reduction order.
         """
         await self._inject_episodic_memory(line)
-        await self._inject_repository_reference(line)
+        await self._append_repository_reference(line)
 
     async def _inject_episodic_memory(self, line: str) -> None:
         """Append the framed episodic memory block for this turn, if the layer is wired.
@@ -178,109 +162,27 @@ class ConversationStateManager:
                 ctx.conv.memory_warning_shown = False
                 logger.warning("Memory injection recovered; degraded state cleared")
 
-    async def _inject_repository_reference(self, line: str) -> None:
-        """Append the framed Repository Context reference block for this turn (REQ-003).
+    async def _append_repository_reference(self, line: str) -> None:
+        """Append the Repository Context reference block for this turn, if there is one.
 
-        The snapshot is read through the read-only accessor; the first turn builds the
-        initial candidate here, which is what keeps Decision D1's no-signature-change rule
-        for `AppServices`. Selection and framing are reached only through the package public
-        API, so the role decision stays inside the framing module and this step passes the
-        the same source and ephemeral key retained for injected system blocks.
-
-        Its own failure boundary: a rejected or unsafe candidate appends nothing.
-        Nothing is appended when the section is disabled, when the
-        turn budget is not configured (0), or when the selection is empty.
+        The block comes from `build_repository_reference`; this step only appends it, with
+        the same source and ephemeral key retained for injected system blocks. Its own
+        failure boundary: a rejected or unsafe candidate appends nothing.
         """
         ctx = self._ctx
-        repo_cfg = ctx.cfg.repository_context
-        if not repo_cfg.repository_context_enabled:
-            return
-        # The per-turn budget is the configured token limit; 0 is not configured, so the
-        # selector is not called and no block is appended.
-        budget = ctx.cfg.llm.context_token_limit
-        if not budget:
-            return
         try:
-            snapshot = ctx.repository_context
-            if snapshot is None:
-                snapshot = swap(None, build_candidate(repo_cfg, resolve_repo_root()))
-            lookup = await self._exact_count_lookup(line, snapshot)
-            if lookup is None:
-                result = select(snapshot, line, budget)
-            else:
-                result = select(snapshot, line, budget, exact_count=lookup)
-            # The per-turn counters live on the copy the selector returns, and the
-            # diagnostics rows read that copy through the accessor (Decision D3).
-            ctx.services_required.repository_context = result.snapshot
-            if not result.selected:
-                return
-            block = "\n".join(frame(section) for section in result.selected)
-            await ctx.conv.append_message(
-                {
-                    "role": "system",
-                    "content": block,
-                    "_memory_injected": True,
-                },
-                source="memory_injection",
-            )
+            block = await build_repository_reference(ctx, line)
+            if block is not None:
+                await ctx.conv.append_message(
+                    {
+                        "role": "system",
+                        "content": block,
+                        "_memory_injected": True,
+                    },
+                    source="memory_injection",
+                )
         except Exception as e:  # noqa: BLE001 — an unsafe or rejected candidate must not block the turn
             logger.debug("Repository context injection skipped: %s", e)
-
-    async def _exact_count_lookup(
-        self, query: str, snapshot: RepositoryContextSnapshot
-    ) -> Callable[[str], int] | None:
-        """Measure the turn's candidates and return the read-only lookup for the stage.
-
-        None is the fail-closed condition: no `tokenize_url`, no client, or a raising
-        tokenizer, so the turn step gives `select()` no callback and the stage names
-        itself `exact-count-unavailable` (REQ-001, REQ-004).
-
-        The lookup performs no request and returns only what it measured here; a
-        content it did not measure has no count, so the failure boundary keeps
-        no injection rather than deciding on an estimate.
-        """
-        ctx = self._ctx
-        llm_cfg = ctx.cfg.llm
-        http = ctx.services_required.http
-        if not llm_cfg.tokenize_url or http is None:
-            return None
-        candidates = rank_sections(snapshot, query)
-        try:
-            measured = await self._measure_candidate_counts(
-                candidates, llm_cfg.tokenize_url, http
-            )
-        except TokenizerUnavailableError as e:
-            logger.debug("Repository context exact count unavailable: %s", e)
-            return None
-        key_by_content = {
-            section.content: section.content_hash for section in candidates
-        }
-
-        def lookup(content: str) -> int:
-            return measured[key_by_content[content]]
-
-        return lookup
-
-    async def _measure_candidate_counts(
-        self,
-        candidates: list[SnapshotSection],
-        tokenize_url: str,
-        http: httpx.AsyncClient,
-    ) -> dict[str, int]:
-        """Request one exact token count per candidate section (REQ-001).
-
-        Keys are the `content_hash` the loader records, the lookup key. One request
-        per candidate, so the cost grows with the configured source list.
-        """
-        counts: dict[str, int] = {}
-        for section in candidates:
-            counts[section.content_hash] = await get_exact_token_count(
-                section.content,
-                tokenize_url,
-                http,
-                reason=REASON_TOKENIZER_FAILURE,
-            )
-        return counts
 
     async def handle_history_compression(self, *, boundary: TurnPersistence) -> None:
         """Compress conversation history if it exceeds configured limits.

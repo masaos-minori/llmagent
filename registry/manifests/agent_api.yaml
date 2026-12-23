@@ -751,6 +751,11 @@ entries:
   name: RepositoryGateway
   signature: class RepositoryGateway
   summary: Agent-side enforcement boundary for all repository mutation operations.
+- file: scripts/agent/repository_reference.py
+  kind: async function
+  name: build_repository_reference
+  signature: async def build_repository_reference(ctx, line) -> str | None
+  summary: Return the framed Repository Context reference block for this turn.
 - file: scripts/agent/resource_shutdown_coordinator.py
   kind: class
   name: ResourceShutdownCoordinator
