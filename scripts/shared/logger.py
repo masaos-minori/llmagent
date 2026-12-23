@@ -223,3 +223,48 @@ class Logger:
         self._logger.addHandler(sh)
         self._logger.setLevel(logging.INFO)
         self._logger.propagate = False
+
+
+# Handlers added by enable_debug_handlers, with the level to restore, by logger name.
+_debug_handlers: dict[str, tuple[int, list[logging.Handler]]] = {}
+
+
+def enable_debug_handlers(name: str, log_file: str) -> None:
+    """Make DEBUG records under the logger *name* reach *log_file*, redacted.
+
+    Attaches a DEBUG file handler and a WARNING stderr handler (any handler on the
+    chain silences the stdlib lastResort handler, so warnings need their own). A
+    second call for the same name changes nothing.
+    """
+    if name in _debug_handlers:
+        return
+    target = logging.getLogger(name)
+    formatter = _RedactingFormatter(Logger._FORMAT)
+    handlers: list[logging.Handler] = []
+    try:
+        fh = logging.FileHandler(_apply_log_dir_override(log_file))
+        fh.setLevel(logging.DEBUG)
+        handlers.append(fh)
+    except OSError as exc:
+        _fallback_logger.warning("Cannot open log file %s: %s", log_file, exc)
+    sh = logging.StreamHandler(sys.stderr)
+    sh.setLevel(logging.WARNING)
+    handlers.append(sh)
+    for handler in handlers:
+        handler.setFormatter(formatter)
+        target.addHandler(handler)
+    _debug_handlers[name] = (target.level, handlers)
+    target.setLevel(logging.DEBUG)
+
+
+def disable_debug_handlers(name: str) -> None:
+    """Undo enable_debug_handlers for *name*; a no-op when it was not enabled."""
+    registered = _debug_handlers.pop(name, None)
+    if registered is None:
+        return
+    level, handlers = registered
+    target = logging.getLogger(name)
+    for handler in handlers:
+        target.removeHandler(handler)
+        handler.close()
+    target.setLevel(level)

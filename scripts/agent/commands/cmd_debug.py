@@ -9,21 +9,26 @@ Provides _DebugMixin with:
 
 import logging
 
+from shared.logger import (
+    AGENT_LOG_PATH,
+    disable_debug_handlers,
+    enable_debug_handlers,
+)
+
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.commands.mixin_base import MixinBase
 
 logger = logging.getLogger(__name__)
 
-_DEBUG_LOGGER_NAMES = ("agent_repl", "orchestrator")
+# Every module of the agent package that logs through logging.getLogger.
+_AGENT_PACKAGE_LOGGER = "agent"
 
 
 class _DebugMixin(MixinBase):
     """Debug-mode slash-command handlers."""
 
-    def _set_log_level(self, level: int, label: str, info_msg: str) -> None:
-        """Set _DEBUG_LOGGER_NAMES loggers to level, then report label and log info_msg."""
-        for name in _DEBUG_LOGGER_NAMES:
-            logging.getLogger(name).setLevel(level)
+    def _report_log_level(self, label: str, info_msg: str) -> None:
+        """Report the new level to the operator and log info_msg."""
         self._out.write(f"Log level: {label}")
         logger.info(info_msg)
 
@@ -33,7 +38,8 @@ class _DebugMixin(MixinBase):
         sub = args.strip().lower()
 
         if sub == "verbose":
-            self._set_log_level(logging.DEBUG, "DEBUG", "Log level set to DEBUG")
+            enable_debug_handlers(_AGENT_PACKAGE_LOGGER, AGENT_LOG_PATH)
+            self._report_log_level("DEBUG", "Log level set to DEBUG")
             # Aggregate counters only, read through the read-only accessor: candidates,
             # selected, and exclusions print stage names and counts, never a content excerpt,
             # path, or secret value (REQ-004). The block is skipped before the first turn builds
@@ -51,7 +57,8 @@ class _DebugMixin(MixinBase):
             return
 
         if sub == "normal":
-            self._set_log_level(logging.INFO, "INFO", "Log level restored to INFO")
+            disable_debug_handlers(_AGENT_PACKAGE_LOGGER)
+            self._report_log_level("INFO", "Log level restored to INFO")
             return
 
         # No subcommand — toggle the debug flag: display-only state that no pipeline step

@@ -5,13 +5,15 @@ Tests for _DebugMixin._cmd_debug() CLI behavior after /debug audit removal.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.repository_context import RepositoryContextSnapshot, SnapshotSourceEntry
+from shared.logger import AGENT_LOG_PATH
 
 
 def _make_mixin():
@@ -35,6 +37,16 @@ def _make_mixin():
     mixin._ctx = ctx
     mixin._out = out
     return mixin, messages
+
+
+@pytest.fixture(autouse=True)
+def handler_pair() -> Iterator[tuple[MagicMock, MagicMock]]:
+    """Keep /debug from attaching real handlers in these tests."""
+    with (
+        patch("agent.commands.cmd_debug.enable_debug_handlers") as enable,
+        patch("agent.commands.cmd_debug.disable_debug_handlers") as disable,
+    ):
+        yield enable, disable
 
 
 class TestDebugUnknownSubcommand:
@@ -95,16 +107,13 @@ class TestDebugValidSubcommands:
         mixin._cmd_debug("")
         assert mixin._ctx.conv.debug_mode is False, "debug_mode should be toggled OFF"
 
-    def test_debug_verbose_sets_debug_level(self) -> None:
-        """/debug verbose sets DEBUG log level."""
+    def test_debug_verbose_enables_the_agent_handlers(
+        self, handler_pair: tuple[MagicMock, MagicMock]
+    ) -> None:
+        """/debug verbose enables the debug handlers on the agent package logger."""
         mixin, msgs = _make_mixin()
-        with (
-            patch("logging.getLogger") as mock_get_logger,
-            patch("logging.DEBUG", 10),
-        ):
-            mock_logger = SimpleNamespace(setLevel=lambda level: None)
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("verbose")
+        mixin._cmd_debug("verbose")
+        handler_pair[0].assert_called_once_with("agent", AGENT_LOG_PATH)
         assert any("DEBUG" in m for m in msgs), msgs
 
     def test_debug_verbose_prints_counters_when_a_snapshot_is_held(self) -> None:
@@ -116,13 +125,7 @@ class TestDebugValidSubcommands:
             selected_count=3,
             exclusion_reasons=("no-match:4", "budget:1"),
         )
-        with (
-            patch("logging.getLogger") as mock_get_logger,
-            patch("logging.DEBUG", 10),
-        ):
-            mock_logger = SimpleNamespace(setLevel=lambda level: None)
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("verbose")
+        mixin._cmd_debug("verbose")
         assert any("Repo context candidates: 7" in m for m in msgs), msgs
         assert any("Repo context selected  : 3" in m for m in msgs), msgs
         assert any(
@@ -132,36 +135,22 @@ class TestDebugValidSubcommands:
     def test_debug_verbose_skips_the_block_before_the_first_turn(self) -> None:
         """No snapshot yet, so the verbose block writes nothing and does not raise."""
         mixin, msgs = _make_mixin()
-        with (
-            patch("logging.getLogger") as mock_get_logger,
-            patch("logging.DEBUG", 10),
-        ):
-            mock_logger = SimpleNamespace(setLevel=lambda level: None)
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("verbose")
+        mixin._cmd_debug("verbose")
         assert not any("Repo context" in m for m in msgs), msgs
 
-    def test_debug_normal_sets_info_level(self) -> None:
-        """/debug normal sets INFO log level."""
+    def test_debug_normal_disables_the_agent_handlers(
+        self, handler_pair: tuple[MagicMock, MagicMock]
+    ) -> None:
+        """/debug normal disables the debug handlers."""
         mixin, msgs = _make_mixin()
-        with (
-            patch("logging.getLogger") as mock_get_logger,
-            patch("logging.INFO", 20),
-        ):
-            mock_logger = SimpleNamespace(setLevel=lambda level: None)
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("normal")
+        mixin._cmd_debug("normal")
+        handler_pair[1].assert_called_once_with("agent")
         assert any("INFO" in m for m in msgs), msgs
 
 
 def _run_verbose(mixin: Any, msgs: list[str]) -> None:
-    """Run the verbose branch with the log level patched, so only the printed lines are read."""
-    with (
-        patch("logging.getLogger") as mock_get_logger,
-        patch("logging.DEBUG", 10),
-    ):
-        mock_get_logger.return_value = SimpleNamespace(setLevel=lambda level: None)
-        mixin._cmd_debug("verbose")
+    """Run the verbose branch; the handler helpers are patched, so only printed lines are read."""
+    mixin._cmd_debug("verbose")
 
 
 class TestDebugVerboseReasonGroups:

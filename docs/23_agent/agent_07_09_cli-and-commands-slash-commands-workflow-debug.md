@@ -38,8 +38,8 @@ A group of commands related to debug mode and debug log verbosity.
 | Command | Form | Effect |
 |---|---|---|
 | `/debug` | `/debug` | Toggles the debug flag and reports ON or OFF; the flag is display-only state that no pipeline step reads and that `/stats` displays |
-| `/debug` | `/debug verbose` | Sets the debug loggers to the DEBUG log level, and also reports the Repository Context candidate, selected, and exclusion counts |
-| `/debug` | `/debug normal` | Restores the debug loggers to the INFO log level |
+| `/debug` | `/debug verbose` | Writes the DEBUG records of the agent modules to the agent log, redacted, and also reports the Repository Context candidate, selected, and exclusion counts |
+| `/debug` | `/debug normal` | Stops writing the DEBUG records and restores the previous log level |
 
 Diagnostics expose aggregate state only. They never expose individual Episodic Memory contents, IDs, secrets, or personal information.
 

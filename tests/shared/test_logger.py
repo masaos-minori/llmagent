@@ -5,6 +5,7 @@ Unit tests for shared.logger — Logger, _ContextFilter, _JsonFormatter.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -19,6 +20,9 @@ from shared.logger import (
     _fallback_logger,
     _JsonFormatter,
     _RedactionFilter,
+    disable_debug_handlers,
+    enable_debug_handlers,
+    register_secret,
     server_log_path,
 )
 
@@ -418,3 +422,68 @@ class TestServerLogPath:
         finally:
             logger._logger.removeHandler(handler)
             handler.close()
+
+
+@pytest.fixture
+def debug_logger() -> Iterator[str]:
+    name = "debug_handlers_probe"
+    yield name
+    disable_debug_handlers(name)
+
+
+class TestDebugHandlers:
+    def test_enable_writes_child_debug_records_redacted(
+        self, tmp_path: Path, debug_logger: str
+    ) -> None:
+        register_secret("s3cr3t-debug-value")
+        log_file = tmp_path / "debug.log"
+        enable_debug_handlers(debug_logger, str(log_file))
+
+        logging.getLogger(f"{debug_logger}.child").debug("v=s3cr3t-debug-value")
+
+        text = log_file.read_text()
+        assert "v=***REDACTED***" in text
+
+    def test_enable_twice_attaches_once(
+        self, tmp_path: Path, debug_logger: str
+    ) -> None:
+        enable_debug_handlers(debug_logger, str(tmp_path / "debug.log"))
+        enable_debug_handlers(debug_logger, str(tmp_path / "debug.log"))
+
+        assert len(logging.getLogger(debug_logger).handlers) == 2
+
+    def test_disable_removes_handlers_and_restores_level(
+        self, tmp_path: Path, debug_logger: str
+    ) -> None:
+        logging.getLogger(debug_logger).setLevel(logging.ERROR)
+        root_handlers = list(logging.getLogger().handlers)
+        enable_debug_handlers(debug_logger, str(tmp_path / "debug.log"))
+
+        disable_debug_handlers(debug_logger)
+        disable_debug_handlers(debug_logger)
+
+        assert logging.getLogger(debug_logger).handlers == []
+        assert logging.getLogger(debug_logger).level == logging.ERROR
+        assert logging.getLogger().handlers == root_handlers
+
+    def test_warnings_reach_stderr(
+        self,
+        tmp_path: Path,
+        debug_logger: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        enable_debug_handlers(debug_logger, str(tmp_path / "debug.log"))
+
+        logging.getLogger(f"{debug_logger}.child").warning("warn-probe")
+        logging.getLogger(f"{debug_logger}.child").debug("debug-probe")
+
+        err = capsys.readouterr().err
+        assert "warn-probe" in err
+        assert "debug-probe" not in err
+
+    def test_unopenable_log_file_keeps_the_stderr_handler(
+        self, tmp_path: Path, debug_logger: str
+    ) -> None:
+        enable_debug_handlers(debug_logger, str(tmp_path / "missing" / "debug.log"))
+
+        assert len(logging.getLogger(debug_logger).handlers) == 1

@@ -4,13 +4,27 @@ Unit tests for the /debug verbose and normal subcommands.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import MagicMock
+
+import pytest
+from shared.logger import LOG_DIR_ENV, disable_debug_handlers
+
+
+@pytest.fixture
+def log_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    monkeypatch.setenv(LOG_DIR_ENV, str(tmp_path))
+    yield tmp_path
+    disable_debug_handlers("agent")
+
 
 # ── _ToolingMixin._cmd_debug verbose/normal ───────────────────────────────────
 
 
 class TestCmdDebugVerboseNormal:
-    """_cmd_debug の verbose/normal サブコマンドのログレベル変更をテストする。"""
+    """_cmd_debug verbose/normal write to and stop writing to the agent log."""
 
     def _make_mixin(self) -> object:
         from agent.commands.cmd_debug import _DebugMixin
@@ -23,35 +37,24 @@ class TestCmdDebugVerboseNormal:
 
         return Mixin()
 
-    def test_verbose_sets_debug_level(self) -> None:
-        import logging
-        from unittest.mock import patch
+    def _log_text(self, log_dir: Path) -> str:
+        path = log_dir / "agent.log"
+        return path.read_text() if path.exists() else ""
 
+    def test_verbose_writes_agent_debug_records_once(self, log_dir: Path) -> None:
         mixin = self._make_mixin()
-        with patch.object(logging, "getLogger") as mock_get_logger:
-            mock_logger = MagicMock()
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("verbose")  # type: ignore[attr-defined]
+        mixin._cmd_debug("verbose")  # type: ignore[attr-defined]
+        mixin._cmd_debug("verbose")  # type: ignore[attr-defined]
 
-        # agent_repl と orchestrator の 2 つのロガーが DEBUG にセットされること
-        calls = mock_get_logger.call_args_list
-        names = [c.args[0] for c in calls]
-        assert "agent_repl" in names
-        assert "orchestrator" in names
-        mock_logger.setLevel.assert_called_with(logging.DEBUG)
+        logging.getLogger("agent.tool_runner").debug("probe-record")
 
-    def test_normal_sets_info_level(self) -> None:
-        import logging
-        from unittest.mock import patch
+        assert self._log_text(log_dir).count("probe-record") == 1
 
+    def test_normal_stops_writing_debug_records(self, log_dir: Path) -> None:
         mixin = self._make_mixin()
-        with patch.object(logging, "getLogger") as mock_get_logger:
-            mock_logger = MagicMock()
-            mock_get_logger.return_value = mock_logger
-            mixin._cmd_debug("normal")  # type: ignore[attr-defined]
+        mixin._cmd_debug("verbose")  # type: ignore[attr-defined]
+        mixin._cmd_debug("normal")  # type: ignore[attr-defined]
 
-        calls = mock_get_logger.call_args_list
-        names = [c.args[0] for c in calls]
-        assert "agent_repl" in names
-        assert "orchestrator" in names
-        mock_logger.setLevel.assert_called_with(logging.INFO)
+        logging.getLogger("agent.tool_runner").debug("after-normal")
+
+        assert "after-normal" not in self._log_text(log_dir)
