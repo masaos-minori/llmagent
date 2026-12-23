@@ -16,17 +16,12 @@ from typing import TYPE_CHECKING
 
 import httpx
 from shared.logger import AGENT_LOG_PATH, Logger
-from shared.mcp_config import (
-    McpServerConfig,
-    StartupMode,
-    TransportType,
-    get_effective_health_timeout,
-)
+from shared.mcp_config import McpServerConfig, get_effective_health_timeout
 from shared.tool_catalog import required_capability_or_none
 
 from agent.context import AgentContext
 from agent.http_lifecycle_health_checker import HealthChecker
-from agent.lifecycle_router import StartSuppressedError
+from agent.lifecycle_router import StartSuppressedError, is_http_subprocess_server
 from agent.output_tags import OutputTag
 from agent.secrets_masker import mask_secrets
 from agent.shared.exceptions import StartupInterrupted
@@ -39,14 +34,6 @@ if TYPE_CHECKING:
 RETRY_DELAY_SEC = 1.0
 
 logger = Logger(__name__, AGENT_LOG_PATH)
-
-
-def _is_subprocess_http(cfg: McpServerConfig) -> bool:
-    """Return True for the MCP servers this starter spawns and health-checks."""
-    return (
-        cfg.startup_mode == StartupMode.SUBPROCESS
-        and cfg.transport == TransportType.HTTP
-    )
 
 
 class McpServerStarter:
@@ -80,7 +67,7 @@ class McpServerStarter:
                 raise StartupInterrupted(
                     f"shutdown requested before starting MCP subprocess {key!r}"
                 )
-            if _is_subprocess_http(cfg):
+            if is_http_subprocess_server(cfg):
                 if last_startup_time > 0 and cfg.startup_stagger_delay_sec > 0:
                     elapsed = time.monotonic() - last_startup_time
                     stagger_delay = max(0.0, cfg.startup_stagger_delay_sec - elapsed)
@@ -141,7 +128,7 @@ class McpServerStarter:
         subprocess_servers = [
             (key, cfg)
             for key, cfg in ctx.cfg.mcp.mcp_servers.items()
-            if _is_subprocess_http(cfg)
+            if is_http_subprocess_server(cfg)
         ]
 
         for server_key, cfg in subprocess_servers:

@@ -108,7 +108,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/lifecycle.py` | `LifecycleState` | `class LifecycleState` | Transport state for HTTP MCP servers. |
 |  | `assert_valid_transition` | `def assert_valid_transition(from_state, to_state) -> None` | Raise ValueError when the transition from_state -> to_state is not legal. |
 | `scripts/agent/lifecycle_protocol.py` | `LifecycleManagerProtocol` | `class LifecycleManagerProtocol` | Protocol for MCP server lifecycle managers. |
-| `scripts/agent/lifecycle_router.py` | `StartSuppressedError` | `class StartSuppressedError` | Raised when a start is refused because the lifecycle router is shutting down. |
+| `scripts/agent/lifecycle_router.py` | `is_http_subprocess_server` | `def is_http_subprocess_server(cfg) -> bool` | Return True when *cfg* is an HTTP server started as a subprocess. |
+|  | `StartSuppressedError` | `class StartSuppressedError` | Raised when a start is refused because the lifecycle router is shutting down. |
 | `scripts/agent/llm_turn_executor.py` | `LlmTurnExecutor` | `class LlmTurnExecutor` | Executes an LLM turn: streaming + inner tool-call loop. |
 | `scripts/agent/llm_turn_runner.py` | `LLMTurnRunner` | `class LLMTurnRunner` | Manages the inner LLM streaming + tool-call loop for one agent turn. |
 | `scripts/agent/mcp_call_recovery.py` | `RecoveryResolution` | `class RecoveryResolution` | Validated answer for one stale call. |

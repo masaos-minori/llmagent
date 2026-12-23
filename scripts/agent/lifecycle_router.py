@@ -39,7 +39,7 @@ _logger = logging.getLogger(__name__)
 _COOLDOWN_SECONDS: float = 30.0
 
 
-def _is_http_subprocess_server(cfg: McpServerConfig) -> bool:
+def is_http_subprocess_server(cfg: McpServerConfig) -> bool:
     """Return True when *cfg* is an HTTP server started as a subprocess."""
     return cfg.transport == TransportType.HTTP and (
         cfg.startup_mode == StartupMode.SUBPROCESS
@@ -258,7 +258,7 @@ class _ServerLifecycleRouter:
                 f"ensure_ready of MCP server {server_key!r} suppressed: shutting down"
             )
         cfg = self._server_configs.get(server_key)
-        if cfg is None or not _is_http_subprocess_server(cfg):
+        if cfg is None or not is_http_subprocess_server(cfg):
             return
         if self._in_cooldown(server_key):
             remaining = self._cooldown_remaining(server_key)
@@ -348,7 +348,7 @@ class _ServerLifecycleRouter:
                 f"restart of MCP server {server_key!r} suppressed: shutting down"
             )
         cfg = self._server_configs.get(server_key)
-        if cfg is None or cfg.startup_mode != StartupMode.SUBPROCESS:
+        if cfg is None or not is_http_subprocess_server(cfg):
             _logger.warning(
                 "Lifecycle: restart %r: not a subprocess-mode server; manual restart required",
                 server_key,
@@ -383,7 +383,7 @@ class _ServerLifecycleRouter:
         return [
             (key, cfg)
             for key, cfg in self._server_configs.items()
-            if _is_http_subprocess_server(cfg)
+            if is_http_subprocess_server(cfg)
         ]
 
     def cleanup_server_resources(self, server_key: str) -> str:

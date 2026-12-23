@@ -482,6 +482,11 @@ entries:
   signature: class LifecycleManagerProtocol
   summary: Protocol for MCP server lifecycle managers.
 - file: scripts/agent/lifecycle_router.py
+  kind: function
+  name: is_http_subprocess_server
+  signature: def is_http_subprocess_server(cfg) -> bool
+  summary: Return True when *cfg* is an HTTP server started as a subprocess.
+- file: scripts/agent/lifecycle_router.py
   kind: class
   name: StartSuppressedError
   signature: class StartSuppressedError
