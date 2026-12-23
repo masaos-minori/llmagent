@@ -4,8 +4,7 @@ Unit tests for typed boundary extraction helpers.
 
 The type rules live in scripts/shared/config_field_types.py. These tests pin the
 delegating layer's contract: the field path in the raised message, the bool rejection,
-the values the getters keep accepting, and the *_nonempty helpers' return-None-on-empty
-contract (REQ-001, REQ-011).
+and the values the getters keep accepting (REQ-001, REQ-011).
 """
 
 from __future__ import annotations
@@ -34,18 +33,12 @@ from agent.services.config_validators import (
 )
 from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import (
-    _apply_dict_nonempty,
-    _apply_list_nonempty,
-    _apply_str_nonempty,
     _get_bool,
     _get_dict,
-    _get_dict_nonempty,
     _get_float,
     _get_int,
     _get_list,
-    _get_list_nonempty,
     _get_str,
-    _get_str_nonempty,
 )
 
 _EMPTY_CFG: dict[str, object] = {}
@@ -288,88 +281,6 @@ class TestGetDict:
             match=r"config key 'diagnostics' must be dict, got str",
         ):
             _get_dict({"diagnostics": "x"}, "diagnostics")
-
-
-# --- the *_nonempty helpers ---
-
-
-class TestNonemptyGetters:
-    """The helpers return None for an empty value instead of raising (REQ-001).
-
-    The emptiness decision for a field belongs to the registry allow_empty flag, not to
-    these helpers; the type check they inherit from the plain getter still applies.
-    """
-
-    def test_missing_key_returns_none(self) -> None:
-        assert _get_list_nonempty(_MISSING_KEYS, "missing_key") is None
-        assert _get_str_nonempty(_MISSING_KEYS, "missing_key") is None
-        assert _get_dict_nonempty(_MISSING_KEYS, "missing_key") is None
-
-    def test_missing_key_with_required_true_raises(self) -> None:
-        for getter in (_get_list_nonempty, _get_str_nonempty, _get_dict_nonempty):
-            with pytest.raises(
-                ConfigReloadValidationError, match="is required but missing"
-            ):
-                getter(_MISSING_KEYS, "missing_key", required=True)
-
-    def test_empty_value_returns_none(self) -> None:
-        assert _get_list_nonempty({"key": []}, "key") is None
-        assert _get_str_nonempty({"key": ""}, "key") is None
-        assert _get_dict_nonempty({"key": {}}, "key") is None
-
-    def test_nonempty_value_is_returned(self) -> None:
-        assert _get_list_nonempty({"key": ["a"]}, "key") == ["a"]
-        assert _get_str_nonempty({"key": "a"}, "key") == "a"
-        assert _get_dict_nonempty({"key": {"a": 1}}, "key") == {"a": 1}
-
-    def test_wrong_type_raises_naming_the_field(self) -> None:
-        with pytest.raises(
-            ConfigReloadValidationError,
-            match=r"config key 'allowed_tools' must be list, got str",
-        ):
-            _get_list_nonempty({"allowed_tools": "a"}, "allowed_tools")
-        with pytest.raises(
-            ConfigReloadValidationError,
-            match=r"config key 'otel_endpoint' must be str, got int",
-        ):
-            _get_str_nonempty({"otel_endpoint": 7}, "otel_endpoint")
-        with pytest.raises(
-            ConfigReloadValidationError,
-            match=r"config key 'diagnostics' must be dict, got list",
-        ):
-            _get_dict_nonempty({"diagnostics": []}, "diagnostics")
-
-    def test_a_whitespace_only_string_is_not_an_empty_value(self) -> None:
-        # The shared rule rejects it as a value, so the helper never sees it to return None.
-        with pytest.raises(ConfigReloadValidationError, match="must not be empty"):
-            _get_str_nonempty({"otel_endpoint": "   "}, "otel_endpoint")
-
-
-class TestNonemptyAppliers:
-    """The appliers call the setter only for a present, non-empty value."""
-
-    def test_setter_runs_for_a_nonempty_value(self) -> None:
-        seen: list[object] = []
-        _apply_list_nonempty({"key": ["a"]}, "key", seen.append)
-        _apply_str_nonempty({"key": "b"}, "key", seen.append)
-        _apply_dict_nonempty({"key": {"c": 1}}, "key", seen.append)
-        assert seen == [["a"], "b", {"c": 1}]
-
-    def test_setter_does_not_run_for_a_missing_or_empty_value(self) -> None:
-        seen: list[object] = []
-        _apply_list_nonempty({}, "key", seen.append)
-        _apply_str_nonempty({}, "key", seen.append)
-        _apply_dict_nonempty({}, "key", seen.append)
-        _apply_list_nonempty({"key": []}, "key", seen.append)
-        _apply_str_nonempty({"key": ""}, "key", seen.append)
-        _apply_dict_nonempty({"key": {}}, "key", seen.append)
-        assert seen == []
-
-    def test_wrong_type_raises_before_the_setter_runs(self) -> None:
-        seen: list[object] = []
-        with pytest.raises(ConfigReloadValidationError, match="must be list"):
-            _apply_list_nonempty({"key": "a"}, "key", seen.append)
-        assert seen == []
 
 
 # --- Repository Context section validators ---

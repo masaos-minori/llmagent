@@ -3,7 +3,7 @@
 
 Owns the key-reading half of agent config construction: `_or_default`,
 `_get_or_default`, `_get_str_or_default`, `_get_entry_list`, `_derive_budget_values`,
-`_validate_dry_run_tools`, `_build_model`, and the `_build_*_config` functions for
+`_build_model`, and the `_build_*_config` functions for
 the llm, tool, memory, repository_context, approval, capacity and diagnostics sections.
 `agent.config_builders` delegates to them; the assembly entry point
 (`build_agent_config`, `load_config`, `resolved_config_dir`) stays there.
@@ -115,11 +115,6 @@ def _get_entry_list(cfg: dict[str, Any], key: str) -> list[Any]:
     """
     value = cfg.get(key)
     return [] if value is None else strict_list(value, key, allow_empty=True)
-
-
-def get_str_or_default(cfg: dict[str, Any], key: str, default: str = "") -> str:
-    """Public wrapper around ``_get_str_or_default`` for cross-module use."""
-    return _get_str_or_default(cfg, key, default)
 
 
 # ---------------------------------------------------------------------------

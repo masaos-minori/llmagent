@@ -25,9 +25,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Keys where explicit false is an error in production (absent is acceptable)
-_REQUIRED_NOT_FALSE_KEYS: tuple[str, ...] = ()
-
 # Valid top-level keys derived from dataclass field introspection.
 # Includes all sub-config field names + AgentConfig-level keys + build_agent_config() direct keys.
 _VALID_PRODUCTION_KEYS: frozenset[str] | None = None
@@ -279,12 +276,6 @@ class ProductionConfigValidator:
         errors: list[str] = []
         warnings: list[str] = []
 
-        # Not-false keys: explicit false is an error (absent is acceptable)
-        for key in _REQUIRED_NOT_FALSE_KEYS:
-            if config.get(key) is False:
-                msg = f"{key}=false — strict mode is required in production"
-                self._record(errors, warnings, msg)
-
         # Declared-tier risk floor for the named git write tools. Reads the
         # registry's declared metadata, never a configuration map (REQ-004).
         below_floor = _check_approval_risk_floor(
@@ -295,7 +286,7 @@ class ProductionConfigValidator:
         if below_floor:
             tool_list = "; ".join(below_floor)
             msg = f"Declared risk below floor for git tools: {tool_list}"
-            self._record(errors, warnings, msg)
+            errors.append(msg)
 
         # allowed_root: an empty or absent root would disable the path jail
         allowed_root = config.get("allowed_root")
@@ -304,7 +295,7 @@ class ProductionConfigValidator:
                 "allowed_root is empty or absent (the path jail would be disabled; "
                 "set an absolute directory)"
             )
-            self._record(errors, warnings, msg)
+            errors.append(msg)
 
         # sqlite_vec_so: processes that open rag.sqlite or session.sqlite need the
         # sqlite-vec library path; an empty or absent value breaks those processes.
@@ -315,7 +306,7 @@ class ProductionConfigValidator:
                 "rag.sqlite or session.sqlite; set the sqlite-vec library path in "
                 "agent.toml)"
             )
-            self._record(errors, warnings, msg)
+            errors.append(msg)
 
         # Approval grant horizon (mcpdl003 REQ-002/REQ-006): production posture
         # rejects a degenerate near-zero or absurdly long grant TTL; an absent
@@ -324,10 +315,10 @@ class ProductionConfigValidator:
             grant_ttl = config["approval_grant_ttl_seconds"]
             if isinstance(grant_ttl, bool) or not isinstance(grant_ttl, (int, float)):
                 msg = "approval_grant_ttl_seconds must be a number"
-                self._record(errors, warnings, msg)
+                errors.append(msg)
             elif not 60.0 <= float(grant_ttl) <= 3600.0:
                 msg = f"approval_grant_ttl_seconds out of range 60..3600: {grant_ttl!r}"
-                self._record(errors, warnings, msg)
+                errors.append(msg)
 
         # Stale-pending window (flowrev017 REQ-003/REQ-006): the value is checked here at
         # config load, so the engine and the builder never see an out-of-range window; an
@@ -335,14 +326,14 @@ class ProductionConfigValidator:
         if "pending_timeout_minutes" in config:
             pending_err = _pending_timeout_error(config["pending_timeout_minutes"])
             if pending_err is not None:
-                self._record(errors, warnings, pending_err)
+                errors.append(pending_err)
 
         # Mode override (replrev006 REQ-008): an out-of-set mdq_rag_mode is rejected
         # at load; an absent key reports nothing and the dataclass default applies.
         if "mdq_rag_mode" in config:
             mode_err = _mdq_rag_mode_error(config["mdq_rag_mode"])
             if mode_err is not None:
-                self._record(errors, warnings, mode_err)
+                errors.append(mode_err)
 
         # Refiner keys: after _build_rag_config() was removed this is the only
         # path that can see the top-level refiner keys, and it is the path that
@@ -366,18 +357,12 @@ class ProductionConfigValidator:
                 if replacement is None:
                     unmapped.append(key)
                     continue
-                self._record(
-                    errors,
-                    warnings,
-                    f"Unknown config keys: {key!r} — replaced by {replacement}",
+                errors.append(
+                    f"Unknown config keys: {key!r} — replaced by {replacement}"
                 )
             if unmapped:
                 unknown_list = ", ".join(repr(k) for k in unmapped)
-                self._record(
-                    errors,
-                    warnings,
-                    f"Unknown config keys: {unknown_list}",
-                )
+                errors.append(f"Unknown config keys: {unknown_list}")
 
         return ConfigValidationResult(errors=errors, warnings=warnings)
 
@@ -435,22 +420,6 @@ class ProductionConfigValidator:
         valid_keys = _get_valid_production_keys()
         unknown_keys = sorted(k for k in config if k not in valid_keys)
         return unknown_keys
-
-    @classmethod
-    def _record(
-        cls,
-        errors: list[str],
-        warnings: list[str],
-        msg: str,
-    ) -> None:
-        """Format `msg` as an error and append it to the matching list."""
-        e, w = cls._format_error_or_warning(msg)
-        errors.extend(e)
-        warnings.extend(w)
-
-    @staticmethod
-    def _format_error_or_warning(msg: str) -> tuple[list[str], list[str]]:
-        return [msg], []
 
 
 __all__ = ["ConfigValidationResult", "ProductionConfigValidator"]

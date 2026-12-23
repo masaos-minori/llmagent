@@ -8,8 +8,6 @@ builders and the reload path run one parser instead of two (REQ-001). The key is
 to the shared primitive as the field path, so the raised error names the field and never
 the value (REQ-011).
 
-Each *_apply helper calls the corresponding _get and invokes setter if value is not None.
-Non-empty variants skip setter when value is None or empty collection.
 """
 
 from __future__ import annotations
@@ -153,97 +151,3 @@ def _get_dict(
             _raise_required(key)
         return None
     return _extract(key, v, _mapping_allowing_empty)
-
-
-def _get_list_nonempty(
-    d: dict[str, object], key: str, *, required: bool = False
-) -> list[Any] | None:
-    """Validate and extract a non-empty list value from a config dict.
-
-    Returns None if the key is missing or empty; raises ConfigReloadValidationError
-    on type mismatch.
-    """
-    v = _get_list(d, key, required=required)
-    return v if v else None
-
-
-def _get_str_nonempty(
-    d: dict[str, object], key: str, *, required: bool = False
-) -> str | None:
-    """Validate and extract a non-empty string value from a config dict.
-
-    Returns None if the key is missing or empty; raises ConfigReloadValidationError
-    on type mismatch.
-    """
-    v = _get_str(d, key, required=required)
-    return v if v else None
-
-
-def _get_dict_nonempty(
-    d: dict[str, object], key: str, *, required: bool = False
-) -> dict[str, Any] | None:
-    """Validate and extract a non-empty dict value from a config dict.
-
-    Returns None if the key is missing or empty; raises ConfigReloadValidationError
-    on type mismatch.
-    """
-    v = _get_dict(d, key, required=required)
-    return v if v else None
-
-
-def _apply_int(d: dict[str, object], key: str, setter: Callable[[int], None]) -> None:
-    """Apply an integer value via setter if present in config dict."""
-    if (v := _get_int(d, key)) is not None:
-        setter(v)
-
-
-def _apply_float(
-    d: dict[str, object], key: str, setter: Callable[[float], None]
-) -> None:
-    """Apply a float value via setter if present in config dict."""
-    if (v := _get_float(d, key)) is not None:
-        setter(v)
-
-
-def _apply_bool(d: dict[str, object], key: str, setter: Callable[[bool], None]) -> None:
-    """Apply a boolean value via setter if present in config dict."""
-    if (v := _get_bool(d, key)) is not None:
-        setter(v)
-
-
-def _apply_list(
-    d: dict[str, object], key: str, setter: Callable[[list[Any]], None]
-) -> None:
-    """Apply a list value via setter if present in config dict."""
-    if (v := _get_list(d, key)) is not None:
-        setter(v)
-
-
-def _apply_str(d: dict[str, object], key: str, setter: Callable[[str], None]) -> None:
-    """Apply a string value via setter if present in config dict."""
-    if (v := _get_str(d, key)) is not None:
-        setter(v)
-
-
-def _apply_list_nonempty(
-    d: dict[str, object], key: str, setter: Callable[[list[Any]], None]
-) -> None:
-    """Apply a non-empty list value via setter if present in config dict."""
-    if (v := _get_list_nonempty(d, key)) is not None:
-        setter(v)
-
-
-def _apply_str_nonempty(
-    d: dict[str, object], key: str, setter: Callable[[str], None]
-) -> None:
-    """Apply a non-empty string value via setter if present in config dict."""
-    if (v := _get_str_nonempty(d, key)) is not None:
-        setter(v)
-
-
-def _apply_dict_nonempty(
-    d: dict[str, object], key: str, setter: Callable[[dict[str, Any]], None]
-) -> None:
-    """Apply a non-empty dict value via setter if present in config dict."""
-    if (v := _get_dict_nonempty(d, key)) is not None:
-        setter(v)

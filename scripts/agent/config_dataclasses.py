@@ -126,8 +126,6 @@ from agent.services.config_validators import (
     validate_tool_error_retry_max as _v_tool_erm,
 )
 
-LLM_TEMPERATURE_MAX = 2.0
-
 
 @dataclass
 class LLMConfig:
@@ -415,21 +413,6 @@ class MessageRoleConfig:
     allowed_roles: frozenset[str] = field(
         default_factory=lambda: frozenset({"user", "assistant", "tool", "system"})
     )
-
-
-# Canonical collection of sub-config dataclasses for production_config_validator.py.
-_CANONICAL_SUB_CONFIG_CLASSES: frozenset[type[object]] = frozenset(
-    (
-        LLMConfig,
-        ToolConfig,
-        MemoryConfig,
-        MCPConfig,
-        ApprovalConfig,
-        ObservabilityConfig,
-        DiagnosticsConfig,
-        MessageRoleConfig,
-    )
-)
 
 
 # ---------------------------------------------------------------------------
