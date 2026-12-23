@@ -25,13 +25,7 @@ is walked more than once):
   these are the same single path for a given document — a mismatch means
   either a copy-paste error in Traceability (the field was carried over from
   a different row/document without updating), or something more serious: a
-  concurrent write interleaved a different document's content into this
-  file. Confirmed live in this repository (see
-  implementations/done/20260911-065129_02_scripts_eventbus_broker.py.md,
-  whose Traceability names a different Plan's target file, and
-  implementations/20260911-073720_01_scripts_eventbus_db.py.md, whose body
-  content switches partway through to an unrelated Plan's material) — both
-  were only caught by a human reading the full document end-to-end.
+  concurrent write mixed another document into this file.
 
 A document may carry companion test files in a `### Companion test files`
 section (`templates/implementation-procedure.md`): its `Related target files`
@@ -50,9 +44,6 @@ or `implementations/`.
 
 Usage:
     python tools/check_workitem_traceability.py
-    python tools/check_workitem_traceability.py --format json
-    python tools/check_workitem_traceability.py --format csv
-    python tools/check_workitem_traceability.py --age-threshold-days 30
     python tools/check_workitem_traceability.py --plan-coverage plans/<plan>.md
 
 Exit code: 0 when zero missing-source-file and zero target-file-mismatch
@@ -282,14 +273,30 @@ def extract_companion_files(text: str) -> list[str]:
     return companions
 
 
-def discover_documents() -> list[WorkItemDocument]:
-    """Walk the six work-item directories and parse each file's Traceability."""
+# Reference directories for `no-plan-yet` and `no-procedure-yet`.
+_REFERENCE_DIRS: dict[str, tuple[str, ...]] = {
+    "issues": ("plans", "plans/done"),
+    "plans": ("implementations", "implementations/done"),
+}
+
+
+def discover_documents(wanted: set[str] | None = None) -> list[WorkItemDocument]:
+    """Parse each work item, or only `wanted` paths and their reference documents."""
+    reference_dirs: set[str] = set()
+    for rel_path in wanted or ():
+        reference_dirs.update(_REFERENCE_DIRS.get(Path(rel_path).parent.as_posix(), ()))
     documents: list[WorkItemDocument] = []
     for kind, rel_dir, is_done in _WORK_ITEM_DIRS:
         dir_path = ROOT_DIR / rel_dir
         if not dir_path.is_dir():
             continue
         for md_path in sorted(dir_path.glob("*.md")):
+            if (
+                wanted is not None
+                and rel_dir not in reference_dirs
+                and md_path.relative_to(ROOT_DIR).as_posix() not in wanted
+            ):
+                continue
             text = md_path.read_text(encoding="utf-8")
             traceability_found, fields = extract_traceability_fields(text)
             documents.append(
@@ -793,7 +800,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
-    documents = discover_documents()
+    wanted = {_repo_relative(item) for item in args.file or ()}
+    scoped = bool(wanted) and args.plan_coverage is None
+    documents = discover_documents(wanted if scoped else None)
     if args.plan_coverage is not None:
         plan_path = Path(args.plan_coverage)
         if not _resolve_plan_file(plan_path).is_file():
@@ -807,8 +816,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.active_only:
         findings = [f for f in findings if not is_archived_finding(f)]
-    if args.file:
-        wanted = {_repo_relative(item) for item in args.file}
+    if wanted:
         findings = [f for f in findings if f.file in wanted]
 
     _print_findings(findings, args.format)

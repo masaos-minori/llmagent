@@ -857,3 +857,54 @@ class TestPlanCoverage:
             cwt.main(["--plan-coverage", "plans/absent.md"])
 
         assert excinfo.value.code == 2
+
+
+class TestScopedDiscovery:
+    """`--file` reads only what the named documents' findings depend on."""
+
+    _FILES = (
+        "issues/20260101-000000_open.md",
+        "plans/20260101-000000_open.md",
+        "plans/done/20260101-000000_old.md",
+        "implementations/20260101-000000_01_a.py.md",
+        "implementations/done/20260101-000000_02_b.py.md",
+    )
+
+    def _tree(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(cwt, "ROOT_DIR", tmp_path)
+        for rel in self._FILES:
+            _write(
+                tmp_path / rel,
+                "# Doc\n\n## Traceability\n- **Source issue**: `issues/gone.md`\n",
+            )
+
+    @pytest.mark.parametrize("target", [*_FILES, "docs/outside.md"])
+    def test_findings_equal_the_full_scan_for_the_named_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
+    ) -> None:
+        self._tree(tmp_path, monkeypatch)
+        full = cwt.collect_findings(cwt.discover_documents(), 0)
+        scoped = cwt.collect_findings(cwt.discover_documents({target}), 0)
+
+        assert [f for f in scoped if f.file == target] == [
+            f for f in full if f.file == target
+        ]
+
+    @pytest.mark.parametrize(
+        ("target", "loaded"),
+        [
+            (_FILES[4], {_FILES[4]}),
+            (_FILES[0], {_FILES[0], _FILES[1], _FILES[2]}),
+            (_FILES[1], {_FILES[1], _FILES[3], _FILES[4]}),
+        ],
+    )
+    def test_only_needed_documents_are_read(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        target: str,
+        loaded: set[str],
+    ) -> None:
+        self._tree(tmp_path, monkeypatch)
+
+        assert {doc.rel_path for doc in cwt.discover_documents({target})} == loaded
