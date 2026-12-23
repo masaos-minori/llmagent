@@ -102,8 +102,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the rejection | Pending | — | — | |
-| 2 | Verify | Pending | — | — | |
+| 1 | Record the rejection | Completed | — | 20261223-145504 |  |
+| 2 | Verify | Completed | — | 20261223-145504 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -113,7 +113,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-145430_1_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -131,3 +131,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 1, 2 | AC-1, AC-2 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-002 | Issue Constraints | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 1, 2 | AC-1, AC-2 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-145430 -->

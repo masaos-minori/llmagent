@@ -233,7 +233,7 @@ production importers inside `scripts/`.
 | `agent/commands/models.py` (1046 B) | 1 | `agent/commands/cmd_config_stats.py` | commands package sibling set |
 | `agent/commands/cmd_tooling.py` (1349 B) | 1 | `agent/commands/registry.py` | |
 | `agent/commands/token_display.py` (1685 B) | 1 | `agent/commands/cmd_context.py` | |
-| `agent/memory/retrieval_helpers.py` (1941 B) | 1 | `agent/memory/retriever.py` | created by the memrev009 merge, consistent with the precedent |
+| `agent/memory/retrieval_helpers.py` (1941 B) | 1 | `agent/memory/retriever.py` | created by the memrev009 merge, consistent with the precedent; rejected 2026-12-23, see the decision entry below |
 | `agent/mdq_rag_classifier.py` (1317 B) | 1 | `agent/mode_classification.py` | docs-cited; approval must include doc-reference updates |
 | `agent/services/routing_drift.py` (1303 B) | 1 | `agent/startup_validation.py` | |
 | `mcp_servers/cicd/cicd_service_init.py` (1439 B) | 1 | `mcp_servers/cicd/cicd_server.py` | |
@@ -256,6 +256,15 @@ would additionally update the test import paths
 `registry/manifests/memory_api.yaml:134-143`, and the generated reference row
 `docs/23_agent/agent_11_04_memory-module-reference-generated.md:67`, which
 `tools/generate_reference_table.py` regenerates and no one hand-edits.
+
+Decision 2026-12-23 for `agent/memory/retrieval_helpers.py`: the merge into `agent/memory/retriever.py`
+is rejected and the module stays. Reasons: the module was created on purpose as the sibling that
+holds the retrieval helpers, with inlining into the retriever explicitly set aside, and no new
+fact argues for reversing that; `build_fts_query` and `rrf_merge` are pure functions with their
+own direct tests, separate from the retriever classes that hold database state; the retriever is
+already about 12.8 KB and other open Plans edit it, while the gain is one file of 1941 B. The
+decision was adopted under the owner's written standing instruction to proceed with the
+recommended option; it is not an individually given approval or refusal.
 
 Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`,
 matching the Plan scan `59a475fe1` (Plan `cmdrev007: commands-models-merge-candidate`):
