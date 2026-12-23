@@ -935,3 +935,17 @@ class TestFillReleaseUnit:
         plan = "## Implementation steps\n"
 
         assert gw.fill_release_unit(self._LINE, plan, "tools/a.py") == self._LINE
+
+
+def test_two_plans_in_one_second_get_different_timestamps(
+    workitem_dirs: dict[str, Path], tmp_path: Path
+) -> None:
+    first = workitem_dirs["plans"] / "a.md"
+    second = workitem_dirs["plans"] / "b.md"
+    for plan in (first, second):
+        plan.write_text("plan\n", encoding="utf-8")
+
+    stamp = "20260901-120000"
+    assert gw.find_or_record_pass_timestamp(first, stamp) == stamp
+    assert gw.find_or_record_pass_timestamp(second, stamp) == "20260901-120001"
+    assert gw.find_or_record_pass_timestamp(first, "20260901-130000") == stamp

@@ -86,6 +86,7 @@ if __package__ in (None, ""):
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
 from tools._workitem_fields import field_value, release_units
 from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
+from tools._workitem_pass_timestamp import next_free_timestamp
 from tools._workitem_slug_rules import normalize_issue_slug
 from tools.append_plan_work_items import parse_phase_citations
 
@@ -317,6 +318,9 @@ def find_or_record_pass_timestamp(
         match = _PASS_TIMESTAMP_MARKER_RE.match(line.strip())
         if match:
             return match.group(1)
+    generated_timestamp = next_free_timestamp(
+        generated_timestamp, plan_path, PLANS_DIR, IMPLEMENTATIONS_DIR
+    )
     marker = _PASS_TIMESTAMP_MARKER_TEMPLATE.format(timestamp=generated_timestamp)
     if not dry_run:
         atomic_write_text(plan_path, content.rstrip("\n") + "\n\n" + marker)

@@ -7,6 +7,11 @@ and the release-unit finding that reads those citations. The Plans are synthetic
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
+from tools import append_plan_work_items as apw
 from tools.append_plan_work_items import DocInfo, _phase_findings, parse_phase_citations
 
 PLAN_STEPS = (
@@ -61,3 +66,29 @@ def test_a_row_with_no_citation_still_reports_the_finding() -> None:
     assert _phase_findings(
         _doc("03_x.md", "docs/x.md"), cited.get("docs/x.md", []), {}
     ) == ["03_x.md: no phase cites this row"]
+
+
+def _procedure(directory: Path, name: str, source: str | None) -> None:
+    trace = f"- **Source plan**: {source}\n" if source else ""
+    (directory / name).write_text(
+        f"### Target file\n`tools/x.py`\n\n## Traceability\n{trace}", encoding="utf-8"
+    )
+
+
+def test_a_shared_prefix_yields_only_the_given_plans_documents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(apw, "IMPL_DIR", tmp_path)
+    _procedure(tmp_path, "20260901-120000_01_a.md", "plans/done/a.md")
+    _procedure(tmp_path, "20260901-120000_02_b.md", "plans/b.md")
+    docs = apw.parse_generated_docs("20260901-120000", Path("plans/a.md"))
+    assert [d["name"] for d in docs.values()] == ["20260901-120000_01_a.md"]
+
+
+def test_a_document_without_a_source_plan_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(apw, "IMPL_DIR", tmp_path)
+    _procedure(tmp_path, "20260901-120000_01_a.md", None)
+    with pytest.raises(SystemExit, match="no Source plan line"):
+        apw.parse_generated_docs("20260901-120000", Path("plans/a.md"))

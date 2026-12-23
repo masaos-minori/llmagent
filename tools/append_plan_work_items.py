@@ -99,11 +99,16 @@ def parse_release_units(plan_text: str) -> dict[str, list[int]]:
     return release_units(plan_text)
 
 
-def parse_generated_docs(prefix: str) -> dict[str, DocInfo]:
-    """Return each generated document's target path, companions, and step statuses."""
+def parse_generated_docs(prefix: str, plan_path: Path) -> dict[str, DocInfo]:
+    """Return the target, companions, and statuses of each document of this Plan."""
     docs: dict[str, DocInfo] = {}
     for doc in sorted(IMPL_DIR.glob(f"{prefix}_*.md")):
         text = doc.read_text(encoding="utf-8")
+        source = source_plan(text)
+        if source is None:
+            raise SystemExit(f"{doc}: no Source plan line")
+        if Path(source).name != plan_path.name:
+            continue
         target = DOC_TARGET_RE.search(text)
         if not target:
             raise SystemExit(f"{doc}: no Target file section")
@@ -271,7 +276,7 @@ def main() -> int:
     plan_text = plan_path.read_text(encoding="utf-8")
     rows = parse_target_rows(plan_text)
     phases = parse_phase_citations(plan_text)
-    docs = parse_generated_docs(args.prefix)
+    docs = parse_generated_docs(args.prefix, plan_path)
     findings, owner_of = collect_findings(
         rows,
         phases,

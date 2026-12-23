@@ -110,9 +110,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper, use it in the allocator, and add its tests | Pending | — | — | |
-| 2 | Filter documents by Source plan and add the test | Pending | — | — | |
-| 3 | Update the inventory rows | Pending | — | — | |
+| 1 | Add the helper, use it in the allocator, and add its tests | Completed | — | 20261223-212326 |  |
+| 2 | Filter documents by Source plan and add the test | Completed | — | 20261223-212326 |  |
+| 3 | Update the inventory rows | Completed | — | 20261223-212326 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,12 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212106_01_tools__workitem_pass_timestamp.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212106_02_tools_generate_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212106_03_tools_append_plan_work_items.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212106_04_tests_tools_test_generate_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212106_05_tests_tools_test_append_plan_work_items.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212106_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +151,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Constraints | `tests/tools/test_generate_workitem.py` | 1 | AC-1, AC-3 | `tests/tools/test_generate_workitem.py` | Explicit in issue |
 | REQ-001 | Required Changes | `tests/tools/test_append_plan_work_items.py` | 2 | AC-2 | `tests/tools/test_append_plan_work_items.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-4 | tool description sync check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212106 -->
