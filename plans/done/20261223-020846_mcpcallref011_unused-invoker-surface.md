@@ -96,7 +96,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two redundancies | In Progress | — | — |  |
+| 1 | Delete the two redundancies | Completed | — | 20261223-202304 |  |
 | 2 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -107,8 +107,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-095406_01_scripts_shared_tool_executor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-095406_02_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-095406_01_scripts_shared_tool_executor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-095406_02_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

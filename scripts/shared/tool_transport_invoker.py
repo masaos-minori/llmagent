@@ -102,8 +102,7 @@ class ToolTransportInvoker:
     def set_session_id(self, session_id: str) -> None:
         """Propagate the current session ID to all transports."""
         for transport in self._transports.values():
-            if isinstance(transport, HttpTransport):
-                transport.set_session_id(session_id)
+            transport.set_session_id(session_id)
 
     def get_error_counters(self) -> dict[str, dict[str, int]]:
         """Return per-server transport and tool error counts."""

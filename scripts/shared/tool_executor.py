@@ -119,7 +119,3 @@ class ToolExecutor(ToolTransportInvoker):
             return self._error_result(
                 "", f"routing:{exc.kind}: {exc}", error_type="routing"
             )
-
-    def get_error_counters(self) -> dict[str, dict[str, int]]:
-        """Return per-server error counters: {server_key: {"transport": N, "tool": N}}."""
-        return super().get_error_counters()

@@ -54,9 +54,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

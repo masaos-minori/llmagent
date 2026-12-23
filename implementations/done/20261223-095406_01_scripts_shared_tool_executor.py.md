@@ -6,7 +6,7 @@
 - One file: `scripts/shared/tool_executor.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): Body is `return super().get_error_counters()` at line 123 (checked in Step 2).
+- Repository evidence (from the Plan): Body is `return super().get_error_counters()` (checked in Step 2). Verified 20261223 against the current source: the forwarding body existed in the file as written; this procedure removes it, so the Plan's line number referred to the pre-edit file (locate by symbol name).
 - No code outside this repository assigns a non-`HttpTransport` object to `_transports`.
 - Owner decision (issue "Unresolved Questions"): options were (a) keep `invoke()` and the inherited `get_error_counters()`, (b) remove them. (a) is adopted as the recommended option, because both are documented surfaces (ADR-007, `mcp_03_01`, `mcp_06_06`). Adopted under the owner's written instruction "オーナーに確認が必要な事項があれば、事項を詳細に検討し、推奨案ですすめてください。", not as an individually given approval.
 
@@ -54,9 +54,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented; targeted pytest+ruff+mypy+lint-imports pass; stale-ref fixed (line number dropped from pre-edit citation) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
