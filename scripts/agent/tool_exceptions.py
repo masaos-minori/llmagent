@@ -6,10 +6,6 @@ Domain exceptions for the tool execution subsystem.
 from __future__ import annotations
 
 
-class ToolArgumentsDecodeError(ValueError):
-    """Raised when tool call arguments cannot be decoded as JSON."""
-
-
 class ToolExecutorUnavailableError(RuntimeError):
     """Raised when ctx.services.tools is None at execution time."""
 
@@ -48,7 +44,3 @@ class IntentRecordUnavailableError(RuntimeError):
     the side effect never dispatches without its durable intent record.
     Read-only calls keep the logged best-effort path and never raise this.
     """
-
-
-class LifecycleConfigurationError(RuntimeError):
-    """Raised when a lifecycle operation is attempted with missing configuration."""

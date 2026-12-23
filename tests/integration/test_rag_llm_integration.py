@@ -177,8 +177,8 @@ async def test_c05_llm_empty_stream_returns_empty_content():
 # Superseded: argument parsing/decoding moved from agent.tool_runner into the
 # fail-closed agent.tool_preparation.prepare_tool_calls() phase, which rejects
 # malformed JSON with a synthetic "validation"-kind failure result instead of
-# raising ToolArgumentsDecodeError (now unused in production). This scenario
-# is covered by test_tool_preparation.py::test_malformed_json_rejected_with_validation_kind.
+# raising a dedicated decode exception. This scenario is covered by
+# test_tool_preparation.py::test_malformed_json_rejected_with_validation_kind.
 
 
 # ── TC-C07: ToolLoopGuard fires on repeated identical tool ───────────────────

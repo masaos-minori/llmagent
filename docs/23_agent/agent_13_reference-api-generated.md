@@ -208,21 +208,15 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/tool_enums.py` | `RiskLevel` | `class RiskLevel` | Risk level classification for tool operations. |
 |  | `OperationType` | `class OperationType` | Categorization of tool operation kinds. |
 |  | `ApprovalDecisionType` | `class ApprovalDecisionType` | Possible outcomes of an approval gate evaluation. |
-|  | `GuardDecisionType` | `class GuardDecisionType` | Decisions made by the tool guardrail system. |
 |  | `ToolCallStopReason` | `class ToolCallStopReason` | Why a declared tool call was not executed in a round. |
-| `scripts/agent/tool_exceptions.py` | `ToolArgumentsDecodeError` | `class ToolArgumentsDecodeError` | Raised when tool call arguments cannot be decoded as JSON. |
-|  | `ToolExecutorUnavailableError` | `class ToolExecutorUnavailableError` | Raised when ctx.services.tools is None at execution time. |
+| `scripts/agent/tool_exceptions.py` | `ToolExecutorUnavailableError` | `class ToolExecutorUnavailableError` | Raised when ctx.services.tools is None at execution time. |
 |  | `PolicyViolationError` | `class PolicyViolationError` | Raised when a pre-flight policy check denies the tool call. |
 |  | `ApprovalPreviewError` | `class ApprovalPreviewError` | Raised when dry-run preview execution fails. |
 |  | `ApprovalPreviewBlockingError` | `class ApprovalPreviewBlockingError` | Raised when dry-run preview returns an explicit error result. |
 |  | `IntentRecordUnavailableError` | `class IntentRecordUnavailableError` | Raised when the tool_call_state intent row cannot be written for a |
-|  | `LifecycleConfigurationError` | `class LifecycleConfigurationError` | Raised when a lifecycle operation is attempted with missing configuration. |
 | `scripts/agent/tool_loop_guard.py` | `TurnLoopState` | `class TurnLoopState` | Mutable per-turn loop state passed through each inner turn. |
 |  | `ToolLoopGuard` | `class ToolLoopGuard` | Guards the tool-call loop against dedup, cycle, retry, consecutive errors, and progress stagnation. |
-| `scripts/agent/tool_models.py` | `ToolCallRequest` | `class ToolCallRequest` | Parsed, validated representation of a single LLM tool call. |
-|  | `ToolMeta` | `class ToolMeta` | Scheduling metadata for a single tool. |
-|  | `ToolExecutionResult` | `class ToolExecutionResult` | Result of executing one tool call. |
-|  | `GuardDecision` | `class GuardDecision` | Result of a tool-loop guard check. |
+| `scripts/agent/tool_models.py` | `ToolExecutionResult` | `class ToolExecutionResult` | Result of executing one tool call. |
 | `scripts/agent/tool_output.py` | `emit_tool_call` | `def emit_tool_call(name, args_json, output) -> None` | Write a tool invocation line. |
 |  | `emit_tool_result` | `def emit_tool_result(name, display, output) -> None` | Write a tool result summary line. |
 |  | `emit_approval_prompt` | `def emit_approval_prompt(risk, tool_name, preview, output, *, request_id, preview_source) -> None` | Write the approval prompt header and preview (masked as a last defense). |

@@ -2,9 +2,6 @@
 
 Characterization tests for agent/tool_models.py DTOs.
 
-GuardDecision.blocks was previously untested (GuardDecision itself has no
-production callers) — added to lock behavior before simplifying its body.
-
 The shape assertions that named the local `ToolExecEvent` copy are moved to the
 contract shape (Plan `auditsql003` row 7, companion test scope): `write_outcome` is
 event data, not result text, and that meaning is unchanged by the rename.
@@ -19,8 +16,6 @@ from __future__ import annotations
 from typing import Literal
 
 import pytest
-from agent.tool_enums import GuardDecisionType
-from agent.tool_models import GuardDecision
 from audit_store.events import AuditEvent
 from shared.error_codes import derive_audit_outcome
 from shared.transport_dto import ToolCallResult
@@ -106,13 +101,3 @@ class TestErrorTypeIsTheCodeCarrier:
         assert (
             derive_audit_outcome(result.error_type, failed=result.is_error) == "error"
         )
-
-
-class TestGuardDecisionBlocks:
-    def test_pass_does_not_block(self) -> None:
-        decision = GuardDecision(type=GuardDecisionType.PASS)
-        assert decision.blocks is False
-
-    def test_non_pass_blocks(self) -> None:
-        decision = GuardDecision(type=GuardDecisionType.CYCLE)
-        assert decision.blocks is True

@@ -2072,19 +2072,9 @@ entries:
   summary: Possible outcomes of an approval gate evaluation.
 - file: scripts/agent/tool_enums.py
   kind: class
-  name: GuardDecisionType
-  signature: class GuardDecisionType
-  summary: Decisions made by the tool guardrail system.
-- file: scripts/agent/tool_enums.py
-  kind: class
   name: ToolCallStopReason
   signature: class ToolCallStopReason
   summary: Why a declared tool call was not executed in a round.
-- file: scripts/agent/tool_exceptions.py
-  kind: class
-  name: ToolArgumentsDecodeError
-  signature: class ToolArgumentsDecodeError
-  summary: Raised when tool call arguments cannot be decoded as JSON.
 - file: scripts/agent/tool_exceptions.py
   kind: class
   name: ToolExecutorUnavailableError
@@ -2110,11 +2100,6 @@ entries:
   name: IntentRecordUnavailableError
   signature: class IntentRecordUnavailableError
   summary: Raised when the tool_call_state intent row cannot be written for a
-- file: scripts/agent/tool_exceptions.py
-  kind: class
-  name: LifecycleConfigurationError
-  signature: class LifecycleConfigurationError
-  summary: Raised when a lifecycle operation is attempted with missing configuration.
 - file: scripts/agent/tool_loop_guard.py
   kind: class
   name: TurnLoopState
@@ -2128,24 +2113,9 @@ entries:
     and progress stagnation.
 - file: scripts/agent/tool_models.py
   kind: class
-  name: ToolCallRequest
-  signature: class ToolCallRequest
-  summary: Parsed, validated representation of a single LLM tool call.
-- file: scripts/agent/tool_models.py
-  kind: class
-  name: ToolMeta
-  signature: class ToolMeta
-  summary: Scheduling metadata for a single tool.
-- file: scripts/agent/tool_models.py
-  kind: class
   name: ToolExecutionResult
   signature: class ToolExecutionResult
   summary: Result of executing one tool call.
-- file: scripts/agent/tool_models.py
-  kind: class
-  name: GuardDecision
-  signature: class GuardDecision
-  summary: Result of a tool-loop guard check.
 - file: scripts/agent/tool_output.py
   kind: function
   name: emit_tool_call

@@ -116,9 +116,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the types, their tests and the stale comment | In Progress | — | — |  |
-| 2 | Regenerate the reference artifacts | In Progress | — | — |  |
-| 3 | Verify and hand off deployment | Pending | — | — | |
+| 1 | Delete the types, their tests and the stale comment | Completed | 20261223-185621 | 20261223-185621 | All five removals applied in the plan's order; verification searches before each deletion found no stray callers. |
+| 2 | Regenerate the reference artifacts | Completed | 20261223-185621 | 20261223-185621 | Single generator run updated the manifest and the guarded block; --check reports No drift. |
+| 3 | Verify and hand off deployment | Completed | 20261223-185621 | 20261223-185621 | Validation plan run (full gate Pass, single run after the initial run was cut by an explicit shell timeout); deployment hand-off remains a user decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,13 +128,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094743_01_scripts_agent_tool_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094743_02_scripts_agent_tool_exceptions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094743_03_scripts_agent_tool_enums.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094743_04_tests_agent_test_tool_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094743_05_tests_integration_test_rag_llm_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094743_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094743_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-094743_01_scripts_agent_tool_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094743_02_scripts_agent_tool_exceptions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094743_03_scripts_agent_tool_enums.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094743_04_tests_agent_test_tool_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094743_05_tests_integration_test_rag_llm_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094743_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094743_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

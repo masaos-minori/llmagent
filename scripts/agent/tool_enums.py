@@ -37,16 +37,6 @@ class ApprovalDecisionType(StrEnum):
     PLAN_BLOCKED = "plan_blocked"
 
 
-class GuardDecisionType(StrEnum):
-    """Decisions made by the tool guardrail system."""
-
-    PASS = "pass"
-    CYCLE = "cycle"
-    DEDUP = "dedup"
-    RETRY = "retry"
-    ERROR_LIMIT = "error_limit"
-
-
 class ToolCallStopReason(StrEnum):
     """Why a declared tool call was not executed in a round.
 
