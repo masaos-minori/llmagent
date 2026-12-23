@@ -277,6 +277,7 @@ def _write_preflight_driver(tmp_path: pathlib.Path, config_text: str) -> pathlib
             [
                 "set -euo pipefail",
                 f'REPO_ROOT="{_REPO_ROOT}"',
+                f'DEPLOY_ROOT="{_REPO_ROOT}"',
                 f'DEPLOY_SCRIPTS="{_REPO_ROOT / "scripts"}"',
                 "UV_PROD_FLAGS=(--frozen --no-dev)",
                 f'source "{_LIBRARY}"',
@@ -357,6 +358,7 @@ def test_preflight_missing_token_is_caught_by_presence_gate_first(
             [
                 "set -euo pipefail",
                 f'REPO_ROOT="{_REPO_ROOT}"',
+                f'DEPLOY_ROOT="{_REPO_ROOT}"',
                 f'DEPLOY_SCRIPTS="{_REPO_ROOT / "scripts"}"',
                 "UV_PROD_FLAGS=(--frozen --no-dev)",
                 f'source "{_LIBRARY}"',

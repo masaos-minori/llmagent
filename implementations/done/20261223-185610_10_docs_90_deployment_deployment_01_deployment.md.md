@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

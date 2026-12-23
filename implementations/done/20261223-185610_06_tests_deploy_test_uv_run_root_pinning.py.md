@@ -1,8 +1,8 @@
 ## Goal
-Implement REQ-001 of the Plan for this file.
+Implement REQ-006 of the Plan for this file.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
+**Release unit**: pinning
 - The target file and its companions only.
 
 ## Assumptions
@@ -16,16 +16,16 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`deploy/deploy.sh`
+`tests/deploy/test_uv_run_root_pinning.py` (new)
 
 ### Procedure
-Add `--directory` with the checkout root to the two `agent.workflow.validate` calls.
+Create behavior tests: a line scan of the five files, and runs of extracted sections from a foreign directory with a recording stub.
 
 ### Method
 Edit in place, smallest change.
 
 ### Details
-See the Plan's Requirements and Acceptance Criteria for REQ-001.
+See the Plan's Requirements and Acceptance Criteria for REQ-006.
 
 ## Compatibility considerations
 N/A: no public interface or persisted data changes.
@@ -37,10 +37,10 @@ N/A: no trust boundary changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `shellcheck deploy/deploy.sh`
+- `uv run pytest tests/deploy/test_uv_run_root_pinning.py -n 0`
 
 ## Completion criteria
-- The validation command passes and the Plan's criteria for REQ-001 hold.
+- The validation command passes and the Plan's criteria for REQ-006 hold.
 
 ## Out of Scope
 - The Plan's Out-of-Scope items.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190022 | 20261223-190022 | Verified: tests/deploy 65 passed, new tests fail without the fix, run_validation_gates pass, bash -n pass; shellcheck not run (not installed). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001
+- **Requirement ID**: REQ-006
 - **Source issue**: issues/20261223-170030_deploy002_pin-uv-run-install.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-175336_deploy002_pin-uv-run-install.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-185610
-- **Related target files**: `deploy/deploy.sh`
+- **Related target files**: `tests/deploy/test_uv_run_root_pinning.py`

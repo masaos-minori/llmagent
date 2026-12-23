@@ -145,6 +145,7 @@ def _run_setup(
     env: dict[str, str] = {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "HOME": os.environ.get("HOME", str(pathlib.Path.home())),
+        "DEPLOY_ROOT": str(_REPO_ROOT),
         "DEPLOY_SCRIPTS": str(_REPO_ROOT / "scripts"),
         "DEPLOY_DB": str(sb / "db"),
         "DEPLOY_LOGS": str(sb / "logs"),

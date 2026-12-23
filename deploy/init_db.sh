@@ -16,6 +16,8 @@ UV_PROD_FLAGS=(--frozen --no-dev)
 # real script without touching /opt/llm; production invocations set neither variable.
 DEPLOY_SCRIPTS="${DEPLOY_SCRIPTS:-/opt/llm/scripts}"
 DEPLOY_DB="${DEPLOY_DB:-/opt/llm/db}"
+# Project and working directory of every Python step (`uv run --directory`).
+DEPLOY_ROOT="$(realpath -m "${DEPLOY_ROOT:-/opt/llm}")"
 
 echo "=== init_db.sh: DB 初期化開始 ==="
 
@@ -31,7 +33,7 @@ mkdir -p "${DEPLOY_DB}"
 
 # ── スキーマ初期化（rag + session + workflow）──────────────────────
 echo "--- スキーマ初期化（rag + session + workflow）---"
-(cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python "${DEPLOY_SCRIPTS}/db/create_schema.py")
+(PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python "${DEPLOY_SCRIPTS}/db/create_schema.py")
 
 # eventbus.sqlite is owned by the EventBus: this script creates and verifies it
 # through eventbus.db_tools (see the EventBus step below the fingerprint gate); its
@@ -56,8 +58,8 @@ sqlite3 "${DEPLOY_DB}/session.sqlite" ".tables"
 # No migration or re-stamping is supported; the script performs no write, archive,
 # or delete itself (fail-closed).
 echo "--- 指紋検証 (workflow/rag/session) ---"
-if ! (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-    uv run "${UV_PROD_FLAGS[@]}" python - "${DEPLOY_DB}" <<'PY'
+if ! (PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - "${DEPLOY_DB}" <<'PY'
 import sqlite3
 import sys
 from pathlib import Path
@@ -110,10 +112,10 @@ echo "OK: workflow.sqlite, rag.sqlite, session.sqlite match the canonical schema
 # one, and verify adds the integrity check and a read-only fingerprint of the final
 # file. Neither migrates or repairs: a failing file is left for the operator.
 echo "--- eventbus.sqlite 作成・検証 (eventbus.db_tools) ---"
-if ! (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-    uv run "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools ensure \
+if ! (PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools ensure \
     && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-    uv run "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools verify); then
+    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools verify); then
     echo "[FATAL] eventbus.sqlite could not be created or does not match the canonical schema (see the eventbus.db_tools message above)." >&2
     echo "Automatic migration and version stamping are not supported." >&2
     echo "  1. Archive it with: python -m eventbus.db_tools rotate" >&2
@@ -134,8 +136,8 @@ echo "OK: eventbus.sqlite exists and matches the canonical schema fingerprint"
 # (fail-closed): the operator resolves those states manually with the store-API
 # resolution procedure documented in docs/41_db/db_08_active_databases.md.
 echo "--- dedup store 初期化 ---"
-if ! (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-    uv run "${UV_PROD_FLAGS[@]}" python - <<'PY'
+if ! (PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - <<'PY'
 import glob
 import sqlite3
 import sys
@@ -224,7 +226,7 @@ fi
 # RUN_RECOVERY_DRILL=1 (drill cadence is undecided until UNK-01 is resolved).
 # Resolve the configured archive dir so the artifact path is accurate.
 ARCHIVE_DIR="$(
-  cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python - <<'PY' 2>/dev/null
+  PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - <<'PY' 2>/dev/null
 from db.maintenance import DbMaintenanceConfig
 from db.rotation import resolve_archive_dir
 from shared.config_loader import ConfigLoader
@@ -240,7 +242,7 @@ DRILLS_DIR="${ARCHIVE_DIR}/drills"
 
 if [ "${RUN_RECOVERY_DRILL:-0}" = "1" ]; then
   echo "--- recovery drill (RUN_RECOVERY_DRILL=1) ---"
-  if (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python "${DEPLOY_SCRIPTS}/db/recovery_drill.py" --domain all); then
+  if (PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python "${DEPLOY_SCRIPTS}/db/recovery_drill.py" --domain all); then
     echo "OK: recovery drill passed for all domains; artifacts in ${DRILLS_DIR}"
   else
     echo "[FATAL] recovery drill reported failures; artifacts in ${DRILLS_DIR}" >&2

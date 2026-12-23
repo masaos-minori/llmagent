@@ -141,9 +141,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin start and service scripts | Pending | — | — | |
-| 2 | Pin initialization and deploy scripts | Pending | — | — | |
-| 3 | Tests, documentation, verification | Pending | — | — | |
+| 1 | Pin start and service scripts | Completed | — | 20261223-190022 |  |
+| 2 | Pin initialization and deploy scripts | Completed | — | 20261223-190022 |  |
+| 3 | Tests, documentation, verification | Completed | — | 20261223-190022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -153,13 +153,13 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185610_01_deploy_start_agent.sh.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185610_02_deploy_setup_services.sh.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185610_03_deploy_load_env.sh.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185610_04_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185610_05_deploy_deploy.sh.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185610_06_tests_deploy_test_uv_run_root_pinning.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-185610_10_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-185610_01_deploy_start_agent.sh.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185610_02_deploy_setup_services.sh.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185610_03_deploy_load_env.sh.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185610_04_deploy_init_db.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185610_05_deploy_deploy.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185610_06_tests_deploy_test_uv_run_root_pinning.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-185610_10_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

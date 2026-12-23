@@ -20,8 +20,18 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Sandbox overrides: defaults preserve the production /opt/llm paths.
 # tests/deploy/test_setup_services_eventbus.py uses these to run the shipped
 # script against throwaway state (mirrors deploy/init_db.sh DEPLOY_* pattern).
-DEPLOY_SCRIPTS="${DEPLOY_SCRIPTS:-/opt/llm/scripts}"
-DEPLOY_DB="${DEPLOY_DB:-/opt/llm/db}"
+# Python steps run deployed code, so uv uses the production project when it exists.
+# `uv run --directory` changes the working directory, so path overrides must be absolute.
+if [[ -z "${DEPLOY_ROOT:-}" ]]; then
+  if [[ -f "/opt/llm/pyproject.toml" ]]; then
+    DEPLOY_ROOT="/opt/llm"
+  else
+    DEPLOY_ROOT="${REPO_ROOT}"
+  fi
+fi
+DEPLOY_ROOT="$(realpath -m "${DEPLOY_ROOT}")"
+DEPLOY_SCRIPTS="$(realpath -m "${DEPLOY_SCRIPTS:-/opt/llm/scripts}")"
+DEPLOY_DB="$(realpath -m "${DEPLOY_DB:-/opt/llm/db}")"
 DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
 
 # .env パースと必須環境変数ゲートの共有ライブラリ（sourcing 専用。set オプションは本スクリプトの責任）
@@ -32,7 +42,7 @@ source "${REPO_ROOT}/deploy/load_env.sh"
 # Workflow: pre-flight definition + schema check (see docs/02_deployment.md §2.3)
 echo "--- Pre-flight: workflow definition and schema check ---"
 
-WORKFLOW_JSON="${WORKFLOW_JSON:-/opt/llm/config/workflows/default.json}"
+WORKFLOW_JSON="$(realpath -m "${WORKFLOW_JSON:-/opt/llm/config/workflows/default.json}")"
 WORKFLOW_DB="${DEPLOY_DB}/workflow.sqlite"
 
 if [ ! -f "${WORKFLOW_JSON}" ]; then
@@ -41,7 +51,7 @@ if [ ! -f "${WORKFLOW_JSON}" ]; then
   exit 1
 fi
 
-if ! PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
+if ! PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
   echo "[FATAL] Deployed workflow definition failed validation: ${WORKFLOW_JSON}" >&2
   echo "Run the workflow schema initialization step before starting the agent." >&2
   exit 1
@@ -59,7 +69,7 @@ fi
 # and shape drift are refused; the former REQUIRED_WORKFLOW_TABLES name-only
 # loop is subsumed. Read-only inspection; fail-closed, no write or re-stamp.
 if ! PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-  uv run "${UV_PROD_FLAGS[@]}" python - "${WORKFLOW_DB}" <<'PY'
+  uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - "${WORKFLOW_DB}" <<'PY'
 import sqlite3
 import sys
 
@@ -105,6 +115,10 @@ LLM_GATE_STRICT="${LLM_GATE_STRICT:-0}"
 
 # Agent が読む設定（デプロイ済み agent.toml）を優先し、無ければチェックアウトの設定を使う。
 # LLMAGENT_CONFIG_DIR は start_agent.sh が export する設定ディレクトリと同じ変数（テストでも上書きする）。
+if [[ -n "${LLMAGENT_CONFIG_DIR:-}" ]]; then
+    LLMAGENT_CONFIG_DIR="$(realpath -m "${LLMAGENT_CONFIG_DIR}")"
+    export LLMAGENT_CONFIG_DIR
+fi
 LLM_CONFIG_DIR="${LLMAGENT_CONFIG_DIR:-/opt/llm/config}"
 if [[ -f "${LLM_CONFIG_DIR}/agent.toml" ]]; then
     LLM_GATE_CONFIG="${LLM_CONFIG_DIR}/agent.toml"
@@ -116,7 +130,7 @@ echo "LLM 設定ファイル: ${LLM_GATE_CONFIG}"
 read_llm_base() {
     # ${LLM_GATE_CONFIG} から指定キー(base URL)を uv run python で読み取る。
     # 既存のスキーマ読み取りパターンと同様。キー欠落・エラー時は空文字を返す。
-    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python -c \
+    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -c \
         "import tomllib,sys
 try:
     print(tomllib.load(open(sys.argv[1],'rb')).get('${1}','').rstrip('/'))
@@ -199,6 +213,7 @@ if [[ -z "${EVENTBUS_CONFIG_PATH:-}" ]]; then
         EVENTBUS_CONFIG_PATH="${REPO_ROOT}/config/eventbus.toml"
     fi
 fi
+EVENTBUS_CONFIG_PATH="$(realpath -m "${EVENTBUS_CONFIG_PATH}")"
 require_env_vars "Event Bus" "bash deploy/setup_services.sh" "${EVENTBUS_CONFIG_PATH}"
 
 # Deeper config-level gate (REQ-005): build token maps the same way the app's
@@ -210,7 +225,7 @@ EB_AUTH_HEADER="Authorization: Bearer ${EVENTBUS_AUTH_TOKEN:-}"
 EVENTBUS_HEALTH_URL="${EVENTBUS_HEALTH_URL:-http://127.0.0.1:8015/health}"
 
 PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
-    uv run "${UV_PROD_FLAGS[@]}" python -m eventbus.app \
+    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m eventbus.app \
     >> "${DEPLOY_LOGS}/eventbus.log" 2>&1 &
 EB_PID=$!
 echo "  Event Bus PID: ${EB_PID}"
@@ -253,7 +268,7 @@ for (( eb_attempt=1; eb_attempt<=LLM_HEALTH_RETRIES; eb_attempt++ )); do
         continue
     fi
     # A malformed body or a missing field is not ready: the check exits non-zero.
-    if uv run "${UV_PROD_FLAGS[@]}" python -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("liveness") is True and d.get("readiness") is True else 1)' < "${EB_BODY_FILE}" 2>/dev/null; then
+    if uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("liveness") is True and d.get("readiness") is True else 1)' < "${EB_BODY_FILE}" 2>/dev/null; then
         EB_READY=1
         break
     fi

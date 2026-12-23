@@ -111,13 +111,13 @@ require_env_vars() {
 # preflight_eventbus_tokens は require_env_vars の後に呼ぶ設定レベルのゲート。
 # app.py の lifespan と同じ順序 (load_config → build_and_publish_generation) で
 # 認可 generation を公開し、設定の各トークンが principals に一致するかを指紋で検証する。
-# 呼び出し側の EVENTBUS_CONFIG_PATH / DEPLOY_SCRIPTS / UV_PROD_FLAGS を読む
+# 呼び出し側の EVENTBUS_CONFIG_PATH / DEPLOY_SCRIPTS / DEPLOY_ROOT / UV_PROD_FLAGS を読む
 # (require_env_vars が ENV_FILE / REPO_ROOT を読むのと同じ規約)。
 preflight_eventbus_tokens() {
     local py_output
     if ! py_output="$(PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
         EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
-        uv run "${UV_PROD_FLAGS[@]}" python - <<'PYEOF' 2>&1
+        uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - <<'PYEOF' 2>&1
 from eventbus import auth
 from eventbus.config import get_config_path, load_config
 

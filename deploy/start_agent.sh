@@ -1,11 +1,9 @@
 #!/bin/bash
 # start_agent.sh
 # AgentREPL を起動する。
-# 実行前提: リポジトリのルートディレクトリから実行すること。
 #
-# 使用例:
-#   cd /path/to/repo
-#   bash deploy/start_agent.sh
+# 使用例 (起動ディレクトリは問わない):
+#   bash /path/to/repo/deploy/start_agent.sh
 
 set -euo pipefail
 
@@ -201,7 +199,7 @@ if [[ ! -f "${WORKFLOW_JSON}" ]]; then
     exit 1
 fi
 
-if ! PYTHONPATH="${PYTHONPATH}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
+if ! PYTHONPATH="${PYTHONPATH}" UV_SYSTEM_CERTS=true uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
     echo "[FATAL] Workflow definition validation failed." >&2
     exit 1
 fi
@@ -218,7 +216,8 @@ check_agent_binary "/opt/llm/bin/agent"
 # started here is stopped last, after the Agent and its MCP servers have exited. Without a
 # ready Writer the Agent does not start (fail-closed).
 DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
-DEPLOY_RUN="${DEPLOY_RUN:-/opt/llm/run}"
+# `uv run --directory` changes the working directory, so overrides must be absolute.
+DEPLOY_RUN="$(realpath -m "${DEPLOY_RUN:-/opt/llm/run}")"
 AW_READY_RETRIES="${AUDIT_WRITER_READY_RETRIES:-30}"
 AW_READY_INTERVAL="${AUDIT_WRITER_READY_INTERVAL:-5}"
 AW_SOCKET="${DEPLOY_RUN}/audit_writer.sock"
@@ -226,7 +225,7 @@ AW_PID=""
 
 aw_check() {
     PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+        uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
         --socket "${AW_SOCKET}" --check >/dev/null 2>&1
 }
 
@@ -259,9 +258,10 @@ else
             AW_CONFIG_PATH="${REPO_ROOT}/config/audit_writer.toml"
         fi
     fi
+    AW_CONFIG_PATH="$(realpath -m "${AW_CONFIG_PATH}")"
 
     PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+        uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
         --config "${AW_CONFIG_PATH}" --socket "${AW_SOCKET}" \
         >> "${DEPLOY_LOGS}/audit_writer.log" 2>&1 &
     AW_PID=$!
