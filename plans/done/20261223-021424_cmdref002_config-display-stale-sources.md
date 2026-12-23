@@ -130,7 +130,7 @@ Path B (eight files). `base_config_files()` is a read-only public function; no b
 | 1 | Accessor and displays | Completed | — | 20261223-152925 |  |
 | 2 | Reload text | Completed | — | 20261223-152925 |  |
 | 3 | Tests and doc row | Completed | — | 20261223-152925 |  |
-| 4 | Gates and deploy hand-off | Pending | — | — | |
+| 4 | Gates and deploy hand-off | Completed | — | — | Gates passed; deployment handed off to the user |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
