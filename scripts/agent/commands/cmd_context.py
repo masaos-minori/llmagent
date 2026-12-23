@@ -18,7 +18,6 @@ Clear/system logic delegates to agent.services.conversation_service.
 from __future__ import annotations
 
 import logging
-import re
 
 from agent.commands.command_defs_list import command_def
 from agent.commands.mixin_base import MixinBase
@@ -36,12 +35,6 @@ from agent.turn_persistence import (
 logger = logging.getLogger(__name__)
 
 CONTEXT_PREVIEW_LENGTH = 120
-
-# Matches a per-file unified-diff header: `diff --git a/<path> b/<path>`.
-# Group 2 (the `b/` side) is used as the canonical path key since it reflects
-# the post-change path (relevant for renames); non-greedy group 1 stops at the
-# literal ` b/` separator so paths containing spaces still match correctly.
-_DIFF_HEADER_RE = re.compile(r"^diff --git a/(.+?) b/(.+)$", re.MULTILINE)
 
 
 class _ContextMixin(TokenDisplay, MixinBase):
