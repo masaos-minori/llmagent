@@ -77,6 +77,35 @@ Stage 1 lists public tools, excluding `_`-prefixed private helpers; stage 2 keep
 The procedure-cycle triage of 2026-12-21 (Plan `plans/done/20261221-080115_procaid001_procedure-aid-overlap.md`) retires check_procedure_target_existence.py, one of the 13 kept aids: a whole-word search over `tools/ scripts/ rules/ skills/ docs/ tests/` finds no live consumer outside archived records, and the live condition it reported is already produced by `tools/detect_stale_references.py` through its symbol-existence and companion-path checks. The triage keeps `remove_list_lines.py`, whose docstring no longer names a specific work-list file, and keeps `set_cycle_rows.py`, which originates from the archived Plan `plans/done/20261204-210831_amem008_legacy-memory-removal.md`; naming that origin answers whether a tool written for one finished Plan still has a use.
 
 
+### Overlap group decisions (Plan wfimp013, 2026-12-23)
+
+| Group | Member | Decision | Evidence | Test or reason |
+|---|---|---|---|---|
+| Status writers | `fix_execution_status_rows.py` | delete (issue toolret002) | one-shot repair of a bug fixed in normalize_execution_status_sections.py; no caller or instruction file names it; the wfeff008 keep was only for its age under 30 days | no test: proposed for removal |
+| Status writers | `fix_procedure_status_cells.py` | keep | repairs a `status-value` finding that can recur in any hand-edited table | no test: repair aid, its result is re-checked by check_workitem_structure.py |
+| Status writers | `normalize_execution_status_sections.py` | keep | normalizes any procedure's section shape; use cannot be ruled out (wfeff008) | no test: repair aid, re-checked by check_workitem_structure.py |
+| Status writers | `set_cycle_rows.py` | keep | recorded keep (Plan procaid001) | no test: cycle aid, recorded keep |
+| Status writers | `set_step_status_batch.py` | keep | named by the code-implementation skill | tested |
+| Status writers | `replace_procedure_batch_notes.py` | keep | batch-mode notes aid; use cannot be ruled out (wfeff008) | no test: rewrites one sentence, reviewed in the diff |
+| Status writers | `apply_procedure_corrections.py` | keep | applies a reviewed correction table; use cannot be ruled out | no test: input table and diff are reviewed by hand |
+| Status writers | `fix_procedure_decision_notes.py` | keep | records an owner decision; use cannot be ruled out | no test: single-bullet insert, reviewed in the diff |
+| Procedure closing | `finalize_procedures.py` | keep | acceptance checks; called by four tools | tested |
+| Procedure closing | `finish_plan_procedures.py` | keep | Step 4 runner | tested |
+| Procedure closing | `close_procedures_batch.py` | keep | Step 7 batch close | tested |
+| Procedure closing | `build_batch_close_records.py` | keep | feeds set_step_status_batch.py in batch mode | tested |
+| Procedure closing | `complete_doc_procedure.py` | keep | one-call close of a documentation procedure | tested |
+| Procedure closing | `sync_plan_workitem_status.py` | keep | run by a validation gate | tested |
+| Procedure closing | `append_plan_work_items.py` | keep | used by finish_plan_procedures.py | tested |
+| Import scans | `scan_change_consumers.py` | keep | named by the Plan template and a gate | tested |
+| Import scans | `scan_reexport_usage.py` | keep | answers a facade question no other member answers | tested |
+| Import scans | `scan_blast_radius.py` | keep | writes the `Blast Radius` count | tested |
+| Import scans | `scan_import_graph.py` | keep | fan-in, fan-out, and cycles of named modules | no test: read-only planning aid over the live import graph |
+| Import scans | `check_import_cycles.py` | keep | recorded keep (Plan toolretire001); whole-tree `agent.*` cycle scan with an exit code | no test: read-only scan |
+| Import scans | `check_dependency_graph_cycles.py` | keep | run by CI on the documentation graph | tested |
+| List trimmers | `remove_list_lines.py` | keep, absorb remove_memo_lines.py (issue toolmrg001) | recorded keep (Plan procaid001); one line parser can serve both | tested |
+| List trimmers | `remove_memo_lines.py` | merge into remove_list_lines.py (issue toolmrg001) | same operation plus an archived-only guard | tested |
+| Untested, ungrouped | `summarize_pytest_failures.py` | keep | summarizes a test log; use cannot be ruled out | no test: read-only summary |
+
 ## Index
 
 | File | Category | Purpose |

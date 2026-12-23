@@ -96,8 +96,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the members and callers and record the table | Pending | — | — | |
-| 2 | File the follow-up issues | Pending | — | — | |
+| 1 | Read the members and callers and record the table | Completed | — | 20261223-214002 |  |
+| 2 | File the follow-up issues | Completed | — | 20261223-214002 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -107,7 +107,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213948_01_tools_TOOL_DESCRIPTIONS.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -127,3 +127,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Constraints | `tools/TOOL_DESCRIPTIONS.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | table review | Confirmed by repository evidence |
 | REQ-003 | Acceptance Criteria | `tools/TOOL_DESCRIPTIONS.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | table review | Explicit in issue |
 | REQ-004 | Required Changes | `tools/TOOL_DESCRIPTIONS.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | issue files | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213948 -->
