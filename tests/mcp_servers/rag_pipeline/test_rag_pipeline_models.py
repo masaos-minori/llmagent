@@ -392,7 +392,7 @@ class TestRequestModels:
         assert RagDeleteDocumentRequest(url="  file:///a.md  ").url == "file:///a.md"
         for url in ("", "   ", None, 3):
             with pytest.raises(ValidationError):
-                RagDeleteDocumentRequest(url=url)  # type: ignore[arg-type]
+                RagDeleteDocumentRequest(url=url)  # type: ignore[arg-type]  # — test-only: invalid url values (None, int) are passed on purpose
 
     def test_undeclared_arguments_are_ignored(self) -> None:
         """The models are not strict: an extra argument stays accepted, as before."""
