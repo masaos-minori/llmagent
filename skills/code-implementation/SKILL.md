@@ -9,6 +9,8 @@ description: |
   processed procedure document to `implementations/done/` once validated.
   Use when the task is to execute an already-written implementation procedure into
   the actual codebase — not to design, plan, or write the procedure itself.
+  A direct-route Plan (`**Implementation route**: direct`) is accepted as input
+  through `workflow-direct.md`.
 ---
 
 # Code Implementation Skill
@@ -24,6 +26,8 @@ upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 
 Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). A `workflow-edge.md` section is read the same way (`rules/skill-runtime.md` Pipeline skill loading order). `workflow.md` wins over the card on any difference.
 See `templates/implementation-procedure.md` for the input document's structure.
+
+A Frozen Plan with `**Implementation route**: direct` (`skills/issue-to-plan/workflow-edge.md` "Direct route") has no procedure document: read `skills/code-implementation/workflow-direct.md` instead of `workflow.md`.
 
 ## Core Execution Rules
 

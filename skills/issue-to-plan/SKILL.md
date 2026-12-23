@@ -70,6 +70,9 @@ Perform Step 3's direct-verification inspection only (no architecture/dependency
 historical/operational analysis) → record the validation quality baseline in
 Step 5 (the `diff-cover` number) → Steps 6-10 run unconditionally.
 
+A Path A Plan with no open design decision may choose the opt-in `direct` implementation route
+(no procedure document): read the "Direct route" section of `workflow-edge.md`.
+
 ### [Path B] Large Task
 **Criteria (Satisfies ANY):**
 - [ ] Affects > 3 files

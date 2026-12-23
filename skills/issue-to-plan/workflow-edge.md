@@ -156,3 +156,19 @@ uncommitted (the rename is staged), so `git-commit-and-sync` commits them togeth
 `plan-to-implementation-procedure` takes the Plan. For a `Blocked` cycle, list what the
 user must decide. MUST NOT restate the Requirement Traceability evidence-classification
 breakdown (already in the Plan's table).
+
+### Direct route
+
+An opt-in route for a Path A Plan that is implemented from the Plan alone (no
+`plan-to-implementation-procedure` stage). Choose it only when no design decision is open.
+
+- Entry condition (all of): `**Task path**: A`, `**Implementation route**: direct`, at most 3 target
+  rows, `**Freeze status**: Frozen`, and no `Blocking? = True` Unknown. The author asserts that no
+  interface or schema changes; the tool checks the rest (`tools/check_workitem_structure.py`).
+- Write the two route fields as single lines under `**Freeze status**` and add `### Direct route
+  details` right after the target table, one bullet per target row:
+  `` - `{path}`: location: {where}; method: {how}; validation: {command} ``.
+- The Plan's `### Execution Status` rows are the only progress record. `close-plan` refuses a direct
+  Plan with a `Pending`, `In Progress`, or `Blocked` row.
+- Next phase: `skills/code-implementation/workflow-direct.md`. Do not run
+  `plan-to-implementation-procedure` on it.

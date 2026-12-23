@@ -1243,3 +1243,137 @@ def test_no_id_segment_names_gain_no_slug_finding(issue_root: Path) -> None:
     for name in _NO_ID_ISSUE_NAMES:
         doc = _write(issue_root, name, _filled_issue(name.split("_", 1)[0]))
         assert _filename_slug_findings(doc) == []
+
+
+# --- direct implementation route (wfflow001 REQ-001) ---------------------------------
+
+_DIRECT_PATHS = ("tools/a.py", "tests/tools/test_a.py")
+_DIRECT_DETAILS = (
+    "\n### Direct route details\n"
+    "- `tools/a.py`: location: `run`; method: add a guard; validation: `uv run pytest`\n"
+    "- `tests/tools/test_a.py`: location: end of file; method: add a case;\n"
+    "  validation: `uv run pytest tests/tools/test_a.py`\n"
+)
+
+
+def _direct_plan(
+    paths: tuple[str, ...] = _DIRECT_PATHS,
+    *,
+    route: str | None = "direct",
+    task_path: str = "A",
+    freeze: str = "Frozen",
+    blocking: str = "False",
+    details: str | None = _DIRECT_DETAILS,
+) -> str:
+    spec = cwis.load_template_specs()["plan"]
+    fields = f"**Freeze status**: {freeze}\n**Task path**: {task_path}\n"
+    if route is not None:
+        fields += f"**Implementation route**: {route}\n"
+    rows = "".join(
+        f"| `{p}` | Modify | why | `REQ-001` | `{p}` | N/A: none | Verified |\n"
+        for p in paths
+    )
+    table = (
+        "| File Path | Change Responsibility | Reason | Related Requirement | Evidence | Related Tests | Validation Status |\n"
+        "|---|---|---|---|---|---|---|\n" + rows
+    )
+    unknowns = (
+        "| ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |\n"
+        "|---|---|---|---|---|\n"
+        f"| UNK-01 | x | y | z | {blocking} |\n"
+    )
+    parts = []
+    for heading in spec.required_headings:
+        body = {
+            "Implementation Target Files": f"{fields}\n{table}{details or ''}",
+            "Unknowns": unknowns,
+        }.get(heading, "body\n")
+        parts.append(f"## {heading}\n\n{body}")
+    return "\n".join(parts)
+
+
+def _route_findings(findings: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [f for f in findings if f["category"] == "direct-route"]
+
+
+def _plan_route_findings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> list[dict[str, str]]:
+    _install_templates(tmp_path)
+    monkeypatch.setattr(cwis, "ROOT_DIR", tmp_path)
+    plan = _write(tmp_path / "plans", "20260101-000000_plan.md", text)
+    single = _route_findings(cwis.collect_single_file_findings(plan))
+    scan = _route_findings(cwis.collect_findings({"plan"}, include_done=False))
+    assert single == scan
+    return single
+
+
+def test_a_valid_direct_plan_has_no_route_finding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _plan_route_findings(tmp_path, monkeypatch, _direct_plan()) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _direct_plan(route=None, paths=("a.py", "b.py", "c.py", "d.py")),
+        _direct_plan(route="procedure", task_path="B", freeze="Draft", details=None),
+    ],
+    ids=["route-absent", "procedure-route"],
+)
+def test_a_plan_off_the_direct_route_is_not_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    assert _plan_route_findings(tmp_path, monkeypatch, text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (_direct_plan(task_path="B"), "**Task path**: A"),
+        (_direct_plan(freeze="Draft"), "Frozen"),
+        (
+            _direct_plan(
+                paths=("a.py", "b.py", "c.py", "d.py"),
+                details="\n### Direct route details\n"
+                + "".join(
+                    f"- `{n}.py`: location: x; method: y; validation: z\n"
+                    for n in "abcd"
+                ),
+            ),
+            "at most 3 target rows, found 4",
+        ),
+        (_direct_plan(blocking="True"), "Blocking? = True"),
+        (_direct_plan(details=None), "missing `### Direct route details`"),
+        (
+            _direct_plan(
+                details="\n### Direct route details\n"
+                "- `tools/a.py`: location: x; method: y; validation: z\n"
+            ),
+            "no entry for `tests/tools/test_a.py`",
+        ),
+        (
+            _direct_plan(details=_DIRECT_DETAILS.replace("method: add a guard; ", "")),
+            "entry for `tools/a.py` lacks: method",
+        ),
+        (_direct_plan(route="fast"), "unknown implementation route `fast`"),
+    ],
+    ids=[
+        "task-path",
+        "freeze",
+        "row-count",
+        "blocking-unknown",
+        "details-missing",
+        "entry-missing",
+        "field-missing",
+        "unknown-route",
+    ],
+)
+def test_a_direct_plan_that_breaks_a_condition_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, expected: str
+) -> None:
+    found = _plan_route_findings(tmp_path, monkeypatch, text)
+    assert len(found) == 1
+    assert expected in found[0]["detail"]
+    assert found[0]["file"] == "plans/20260101-000000_plan.md"

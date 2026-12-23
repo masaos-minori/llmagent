@@ -105,6 +105,7 @@ from tools._workitem_leftover_rules import (
 from tools._workitem_release_unit_check import (
     find_release_unit_findings as _release_unit_findings,
 )
+from tools._workitem_route import find_route_findings
 from tools._workitem_slug_rules import find_filename_slug_findings
 from tools._workitem_status_check import find_status_value_findings
 
@@ -290,6 +291,7 @@ def collect_single_file_findings(doc_path: Path) -> list[dict[str, str]]:
         if kind == "plan":
             findings.extend(find_plan_leftover_findings(doc_path, ROOT_DIR))
             findings.extend(find_plan_citation_findings(doc_path, ROOT_DIR))
+            findings.extend(find_route_findings(doc_path, ROOT_DIR))
         else:
             findings.extend(find_procedure_leftover_findings(doc_path, ROOT_DIR))
     return findings
@@ -321,6 +323,7 @@ def collect_findings(kinds: set[str], include_done: bool) -> list[dict[str, str]
                     find_plan_leftover_findings(doc_path, ROOT_DIR, plan_brackets)
                 )
                 findings.extend(find_plan_citation_findings(doc_path, ROOT_DIR))
+                findings.extend(find_route_findings(doc_path, ROOT_DIR))
             else:
                 findings.extend(find_procedure_leftover_findings(doc_path, ROOT_DIR))
     return findings

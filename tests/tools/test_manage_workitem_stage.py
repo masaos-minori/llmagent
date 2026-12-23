@@ -1632,3 +1632,81 @@ def test_note_with_a_step_label_is_still_accepted() -> None:
     )
 
     assert args.note == [("2a", "done")]
+
+
+# ---------------------------------------------------------------------------
+# close-plan: a direct route Plan with an unfinished Execution Status row (wfflow001 REQ-003)
+# ---------------------------------------------------------------------------
+
+
+def _route_plan(route_line: str, status: str) -> str:
+    return (
+        "# Fixture plan\n\n## Implementation Target Files\n"
+        f"**Freeze status**: Frozen\n{route_line}\n\n## Execution Status\n\n"
+        "### Execution Status\n"
+        "| Step | Description | Status | Started | Completed | Notes |\n"
+        "|------|-------------|--------|---------|-----------|-------|\n"
+        f"| 1 | Do the thing | {status} | — | — | |\n"
+    )
+
+
+@pytest.mark.parametrize("status", ["Pending", "In Progress", "Blocked"])
+def test_close_plan_refuses_a_direct_plan_with_an_unfinished_row(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str], status: str
+) -> None:
+    repo = git.Repo(temp_git_repo)
+    source = temp_git_repo / "plans" / "20260101_direct.md"
+    _commit_file(repo, source, _route_plan("**Implementation route**: direct", status))
+
+    args = build_parser().parse_args(["close-plan", str(source)])
+
+    assert cmd_close_plan(args) == 1
+    assert source.exists()
+    assert "unfinished rows" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("status", ["Completed", "Superseded", "N/A"])
+def test_close_plan_accepts_a_direct_plan_with_every_row_finished(
+    temp_git_repo: Path, status: str
+) -> None:
+    repo = git.Repo(temp_git_repo)
+    source = temp_git_repo / "plans" / "20260101_direct.md"
+    _commit_file(repo, source, _route_plan("**Implementation route**: direct", status))
+
+    args = build_parser().parse_args(["close-plan", str(source)])
+
+    assert cmd_close_plan(args) == 0
+    assert (temp_git_repo / "plans" / "done" / source.name).exists()
+
+
+@pytest.mark.parametrize(
+    "route_line",
+    ["", "**Implementation route**: procedure"],
+    ids=["absent", "procedure"],
+)
+def test_close_plan_does_not_gate_a_procedure_route_plan(
+    temp_git_repo: Path, route_line: str
+) -> None:
+    repo = git.Repo(temp_git_repo)
+    source = temp_git_repo / "plans" / "20260101_procedure.md"
+    _commit_file(repo, source, _route_plan(route_line, "Pending"))
+
+    args = build_parser().parse_args(["close-plan", str(source)])
+
+    assert cmd_close_plan(args) == 0
+
+
+def test_close_plan_force_with_reason_passes_an_unfinished_direct_plan(
+    temp_git_repo: Path,
+) -> None:
+    repo = git.Repo(temp_git_repo)
+    source = temp_git_repo / "plans" / "20260101_direct.md"
+    _commit_file(
+        repo, source, _route_plan("**Implementation route**: direct", "Pending")
+    )
+
+    args = build_parser().parse_args(
+        ["close-plan", str(source), "--force", "--reason", "abandoned"]
+    )
+
+    assert cmd_close_plan(args) == 0

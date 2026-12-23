@@ -78,10 +78,13 @@ from typing import TYPE_CHECKING
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
 from tools._workitem_fields import freeze_status
 from tools._workitem_items_table import WorkItemsError, only_placeholder_rows
+from tools._workitem_route import is_direct
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
     EXECUTION_STATUS_HEADING,
+    SUPERSEDED_STATUS,
+    TERMINAL_STATUSES,
     StatusUpdateError,
     describe_rows,
     parse_execution_status_rows,
@@ -446,11 +449,29 @@ def _unrecorded_procedures(plan: Path) -> list[Path]:
     return find_procedures(plan.resolve(), root, True)
 
 
+def _unfinished_direct_rows(plan: Path) -> list[dict[str, str]]:
+    """Execution Status rows of a `direct` route Plan that are not finished.
+
+    A direct Plan has no procedure whose archiving would finish its rows, so the Plan's own
+    table must hold only terminal or `Superseded` statuses when it is archived.
+    """
+    try:
+        text = plan.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if not is_direct(text):
+        return []
+    finished = TERMINAL_STATUSES | {SUPERSEDED_STATUS}
+    rows = parse_execution_status_rows(text) or []
+    return [row for row in rows if row.get("Status", "").strip() not in finished]
+
+
 def cmd_close_plan(args: argparse.Namespace) -> int:
     """Move a `plans/*.md` file to `plans/done/`.
 
     Refuses when the Plan's Work Items Created table holds only the placeholder row
-    while a procedure names the Plan, unless both `--force` and `--reason` are supplied.
+    while a procedure names the Plan, or when a `direct` route Plan has an unfinished
+    Execution Status row, unless both `--force` and `--reason` are supplied.
     """
     if args.force and not args.reason:
         print("ERROR: --force requires --reason", file=sys.stderr)
@@ -458,6 +479,13 @@ def cmd_close_plan(args: argparse.Namespace) -> int:
 
     source = Path(args.plan_path)
     unrecorded = _unrecorded_procedures(source) if source.is_file() else []
+    unfinished = _unfinished_direct_rows(source)
+    if unfinished and not args.force:
+        print(
+            f"ERROR: direct route Plan has unfinished rows: {describe_rows(unfinished)}",
+            file=sys.stderr,
+        )
+        return 1
     if unrecorded and not args.force:
         described = ", ".join(p.name for p in unrecorded)
         print(

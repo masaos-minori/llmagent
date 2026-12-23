@@ -175,6 +175,12 @@ Freeze) for the full validation procedure):
 - Write `itself` in a test file's `Related Tests` cell when that test file is its own target:
   a test file is never its own companion, so a cell that names only itself contributes no
   reference, whether it holds `itself` or the row's own path.
+- Implementation route (optional, a Path A Plan only): add `**Task path**: A` and
+  `**Implementation route**: direct` as single lines under `**Freeze status**`, and a
+  `### Direct route details` section right after the table with one bullet per row:
+  `` - `{path}`: location: {where}; method: {how}; validation: {command} ``. A Plan without the
+  route field uses the procedure route. `tools/check_workitem_structure.py` checks the entry
+  condition: at most 3 rows, `Frozen`, no `Blocking? = True` Unknown.
 
 Readers of the columns (a cell that no tool parses is free text, but every cell keeps the backticked paths it has):
 - `File Path`: every Plan and procedure tool through `target_rows` (`tools/_workitem_markdown.py`), `tools/audit_plan_target_paths.py`, `tools/check_plan_target_overlaps.py`.

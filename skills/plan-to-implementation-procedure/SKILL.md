@@ -34,6 +34,9 @@ Load `quickref.md` first: it lists the ordered commands, stop conditions, and pr
 
 ## Core Execution Rules
 
+- **Direct route Plans are not input**: a Plan with `**Implementation route**: direct` gets no
+  procedure; stop and report `Blocked` (`skills/code-implementation/workflow-direct.md` takes it).
+
 - **One target file = one procedure document**: each cycle generates at most one
   document per `Implementation Target Files` row; a document MUST NOT contain
   modification instructions for more than one file. For a `Partially implemented` row,
