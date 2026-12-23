@@ -25,7 +25,7 @@ import pytest
 from agent.tool_audit import append_event, append_event_async
 from agent.tool_exceptions import IntentRecordUnavailableError
 from agent.tool_result_audit import record_tool_intent, record_transport_failure
-from agent.tool_runner import _commit_intent
+from agent.tool_state_rows import _commit_intent
 from agent.workflow.state_store import StateStore
 from audit_store.client import AuditUnavailableError
 from audit_store.events import AuditEvent

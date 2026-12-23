@@ -1,12 +1,12 @@
 ## Goal
-- Modify the file path in Decision Detail 18 that says the retry class is recorded by `tool_runner.py`. Reason: The recording moves; the decision text is otherwise unchanged.
+- Modify the import and the `record_tool_intent` patch target. Reason: The patched name moves.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-- One file: `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md`.
+**Release unit**: move writers
+- One file: `tests/agent/test_tool_preparation.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): "the `retryable`/`non_retryable` class recorded by `scripts/agent/tool_runner.py`" (checked in Step 3).
+- Repository evidence (from the Plan): `patch("agent.tool_runner.record_tool_intent")` (checked in Step 2).
 - The new module is larger than 2 KB, so the ADR-019 small-leaf merge rule does not apply.
 - Keeping the underscore names follows the `tool_call_identity` split; renaming is not a move.
 - The ADR-003 edit changes a code citation, not a decision.
@@ -24,14 +24,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md`
+`tests/agent/test_tool_preparation.py`
 ### Procedure
-- Update the file path in Decision Detail 18.
+- Import the writers from `agent.tool_state_rows` and patch `agent.tool_state_rows.record_tool_intent`.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- Point the retry-class recording at `scripts/agent/tool_state_rows.py`; the decision text is otherwise unchanged.
+- Keep the `assert_not_called` case meaningful; run `tools/check_mock_patch_targets.py`.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -43,10 +43,12 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
+- `uv run pytest tests/agent/test_tool_preparation.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run ruff check tests/` reports nothing.
 - `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-5` (REQ-003): No document cites the moved functions at `tool_runner.py`.
+- `AC-4` (REQ-003): All existing tests pass with only import, patch-target and logger-name edits.
 
 ## Out of Scope
 - Behavior changes; the approval wrapper; `_recorded_call` and `_grant_denied_result`.
@@ -56,8 +58,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - the moved functions call the shared predicate; Gated: plans/20261223-020529_mcpcallref007_named-tool-result-type.md phase all - the type change comes before the move; Gated: plans/20261223-014640_sessref003_remove-unused-save-many.md phase all - it edits tool_runner.py and test_tool_runner.py first |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - the moved functions call the shared predicate; Gated: plans/20261223-020529_mcpcallref007_named-tool-result-type.md phase all - the type change comes before the move; Gated: plans/20261223-014640_sessref003_remove-unused-save-many.md phase all - it edits tool_runner.py and test_tool_runner.py first |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-180646 | 20261223-180712 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - the moved functions call the shared predicate; Gated: plans/20261223-020529_mcpcallref007_named-tool-result-type.md phase all - the type change comes before the move; Gated: plans/20261223-014640_sessref003_remove-unused-save-many.md phase all - it edits tool_runner.py and test_tool_runner.py first |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261223-180712 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - the moved functions call the shared predicate; Gated: plans/20261223-020529_mcpcallref007_named-tool-result-type.md phase all - the type change comes before the move; Gated: plans/20261223-014640_sessref003_remove-unused-save-many.md phase all - it edits tool_runner.py and test_tool_runner.py first |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261223-180712 | Gated: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md phase all - the moved functions call the shared predicate; Gated: plans/20261223-020529_mcpcallref007_named-tool-result-type.md phase all - the type change comes before the move; Gated: plans/20261223-014640_sessref003_remove-unused-save-many.md phase all - it edits tool_runner.py and test_tool_runner.py first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,4 +80,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-020654_mcpcallref009_extract-toolcall-state-writers.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094835
-- **Related target files**: `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md`
+- **Related target files**: `tests/agent/test_tool_preparation.py`

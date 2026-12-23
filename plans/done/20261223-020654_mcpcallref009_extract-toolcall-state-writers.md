@@ -124,9 +124,9 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the writers | In Progress | — | — |  |
-| 2 | Repoint test imports | In Progress | — | — |  |
-| 3 | Fix the citations | In Progress | — | — |  |
+| 1 | Move the writers | Completed | — | 20261223-181932 |  |
+| 2 | Repoint test imports | Completed | — | 20261223-181932 |  |
+| 3 | Fix the citations | Completed | — | 20261223-181932 |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -137,13 +137,13 @@ Required: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` and the ADR-003 path c
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094835_01_scripts_agent_tool_state_rows.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094835_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094835_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094835_04_tests_agent_test_tool_preparation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094835_05_tests_agent_test_turn_path_write_offload.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094835_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-094835_07_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094835_01_scripts_agent_tool_state_rows.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094835_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094835_03_tests_agent_test_tool_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094835_04_tests_agent_test_tool_preparation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094835_05_tests_agent_test_turn_path_write_offload.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094835_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-094835_07_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

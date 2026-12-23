@@ -39,13 +39,12 @@ from agent.tool_runner import (
     _collect_tool_result_msgs,
     _emit_tool_result,
     _execute_with_dag,
-    _finalize_state,
-    _record_pending_state,
     _update_stats_for_result,
     execute_all_tool_calls,
     execute_one_tool_call,
 )
 from agent.tool_scheduler import ExecutionPlan, ScheduledBatch, ScheduledGroup
+from agent.tool_state_rows import _finalize_state, _record_pending_state
 from audit_store.client import AuditUnavailableError
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS, READ_TOOLS
 from shared.tool_executor_helpers import tool_hash_key
@@ -2814,7 +2813,7 @@ class TestToolCallStateProducer:
         failures stay logged best-effort, never fatal, and never leak recorder
         state into the tool result row (the side-effecting fail-closed half is
         TestFailClosedRecording)."""
-        with caplog.at_level(logging.WARNING, logger="agent.tool_runner"):
+        with caplog.at_level(logging.WARNING, logger="agent.tool_state_rows"):
             # Phase A: record raises -> no state_key, tool result untouched.
             recorder_a = FakeRecorder(fail_record=True)
             ctx = _state_ctx(recorder_a)

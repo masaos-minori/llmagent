@@ -21,7 +21,7 @@ from agent.tool_preparation import (
     new_execution_context,
     prepare_tool_calls,
 )
-from agent.tool_runner import _commit_intent, _record_pending_state
+from agent.tool_state_rows import _commit_intent, _record_pending_state
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolExecutionContext
 
@@ -516,7 +516,7 @@ class TestPrepareToolCallsExecutionMode:
         pc = prepared[0]
         state_key = _record_pending_state(ctx, pc)
         assert state_key is None
-        with patch("agent.tool_runner.record_tool_intent") as intent_client:
+        with patch("agent.tool_state_rows.record_tool_intent") as intent_client:
             _commit_intent(ctx, pc, state_key)
         intent_client.assert_not_called()
         ctx.workflow.tool_call_recorder.record_tool_call.assert_not_called()

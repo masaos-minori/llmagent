@@ -164,7 +164,7 @@ remains the single normative authority for it.
 tool is registered and exposed based on registration-time configuration (Decision 11), and a
 transient health state only annotates an error result that the runtime already produced (Decision 12).
 18. Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by
-`scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by
+`scripts/agent/tool_state_rows.py`; the dedup layer and its storage are owned by ADR-008) is owned by
 each tool's declared `retry_policy`.
 `RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the
 declarations and never decides the class itself.
