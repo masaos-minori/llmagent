@@ -22,8 +22,7 @@ import time
 from typing import Any, Final
 
 import httpx
-from db.schema_sql import build_rag_schema_sql
-from db.store_protocols import get_embedding_dims
+from db.schema_sql import canonical_ddl
 
 PROBE_TIMEOUT_SECONDS: Final[float] = 2.0
 CACHE_TTL_SECONDS: Final[float] = 5.0
@@ -41,7 +40,7 @@ _CREATE_TABLE_RE = re.compile(
 
 # Tables the RAG search path needs, taken from the canonical DDL rather than a second list.
 REQUIRED_RAG_TABLES: Final[tuple[str, ...]] = tuple(
-    _CREATE_TABLE_RE.findall(build_rag_schema_sql(get_embedding_dims()))
+    _CREATE_TABLE_RE.findall(canonical_ddl("rag"))
 )
 
 # Keyed by the embed base URL; value is (state, monotonic time the state was recorded).

@@ -1,9 +1,9 @@
 ## Goal
-- Modify: build the gate `targets` in the heredoc with `canonical_ddl`.
+- Modify: build each domain's DDL with `canonical_ddl` through one shared create helper, and remove the workflow `commit()`.
 
 ## Scope
 **Release unit**: selector-and-patches
-- One file: `deploy/init_db.sh`.
+- One file: `scripts/db/create_schema.py`.
 
 ## Assumptions
 - `canonical_ddl` calls the builders through module globals, so a patch of `db.schema_sql.build_*` still controls what `create_schema` executes.
@@ -22,16 +22,20 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`deploy/init_db.sh`
+`scripts/db/create_schema.py`
 ### Procedure
-- Change `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` and `deploy/init_db.sh` (REQ-002).
-- Run the Validation plan, including `bash -n deploy/init_db.sh`, for `scripts/db/schema_sql.py` (REQ-001, REQ-002).
-- Hand off deployment to `skills/deploy/SKILL.md` for `deploy/init_db.sh` after commit and push; deploying is the user's decision.
+- Change `scripts/db/create_schema.py` (REQ-002, REQ-003).
 ### Method
-- Copy of the selection.
+- Three copies of one sequence.
 ### Details
-- Copy of the selection.
+- Three copies of one sequence.
 - `REQ-002`: Every parameterized selection site uses it, and the DDL text is byte-identical.
+- `REQ-003`: The public `create_*` functions keep their names and behavior through one shared sequence; the workflow-only `commit()` is removed.
+
+### Companion test files
+- `tests/db/test_schema_validation_per_database.py`
+  - Procedure: Modify: repoint the two `db.create_schema.build_*` patches to `db.schema_sql`.
+  - Validation: `uv run pytest tests/db/test_schema_validation_per_database.py` passes.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -54,6 +58,7 @@ N/A: revert the commit
 
 ## Completion criteria
 - `AC-1` (REQ-002): `rg -ln 'build_(rag|session|workflow)_schema_sql' scripts deploy` lists only `scripts/db/schema_sql.py`, `scripts/agent/services/workflow_schema.py` and `deploy/setup_services.sh`.
+- `AC-2` (REQ-003): `rg -n 'db\.commit\(\)' scripts/db/create_schema.py` returns nothing.
 
 ## Out of Scope
 - Any DDL text or schema change, and the workflow-only sites that take no parameter (`agent/services/workflow_schema.py`, `deploy/setup_services.sh`).
@@ -63,9 +68,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -79,10 +84,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261223-004406_dbref007_canonical-ddl-selection.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022912_dbref007_canonical-ddl-selection.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163832
-- **Related target files**: `deploy/init_db.sh`
+- **Related target files**: `scripts/db/create_schema.py`, `tests/db/test_schema_validation_per_database.py`

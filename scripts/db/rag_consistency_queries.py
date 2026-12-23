@@ -20,8 +20,7 @@ from shared.schema_fingerprint import assert_matches
 from shared.vector_validation import VectorFault, blob_violation
 
 from db.helper import SQLiteHelper
-from db.schema_sql import build_rag_schema_sql
-from db.store_protocols import get_embedding_dims
+from db.schema_sql import canonical_ddl
 
 # Outcomes of the schema-recognition probe.
 SCHEMA_OK = "ok"
@@ -343,9 +342,7 @@ def _check_schema_recognition(db: SQLiteHelper) -> str:
     if conn is None:
         raise RuntimeError("rag_consistency_queries: database connection is not open")
     try:
-        assert_matches(
-            conn, build_rag_schema_sql(get_embedding_dims()), label="rag.sqlite"
-        )
+        assert_matches(conn, canonical_ddl("rag"), label="rag.sqlite")
     except RuntimeError:
         return SCHEMA_DRIFT
     return SCHEMA_OK

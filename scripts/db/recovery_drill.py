@@ -41,12 +41,7 @@ from db.recovery import run_integrity_check, verify_domain_identity
 from db.recovery_classification import DbCondition
 from db.recovery_verification import verify_logical
 from db.rotation import archive_db_file, resolve_archive_dir
-from db.schema_sql import (
-    build_rag_schema_sql,
-    build_session_schema_sql,
-    build_workflow_schema_sql,
-)
-from db.store_protocols import get_embedding_dims
+from db.schema_sql import canonical_ddl
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +51,6 @@ DOMAINS: tuple[str, ...] = ("rag", "session", "workflow")
 #: Exit codes (row 11 contract): 0 all domains passed, 1 any domain failed.
 EXIT_OK = 0
 EXIT_DRILL_FAILED = 1
-
-
-def _canonical_ddl(domain: str, vector_enabled: bool = True) -> str:
-    """Canonical DDL text for a drill domain, from the shared accessor family.
-
-    `vector_enabled` is the session vector schema mode; it only affects `session`.
-    """
-    if domain == "workflow":
-        return build_workflow_schema_sql()
-    dims = get_embedding_dims()
-    if domain == "rag":
-        return build_rag_schema_sql(dims)
-    return build_session_schema_sql(dims, vector_enabled=vector_enabled)
 
 
 def _schema_drift_error(
@@ -85,7 +67,7 @@ def _schema_drift_error(
         try:
             assert_matches(
                 conn,
-                _canonical_ddl(domain, vector_enabled),
+                canonical_ddl(domain, vector_enabled=vector_enabled),
                 label=f"{domain}.sqlite",
             )
         except RuntimeError as exc:

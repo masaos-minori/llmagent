@@ -30,17 +30,12 @@ from shared.schema_fingerprint import assert_matches
 
 from db.config import DbConfig, build_db_config
 from db.helper import SQLiteHelper
-from db.schema_sql import (
-    build_rag_schema_sql,
-    build_session_schema_sql,
-    build_workflow_schema_sql,
-)
-from db.store_protocols import get_embedding_dims
+from db.schema_sql import canonical_ddl
 
 logger = logging.getLogger(__name__)
 
 
-def _refuse_existing_drift(db: SQLiteHelper, canonical_ddl: str, label: str) -> None:
+def _refuse_existing_drift(db: SQLiteHelper, expected_ddl: str, label: str) -> None:
     """Validate-first gate: fingerprint an existing database before
     executing any DDL.
 
@@ -60,7 +55,7 @@ def _refuse_existing_drift(db: SQLiteHelper, canonical_ddl: str, label: str) -> 
     conn = db.conn
     if conn is None:
         raise RuntimeError(f"{label}: no open connection for fingerprint check")
-    assert_matches(conn, canonical_ddl, label=label)
+    assert_matches(conn, expected_ddl, label=label)
 
 
 def _execute_schema_ddl(db: SQLiteHelper, sql: str, error_label: str) -> None:
@@ -78,17 +73,20 @@ def _execute_schema_ddl(db: SQLiteHelper, sql: str, error_label: str) -> None:
         raise
 
 
+def _create(db_config: DbConfig, target: str, ddl: str, error_label: str) -> None:
+    """Open `target` for writing, refuse a drifted database, then run the DDL."""
+    with SQLiteHelper(target, db_config=db_config).open(write_mode=True) as db:
+        _refuse_existing_drift(db, ddl, f"{target}.sqlite")
+        _execute_schema_ddl(db, ddl, error_label)
+
+
 def create_rag_schema(db_config: DbConfig) -> None:
     """Create rag.sqlite tables, virtual tables, and triggers.
 
     The database path comes from the supplied typed configuration; this function
     reads no configuration file.
     """
-    dims = get_embedding_dims()
-    ddl = build_rag_schema_sql(dims)
-    with SQLiteHelper("rag", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, ddl, "rag.sqlite")
-        _execute_schema_ddl(db, ddl, "RAG")
+    _create(db_config, "rag", canonical_ddl("rag"), "RAG")
     logger.info("RAG schema created successfully.")
 
 
@@ -98,15 +96,10 @@ def create_session_schema(db_config: DbConfig) -> None:
     The database path comes from the supplied typed configuration; this function
     reads no configuration file. The DDL depends on `session_vector_enabled`: a
     vector-disabled database has no Episodic Vector table, and an existing database
-    of the other mode is refused by the drift check below.
+    of the other mode is refused by the drift check.
     """
-    dims = get_embedding_dims()
-    ddl = build_session_schema_sql(
-        dims, vector_enabled=db_config.session_vector_enabled
-    )
-    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, ddl, "session.sqlite")
-        _execute_schema_ddl(db, ddl, "session")
+    ddl = canonical_ddl("session", vector_enabled=db_config.session_vector_enabled)
+    _create(db_config, "session", ddl, "session")
     logger.info(
         "Session schema created successfully (vector_enabled=%s).",
         db_config.session_vector_enabled,
@@ -123,11 +116,7 @@ def create_workflow_schema(db_config: DbConfig) -> None:
     The database path comes from the supplied typed configuration; this function
     reads no configuration file.
     """
-    ddl = build_workflow_schema_sql()
-    with SQLiteHelper("workflow", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, ddl, "workflow.sqlite")
-        _execute_schema_ddl(db, ddl, "workflow")
-        db.commit()
+    _create(db_config, "workflow", canonical_ddl("workflow"), "workflow")
     logger.info("Workflow schema created successfully.")
 
 

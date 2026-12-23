@@ -23,6 +23,8 @@ from shared.episodic_values import (
     RESOLUTION_STATE_VALUES,
 )
 
+from db.store_protocols import get_embedding_dims
+
 logger = logging.getLogger(__name__)
 
 _RAG_SCHEMA_TEMPLATE: str = """
@@ -288,3 +290,20 @@ CREATE INDEX IF NOT EXISTS idx_tool_call_state_task_state
 def build_workflow_schema_sql() -> str:
     """Return DDL for workflow.sqlite (metadata DB)."""
     return _WORKFLOW_SCHEMA
+
+
+def canonical_ddl(domain: str, *, vector_enabled: bool = True) -> str:
+    """Return the canonical DDL of `rag`, `session` or `workflow`.
+
+    `vector_enabled` is the session vector schema mode; it affects `session` only.
+    Any other domain raises ValueError.
+    """
+    if domain == "rag":
+        return build_rag_schema_sql(get_embedding_dims())
+    if domain == "session":
+        return build_session_schema_sql(
+            get_embedding_dims(), vector_enabled=vector_enabled
+        )
+    if domain == "workflow":
+        return build_workflow_schema_sql()
+    raise ValueError(f"no canonical DDL for domain {domain!r}")

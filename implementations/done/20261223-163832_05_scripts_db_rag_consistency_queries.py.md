@@ -1,9 +1,9 @@
 ## Goal
-- Modify: repoint `db.create_schema.build_*_schema_sql` patches to `db.schema_sql`, and add a `canonical_ddl` test.
+- Modify: use `canonical_ddl` in the schema recognition check.
 
 ## Scope
 **Release unit**: selector-and-patches
-- One file: `tests/db/test_create_schema.py`.
+- One file: `scripts/db/rag_consistency_queries.py`.
 
 ## Assumptions
 - `canonical_ddl` calls the builders through module globals, so a patch of `db.schema_sql.build_*` still controls what `create_schema` executes.
@@ -22,15 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/db/test_create_schema.py`
+`scripts/db/rag_consistency_queries.py`
 ### Procedure
-- Update `tests/db/test_create_schema.py` and `tests/db/test_schema_validation_per_database.py` (REQ-004, REQ-001).
+- Change `scripts/db/recovery_drill.py`, `scripts/db/session_consistency.py` and `scripts/db/rag_consistency_queries.py` (REQ-002).
 ### Method
-- The patched names leave `create_schema`.
+- Copy of the selection.
 ### Details
-- The patched names leave `create_schema`.
-- `REQ-001`: `schema_sql.canonical_ddl(domain, *, vector_enabled=True)` returns the DDL of `rag`, `session` or `workflow` with `get_embedding_dims()` applied, and raises `ValueError` for any other domain.
-- `REQ-004`: Tests patch the builders where they are now looked up.
+- Copy of the selection.
+- `REQ-002`: Every parameterized selection site uses it, and the DDL text is byte-identical.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -52,8 +51,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-3` (REQ-001): `uv run pytest tests/db tests/deploy tests/shared/test_schema_fingerprint.py tests/mcp_servers/rag_pipeline` passes, with no change to a fingerprint or DDL assertion.
-- `AC-4` (REQ-004): `rg -n 'db\.create_schema\.(build_|\{builder)' tests` returns nothing.
+- `AC-1` (REQ-002): `rg -ln 'build_(rag|session|workflow)_schema_sql' scripts deploy` lists only `scripts/db/schema_sql.py`, `scripts/agent/services/workflow_schema.py` and `deploy/setup_services.sh`.
 
 ## Out of Scope
 - Any DDL text or schema change, and the workflow-only sites that take no parameter (`agent/services/workflow_schema.py`, `deploy/setup_services.sh`).
@@ -63,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -79,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-004406_dbref007_canonical-ddl-selection.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022912_dbref007_canonical-ddl-selection.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163832
-- **Related target files**: `tests/db/test_create_schema.py`
+- **Related target files**: `scripts/db/rag_consistency_queries.py`

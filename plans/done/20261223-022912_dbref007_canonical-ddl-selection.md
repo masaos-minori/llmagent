@@ -132,10 +132,10 @@ Path B (new public function, more than 3 files). Consumers of the three builders
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add canonical_ddl | In Progress | — | — |  |
-| 2 | Use it everywhere | In Progress | — | — |  |
-| 3 | Repoint patches | In Progress | — | — |  |
-| 4 | Run the checks | In Progress | — | — |  |
+| 1 | Add canonical_ddl | Completed | — | 20261223-165357 |  |
+| 2 | Use it everywhere | Completed | — | 20261223-165357 |  |
+| 3 | Repoint patches | Completed | — | 20261223-165357 |  |
+| 4 | Run the checks | Completed | — | 20261223-165357 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,14 +145,14 @@ Path B (new public function, more than 3 files). Consumers of the three builders
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163832_01_scripts_db_schema_sql.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-163832_02_scripts_db_create_schema.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163832_03_scripts_db_recovery_drill.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163832_04_scripts_db_session_consistency.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163832_05_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163832_06_scripts_mcp_servers_rag_pipeline_rag_pipeline_health_probe.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163832_07_deploy_init_db.sh.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-163832_08_tests_db_test_create_schema.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-163832_01_scripts_db_schema_sql.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-163832_02_scripts_db_create_schema.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163832_03_scripts_db_recovery_drill.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163832_04_scripts_db_session_consistency.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163832_05_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163832_06_scripts_mcp_servers_rag_pipeline_rag_pipeline_health_probe.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163832_07_deploy_init_db.sh.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-163832_08_tests_db_test_create_schema.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

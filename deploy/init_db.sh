@@ -63,24 +63,18 @@ import sys
 from pathlib import Path
 
 from db.config import build_db_config
-from db.schema_sql import (
-    build_rag_schema_sql,
-    build_session_schema_sql,
-    build_workflow_schema_sql,
-)
-from db.store_protocols import get_embedding_dims
+from db.schema_sql import canonical_ddl
 from shared.config_loader import ConfigLoader
 from shared.schema_fingerprint import assert_matches
 
 deploy_db = Path(sys.argv[1])
-dims = get_embedding_dims()
 # The session fingerprint target follows the configured vector schema mode.
 db_cfg = build_db_config(ConfigLoader().load("agent.toml"))
 targets = {
-    "workflow.sqlite": build_workflow_schema_sql(),
-    "rag.sqlite": build_rag_schema_sql(dims),
-    "session.sqlite": build_session_schema_sql(
-        dims, vector_enabled=db_cfg.session_vector_enabled
+    "workflow.sqlite": canonical_ddl("workflow"),
+    "rag.sqlite": canonical_ddl("rag"),
+    "session.sqlite": canonical_ddl(
+        "session", vector_enabled=db_cfg.session_vector_enabled
     ),
 }
 failed = False

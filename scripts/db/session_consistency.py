@@ -24,7 +24,7 @@ from shared.schema_fingerprint import assert_matches
 
 from db.helper import SQLiteHelper
 from db.models import SessionConsistencyReport
-from db.schema_sql import build_session_schema_sql
+from db.schema_sql import canonical_ddl
 from db.store_protocols import get_embedding_dims, validate_embedding_blob
 
 #: The enum values come from `shared.episodic_values`, the contract home that both layers
@@ -207,7 +207,7 @@ def _check_schema_fingerprint(db: SQLiteHelper, vector_enabled: bool = True) -> 
         raise RuntimeError("session_consistency: database connection is not open")
     assert_matches(
         conn,
-        build_session_schema_sql(get_embedding_dims(), vector_enabled=vector_enabled),
+        canonical_ddl("session", vector_enabled=vector_enabled),
         label="session.sqlite",
     )
 

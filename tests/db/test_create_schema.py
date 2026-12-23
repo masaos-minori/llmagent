@@ -21,7 +21,11 @@ import db.create_schema as cs
 import pytest
 from db.config import DbConfig
 from db.helper import SQLiteHelper
-from db.schema_sql import build_session_schema_sql, build_workflow_schema_sql
+from db.schema_sql import (
+    build_session_schema_sql,
+    build_workflow_schema_sql,
+    canonical_ddl,
+)
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
 from eventbus.schema import _init_schema as eventbus_init_schema
 from shared.schema_fingerprint import (
@@ -200,9 +204,7 @@ def rag_tmp_db(tmp_path: Path) -> Generator[sqlite3.Connection]:
     db_file = tmp_path / "rag.sqlite"
     cfg = _make_db_config(db_file, "rag")
     with (
-        patch(
-            "db.create_schema.build_rag_schema_sql", return_value=_RAG_SCHEMA_NO_VEC0
-        ),
+        patch("db.schema_sql.build_rag_schema_sql", return_value=_RAG_SCHEMA_NO_VEC0),
         patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
     ):
         cs.create_rag_schema(cfg)
@@ -218,7 +220,7 @@ def session_tmp_db(tmp_path: Path) -> Generator[sqlite3.Connection]:
     cfg = _make_db_config(db_file, "session")
     with (
         patch(
-            "db.create_schema.build_session_schema_sql",
+            "db.schema_sql.build_session_schema_sql",
             return_value=_SESSION_SCHEMA_NO_VEC0,
         ),
         patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -267,7 +269,7 @@ class TestCreateRagSchema:
         cfg = _make_db_config(db_file, "rag")
         with (
             patch(
-                "db.create_schema.build_rag_schema_sql",
+                "db.schema_sql.build_rag_schema_sql",
                 return_value=_RAG_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -343,7 +345,7 @@ class TestCreateSessionSchema:
         cfg = _make_db_config(db_file, "session")
         with (
             patch(
-                "db.create_schema.build_session_schema_sql",
+                "db.schema_sql.build_session_schema_sql",
                 return_value=_SESSION_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -415,7 +417,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -440,7 +442,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -468,7 +470,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -490,7 +492,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -519,7 +521,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -548,7 +550,7 @@ class TestCreateWorkflowSchema:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value=_WORKFLOW_SCHEMA_NO_VEC0,
             ),
         ):
@@ -667,7 +669,7 @@ def _create_workflow_db(db_file: Path) -> None:
     cfg = _make_db_config(db_file, "workflow")
     with (
         patch(
-            "db.create_schema.build_workflow_schema_sql",
+            "db.schema_sql.build_workflow_schema_sql",
             return_value=_WORKFLOW_SCHEMA_NO_VEC0,
         ),
     ):
@@ -981,7 +983,7 @@ class TestTimestampDefaults:
         cfg = _make_db_config(db_file, "rag")
         with (
             patch(
-                "db.create_schema.build_rag_schema_sql",
+                "db.schema_sql.build_rag_schema_sql",
                 return_value=_RAG_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -1002,7 +1004,7 @@ class TestTimestampDefaults:
         cfg = _make_db_config(db_file, "session")
         with (
             patch(
-                "db.create_schema.build_session_schema_sql",
+                "db.schema_sql.build_session_schema_sql",
                 return_value=_SESSION_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -1299,9 +1301,7 @@ class TestSchemaDdlErrorPropagation:
         db_file = tmp_path / "rag_bad.sqlite"
         cfg = _make_db_config(db_file, "rag")
         with (
-            patch(
-                "db.create_schema.build_rag_schema_sql", return_value="NOT VALID SQL;"
-            ),
+            patch("db.schema_sql.build_rag_schema_sql", return_value="NOT VALID SQL;"),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
             caplog.at_level(logging.ERROR, logger="db.create_schema"),
         ):
@@ -1316,7 +1316,7 @@ class TestSchemaDdlErrorPropagation:
         cfg = _make_db_config(db_file, "session")
         with (
             patch(
-                "db.create_schema.build_session_schema_sql",
+                "db.schema_sql.build_session_schema_sql",
                 return_value="NOT VALID SQL;",
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -1337,7 +1337,7 @@ class TestSchemaDdlErrorPropagation:
         )
         with (
             patch(
-                "db.create_schema.build_workflow_schema_sql",
+                "db.schema_sql.build_workflow_schema_sql",
                 return_value="NOT VALID SQL;",
             ),
             caplog.at_level(logging.ERROR, logger="db.create_schema"),
@@ -1388,7 +1388,7 @@ class TestValidateFirstGate:
         cfg = _make_db_config(db_file, "rag")
         patches = (
             patch(
-                "db.create_schema.build_rag_schema_sql",
+                "db.schema_sql.build_rag_schema_sql",
                 return_value=_RAG_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -1422,7 +1422,7 @@ class TestValidateFirstGate:
         cfg = _make_db_config(db_file, "session")
         patches = (
             patch(
-                "db.create_schema.build_session_schema_sql",
+                "db.schema_sql.build_session_schema_sql",
                 return_value=_SESSION_SCHEMA_NO_VEC0,
             ),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
@@ -1462,7 +1462,7 @@ class TestValidateFirstGate:
         with ExitStack() as stack:
             stack.enter_context(
                 patch(
-                    "db.create_schema.build_session_schema_sql",
+                    "db.schema_sql.build_session_schema_sql",
                     return_value=_SESSION_SCHEMA_NO_VEC0,
                 )
             )
@@ -1521,7 +1521,7 @@ class TestValidateFirstGate:
             ),
         }[domain]
         with (
-            patch(f"db.create_schema.{builder}", return_value=ddl),
+            patch(f"db.schema_sql.{builder}", return_value=ddl),
             patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
         ):
             create(cfg)
@@ -1664,3 +1664,8 @@ class TestSessionVectorMode:
         conn.close()
         with pytest.raises(RuntimeError):
             cs.create_session_schema(_session_cfg(db_file, vector_enabled=False))
+
+
+def test_canonical_ddl_rejects_a_domain_without_one() -> None:
+    with pytest.raises(ValueError, match="eventbus"):
+        canonical_ddl("eventbus")

@@ -129,7 +129,7 @@ def _rag_entry_patches(db_file: Path, canonical: str):
     """Yield the typed configuration the entry point is given; no configuration file is read."""
     cfg = DbConfig(rag_db_path=str(db_file), session_db_path=str(db_file.parent / "s"))
     with (
-        patch("db.create_schema.build_rag_schema_sql", return_value=canonical),
+        patch("db.schema_sql.build_rag_schema_sql", return_value=canonical),
         patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
     ):
         yield cfg
@@ -140,7 +140,7 @@ def _session_entry_patches(db_file: Path, canonical: str):
     """Yield the typed configuration the entry point is given; no configuration file is read."""
     cfg = DbConfig(rag_db_path=str(db_file.parent / "r"), session_db_path=str(db_file))
     with (
-        patch("db.create_schema.build_session_schema_sql", return_value=canonical),
+        patch("db.schema_sql.build_session_schema_sql", return_value=canonical),
         patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
     ):
         yield cfg

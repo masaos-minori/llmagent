@@ -1,9 +1,9 @@
 ## Goal
-- Modify: use `canonical_ddl` in `_check_schema_fingerprint`.
+- Modify: build `REQUIRED_RAG_TABLES` from `canonical_ddl("rag")`.
 
 ## Scope
 **Release unit**: selector-and-patches
-- One file: `scripts/db/session_consistency.py`.
+- One file: `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py`.
 
 ## Assumptions
 - `canonical_ddl` calls the builders through module globals, so a patch of `db.schema_sql.build_*` still controls what `create_schema` executes.
@@ -22,9 +22,9 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/session_consistency.py`
+`scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py`
 ### Procedure
-- Change `scripts/db/recovery_drill.py`, `scripts/db/session_consistency.py` and `scripts/db/rag_consistency_queries.py` (REQ-002).
+- Change `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` and `deploy/init_db.sh` (REQ-002).
 ### Method
 - Copy of the selection.
 ### Details
@@ -61,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165357 | 20261223-165357 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +83,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-022912_dbref007_canonical-ddl-selection.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163832
-- **Related target files**: `scripts/db/session_consistency.py`
+- **Related target files**: `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py`
