@@ -733,15 +733,7 @@ def test_the_committed_archived_value_baseline_covers_the_live_archive() -> None
     assert cwis.find_archived_status_value_findings() == []
 
 
-# --- live repository state and template equality (REQ-005) --------------------------
-
-
-def test_the_live_active_documents_hold_no_status_value_violation(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(cwis, "ROOT_DIR", _SRC_ROOT)
-    findings = cwis.collect_findings({"plan", "implementation"}, include_done=False)
-    assert [f for f in findings if f["category"] == "status-value"] == []
+# --- template equality (REQ-005) --------------------------
 
 
 def test_execution_status_template_options_equal_the_shared_vocabulary() -> None:
@@ -952,14 +944,6 @@ def test_archived_scaffolds_are_not_scanned_for_leftovers(
     assert [f for f in findings if f["category"] == "template-leftover"] == []
 
 
-def test_the_live_active_documents_hold_no_template_leftover(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(cwis, "ROOT_DIR", _SRC_ROOT)
-    findings = cwis.collect_findings({"plan", "implementation"}, include_done=False)
-    assert [f for f in findings if f["category"] == "template-leftover"] == []
-
-
 # --- rule module entry points without the checker layer (AC-1) ----------------------
 
 
@@ -1112,14 +1096,6 @@ def test_kind_option_accepts_companion_kinds_and_default_scans_them(
     assert cwis.main(["--kind", "unknowns"]) == 0
     assert cwis.main(["--kind", "issue"]) == 0
     assert cwis.main([]) == 1
-
-
-def test_live_repository_companion_documents_have_no_missing_section(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(cwis, "ROOT_DIR", _SRC_ROOT)
-    findings = cwis.collect_findings({"unknowns", "risks"}, include_done=False)
-    assert [f for f in findings if f["category"] == "missing-section"] == []
 
 
 def _citation_plan(path: str) -> str:

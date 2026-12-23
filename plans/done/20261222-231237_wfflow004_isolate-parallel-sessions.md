@@ -104,8 +104,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Unit tests | Pending | — | — | |
-| 2 | Worktree route | Pending | — | — | |
+| 1 | Unit tests | In Progress | — | — |  |
+| 2 | Worktree route | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -115,7 +115,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093004_1_tests_tools_test_check_workitem_structure.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-093004_2_skills_git-commit-and-sync_workflow-edge.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093004_3_skills_git-commit-and-sync_SKILL.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +137,5 @@ N/A: no release unit
 | REQ-002 | Constraints: leftover check | `tests/tools/test_check_workitem_structure.py` | 1 | AC-2 | `tests/tools/test_check_workitem_structure.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: worktree route | `skills/git-commit-and-sync/workflow-edge.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-003 | Required Changes: worktree route | `skills/git-commit-and-sync/SKILL.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093004 -->

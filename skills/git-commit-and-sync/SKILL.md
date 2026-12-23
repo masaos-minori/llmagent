@@ -67,6 +67,8 @@ No phase is skipped. Phase 7 determines internally whether a rebase is needed an
 Stop immediately if any command fails, Phase 7 reports a rebase conflict, or
 Phase 8's push is rejected.
 
+When another session has uncommitted changes in the main tree, use your own worktree: `uv run python tools/view_md_sections.py skills/git-commit-and-sync/workflow-edge.md --section "### Parallel session worktree"`.
+
 ---
 
 ## Core rules
