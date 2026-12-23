@@ -106,9 +106,9 @@ Consumer scan (`rg`, checked in Step 3): no `from db import <symbol>` and no att
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write isolation tests | In Progress | — | — |  |
-| 2 | Reduce the package body | In Progress | — | — |  |
-| 3 | Run the checks | In Progress | — | — |  |
+| 1 | Write isolation tests | Completed | — | 20261223-170306 |  |
+| 2 | Reduce the package body | Completed | — | 20261223-170306 |  |
+| 3 | Run the checks | Completed | — | 20261223-170306 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,7 @@ Consumer scan (`rg`, checked in Step 3): no `from db import <symbol>` and no att
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-164115_02_scripts_db___init__.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-164115_02_scripts_db___init__.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
