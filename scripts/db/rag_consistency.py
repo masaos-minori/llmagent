@@ -17,6 +17,8 @@ from db.models import (
 from db.rag_consistency_queries import (
     SCHEMA_DRIFT,
     SCHEMA_UNKNOWN,
+    AffectedIdentifiers,
+    BasicCounts,
     _check_embedding_dimension,
     _check_fk_consistency,
     _check_read_smoke_test,
@@ -42,25 +44,14 @@ def check_rag_consistency(
     diagnostic_errors = []
 
     # Initialize default values
-    chunks = fts = vec = orphan_vec_count = fts_gap = fts_orphan_count = 0
+    counts = BasicCounts()
     docs_without_chunks = chunks_without_vec = duplicate_chunk_index_count = 0
     url_level_mismatches: dict[str, dict[str, int]] = {}
     unverified_url_probes: tuple[str, ...] = ()
-    (
-        affected_chunk_ids,
-        affected_doc_ids,
-        affected_orphan_chunk_ids,
-        affected_orphan_urls,
-        affected_docs_without_chunks,
-        affected_chunks_without_vec,
-        affected_duplicate_chunk_indices,
-        affected_url_mismatches,
-    ) = (None,) * 8
+    affected = AffectedIdentifiers()
 
     try:
-        chunks, fts, vec, orphan_vec_count, fts_gap, fts_orphan_count = (
-            _collect_basic_counts(db)
-        )
+        counts = _collect_basic_counts(db)
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Basic counts collection failed: {e}")
 
@@ -76,16 +67,7 @@ def check_rag_consistency(
     url_level_mismatches, unverified_url_probes = _collect_url_counts_and_mismatches(db)
 
     try:
-        (
-            affected_chunk_ids,
-            affected_doc_ids,
-            affected_orphan_chunk_ids,
-            affected_orphan_urls,
-            affected_docs_without_chunks,
-            affected_chunks_without_vec,
-            affected_duplicate_chunk_indices,
-            affected_url_mismatches,
-        ) = _collect_affected_identifiers(
+        affected = _collect_affected_identifiers(
             db,
             docs_without_chunks=docs_without_chunks,
             chunks_without_vec=chunks_without_vec,
@@ -133,26 +115,26 @@ def check_rag_consistency(
         schema_unverified = True
         diagnostic_errors.append(f"Schema recognition probe failed: {e}")
     report = RagConsistencyReport(
-        chunks=chunks,
-        fts=fts,
-        vec=vec,
-        orphan_vec_count=orphan_vec_count,
-        fts_gap=fts_gap,
-        fts_orphan_count=fts_orphan_count,
+        chunks=counts.chunks,
+        fts=counts.fts,
+        vec=counts.vec,
+        orphan_vec_count=counts.orphan_vec_count,
+        fts_gap=counts.fts_gap,
+        fts_orphan_count=counts.fts_orphan_count,
         embed_failed=embed_failed,
         read_smoke_test_ok=_check_read_smoke_test(db),
-        affected_chunk_ids=affected_chunk_ids,
-        affected_doc_ids=affected_doc_ids,
-        affected_orphan_chunk_ids=affected_orphan_chunk_ids,
-        affected_orphan_urls=affected_orphan_urls,
+        affected_chunk_ids=affected.affected_chunk_ids,
+        affected_doc_ids=affected.affected_doc_ids,
+        affected_orphan_chunk_ids=affected.affected_orphan_chunk_ids,
+        affected_orphan_urls=affected.affected_orphan_urls,
         documents_without_chunks_count=docs_without_chunks,
         chunks_without_vec_count=chunks_without_vec,
         duplicate_chunk_index_count=duplicate_chunk_index_count,
         url_level_mismatches=url_level_mismatches if url_level_mismatches else None,
-        affected_docs_without_chunks=affected_docs_without_chunks,
-        affected_chunks_without_vec=affected_chunks_without_vec,
-        affected_duplicate_chunk_indices=affected_duplicate_chunk_indices,
-        affected_url_mismatches=affected_url_mismatches,
+        affected_docs_without_chunks=affected.affected_docs_without_chunks,
+        affected_chunks_without_vec=affected.affected_chunks_without_vec,
+        affected_duplicate_chunk_indices=affected.affected_duplicate_chunk_indices,
+        affected_url_mismatches=affected.affected_url_mismatches,
         fk_inconsistency_count=fk_inconsistency_count,
         dimension_mismatch=dimension_mismatch,
         unknown_schema=unknown_schema,

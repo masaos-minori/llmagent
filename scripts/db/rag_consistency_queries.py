@@ -14,6 +14,7 @@ report is built from:
   the observed dimensions of the length-mismatch sample
 """
 
+import dataclasses
 import sqlite3
 
 from shared.schema_fingerprint import assert_matches
@@ -28,8 +29,34 @@ SCHEMA_UNKNOWN = "unknown"  # no documents table: not a rag database
 SCHEMA_DRIFT = "drift"  # fingerprint deviation detected
 
 
-def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int, int, int, int, int]:
-    """Return (chunks, fts, vec, orphan_vec_count, fts_gap, fts_orphan_count)."""
+@dataclasses.dataclass(frozen=True)
+class BasicCounts:
+    """Table-level row and orphan counts; the defaults stand for "not collected"."""
+
+    chunks: int = 0
+    fts: int = 0
+    vec: int = 0
+    orphan_vec_count: int = 0
+    fts_gap: int = 0
+    fts_orphan_count: int = 0
+
+
+@dataclasses.dataclass(frozen=True)
+class AffectedIdentifiers:
+    """Affected identifiers per consistency rule; None means none found or not collected."""
+
+    affected_chunk_ids: tuple[int, ...] | None = None
+    affected_doc_ids: tuple[int, ...] | None = None
+    affected_orphan_chunk_ids: tuple[int, ...] | None = None
+    affected_orphan_urls: tuple[str, ...] | None = None
+    affected_docs_without_chunks: tuple[int, ...] | None = None
+    affected_chunks_without_vec: tuple[int, ...] | None = None
+    affected_duplicate_chunk_indices: tuple[tuple[int, int], ...] | None = None
+    affected_url_mismatches: tuple[str, ...] | None = None
+
+
+def _collect_basic_counts(db: SQLiteHelper) -> BasicCounts:
+    """Return the table-level row and orphan counts."""
     chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
     fts = db.execute("SELECT COUNT(*) FROM chunks_fts_docsize").fetchone()[0]
     vec = db.execute("SELECT COUNT(*) FROM chunks_vec").fetchone()[0]
@@ -38,7 +65,14 @@ def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int, int, int, int, in
     ).fetchone()[0]
     fts_gap = max(0, chunks - fts)
     fts_orphan_count = max(0, fts - chunks)
-    return chunks, fts, vec, orphan_vec_count, fts_gap, fts_orphan_count
+    return BasicCounts(
+        chunks=chunks,
+        fts=fts,
+        vec=vec,
+        orphan_vec_count=orphan_vec_count,
+        fts_gap=fts_gap,
+        fts_orphan_count=fts_orphan_count,
+    )
 
 
 def _collect_document_checks(db: SQLiteHelper) -> tuple[int, int, int]:
@@ -138,16 +172,7 @@ def _collect_affected_identifiers(
     chunks_without_vec: int,
     duplicate_chunk_index_count: int,
     url_level_mismatches: dict[str, dict[str, int]],
-) -> tuple[
-    tuple[int, ...] | None,
-    tuple[int, ...] | None,
-    tuple[int, ...] | None,
-    tuple[str, ...] | None,
-    tuple[int, ...] | None,
-    tuple[int, ...] | None,
-    tuple[tuple[int, int], ...] | None,
-    tuple[str, ...] | None,
-]:
+) -> AffectedIdentifiers:
     """Collect affected identifiers for each issue type (read-only; top 10 each).
 
     Every query reports None when it finds no rows, so an absent issue has one
@@ -211,15 +236,15 @@ def _collect_affected_identifiers(
         tuple(list(url_level_mismatches.keys())[:5]) if url_level_mismatches else None
     )
 
-    return (
-        affected_chunk_ids,
-        affected_doc_ids,
-        affected_orphan_chunk_ids,
-        affected_orphan_urls,
-        affected_docs_without_chunks,
-        affected_chunks_without_vec,
-        affected_duplicate_chunk_indices,
-        affected_url_mismatches,
+    return AffectedIdentifiers(
+        affected_chunk_ids=affected_chunk_ids,
+        affected_doc_ids=affected_doc_ids,
+        affected_orphan_chunk_ids=affected_orphan_chunk_ids,
+        affected_orphan_urls=affected_orphan_urls,
+        affected_docs_without_chunks=affected_docs_without_chunks,
+        affected_chunks_without_vec=affected_chunks_without_vec,
+        affected_duplicate_chunk_indices=affected_duplicate_chunk_indices,
+        affected_url_mismatches=affected_url_mismatches,
     )
 
 

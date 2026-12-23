@@ -1,9 +1,9 @@
 ## Goal
-- Modify: initialize the two results with their defaults, assign inside the existing `try` blocks and copy fields by name into the report.
+- Modify: add a characterization test asserting every basic count and affected-identifier field for a database with several distinct anomalies.
 
 ## Scope
-**Release unit**: result-types
-- One file: `scripts/db/rag_consistency.py`.
+**Release unit**: N/A: not part of a release unit
+- One file: `tests/db/test_rag_consistency.py`.
 
 ## Assumptions
 - The dataclasses live in `rag_consistency_queries.py`, next to the collectors that build them.
@@ -18,17 +18,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/rag_consistency.py`
+`tests/db/test_rag_consistency.py`
 ### Procedure
-- Change `scripts/db/rag_consistency.py` (REQ-002, REQ-003).
-- Run the Validation plan for `scripts/db/rag_consistency.py` (REQ-003).
-- Hand off deployment to `skills/deploy/SKILL.md` for `scripts/db/rag_consistency.py` after commit and push; deploying is the user's decision.
+- Add the test to `tests/db/test_rag_consistency.py` and run it on the unchanged code (REQ-001).
 ### Method
-- Removes positional unpacking.
+- No single case pins all fields copied from the two collectors.
 ### Details
-- Removes positional unpacking.
-- `REQ-002`: `_collect_basic_counts` returns `BasicCounts` and `_collect_affected_identifiers` returns `AffectedIdentifiers`, both frozen with zero or `None` defaults, and `check_rag_consistency` copies fields by name.
-- `REQ-003`: Report fields, finding order, separate exception guards and unverified-on-error behavior are unchanged; both modules stay under the size limit.
+- No single case pins all fields copied from the two collectors.
+- `REQ-001`: A characterization test pins the counts and affected identifiers of a database with several anomalies before the change.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -48,8 +45,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-2` (REQ-002): `rg -n 'None,\) \* 8' scripts/db/rag_consistency.py` returns nothing, and no unpacking of more than three values remains in `check_rag_consistency`.
-- `AC-3` (REQ-003): `uv run pytest tests/db` passes with no existing assertion changed.
+- `AC-1` (REQ-001): The new test passes before and after the change.
 
 ## Out of Scope
 - Probe SQL, severity rules, `RagConsistencyReport` fields, `_collect_document_checks` (three values), and `session_consistency`.
@@ -59,9 +55,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,10 +71,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-003`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-004412_dbref013_rag-consistency-result-types.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022957_dbref013_rag-consistency-result-types.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163954
-- **Related target files**: `scripts/db/rag_consistency.py`
+- **Related target files**: `tests/db/test_rag_consistency.py`

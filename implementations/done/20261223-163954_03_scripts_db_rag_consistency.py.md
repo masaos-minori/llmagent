@@ -1,9 +1,9 @@
 ## Goal
-- Modify: define `BasicCounts` (new) and `AffectedIdentifiers` (new) and return them from the two collectors.
+- Modify: initialize the two results with their defaults, assign inside the existing `try` blocks and copy fields by name into the report.
 
 ## Scope
 **Release unit**: result-types
-- One file: `scripts/db/rag_consistency_queries.py`.
+- One file: `scripts/db/rag_consistency.py`.
 
 ## Assumptions
 - The dataclasses live in `rag_consistency_queries.py`, next to the collectors that build them.
@@ -18,14 +18,17 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/rag_consistency_queries.py`
+`scripts/db/rag_consistency.py`
 ### Procedure
-- Change `scripts/db/rag_consistency_queries.py` (REQ-002).
+- Change `scripts/db/rag_consistency.py` (REQ-002, REQ-003).
+- Run the Validation plan for `scripts/db/rag_consistency.py` (REQ-003).
+- Hand off deployment to `skills/deploy/SKILL.md` for `scripts/db/rag_consistency.py` after commit and push; deploying is the user's decision.
 ### Method
-- Positional results.
+- Removes positional unpacking.
 ### Details
-- Positional results.
-- `REQ-002`: `_collect_basic_counts` returns `BasicCounts` (new) and `_collect_affected_identifiers` returns `AffectedIdentifiers` (new), both frozen with zero or `None` defaults, and `check_rag_consistency` copies fields by name.
+- Removes positional unpacking.
+- `REQ-002`: `_collect_basic_counts` returns `BasicCounts` and `_collect_affected_identifiers` returns `AffectedIdentifiers`, both frozen with zero or `None` defaults, and `check_rag_consistency` copies fields by name.
+- `REQ-003`: Report fields, finding order, separate exception guards and unverified-on-error behavior are unchanged; both modules stay under the size limit.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -56,9 +59,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-165538 | 20261223-165538 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +75,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261223-004412_dbref013_rag-consistency-result-types.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022957_dbref013_rag-consistency-result-types.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163954
-- **Related target files**: `scripts/db/rag_consistency_queries.py`
+- **Related target files**: `scripts/db/rag_consistency.py`

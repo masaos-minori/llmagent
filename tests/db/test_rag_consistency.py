@@ -1566,3 +1566,39 @@ class TestOverallState:
         report = check_rag_consistency(db)  # type: ignore[arg-type]
 
         assert report.overall_state == "inconsistent"
+
+
+def test_counts_and_identifiers_for_a_database_with_several_anomalies() -> None:
+    """Characterization: every basic count and affected-identifier field."""
+    db = _make_rag_db()
+    doc_id = _insert_doc(db)
+    first = _insert_chunk(db, doc_id, "alpha")
+    second = _insert_chunk(db, doc_id, "beta")
+    _insert_vec(db, first)
+    _insert_vec(db, 999)
+    empty_doc = db.execute(
+        "INSERT INTO documents (url, title, lang, fetched_at) VALUES (?, ?, 'en',"
+        " '2026-01-01T00:00:00Z')",
+        ("https://example.com/empty", "Empty Doc"),
+    ).lastrowid
+    db.commit()
+
+    report = check_rag_consistency(db)
+
+    assert (report.chunks, report.fts, report.vec) == (2, 2, 2)
+    assert (report.orphan_vec_count, report.fts_gap, report.fts_orphan_count) == (
+        1,
+        0,
+        0,
+    )
+    assert report.documents_without_chunks_count == 1
+    assert report.chunks_without_vec_count == 1
+    assert report.duplicate_chunk_index_count == 0
+    assert report.affected_chunk_ids is None
+    assert report.affected_doc_ids is None
+    assert report.affected_orphan_chunk_ids == (999,)
+    assert report.affected_orphan_urls is None
+    assert report.affected_docs_without_chunks == (empty_doc,)
+    assert report.affected_chunks_without_vec == (second,)
+    assert report.affected_duplicate_chunk_indices is None
+    assert report.affected_url_mismatches == ("https://example.com/doc",)
