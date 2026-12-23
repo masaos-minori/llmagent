@@ -99,3 +99,6 @@ Concise constraints for an AI coding agent implementing this issue.
   instead of `issues/{timestamp}_unknowns.md`/`_risks.md`) — cite the exact path, not
   the full content. `Related target files` restates `Target Files or Areas` above —
   do not maintain a second, divergent list.
+- A claim of completeness, a count, or a line reference in an issue cites, next to the
+  claim, the command that supports it (for example the `rg` or `wc` invocation).
+  A plain requirement or a user request needs no command.

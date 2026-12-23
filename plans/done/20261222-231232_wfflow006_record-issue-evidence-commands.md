@@ -85,7 +85,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rule | Pending | — | — | |
+| 1 | Rule | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,7 +95,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-092616_1_templates_issue.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-092616_2_skills_issue-creator_workflow.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -113,3 +114,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes and Constraints | `templates/issue.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-001 | Required Changes and Constraints | `skills/issue-creator/workflow.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-092616 -->

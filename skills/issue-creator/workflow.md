@@ -282,8 +282,8 @@ exists; Phase 10 Step 10.4 re-verifies the written file.
 
 ### Step 9a: Evidence and assumptions
 
-When the issue is based on code review or investigation, apply `skills/DESIGN.md` Evidence
-labels and Confidence levels — MUST NOT invent a parallel confirmed/assumption/unknown scheme.
+For code review or investigation, apply `skills/DESIGN.md` Evidence labels and Confidence
+levels, no parallel scheme. A completeness, count, or line-reference claim cites its command.
 
 When the issue is based on a user request only:
 - state assumptions clearly
