@@ -8,7 +8,7 @@ failure never propagates out of `refresh`, records nothing, and keeps the last l
 
 Decision D3: `mdq` has no `DbConfig`-shaped typed config, so the thresholds come
 from `StartupConfig.values` via `db.config.build_capacity_thresholds()` and the
-measurement reuses `db.maintenance.CapacityCollector.measure_store` /
+measurement reuses `db.capacity.CapacityCollector.measure_store` /
 `StoreMeasurement.worst_level` directly; `collect()` is never called here.
 
 Dependency direction: mdq -> db, mdq -> mcp_servers.mdq (same package)
@@ -21,8 +21,8 @@ import logging
 import time
 from pathlib import Path
 
+from db.capacity import CapacityCollector
 from db.config import DbConfig, build_capacity_thresholds
-from db.maintenance import CapacityCollector
 from shared.capacity_metrics import RevalidationTracker
 
 from mcp_servers.mdq.startup_config import StartupConfig

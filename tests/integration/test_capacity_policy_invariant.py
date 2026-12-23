@@ -38,13 +38,13 @@ from agent.capacity_monitor import CapacityMonitor
 from agent.http_lifecycle_health_checker import HealthChecker
 from agent.session_persister import SESSION_STORE_KEY, SessionPersister
 from agent.workflow.task_ops import WORKFLOW_STORE_KEY
+from db.capacity import CapacityCollector
 from db.config import (
     CAPACITY_STORE_PATH_KEYS,
     CapacityThresholds,
     DbConfig,
     build_capacity_thresholds,
 )
-from db.maintenance import CapacityCollector
 from mcp_servers.health_response import capability_state_for_level, make_health_response
 from mcp_servers.mdq.health_check import MDQ_CAPABILITY, MDQ_STORE_KEY, check_health
 from mcp_servers.mdq.startup_config import StartupConfig

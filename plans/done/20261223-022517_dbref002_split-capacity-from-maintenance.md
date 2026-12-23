@@ -124,9 +124,9 @@ Path B (new module). Recorded consumers of the moved names (`rg`, checked in Ste
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create db/capacity.py and trim maintenance.py | In Progress | — | — |  |
-| 2 | Repoint importers and patch targets | In Progress | — | — |  |
-| 3 | Run the checks | In Progress | — | — |  |
+| 1 | Create db/capacity.py and trim maintenance.py | Completed | — | 20261223-164755 |  |
+| 2 | Repoint importers and patch targets | Completed | — | 20261223-164755 |  |
+| 3 | Run the checks | Completed | — | 20261223-164755 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -136,12 +136,12 @@ Path B (new module). Recorded consumers of the moved names (`rg`, checked in Ste
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163143_01_scripts_db_capacity.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-163143_02_scripts_db_maintenance.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-163143_03_scripts_agent_capacity_monitor.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163143_04_scripts_mcp_servers_mdq_mdq_capacity.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163143_05_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-163143_06_tests_db_test_db_maintenance.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-163143_01_scripts_db_capacity.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-163143_02_scripts_db_maintenance.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-163143_03_scripts_agent_capacity_monitor.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163143_04_scripts_mcp_servers_mdq_mdq_capacity.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163143_05_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-163143_06_tests_db_test_db_maintenance.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

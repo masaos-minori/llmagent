@@ -16,8 +16,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from db.capacity import CapacityCollector
 from db.config import CAPACITY_STORE_PATH_KEYS, CapacityThresholds, DbConfig
-from db.maintenance import CapacityCollector
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.logger import AGENT_LOG_PATH, Logger
 

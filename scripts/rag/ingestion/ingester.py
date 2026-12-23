@@ -22,9 +22,9 @@ from enum import StrEnum
 from pathlib import Path
 
 import httpx
+from db.capacity import CapacityCollector
 from db.config import DbConfig, build_capacity_thresholds
 from db.helper import SQLiteHelper
-from db.maintenance import CapacityCollector
 from db.models import RagConsistencyReport
 from db.rag_consistency import is_consistent
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker

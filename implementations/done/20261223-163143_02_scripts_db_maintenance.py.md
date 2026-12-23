@@ -1,9 +1,9 @@
 ## Goal
-- Modify: import `CapacityCollector` from `db.capacity`.
+- Modify: delete the capacity section and its now-unused imports, and drop the recovery claim from the module docstring.
 
 ## Scope
 **Release unit**: move
-- One file: `scripts/rag/ingestion/ingester.py`.
+- One file: `scripts/db/maintenance.py`.
 
 ## Assumptions
 - Unimplemented RAG procedures under `implementations/` (timestamps 20261222-2023*, -2054*, -2103*) edit other parts of `scripts/rag/ingestion/ingester.py`. This Plan changes one import line, so the order is free; locate the line by content.
@@ -23,14 +23,16 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/rag/ingestion/ingester.py`
+`scripts/db/maintenance.py`
 ### Procedure
-- Repoint `scripts/agent/capacity_monitor.py`, `scripts/mcp_servers/mdq/mdq_capacity.py` and `scripts/rag/ingestion/ingester.py` (REQ-002, REQ-003).
+- Remove the section, unused imports and the recovery claim from `scripts/db/maintenance.py` (REQ-001, REQ-003).
+- Run the Validation plan for `scripts/db/capacity.py` and `scripts/db/maintenance.py` (REQ-001, REQ-002, REQ-003).
 ### Method
-- Importer of the moved class.
+- Removes the second responsibility.
 ### Details
-- Importer of the moved class.
-- `REQ-002`: Every consumer and every test patch target of the moved names refers to `db.capacity`.
+- Removes the second responsibility.
+- `REQ-001`: Move the capacity definitions and their constants to the new `scripts/db/capacity.py` with no behavior change and no re-export from `maintenance.py`.
+- `REQ-003`: The `maintenance.py` docstring no longer claims corruption recovery, and the `mdq_capacity.py` docstring names `db.capacity.CapacityCollector`.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -51,7 +53,8 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-2` (REQ-002): `rg -n 'db\.maintenance import.*Capacity|db\.maintenance\.(run_integrity_check|shutil|time|CapacityCollector)' scripts tests` returns nothing.
+- `AC-1` (REQ-001): `rg -n 'Capacity(Collector|Thresholds|Level)|StoreMeasurement|_MEASURED_FIELDS|capacity_metrics' scripts/db/maintenance.py` returns nothing.
+- `AC-4` (REQ-003): `rg -n 'corruption recovery|recover_corruption' scripts/db/maintenance.py` returns nothing, and `rg -n 'db\.maintenance\.CapacityCollector' scripts` returns nothing.
 
 ## Out of Scope
 - Capacity thresholds and metrics, behavior changes, a compatibility re-export from `maintenance.py`, and re-export from `db/__init__.py`.
@@ -61,9 +64,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +80,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`, `REQ-003`
 - **Source issue**: issues/20261223-004401_dbref002_split-capacity-from-maintenance.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022517_dbref002_split-capacity-from-maintenance.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163143
-- **Related target files**: `scripts/rag/ingestion/ingester.py`
+- **Related target files**: `scripts/db/maintenance.py`

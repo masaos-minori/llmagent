@@ -1,9 +1,9 @@
 ## Goal
-- Modify: import the moved names from `db.capacity` and repoint the `db.maintenance.run_integrity_check`, `db.maintenance.shutil.disk_usage` and `db.maintenance.time.monotonic` patch strings to `db.capacity`.
+- Modify: import `CapacityCollector` from `db.capacity`.
 
 ## Scope
 **Release unit**: move
-- One file: `tests/db/test_db_maintenance.py`.
+- One file: `scripts/agent/capacity_monitor.py`.
 
 ## Assumptions
 - Unimplemented RAG procedures under `implementations/` (timestamps 20261222-2023*, -2054*, -2103*) edit other parts of `scripts/rag/ingestion/ingester.py`. This Plan changes one import line, so the order is free; locate the line by content.
@@ -23,13 +23,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/db/test_db_maintenance.py`
+`scripts/agent/capacity_monitor.py`
 ### Procedure
-- Repoint `tests/db/test_db_maintenance.py` and `tests/integration/test_capacity_policy_invariant.py` (REQ-002).
+- Repoint `scripts/agent/capacity_monitor.py`, `scripts/mcp_servers/mdq/mdq_capacity.py` and `scripts/rag/ingestion/ingester.py` (REQ-002, REQ-003).
 ### Method
-- The collector tests patch the old module.
+- Importer of the moved class.
 ### Details
-- The collector tests patch the old module.
+- Importer of the moved class.
 - `REQ-002`: Every consumer and every test patch target of the moved names refers to `db.capacity`.
 
 ## Compatibility considerations
@@ -51,7 +51,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-3` (REQ-002): `uv run pytest tests/db tests/agent/test_capacity_monitor.py tests/integration/test_capacity_policy_invariant.py` passes.
+- `AC-2` (REQ-002): `rg -n 'db\.maintenance import.*Capacity|db\.maintenance\.(run_integrity_check|shutil|time|CapacityCollector)' scripts tests` returns nothing.
 
 ## Out of Scope
 - Capacity thresholds and metrics, behavior changes, a compatibility re-export from `maintenance.py`, and re-export from `db/__init__.py`.
@@ -61,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +83,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-022517_dbref002_split-capacity-from-maintenance.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163143
-- **Related target files**: `tests/db/test_db_maintenance.py`
+- **Related target files**: `scripts/agent/capacity_monitor.py`

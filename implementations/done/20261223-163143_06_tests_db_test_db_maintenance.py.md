@@ -1,9 +1,9 @@
 ## Goal
-- Create: new module with `StoreMeasurement`, `CapacityCollector` and their constants, moved verbatim with their imports.
+- Modify: import the moved names from `db.capacity` and repoint the `db.maintenance.run_integrity_check`, `db.maintenance.shutil.disk_usage` and `db.maintenance.time.monotonic` patch strings to `db.capacity`.
 
 ## Scope
 **Release unit**: move
-- One file: `scripts/db/capacity.py`.
+- One file: `tests/db/test_db_maintenance.py`.
 
 ## Assumptions
 - Unimplemented RAG procedures under `implementations/` (timestamps 20261222-2023*, -2054*, -2103*) edit other parts of `scripts/rag/ingestion/ingester.py`. This Plan changes one import line, so the order is free; locate the line by content.
@@ -23,21 +23,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/capacity.py` (new)
+`tests/db/test_db_maintenance.py`
 ### Procedure
-- Create `scripts/db/capacity.py` from the capacity section (REQ-001).
-- Run the Validation plan for `scripts/db/capacity.py` and `scripts/db/maintenance.py` (REQ-001, REQ-002, REQ-003).
-- Hand off deployment to `skills/deploy/SKILL.md` for `scripts/db/capacity.py` after commit and push; deploying is the user's decision.
+- Repoint `tests/db/test_db_maintenance.py` and `tests/integration/test_capacity_policy_invariant.py` (REQ-002).
 ### Method
-- Gives capacity measurement its own module.
+- The collector tests patch the old module.
 ### Details
-- Gives capacity measurement its own module.
-- `REQ-001`: Move the capacity definitions and their constants to the new `scripts/db/capacity.py` with no behavior change and no re-export from `maintenance.py`.
-
-### Companion test files
-- `tests/integration/test_capacity_policy_invariant.py`
-  - Procedure: Modify: import `CapacityCollector` from `db.capacity`.
-  - Validation: `uv run pytest tests/integration/test_capacity_policy_invariant.py` passes.
+- The collector tests patch the old module.
+- `REQ-002`: Every consumer and every test patch target of the moved names refers to `db.capacity`.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -58,7 +51,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-1` (REQ-001): `rg -n 'Capacity(Collector|Thresholds|Level)|StoreMeasurement|_MEASURED_FIELDS|capacity_metrics' scripts/db/maintenance.py` returns nothing.
+- `AC-3` (REQ-002): `uv run pytest tests/db tests/agent/test_capacity_monitor.py tests/integration/test_capacity_policy_invariant.py` passes.
 
 ## Out of Scope
 - Capacity thresholds and metrics, behavior changes, a compatibility re-export from `maintenance.py`, and re-export from `db/__init__.py`.
@@ -68,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-164755 | 20261223-164755 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-004401_dbref002_split-capacity-from-maintenance.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-022517_dbref002_split-capacity-from-maintenance.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163143
-- **Related target files**: `scripts/db/capacity.py`, `tests/integration/test_capacity_policy_invariant.py`
+- **Related target files**: `tests/db/test_db_maintenance.py`
