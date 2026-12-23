@@ -5,15 +5,14 @@
 Low
 
 ## Scope
-- **In-Scope**: The two vocabularies, their three consumers, the `RetryPolicy` docstring and a failed-attempt helper in `workflow_engine.py`.
+- **In-Scope**: The retry-kind vocabulary, its two consumers, the test pin of the terminal statuses, the `RetryPolicy` docstring and a failed-attempt helper in `workflow_engine.py`.
 - **Out-of-Scope**: Retry policy semantics; accepted definition values; recorded error kinds; the adapter's outward `"llm_failure"` fallback for a turn-level `error_kind`.
 - **Dependencies**: N/A: none beyond the ordering below.
-  - **Depends on**: plans/20261223-021614_wfref006_split-state-store-recovery.md | phase all | it moves the terminal-status constant to `recovery_ops.py`
   - **Depends on**: plans/20261223-012555_wfref003_replay-control-turn-scope.md | phase all | it edits `workflow_engine.py`
 
 ## Background
 - Kinds are constants in `workflow_engine.py`, a set and an error-text literal in `workflow_loader.py`, and prose in `models.RetryPolicy`.
-- `_TERMINAL_TASK_STATUSES` duplicates a subset of `models.TASK_STATUSES` under a keep-in-sync comment.
+- `models.py` already declares `TERMINAL_TASK_STATUSES` (added by wfref003); no test checks that it is a subset of `TASK_STATUSES`.
 - `models.py` already owns the status vocabularies.
 
 ## Problem
@@ -27,25 +26,26 @@ Coordinated edits without a check invite drift.
 Declare the vocabularies in `models.py`, import them, and give the failed write one helper.
 
 ## Requirements
-- `REQ-001`: `models.py` declares the three retry-kind constants, `RETRY_KINDS` in the order `exception`, `timeout`, `llm_failure`, and `TERMINAL_TASK_STATUSES`; no other module declares these vocabularies.
+- `REQ-001`: `models.py` declares the three retry-kind constants, `RETRY_KINDS` in the order `exception`, `timeout`, `llm_failure`, and keeps the existing `TERMINAL_TASK_STATUSES`; no other module declares these vocabularies.
 - `REQ-002`: The loader accepts the same values and its rejection text is unchanged.
 - `REQ-003`: `WorkflowEngine` writes failed attempts through one helper with unchanged message, kind, detail and re-raise behavior.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
 
+Amended 2026-12-23 (scope): wfref003 already declared `TERMINAL_TASK_STATUSES` in `models.py` and removed the duplicate, so the `recovery_ops.py` target and the wfref006 dependency are dropped.
+
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/workflow/models.py` | Modify: add the constants and point the `RetryPolicy` docstring at `RETRY_KINDS`. | Single declaration. | REQ-001 / AC-1 | `TASK_STATUSES` block; `retry_on kinds: exception | timeout | llm_failure.` (checked in Step 3). | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Verified |
+| `scripts/agent/workflow/models.py` | Modify: add the retry-kind constants and point the `RetryPolicy` docstring at `RETRY_KINDS`. | Single declaration. | REQ-001 / AC-1 | `TASK_STATUSES` block; `retry_on kinds: exception \| timeout \| llm_failure.` (checked in Step 3). | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Verified |
 | `scripts/agent/workflow/workflow_engine.py` | Modify: import the kinds, delete the local constants and add `_record_failed_attempt` for the four failed writes. | Duplicate declarations and branches. | REQ-001, REQ-003 / AC-1, AC-3 | `_ERROR_KIND_TIMEOUT` and four `finish_attempt` calls in `_run_stage` (checked in Step 3). | `tests/agent/workflow/test_workflow_engine.py` | Verified |
 | `scripts/agent/workflow/workflow_loader.py` | Modify: use `RETRY_KINDS` for the check and join it for the rejection text. | Duplicate set and literal. | REQ-001, REQ-002 / AC-1, AC-2 | `_RETRY_KINDS = frozenset(` and `"(allowed: exception, timeout, llm_failure)"` (checked in Step 3). | `tests/agent/workflow/test_workflow_loader.py` | Verified |
-| `scripts/agent/workflow/recovery_ops.py` | Modify the new module of the wfref006 Plan: import `TERMINAL_TASK_STATUSES` and delete the local tuple and its comment. | Duplicate declaration. | REQ-001 / AC-1 | `_TERMINAL_TASK_STATUSES = ("completed", "failed", "halted")` in `state_store.py` today (checked in Step 3). | `tests/agent/workflow/test_state_store.py` | Verified |
-| `tests/agent/workflow/test_workflow_status_vocabulary.py` | Modify: assert the retry-kind tuple and that terminal statuses are a subset of `TASK_STATUSES`. | Replaces the keep-in-sync comment with a check. | REQ-001, REQ-002 / AC-4 | The module already pins `TASK_STATUSES` (checked in Step 3). | itself | Verified |
+| `tests/agent/workflow/test_workflow_status_vocabulary.py` | Modify: assert the retry-kind tuple and that terminal statuses are a subset of `TASK_STATUSES`. | Pins both declarations. | REQ-001, REQ-002 / AC-4 | The module already pins `TASK_STATUSES` (checked in Step 3). | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `scripts/agent/workflow/state_store.py` | Current home of the terminal tuple before wfref006. | REQ-001 |
+| `scripts/agent/workflow/state_store.py` | Imports `TERMINAL_TASK_STATUSES` from `models.py`; no change needed. | REQ-001 |
 | `config/workflows/default.json` | Accepted values must stay valid. | REQ-002 |
 | `scripts/agent/workflow_engine_adapter.py` | Its `llm_failure` fallback is outward and unchanged. | REQ-001 |
 
@@ -64,7 +64,7 @@ N/A: no document cites the private names.
 
 ## Assumptions
 - The adapter's `"llm_failure"` literal is a fallback of the outward `error_kind`, not a declaration of the vocabulary.
-- The wfref003 and wfref006 Plans land first; the overlaps are sequencing dependencies.
+- The wfref003 Plan has landed; the overlap on `workflow_engine.py` needs no further sequencing.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -77,16 +77,15 @@ N/A: no document cites the private names.
 | `scripts/agent/workflow/models.py` | Modify | Low | 3 | High (96% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/workflow_engine.py` | Modify | Low | 7 | High (97% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/workflow_loader.py` | Modify | Low | 1 | High (96% single author) | not applicable (rsynced) |
-| `scripts/agent/workflow/recovery_ops.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-Path B. Decision: public names `RETRY_KIND_TIMEOUT`, `RETRY_KIND_EXCEPTION`, `RETRY_KIND_LLM_FAILURE`, `RETRY_KINDS` and `TERMINAL_TASK_STATUSES` (tuples, because SQL placeholders and the error text need order) in `models.py`, which has no internal imports, so no cycle. The helper is `async def _record_failed_attempt(attempt_id, *, error_msg, error_kind, error_detail)` wrapping `run_store_call(self._store.finish_attempt, ...)`; each branch keeps its own `raise`. Consumer scan: the private names are used only in their modules and no test references them. Persisted values are unchanged. Fallout check: files shrink or grow by a few lines; constants are not listed in the API manifest.
+Path B. Decision: public names `RETRY_KIND_TIMEOUT`, `RETRY_KIND_EXCEPTION`, `RETRY_KIND_LLM_FAILURE`, `RETRY_KINDS` (tuples, because the error text needs order) in `models.py`, next to the existing `TERMINAL_TASK_STATUSES`; `models.py` has no internal imports, so no cycle. The helper is `async def _record_failed_attempt(attempt_id, *, error_msg, error_kind, error_detail)` wrapping `run_store_call(self._store.finish_attempt, ...)`; each branch keeps its own `raise`. Consumer scan: the private names are used only in their modules and no test references them. Persisted values are unchanged. Fallout check: files shrink or grow by a few lines; constants are not listed in the API manifest.
 
 ## Implementation steps
 1. **Phase 1: Declare and import the vocabularies**
    - [ ] Add the constants in `scripts/agent/workflow/models.py` (REQ-001)
-   - [ ] Use them in `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow/workflow_loader.py` and `scripts/agent/workflow/recovery_ops.py` (REQ-001, REQ-002)
+   - [ ] Use them in `scripts/agent/workflow/workflow_engine.py` and `scripts/agent/workflow/workflow_loader.py` (REQ-001, REQ-002)
 2. **Phase 2: Extract the failed-attempt helper**
    - [ ] Add the helper and use it in `scripts/agent/workflow/workflow_engine.py` (REQ-003)
 3. **Phase 3: Test, verify and hand off deploy**
@@ -106,7 +105,7 @@ N/A: no release unit
 | `scripts/` | Layers | `PYTHONPATH=scripts uv run lint-imports` | 0 broken | 10 kept, 0 broken |
 | `scripts/` | Coverage | `rules/toolchain.md` section 7 | Changed lines at or above 90% | No changed `scripts/` lines against master |
 | `docs/`, `tools/` gates | Checkers | `uv run python tools/run_validation_gates.py` | Pass | Pass |
-| Acceptance `rg` check | Static | `rg -n '_ERROR_KIND_\|_RETRY_KINDS\|_TERMINAL_TASK_STATUSES' scripts/agent` | No match after the change | 17 matching lines before the change (fails as expected) |
+| Acceptance `rg` check | Static | `rg -n '_ERROR_KIND_\|_RETRY_KINDS\|_TERMINAL_TASK_STATUSES' scripts/agent` | No match after the change | 14 matching lines on 2026-12-23 after wfref003 (fails as expected) |
 
 ## Risks
 - **Risk**: Error text order changes → **Mitigation**: Join the ordered tuple; the loader test pins the message.
@@ -139,7 +138,7 @@ N/A: no release unit
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261223-021705
 - **Evidence revision**: eb8bf21afd2ce38659a3bef2ac08dc2ad76300f9
-- **Related target files**: `scripts/agent/workflow/models.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow/workflow_loader.py`, `scripts/agent/workflow/recovery_ops.py`, `tests/agent/workflow/test_workflow_status_vocabulary.py`
+- **Related target files**: `scripts/agent/workflow/models.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow/workflow_loader.py`, `tests/agent/workflow/test_workflow_status_vocabulary.py`
 
 ### Requirement Traceability
 
@@ -150,6 +149,5 @@ N/A: no release unit
 | REQ-003 | Required Changes: failed-attempt helper | `scripts/agent/workflow/workflow_engine.py` | 1, 2 | AC-1, AC-3 | `tests/agent/workflow/test_workflow_engine.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes: move vocabularies | `scripts/agent/workflow/workflow_loader.py` | 1 | AC-1, AC-2 | `tests/agent/workflow/test_workflow_loader.py` | Explicit in issue |
 | REQ-002 | Constraints: accepted values | `scripts/agent/workflow/workflow_loader.py` | 1 | AC-1, AC-2 | `tests/agent/workflow/test_workflow_loader.py` | Explicit in issue |
-| REQ-001 | Required Changes: move vocabularies | `scripts/agent/workflow/recovery_ops.py` | 1 | AC-1 | `tests/agent/workflow/test_state_store.py` | Explicit in issue |
 | REQ-001 | Required Changes: move vocabularies | `tests/agent/workflow/test_workflow_status_vocabulary.py` | 3 | AC-4 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Explicit in issue |
 | REQ-002 | Constraints: accepted values | `tests/agent/workflow/test_workflow_status_vocabulary.py` | 3 | AC-4 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Explicit in issue |

@@ -7,7 +7,7 @@ Low
 ## Scope
 - **In-Scope**: A new `recovery_ops.py`, the two delegating facade methods, the dead `None` guard and its test, logger names in the recovery tests, the two doc citations and the generated API reference.
 - **Out-of-Scope**: Recovery and purge rules; `StateStore._scalar_count`; removing the public `StateStore` methods.
-- **Dependencies**: N/A: none beyond the ordering below. wfref007 also edits `state_store.py` and follows this Plan.
+- **Dependencies**: N/A: none beyond the ordering below. wfref007 follows this Plan.
   - **Depends on**: plans/20261223-012555_wfref003_replay-control-turn-scope.md | phase all | it adds a facade method to `scripts/agent/workflow/state_store.py`
 
 ## Background
@@ -33,10 +33,12 @@ Move the code unchanged into an operations module that takes the `SQLiteHelper`,
 ## Implementation Target Files
 **Freeze status**: Frozen
 
+Amended 2026-12-23 (fallout): wfref003 moved the terminal-status tuple to `models.py` as `TERMINAL_TASK_STATUSES`; this Plan moves only `_EVENT_RETENTION_SEC` and imports the tuple.
+
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/workflow/recovery_ops.py` | Create the module with `RecoveryReport`, the attempt types, `_classify_running_attempts`, `recover_stale_attempts(db)` returning a `RecoveryReport`, `purge_finished_workflow_events(db)` and the two constants. | New home of the moved code. | REQ-001 / AC-1, AC-2 | `def _classify_running_attempts` and `_EVENT_RETENTION_SEC` in `state_store.py` (checked in Step 3). | `tests/agent/workflow/test_state_store.py` | Verified |
-| `scripts/agent/workflow/state_store.py` | Modify: replace the two method bodies with delegation and remove the moved types and constants, importing `RecoveryReport`. | Facade only. | REQ-001, REQ-002 / AC-1, AC-3 | `def recover_stale_attempts`, `def purge_finished_workflow_events`; 22554 B (checked in Step 3). | `tests/agent/workflow/test_state_store.py`, `tests/agent/test_orchestrator.py` | Verified |
+| `scripts/agent/workflow/recovery_ops.py` | Create the module with `RecoveryReport`, the attempt types, `_classify_running_attempts`, `recover_stale_attempts(db)` returning a `RecoveryReport`, `purge_finished_workflow_events(db)` and `_EVENT_RETENTION_SEC`, importing `TERMINAL_TASK_STATUSES` from `models.py`. | New home of the moved code. | REQ-001 / AC-1, AC-2 | `def _classify_running_attempts` and `_EVENT_RETENTION_SEC` in `state_store.py` (checked in Step 3). | `tests/agent/workflow/test_state_store.py` | Verified |
+| `scripts/agent/workflow/state_store.py` | Modify: replace the two method bodies with delegation and remove the moved types, `_EVENT_RETENTION_SEC` and the then-unused `TERMINAL_TASK_STATUSES` import, importing `RecoveryReport`. | Facade only. | REQ-001, REQ-002 / AC-1, AC-3 | `def recover_stale_attempts`, `def purge_finished_workflow_events`; 22554 B (checked in Step 3). | `tests/agent/workflow/test_state_store.py`, `tests/agent/test_orchestrator.py` | Verified |
 | `scripts/agent/session_persister.py` | Modify: remove the `execute_attempts is None` block and its comment. | `get_execute_attempt_count` returns `int`. | REQ-003 / AC-4 | `if execute_attempts is None:` after the call (checked in Step 2). | `tests/agent/test_session_persister.py` | Verified |
 | `tests/agent/test_session_persister.py` | Modify: remove `test_closes_store_when_attempt_count_is_none`. | It exercises only the removed guard. | REQ-003 / AC-4 | That test sets `return_value = None` (checked in Step 2). | itself | Verified |
 | `tests/agent/workflow/test_state_store.py` | Modify: capture the recovery and purge records from the `agent.workflow.recovery_ops` logger. | The records come from the new module's logger. | REQ-001, REQ-002 / AC-3 | `caplog.at_level(..., logger="agent.workflow.state_store")` (checked in Step 3). | itself | Verified |
@@ -92,7 +94,7 @@ Update `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`, `doc
 | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Modify | Low | 40 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-Path B. Design decision: `recovery_ops.recover_stale_attempts(db)` returns the `RecoveryReport`; the facade stores it in `last_recovery_report` and returns `recovered`, inside `_op_lock`. Alternative of keeping the types in `state_store.py` rejected: it makes a cycle. The module logger is `agent.workflow.recovery_ops`, so test capture names change; no operator-visible text changes. Consumer scan: `RecoveryReport` is imported from `state_store` by `tests/agent/test_orchestrator.py` and stays importable there; `_classify_running_attempts`, `AttemptEntry`, `ClassifiedAttempt`, `_EVENT_RETENTION_SEC` and `_TERMINAL_TASK_STATUSES` have no user outside the file. Architecture: internal to `agent.workflow`; no cycle. Persisted schema: no DDL change. Fallout check: `state_store.py` shrinks; the new module is far below 32768 B; the manifest and generated block are rows.
+Path B. Design decision: `recovery_ops.recover_stale_attempts(db)` returns the `RecoveryReport`; the facade stores it in `last_recovery_report` and returns `recovered`, inside `_op_lock`. Alternative of keeping the types in `state_store.py` rejected: it makes a cycle. The module logger is `agent.workflow.recovery_ops`, so test capture names change; no operator-visible text changes. Consumer scan: `RecoveryReport` is imported from `state_store` by `tests/agent/test_orchestrator.py` and stays importable there; `_classify_running_attempts`, `AttemptEntry`, `ClassifiedAttempt`, and `_EVENT_RETENTION_SEC` have no user outside the file. `TERMINAL_TASK_STATUSES` stays declared in `models.py`, where `tool_call_state_ops.py` also imports it. Architecture: internal to `agent.workflow`; no cycle. Persisted schema: no DDL change. Fallout check: `state_store.py` shrinks; the new module is far below 32768 B; the manifest and generated block are rows.
 
 ## Implementation steps
 1. **Phase 1: Move recovery and purge**
