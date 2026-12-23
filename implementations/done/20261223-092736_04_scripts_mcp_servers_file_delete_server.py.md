@@ -1,9 +1,9 @@
 ## Goal
-- Implement REQ-001 and REQ-003 for the write server: one `AuditEmission` guard and one emission site.
+- Implement REQ-001 and REQ-003 for the delete server: one `AuditEmission` guard and one emission site.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `scripts/mcp_servers/file/write_server.py`.
+- One file: `scripts/mcp_servers/file/delete_server.py`.
 
 ## Assumptions
 - The tool-annotation helper Plan edits `_annotate_tool` and `list_tools` of the same server files; the regions are separate.
@@ -18,7 +18,7 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/mcp_servers/file/write_server.py`
+`scripts/mcp_servers/file/delete_server.py`
 ### Procedure
 - Keep `_emit_audit_event` with its current keyword signature plus an optional `emission` argument; its body delegates to `emit_file_audit_event` (new) with `roots=_cfg.allowed_dirs`.
 - Delete `_requested_target` and `_emit_call_tool_audit`.
@@ -26,7 +26,7 @@ N/A: decided in the Plan
 ### Method
 - At entry: `session_id, request_id, idempotency_key = extract_request_context(request)`; build `AuditEmission(audit_client(), session_id=..., request_id=..., action=req.name, target_type="file", idempotency_key=...)`; set `outcome, error_code = "error", "unexpected_error"`.
 - Wrap every branch, including the disabled-`allowed_dirs` check, in one `try`/`finally`. Branches only assign `outcome`/`error_code`: `rejected`+`tool_disabled`, `rejected`+`validation_error` (both validation paths), `rejected`+`authorization_error` (then re-raise), and from the result `rejected` or `ok` with empty `error_code`. Drop the `except Exception` branch: the default covers it.
-- `finally`: `target = requested_target(req.args, ("path", "source", "destination"))[:80]` (new), then one `_emit_audit_event(...)` call with `details=call_tool_details(target, _cfg.allowed_dirs)` (new) and `emission=emission`.
+- `finally`: `target = requested_target(req.args, ("path",))[:80]` (new), then one `_emit_audit_event(...)` call with `details=call_tool_details(target, _cfg.allowed_dirs)` (new) and `emission=emission`.
 ### Details
 - Read `req.args` in `finally`, after `validate_args()` may have replaced it, as today.
 - Keep the existing comments that explain the disabled gate, and update the `call_tool` docstring.
@@ -58,9 +58,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-111148 | 20261223-111148 | call_tool rewritten as one AuditEmission guard at entry plus one emission in finally with default error/unexpected_error; _requested_target and _emit_call_tool_audit deleted; except Exception branch dropped; unused imports removed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-111148 | 20261223-111148 | Guard-shape tests added to the companion test (seq 02); existing tests unchanged. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-111148 | 20261223-111148 | Validation gates pass; covered by the same targeted and full-suite runs as seq 03. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -80,4 +80,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261222-222521_mcpconv007_file-audit-single-boundary.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-092736
-- **Related target files**: `scripts/mcp_servers/file/write_server.py`
+- **Related target files**: `scripts/mcp_servers/file/delete_server.py`

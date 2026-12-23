@@ -5,10 +5,10 @@ servers (REQ-001, REQ-002).
 
 Each server must emit exactly one structured audit record on every path it can take:
 accepted dispatch, the disabled-allowed_dirs early return, and the validate_args early
-return. Records are captured by replacing the server module's `logger` with a MagicMock,
-so the real emission path (`_audit_log` and `_build_audit_record`) is exercised rather
-than stubbed out. The service singleton is replaced with a stand-in that only exposes
-`get_dispatch_table`, so no filesystem write or delete happens.
+return. Records are captured through the shared audit-client fixture bound to the boundary
+(`build_audit_fixture`), so the real emission path is exercised rather than stubbed out. The
+service singleton is replaced with a stand-in that only exposes `get_dispatch_table`, so no
+filesystem write or delete happens.
 """
 
 from __future__ import annotations

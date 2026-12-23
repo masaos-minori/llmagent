@@ -60,9 +60,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-111148 | 20261223-111148 | Added requested_target, call_tool_details, and emit_file_audit_event with the new imports. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-111148 | 20261223-111148 | Companion test written first; 17 characterization tests green on the unchanged tree; guard-shape tests added after seq 03 and 04; whole file 27 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-111148 | 20261223-111148 | ruff and mypy clean except pre-existing tests/conftest.py:414; lint-imports 10 contracts kept; check_import_cycles reports only the pre-existing agent.workflow cycle; bandit clean. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import os
 import stat as _stat
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.security.posture_contract import SecurityPosture
@@ -28,6 +29,8 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
+from mcp_servers.audit import AuditEmission, count_and_report, path_identifier
+from mcp_servers.dispatch import audit_client
 from mcp_servers.health_response import dedup_health_details, make_health_response
 
 
@@ -117,6 +120,79 @@ def availability_flags(allowed_dirs: list[str]) -> tuple[bool, str]:
     if allowed_dirs:
         return True, ""
     return False, "allowed_dirs is empty"
+
+
+def requested_target(args: Mapping[str, object], keys: Sequence[str]) -> str:
+    """The caller's requested path: the first non-empty string among `keys`, else `""`.
+
+    A value that is not a string is not a target, so a non-string `path` yields `""` instead of a
+    `TypeError`; a path still enters a record only through `path_identifier()`.
+
+    The order of `keys` is the order the caller's request is read in, so the write server names
+    `path`, `source`, `destination` and the delete server names `path` only.
+    """
+    for key in keys:
+        value = args.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def call_tool_details(target: str, roots: Sequence[str]) -> dict[str, str]:
+    """The `details_json` payload every file-server call_tool record carries.
+
+    `requested_target` is the caller's requested path as the contract carries it, and it is read
+    for an empty target too, so the details block stays complete when no path was supplied.
+    """
+    return {
+        "pre_condition": "",
+        "post_condition": "",
+        "requested_target": path_identifier(target, roots),
+    }
+
+
+def emit_file_audit_event(
+    *,
+    roots: Sequence[str],
+    session_id: str,
+    request_id: str,
+    action: str,
+    target: str,
+    outcome: str,
+    error_code: str = "",
+    idempotency_key: str = "",
+    details: Mapping[str, object] | None = None,
+    emission: AuditEmission | None = None,
+) -> None:
+    """Append one file-server record, through the caller's guard when one is given (REQ-004).
+
+    Without `emission` the call has no guard of its own, so the client this process bound with its
+    server key is read here and one guard is built for the call. A refused append is reported
+    through the shared best-effort counter rather than hidden, because a swallowed failure is a
+    missing record (INV-04).
+
+    `server_key` is not a record field: it is the `service` value the client stamps. The optional
+    condition and target fields are `details_json` entries and the path identity is `target_id`.
+    """
+    if emission is None:
+        emission = AuditEmission(
+            audit_client(),
+            session_id=session_id,
+            request_id=request_id,
+            action=action,
+            target_type="file",
+            idempotency_key=idempotency_key,
+        )
+    try:
+        emission.emit(
+            target=path_identifier(target, roots) if target else "",
+            outcome=outcome,
+            error_code=error_code,
+            details=details,
+        )
+    except AuditUnavailableError as exc:
+        # Reported rather than hidden: the record is missing, and the count says so.
+        count_and_report(str(exc), action)
 
 
 def _check(

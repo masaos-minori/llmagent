@@ -16,19 +16,13 @@ Provided endpoints:
 from collections.abc import Mapping
 from typing import Any, cast
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
-from mcp_servers.audit import (
-    append_event,
-    build_event,
-    count_and_report,
-    path_identifier,
-)
+from mcp_servers.audit import AuditEmission
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
@@ -40,6 +34,9 @@ from mcp_servers.file.common import (
     FileAuthorizationError,
     _health,
     availability_flags,
+    call_tool_details,
+    emit_file_audit_event,
+    requested_target,
     setup_exception_handlers,
 )
 from mcp_servers.file.write_models import (
@@ -167,68 +164,29 @@ def _emit_audit_event(
     error_code: str = "",
     idempotency_key: str = "",
     details: Mapping[str, object] | None = None,
+    emission: AuditEmission | None = None,
 ) -> None:
-    """Append one record through the client this process bound with its server key (Plan row 35).
+    """Append one record for this server, delegating the emission rule to `common` (Plan row 35).
 
-    The wrapper no longer swallows: the retired version counted a failure in a private counter and
-    logged one line, so a missing record could still be read as a success. A refused append is the
-    typed `AuditUnavailableError` and is reported through the shared best-effort counter (REQ-011,
-    INV-04).
+    The keyword signature is the contract the existing tests call, so this wrapper supplies only
+    this server's roots and the guard the call already owns. A refused append is reported through
+    the shared best-effort counter rather than swallowed, because a swallowed failure is a missing
+    record (REQ-011, INV-04).
 
     `server_key` is not a record field: it is the `service` value the client stamps, so this
-    process's client is built with the file_write server key (Plan row 24). The optional condition
-    and target fields are `details_json` entries, and the path identity is `target_id`.
+    process's client is built with the file_write server key (Plan row 24).
     """
-    event = build_event(
+    emit_file_audit_event(
+        roots=_cfg.allowed_dirs,
         session_id=session_id,
         request_id=request_id,
-        idempotency_key=idempotency_key,
-        tool_name=action,
-        target_type="file",
-        target_id=path_identifier(target, _cfg.allowed_dirs) if target else "",
-        outcome=outcome,
-        error_code=error_code,
-        details=details,
-    )
-    try:
-        append_event(audit_client(), event)
-    except AuditUnavailableError as exc:
-        # Reported rather than hidden: the record is missing, and the count says so.
-        count_and_report(str(exc), action)
-
-
-def _requested_target(req: CallToolRequest) -> str:
-    """The caller's requested path, before the service resolves it."""
-    for key in ("path", "source", "destination"):
-        value = req.args.get(key)
-        if value:
-            return cast(str, value)
-    return ""
-
-
-def _emit_call_tool_audit(
-    req: CallToolRequest, request: Request, outcome: str, error_code: str = ""
-) -> None:
-    """Emit one shared mcp_tool_exec record for a call_tool invocation.
-
-    Canonical path resolution happens in the service layer, so `target_id` and
-    `requested_target` both reflect the caller's requested resource here.
-    """
-    session_id, request_id, idempotency_key = extract_request_context(request)
-    target = _requested_target(req)[:80]
-    _emit_audit_event(
-        session_id=session_id,
-        request_id=request_id,
-        idempotency_key=idempotency_key,
-        action=req.name,
+        action=action,
         target=target,
         outcome=outcome,
         error_code=error_code,
-        details={
-            "pre_condition": "",
-            "post_condition": "",
-            "requested_target": path_identifier(target, _cfg.allowed_dirs),
-        },
+        idempotency_key=idempotency_key,
+        details=details,
+        emission=emission,
     )
 
 
@@ -236,48 +194,60 @@ def _emit_call_tool_audit(
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Handle a generic MCP call_tool request, appending one record per call (REQ-005).
 
-    A refused append is reported through the shared counter rather than swallowed (Plan row 35).
+    One guard is built at entry and the record is appended once in `finally`, so every branch,
+    including a cancelled call, produces exactly one record (REQ-001). The pair the branches
+    report is decided at the branch and read at the single emission site; the default is the
+    failure branch, so a handler exception needs no branch of its own. A refused append is
+    reported through the shared counter rather than swallowed (Plan row 35).
     """
-    if not _cfg.allowed_dirs:
-        # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
-        # is recorded as `rejected` with its own code (REQ-002).
-        _emit_call_tool_audit(
-            req, request, outcome="rejected", error_code="tool_disabled"
-        )
-        return CallToolResponse(
-            result="Tool disabled: allowed_dirs is empty", is_error=True
-        )
+    session_id, request_id, idempotency_key = extract_request_context(request)
+    emission = AuditEmission(
+        audit_client(),
+        session_id=session_id,
+        request_id=request_id,
+        action=req.name,
+        target_type="file",
+        idempotency_key=idempotency_key,
+    )
+    outcome, error_code = "error", "unexpected_error"
     try:
-        req.validate_args()
-    except ValueError as e:
-        _emit_call_tool_audit(
-            req, request, outcome="rejected", error_code="validation_error"
-        )
-        return CallToolResponse(result=f"Validation error: {e}", is_error=True)
-    try:
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-    except ExecutionContextError as exc:
-        _emit_call_tool_audit(
-            req, request, outcome="rejected", error_code="validation_error"
-        )
-        return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    result: DispatchResult | None = None
-    try:
+        if not _cfg.allowed_dirs:
+            # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
+            # is recorded as `rejected` with its own code (REQ-002).
+            outcome, error_code = "rejected", "tool_disabled"
+            return CallToolResponse(
+                result="Tool disabled: allowed_dirs is empty", is_error=True
+            )
+        try:
+            req.validate_args()
+        except ValueError as exc:
+            outcome, error_code = "rejected", "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+        try:
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+        except ExecutionContextError as exc:
+            outcome, error_code = "rejected", "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
         result = await _dispatch_write_tool(req.name, req.args, context=exec_ctx)
+        outcome, error_code = ("rejected", "") if result.is_error else ("ok", "")
+        return _to_call_tool_response(result)
     except FileAuthorizationError:
-        _emit_call_tool_audit(
-            req, request, outcome="rejected", error_code="authorization_error"
-        )
+        outcome, error_code = "rejected", "authorization_error"
         raise
-    except Exception:  # noqa: BLE001 — audit every failure mode, then re-raise
-        _emit_call_tool_audit(
-            req, request, outcome="error", error_code="unexpected_error"
+    finally:
+        # `req.args` is read here because `validate_args()` may have replaced it.
+        target = requested_target(req.args, ("path", "source", "destination"))[:80]
+        _emit_audit_event(
+            session_id=session_id,
+            request_id=request_id,
+            action=req.name,
+            target=target,
+            outcome=outcome,
+            error_code=error_code,
+            idempotency_key=idempotency_key,
+            details=call_tool_details(target, _cfg.allowed_dirs),
+            emission=emission,
         )
-        raise
-    outcome = "rejected" if result.is_error else "ok"
-    _emit_call_tool_audit(req, request, outcome=outcome)
-    assert result is not None
-    return _to_call_tool_response(result)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

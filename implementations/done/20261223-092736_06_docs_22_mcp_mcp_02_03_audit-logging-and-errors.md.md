@@ -1,44 +1,46 @@
 ## Goal
-- Implement REQ-006: replace the stale module docstring.
+- Implement REQ-006: list both file servers under the exactly-once guarantee.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `tests/mcp_servers/file/test_file_server_audit_records.py`.
+- One file: `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`.
 
 ## Assumptions
 - The tool-annotation helper Plan edits `_annotate_tool` and `list_tools` of the same server files; the regions are separate.
 - A cancelled call records `error`/`unexpected_error` (Plan UNK-01, recommendation applied); the documents extend the exactly-once guarantee to both file servers (UNK-02).
+- The server changes (seq 03, 04) have landed.
 
 ## Design decisions
-- Docstring only; no test changes.
+- State the guarantee and failure behavior, not code layout.
 
 ## Alternatives considered
 N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/file/test_file_server_audit_records.py`
+`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`
 ### Procedure
-- Replace the module docstring.
+- Edit the paragraph that starts `The exactly-once guarantee holds for`.
 ### Method
-- Keep the path line and the two-server scope.
+- Add file-write-mcp and file-delete-mcp to the list.
 ### Details
-- State that records are captured through the shared audit-client fixture bound to the boundary (`build_audit_fixture`), and that the service is a stand-in exposing only `get_dispatch_table`; remove the mentions of a `logger` MagicMock, `_audit_log`, and `_build_audit_record`.
+- Say that their boundary, like git-mcp, is the `AuditEmission` guard `call_tool()` builds at the start and emits from once in `finally`.
+- Leave the audit-write failure policy and health paragraphs unchanged.
 
 ## Compatibility considerations
 N/A: no public interface change
 
 ## Security considerations
-N/A: no new input or privilege
+N/A: documentation only
 
 ## Rollback considerations
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/mcp_servers/file/test_file_server_audit_records.py -q` passes.
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- The docstring matches the fixture; `git diff` shows only the docstring.
+- Both servers are listed under the guarantee.
 
 ## Out of Scope
 - `write_service.py`, `delete_service.py`, `audit.py`, `audit_store`, the event contract, and the read server.
@@ -49,9 +51,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-111148 | 20261223-111148 | Exactly-once paragraph extended to file-write-mcp and file-delete-mcp with the guard shape and the cancelled-call error/unexpected_error mapping (UNK-01, UNK-02). |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-111148 | 20261223-111148 | Gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +72,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261222-222521_mcpconv007_file-audit-single-boundary.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-092736
-- **Related target files**: `tests/mcp_servers/file/test_file_server_audit_records.py`
+- **Related target files**: `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`
