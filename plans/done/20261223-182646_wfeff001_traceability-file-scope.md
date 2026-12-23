@@ -94,8 +94,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the scoped discovery and use it for `--file` | Pending | — | — | |
-| 2 | Add the equality and scope tests | Pending | — | — | |
+| 1 | Add the scoped discovery and use it for `--file` | Completed | — | 20261223-190306 |  |
+| 2 | Add the equality and scope tests | Completed | — | 20261223-190306 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -105,7 +105,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185611_01_tools_check_workitem_traceability.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-185611_01_tools_check_workitem_traceability.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -57,10 +57,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190306 | 20261223-190306 | Verified: 60 tests passed; --file on a procedure 0.8 s (was 7.3 s); output identical to the previous revision for 6 documents; gates pass. Trimmed docstring history to stay under the module size limit. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190306 | 20261223-190306 | Verified: 60 tests passed; --file on a procedure 0.8 s (was 7.3 s); output identical to the previous revision for 6 documents; gates pass. Trimmed docstring history to stay under the module size limit. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190306 | 20261223-190306 | Verified: 60 tests passed; --file on a procedure 0.8 s (was 7.3 s); output identical to the previous revision for 6 documents; gates pass. Trimmed docstring history to stay under the module size limit. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190306 | 20261223-190306 | Verified: 60 tests passed; --file on a procedure 0.8 s (was 7.3 s); output identical to the previous revision for 6 documents; gates pass. Trimmed docstring history to stay under the module size limit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
