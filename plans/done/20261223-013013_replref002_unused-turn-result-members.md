@@ -119,8 +119,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Executor and caller | Pending | — | — | |
-| 2 | Descriptions | Pending | — | — | |
+| 1 | Executor and caller | In Progress | — | — |  |
+| 2 | Descriptions | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -131,7 +131,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093724_01_scripts_agent_llm_turn_executor.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-093724_02_scripts_agent_orchestrator.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-093724_03_scripts_agent_turn_result.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093724_04_tests_agent_test_llm_turn_executor.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-093724_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +158,5 @@ N/A: no release unit
 | REQ-001 | Required Changes | `tests/agent/test_llm_turn_executor.py` | 1 | AC-1, AC-3 | `tests/agent/test_llm_turn_executor.py` | Explicit in issue |
 | REQ-003 | Required Changes; Unresolved Questions | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | 2 | AC-2 | Compensation field tests; documentation checkers | Confirmed by repository evidence |
 | REQ-004 | Constraints | N/A: verification only, no file row | 3 | AC-3 | Single-instance tests | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093724 -->

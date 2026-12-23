@@ -103,8 +103,8 @@ N/A: private members only; the generated reference lists the class only.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helpers and reduce _span_ctx | Pending | — | — | |
-| 2 | Update the span cases | Pending | — | — | |
+| 1 | Add the helpers and reduce _span_ctx | In Progress | — | — |  |
+| 2 | Update the span cases | In Progress | — | — |  |
 | 3 | Run validation and deployment check | Pending | — | — | |
 
 ### Blocker Log
@@ -115,7 +115,7 @@ N/A: private members only; the generated reference lists the class only.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093842_01_scripts_agent_llm_turn_runner.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -136,3 +136,5 @@ N/A: private members only; the generated reference lists the class only.
 | REQ-003 | Issue Required Changes | `scripts/agent/llm_turn_runner.py` | 1, 3 | AC-1, AC-2 | `tests/agent/test_llm_turn_runner.py` | Explicit in issue |
 | REQ-004 | Issue Constraints | `scripts/agent/llm_turn_runner.py` | 1, 3 | AC-1, AC-2 | `tests/agent/test_llm_turn_runner.py` | Explicit in issue |
 | REQ-003 | Issue Required Changes | `tests/agent/test_llm_turn_runner.py` | 2 | AC-2 | `tests/agent/test_llm_turn_runner.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093842 -->

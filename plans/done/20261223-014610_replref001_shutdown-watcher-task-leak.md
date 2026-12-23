@@ -105,8 +105,8 @@ N/A: internal behavior.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the leak cases | Pending | — | — | |
-| 2 | Replace both races | Pending | — | — | |
+| 1 | Add the leak cases | In Progress | — | — |  |
+| 2 | Replace both races | In Progress | — | — |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: internal behavior.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093841_01_scripts_agent_repl_input_loop.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +139,5 @@ N/A: internal behavior.
 | REQ-004 | Constraints | `scripts/agent/repl_input_loop.py` | 2, 3 | AC-1, AC-2, AC-3 | `tests/agent/test_repl.py` | Explicit in issue |
 | REQ-001 | Required Changes | `tests/agent/test_repl.py` | 1 | AC-1, AC-3 | `tests/agent/test_repl.py` | Explicit in issue |
 | REQ-003 | Required Changes | `tests/agent/test_repl.py` | 1 | AC-1, AC-3 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093841 -->

@@ -129,9 +129,9 @@ Update `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` (`REQ-005`), in E
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add failing interrupt cases | Pending | — | — | |
-| 2 | Wire the job state and fix docstrings | Pending | — | — | |
-| 3 | Update the REPL I/O document | Pending | — | — | |
+| 1 | Add failing interrupt cases | In Progress | — | — |  |
+| 2 | Wire the job state and fix docstrings | In Progress | — | — |  |
+| 3 | Update the REPL I/O document | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -142,7 +142,9 @@ Update `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` (`REQ-005`), in E
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093838_01_scripts_agent_commands_cmd_session.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-093838_02_scripts_agent_repl_input_controller.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093838_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -166,3 +168,5 @@ Update `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` (`REQ-005`), in E
 | REQ-002 | Acceptance Criteria | `tests/agent/commands/test_agent_cmd_session.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/commands/test_agent_cmd_session.py` | Confirmed by repository evidence |
 | REQ-003 | Unresolved Questions | `tests/agent/commands/test_agent_cmd_session.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/commands/test_agent_cmd_session.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` | 3 | AC-5 | Documentation gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093838 -->

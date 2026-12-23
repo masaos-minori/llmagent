@@ -39,7 +39,7 @@ Delete the module and its test, then update the files that name them.
 | `tools/check_docstrings_baseline.txt` | Modify the baseline by removing the row of the deleted module. | The row would name a missing file. | `REQ-002` / `AC-2` | `tools/check_docstrings_baseline.txt` `agent/error_injection_service.py` (checked in Step 3) | N/A: baseline | Verified |
 | `registry/manifests/agent_api.yaml` | Modify the manifest by regenerating it. | A public class is removed. | `REQ-003` / `AC-3` | `registry/manifests/agent_api.yaml` `scripts/agent/error_injection_service.py` (checked in Step 2) | N/A: generated | Verified |
 | `docs/23_agent/agent_13_reference-api-generated.md` | Modify the generated block by regenerating it. | A public class is removed. | `REQ-003` / `AC-3` | `docs/23_agent/agent_13_reference-api-generated.md` `ErrorInjectionService` row (checked in Step 2) | N/A: generated | Verified |
-| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify the inventory section by appending a dated re-verification note after the dead-code flags table, naming the module by path. | The inventory would otherwise present a deleted file as an open review case. | `REQ-004` / `AC-4` | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` `| `agent/error_injection_service.py` | 0 | |` and the existing `Re-verified 2026-12-22 at HEAD` notes (checked in Step 3) | N/A: documentation | Verified |
+| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify the inventory section by appending a dated re-verification note after the dead-code flags table, naming the module by path. | The inventory would otherwise present a deleted file as an open review case. | `REQ-004` / `AC-4` | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` `\| `agent/error_injection_service.py` \| 0 \| \|` and the existing `Re-verified 2026-12-22 at HEAD` notes (checked in Step 3) | N/A: documentation | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -122,8 +122,8 @@ Required: regenerate the API reference (`REQ-003`) and append the ADR-019 note (
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the module and its test | Pending | — | — | |
-| 2 | Update the header, baselines, and derived files | Pending | — | — | |
+| 1 | Delete the module and its test | In Progress | — | — |  |
+| 2 | Update the header, baselines, and derived files | In Progress | — | — |  |
 | 3 | Run validation and deployment check | Pending | — | — | |
 
 ### Blocker Log
@@ -134,7 +134,13 @@ Required: regenerate the API reference (`REQ-003`) and append the ADR-019 note (
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093840_01_scripts_agent_error_injection_service.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-093840_03_tests_integration_test_robustness_chaos.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_04_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_05_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_08_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -158,3 +164,5 @@ Required: regenerate the API reference (`REQ-003`) and append the ADR-019 note (
 | REQ-003 | Issue Required Changes | `registry/manifests/agent_api.yaml` | 2 | AC-3 | reference check | Explicit in issue |
 | REQ-003 | Issue Required Changes | `docs/23_agent/agent_13_reference-api-generated.md` | 2 | AC-3 | reference check | Explicit in issue |
 | REQ-004 | Issue Documentation Impact | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-4 | ADR gates | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093840 -->

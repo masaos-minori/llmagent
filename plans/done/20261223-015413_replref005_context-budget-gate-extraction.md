@@ -129,9 +129,9 @@ Regenerate the generated API reference and manifest (`REQ-005`). No hand-written
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the gate and call it from the runner | Pending | — | — | |
-| 2 | Retarget tests and patches | Pending | — | — | |
-| 3 | Regenerate the manifest and reference | Pending | — | — | |
+| 1 | Create the gate and call it from the runner | In Progress | — | — |  |
+| 2 | Retarget tests and patches | In Progress | — | — |  |
+| 3 | Regenerate the manifest and reference | In Progress | — | — |  |
 | 4 | Run validation and deployment check | Pending | — | — | |
 
 ### Blocker Log
@@ -142,7 +142,16 @@ Regenerate the generated API reference and manifest (`REQ-005`). No hand-written
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-093839_01_scripts_agent_context_budget_gate.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261223-093839_02_scripts_agent_llm_turn_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-093839_03_scripts_agent_context_budget.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-093839_04_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093839_05_tests_agent_test_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093839_06_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093839_07_tests_integration_test_orchestrator_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093839_08_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093839_09_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-093839_10_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -170,3 +179,5 @@ Regenerate the generated API reference and manifest (`REQ-005`). No hand-written
 | REQ-004 | Issue Required Changes and consumer scan | `tests/integration/test_rag_turn_integration.py` | 2 | AC-4 | `tests/integration/test_rag_turn_integration.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Documentation Impact | `registry/manifests/agent_api.yaml` | 3 | AC-5 | reference check | Derived from confirmed evidence |
 | REQ-005 | Issue Documentation Impact | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-5 | reference check | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-093839 -->
