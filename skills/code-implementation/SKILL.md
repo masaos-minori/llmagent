@@ -24,7 +24,7 @@ upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 
 ## Loading order
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). A `workflow-edge.md` section is read the same way (`rules/skill-runtime.md` Pipeline skill loading order). `workflow.md` wins over the card on any difference.
+Read `rules/skill-runtime.md` "Pipeline skill loading order" first.
 See `templates/implementation-procedure.md` for the input document's structure.
 
 A Frozen Plan with `**Implementation route**: direct` (`skills/issue-to-plan/workflow-edge.md` "Direct route") has no procedure document: read `skills/code-implementation/workflow-direct.md` instead of `workflow.md`.

@@ -1,5 +1,5 @@
 ## Goal
-Implement REQ-001 of the Plan for this file.
+Implement REQ-002 of the Plan for this file.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,16 +16,16 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`rules/skill-runtime.md`
+`skills/plan-to-implementation-procedure/quickref.md`
 
 ### Procedure
-State in the pipeline loading section every sentence the copies carry, with unchanged strength.
+Replace the copied loading sentences with a short reference to the central section.
 
 ### Method
 Edit in place, smallest change.
 
 ### Details
-See the Plan's Requirements and Acceptance Criteria for REQ-001.
+See the Plan's Requirements and Acceptance Criteria for REQ-002.
 
 ## Compatibility considerations
 N/A: no public interface or persisted data changes.
@@ -37,10 +37,10 @@ N/A: no trust boundary changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py`
+- The duplicate scan of the Plan.
 
 ## Completion criteria
-- The validation command passes and the Plan's criteria for REQ-001 hold.
+- The validation command passes and the Plan's criteria for REQ-002 hold.
 
 ## Out of Scope
 - The Plan's Out-of-Scope items.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001
+- **Requirement ID**: REQ-002
 - **Source issue**: issues/20261223-174406_wfeff007_skill-load-rule-dedup.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-183022_wfeff007_skill-load-rule-dedup.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-191703
-- **Related target files**: `rules/skill-runtime.md`
+- **Related target files**: `skills/plan-to-implementation-procedure/quickref.md`

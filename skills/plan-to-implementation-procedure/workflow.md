@@ -20,7 +20,7 @@ skill produces the `implementations/` step.
 This phase produces the **implementation procedure**, not an architecture design
 document — there is no separate design phase.
 
-A Step that says to read a section of `workflow-edge.md` means: use the section-read command of `SKILL.md` with that section's full heading line.
+`workflow-edge.md` sections: see `rules/skill-runtime.md` Pipeline skill loading order.
 
 ## Allowed file operations
 

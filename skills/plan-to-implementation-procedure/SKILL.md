@@ -28,7 +28,7 @@ processed plan file to `plans/done/`. This skill MUST NOT modify source code fil
 
 ## Loading order
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 4 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). A `workflow-edge.md` section is read the same way (`rules/skill-runtime.md` Pipeline skill loading order). `workflow.md` wins over the card on any difference.
+Read `rules/skill-runtime.md` "Pipeline skill loading order" first.
 
 ---
 

@@ -15,7 +15,7 @@ See `rules/pipeline.md` 'Document workflow directories', for the full pipeline.
 No standalone requirement document (`requires/*.md`) is produced. Evidence verification
 and planning happen in one continuous cycle, Steps 1-10 below.
 
-A Step that says to read a section of `workflow-edge.md` means: use the section-read command of `SKILL.md` with that section's full heading line.
+`workflow-edge.md` sections: see `rules/skill-runtime.md` Pipeline skill loading order.
 
 ## Allowed file operations
 

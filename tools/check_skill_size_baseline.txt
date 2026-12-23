@@ -26,7 +26,7 @@ rules/tool-gates.md	21210
 # Re-recorded at 40840 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 41135 (2026-12-19, wfopt002): Step 0 loads coding and toolchain only for a code change and the lifecycle rules by section. The ceiling equals the accepted size.
 # Re-recorded at 41055 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/code-implementation/workflow.md	40715
+skills/code-implementation/workflow.md	40657
 # Re-recorded at 22858 (2026-12-22, hookout001 cycle): Phase 6's commit block becomes the verified filter pipeline
 # with `rc=${PIPESTATUS[0]}` and `test $rc -eq 0`, and gains a two-line read passage; the foreground-run sentence is
 # compressed to pay part of it. The Plan's REQ-004 budget was infeasible: the shortest verified form still adds 299 B
@@ -44,7 +44,7 @@ skills/issue-creator/workflow.md	22827
 # Re-recorded at 39953 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 39956 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
 # Re-recorded at 39583 (2026-12-20, wfopt004): Step 5 keeps only the diff-cover baseline recording. The ceiling equals the accepted size.
-skills/issue-to-plan/workflow.md	39433
+skills/issue-to-plan/workflow.md	39375
 # Re-recorded at 33891 (2026-12-18, wfimp003): Step 3c gains one bullet that names the names checklist of
 # templates/implementation-procedure.md and tools/mark_procedure_new_symbols.py (REQ-002). The file had 17 B of
 # headroom, so the sentence cannot fit. The ceiling equals the accepted size.
@@ -59,7 +59,7 @@ skills/issue-to-plan/workflow.md	39433
 # Re-recorded at 31208 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 31069 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
 # Re-recorded at 31110 (2026-12-21, stepmap001): the Step 4 mapping paragraph gains the one Delete-row citation sentence (REQ-006). The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	31052
+skills/plan-to-implementation-procedure/workflow.md	30994
 skills/python-debug-root-cause/workflow.md	30707
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

@@ -1,9 +1,9 @@
 # issue-to-plan: quick reference
 
-A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load a Step only when it is reached, with the section-read command that `SKILL.md` names (the exact heading of the Step). Read a `workflow-edge.md` section only when a Step names it; `workflow-path-b.md` only after Step 3 says Path B.
+A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load each Step as `rules/skill-runtime.md` "Pipeline skill loading order" says; `workflow-path-b.md` only after Step 3 says Path B.
 
 ## Order (one Issue at a time, Steps 1-10)
-0. Once per session, read `workflow.md` Step 0 (section-read command of `SKILL.md`): it is the single list of files to load and when. `SKILL.md` and this card are already loaded.
+0. Once per session, read `workflow.md` Step 0. `SKILL.md` and this card are already loaded.
 1. Confirm every `issues/{filename}.md` exists.
 1b. `uv run python tools/view_workitem.py list --kind plan --dir all --source-issue {issue_path}`: a match means no new Plan (Frozen or archived: report and go to Step 10; Draft: resume at Step 8).
 2. Read the Issue in full; verify each claim against source; classify every item (`Explicit in issue`, `Confirmed by repository evidence`, `Derived from confirmed evidence`, `Needs confirmation`). Resolved or inapplicable: no Plan, Step 10.

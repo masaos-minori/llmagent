@@ -1,9 +1,9 @@
 # plan-to-implementation-procedure: quick reference
 
-A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load a Step only when it is reached, with the section-read command that `SKILL.md` names (the exact heading of the Step). Read a `workflow-edge.md` section only when a Step names it.
+A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load each Step as `rules/skill-runtime.md` "Pipeline skill loading order" says.
 
 ## Order (one Plan at a time, Steps 1-4)
-0. Once per session, read `workflow.md` Step 0 (section-read command of `SKILL.md`): it is the single list of files to load and when. `SKILL.md` and this card are already loaded.
+0. Once per session, read `workflow.md` Step 0. `SKILL.md` and this card are already loaded.
 1. Confirm every `plans/{filename}.md` exists.
 2. `uv run python tools/check_workitem_structure.py --file {plan_path}`, then the orientation read of Step 2 (`tools/view_md_sections.py`, five sections). `Freeze status` must be `Frozen`. Start conditions: a `Blocking? = True` Unknown; `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`; `uv run python tools/check_plan_target_overlaps.py`. Revalidate the frozen inventory. When every row already has a document, go to Step 4.
 3b (once, first). One shared pass timestamp for the pass (`generate_workitem.py` shares it).

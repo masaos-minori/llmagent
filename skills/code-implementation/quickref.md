@@ -1,9 +1,9 @@
 # code-implementation: quick reference
 
-A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load a Step only when it is reached, with the section-read command that `SKILL.md` names (the exact heading of the Step). Read a `workflow-edge.md` section only when a Step names it.
+A card, not a rule source: `workflow.md` owns every rule and wins on any difference. Load each Step as `rules/skill-runtime.md` "Pipeline skill loading order" says.
 
 ## Order (one procedure at a time, Steps 1-7)
-0. Once per session, read `workflow.md` Step 0 (section-read command of `SKILL.md`): it is the single list of files to load and when. `SKILL.md` and this card are already loaded.
+0. Once per session, read `workflow.md` Step 0. `SKILL.md` and this card are already loaded.
 1. Confirm `implementations/{filename}.md` exists. Gate: `uv run python tools/view_workitem.py list --kind implementation-procedure --prefix {timestamp} --format json`, then `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}` (`gated` or a `Gated:` marker: report, do not start).
 2. `uv run python tools/check_workitem_structure.py --file {procedure_path}`; read the procedure in full; `uv run python tools/detect_stale_references.py {procedure_path}` (any mismatch: abort and report).
 3a. `uv run python tools/check_evidence_freshness.py check {procedure_path}`; verify the claims against source. 3b. Correct the procedure on a finding. 3c. Cross-file conflict check. 3d. `git status --short` baseline, then implement; record the file list in the Notes. 3e. Formatting, lint, types, `uv run mypy {file}` for a `tools/*.py` file, then `uv run python tools/run_validation_gates.py` once (`git add -N` new files first; never `--full`).

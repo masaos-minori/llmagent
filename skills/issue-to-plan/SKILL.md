@@ -36,7 +36,7 @@ the filename.
 
 ## Loading order
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 10 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/issue-to-plan/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). A `workflow-edge.md` section is read the same way (`rules/skill-runtime.md` Pipeline skill loading order). `workflow.md` wins over the card on any difference.
+Read `rules/skill-runtime.md` "Pipeline skill loading order" first.
 See `workflow-path-b.md` for the Path B-only toolchain and analysis (load it at Step 5, only when
 Step 3 determined Path B).
 

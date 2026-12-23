@@ -16,7 +16,7 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`skills/code-implementation/SKILL.md`
+`skills/code-implementation/workflow.md`
 
 ### Procedure
 Replace the copied loading sentences with a short reference to the central section.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-191901 | 20261223-191901 | Verified: duplicate scan 4 groups before, 0 after; check_skills_references, check_skill_size and gates pass; tests/tools 3853 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261223-183022_wfeff007_skill-load-rule-dedup.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-191703
-- **Related target files**: `skills/code-implementation/SKILL.md`
+- **Related target files**: `skills/code-implementation/workflow.md`
