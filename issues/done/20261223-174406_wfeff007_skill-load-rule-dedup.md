@@ -57,6 +57,13 @@ Whether paraphrased duplicates exist between `rules/tool-gates.md`, `rules/toolc
 ## AI Implementation Instruction
 Reference, do not delete, unless the rule is a verbatim copy. Keep the loading order unchanged.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Scan run: 7 exact sentences of 90 characters or more appear in 3 or more files, and 21 near-duplicate clusters (token overlap 0.6), so the condition to proceed is met.
+- Corrected: the exact duplicates include `prompts/`, the `workflow-edge.md` headers, and the three `workflow.md` files, which are outside the listed targets.
+- Decided: remove the loading-rule copies from the three pipeline skills (`SKILL.md`, `quickref.md`, `workflow.md`). File headers that describe their own file stay. The acceptance criterion is limited to loading-rule sentences.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

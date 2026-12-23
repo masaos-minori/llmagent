@@ -58,6 +58,13 @@ Where the Plan records new symbols in a machine-readable form is `Needs confirma
 ## AI Implementation Instruction
 Automate only what the Plan already determines. Keep every existing checker as a guard.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `generate_workitem.py` and `generate_repeated_procedures.py` never fill `Release unit`; `generate_procedures_from_spec.py` already does.
+- Corrected: the Plan template has no machine-readable list of new symbols, and `finalize_procedures.py --apply` already adds `(new)` to names the document creates. An earlier-`seq` sibling declaration resolves automatically; a later-sibling declaration is refused by design.
+- Decided: automate `Release unit` only and document the symbol rules. The new-symbol automation and its Acceptance criterion are dropped, because they would need a Plan template change (Out of Scope) or a weaker stale-reference rule.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

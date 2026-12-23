@@ -55,6 +55,13 @@ Whether any CI job or script depends on per-test lines is unknown (check `.githu
 ## AI Implementation Instruction
 Change defaults and documented commands only. Check every consumer of pytest output before removing `-v`.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `addopts` holds `-v`. `summarize_pytest_failures.py` reads the `FAILED`/`ERROR` summary lines and `compare_test_baseline.py` reads JUnit XML, so both keep working.
+- Added: `skills/test-audit/workflow.md` documents a full run with `-v`, and a comment in `tools/check_ci_results.py` names the old `addopts`; both are in scope.
+- Decided: CI keeps its explicit `-v`, and the debugging commands in `python-debug-root-cause` keep `-v`. Assertion diffs are shorter without `-v`; `-v` stays the documented way to see them in full.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

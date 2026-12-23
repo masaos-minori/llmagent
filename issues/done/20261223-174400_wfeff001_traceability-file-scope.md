@@ -57,6 +57,13 @@ N/A: none (the scope needed to resolve a plan or sibling procedure for stale-tar
 ## AI Implementation Instruction
 Change only the discovery scope. Do not rewrite the finding logic. Compare scoped and full-scan output before claiming equality.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `--file` on an archived procedure took 7.3 s; `main` calls `discover_documents()` before filtering.
+- Corrected: no check needs the named document's Plan or sibling procedures. A procedure needs only itself. An active Issue also needs `plans/` and `plans/done/` (`no-plan-yet`); an active Plan also needs `implementations/` and `implementations/done/` (`no-procedure-yet`).
+- Decided: `tools/TOOL_DESCRIPTIONS.md` is not changed, because the option semantics stay the same.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

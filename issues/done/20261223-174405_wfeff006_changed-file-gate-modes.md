@@ -57,6 +57,13 @@ The actual wall time of the fast gate run for a typical change is unknown (the c
 ## AI Implementation Instruction
 Measure first. Stop and report if the end-to-end saving is under 3 s.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Measured: the fast gate run took 12.0 s for a 30-file change and 4.6 s without the three checkers (two runs each).
+- Measured: without `check_test_taxonomy` and `check_archived_status` it took 6.3 s; without `check_mock_patch_targets` alone, 10.1 s (1.9 s saved).
+- Decided: scope the first two only. `check_mock_patch_targets` saves under the 2 s bar and cannot be scoped safely when a source module changes.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

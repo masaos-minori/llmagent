@@ -54,6 +54,12 @@ N/A: none
 ## AI Implementation Instruction
 Change the classifier only. Run the existing tests before and after to prove that earlier classifications are unchanged.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `Run X after the change is committed and pushed` is classified `mixed`.
+- Corrected: boundaries limited to `and`, `then`, comma, and semicolon change an existing classification (`Run the generator to drop ...` becomes `check`, and one existing test fails). With `to` also treated as a clause boundary, a prototype passed all 31 existing tests.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

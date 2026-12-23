@@ -56,6 +56,14 @@ Which of the 36 are needed is unknown. The reference scan did not cover shell hi
 ## AI Implementation Instruction
 Delete nothing without the evidence table. Ask the user before deleting a tool that has a recent commit (under 30 days).
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: 36 of 123 public tools are unreferenced under the stated search. All 36 have a `tools/TOOL_DESCRIPTIONS.md` row.
+- Found: 28 of the 36 had a commit in the last 30 days. `rules/pipeline.md` allows retirement only by an owner-approved change and says to keep a tool when use cannot be ruled out.
+- Found: `summarize_pytest_failures.py` is in the unreferenced list but is required by the acceptance criteria of wfeff003.
+- Decided: this cycle deletes and merges nothing. Deliver the evidence table and decisions; a deletion needs the owner's approval of a named list.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

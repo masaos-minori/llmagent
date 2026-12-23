@@ -55,6 +55,13 @@ Why the `shell` and `cicd` servers do not become healthy in this run (missing de
 ## AI Implementation Instruction
 Keep the change inside the test file. Never terminate processes you did not start.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: four setups of 15.2 to 15.5 s; the file took 63.7 s with 3 passed and 4 skipped.
+- Resolved: both servers exit with code 1 about 1 s after start, and the fixture never checks `proc.poll()`. `shell` stops because `firejail` is not in `PATH`; `cicd` stops at the security posture gate (`server.github_credential:auth_token_missing`). Both are host conditions, not test setup defects (`tests/conftest.py` already sets the MCP tokens).
+- Decided: stop waiting when the process has exited and put the last stderr line in the skip message. Module scope and a start cache are not needed. Do not add a dummy GitHub credential.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue
