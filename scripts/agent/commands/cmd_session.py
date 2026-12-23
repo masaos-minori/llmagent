@@ -281,10 +281,11 @@ class _SessionMixin(MixinBase):
         """Record one maintenance run: register, approve, run, report, in that order.
 
         A second write job against a store that already has a running writer is
-        refused naming the running job id, not queued (REQ-001). The run receives the
-        job's cancellation event, so `/jobs cancel <id>` is the only way it stops, and
-        an awaiter cancelled before the worker finished ends as `outcome_unknown`
-        (REQ-002, REQ-004).
+        refused naming the running job id, not queued (REQ-001). The run enters the
+        controller job state, so Ctrl-C requests this job's own cancellation: a
+        cooperative run stops at its next progress callback, a `not_cancelable` run
+        states the registry's refusal and continues. An awaiter cancelled before the
+        worker finished still ends as `outcome_unknown` (REQ-002, REQ-004).
         """
         registry = self._ctx.services_required.job_registry
         profile = profile_for(operation)
@@ -312,6 +313,15 @@ class _SessionMixin(MixinBase):
             self._out.write_error(f"job {job.job_id}: {decision.detail}")
             return
         registry.start(job)
+
+        def cancel_running_job() -> None:
+            """Ask this job to stop; a refusal reads as the `/jobs cancel` refusal."""
+            result = registry.cancel(job.job_id)
+            if not result.interrupted:
+                self._out.write_error(f"job {result.job_id}: {result.reason}")
+
+        controller = get_input_controller()
+        controller.begin_job(cancel_running_job)
         try:
             outcome = await asyncio.to_thread(run, job.stop_event)
         except asyncio.CancelledError:
@@ -322,6 +332,8 @@ class _SessionMixin(MixinBase):
                 job, outcome=str(exc), verified=False, state=JobState.FAILED
             )
             raise
+        finally:
+            controller.end_job()
         state = (
             JobState.CANCELLED
             if getattr(outcome, "interrupted", False)

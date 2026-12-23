@@ -129,10 +129,10 @@ Update `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` (`REQ-005`), in E
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add failing interrupt cases | In Progress | — | — |  |
-| 2 | Wire the job state and fix docstrings | In Progress | — | — |  |
-| 3 | Update the REPL I/O document | In Progress | — | — |  |
-| 4 | Validate and hand off | Pending | — | — | |
+| 1 | Add failing interrupt cases | Completed | — | 20261223-120808 |  |
+| 2 | Wire the job state and fix docstrings | Completed | — | 20261223-120808 |  |
+| 3 | Update the REPL I/O document | Completed | — | 20261223-120808 |  |
+| 4 | Validate and hand off | Completed | 20261223-122649 | 20261223-122649 | Validation plan commands ran in the end-of-batch full run: pytest Pass and diff-cover Pass (100 percent of the 7 measured added lines in scripts/agent/commands/cmd_session.py); deployment hand-off to skills/deploy/SKILL.md is the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,9 +142,9 @@ Update `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` (`REQ-005`), in E
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093838_01_scripts_agent_commands_cmd_session.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-093838_02_scripts_agent_repl_input_controller.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093838_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-093838_01_scripts_agent_commands_cmd_session.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-093838_02_scripts_agent_repl_input_controller.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093838_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

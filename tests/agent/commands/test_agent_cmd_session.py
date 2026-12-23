@@ -4,6 +4,7 @@ Behavior-lock tests for _SessionMixin slash-command handlers.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import logging
@@ -15,6 +16,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.commands.cmd_session import _SessionMixin
+from agent.repl_input_controller import (
+    InputState,
+    InterruptAction,
+    ReplInputController,
+    get_input_controller,
+    reset_input_controller,
+)
 from agent.services.maintenance_jobs import (
     ApprovalLevel,
     JobState,
@@ -1285,6 +1293,176 @@ class TestCmdSessionJobRecords:
         job = _reported_job(out, registry)
         assert job.verified is False
         assert "success" not in out.lower()
+
+
+# ── Ctrl-C during a maintenance job ────────────────────────────────────────────────
+
+
+@pytest.fixture
+def job_input_controller() -> Iterator[ReplInputController]:
+    """Give one case the shared controller the signal handler reaches, then drop it.
+
+    The interrupt cases move the controller state, so the instance does not outlive
+    the case (Plan Risks).
+    """
+    reset_input_controller()
+    try:
+        yield get_input_controller()
+    finally:
+        reset_input_controller()
+
+
+class TestCmdSessionJobInterrupt:
+    """REQ-001, REQ-002, REQ-003: Ctrl-C cancels the job, not the awaiting command.
+
+    The interrupt arrives through the process-shared controller, exactly as the
+    signal handler reaches it while the command awaits the worker thread.
+    """
+
+    @pytest.mark.asyncio
+    async def test_ctrl_c_during_a_cooperative_job_cancels_the_job(
+        self,
+        capsys: pytest.CaptureFixture,
+        job_input_controller: ReplInputController,
+    ) -> None:
+        from agent.services.models import DbPurgeResult
+
+        cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        started = threading.Event()
+
+        def fake_purge(*args: object, **kwargs: object) -> DbPurgeResult:
+            """Wait for the job's own stop event, as the cooperative run does."""
+            stop = kwargs["stop"]
+            assert isinstance(stop, threading.Event)
+            started.set()
+            return DbPurgeResult(
+                sessions_removed=0,
+                verified=False,
+                interrupted=stop.wait(timeout=5.0),
+            )
+
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.purge.side_effect = fake_purge
+            MockSvc.return_value = mock_svc
+            task = asyncio.create_task(cmd._cmd_session("purge --max-age-days 1"))
+            await asyncio.to_thread(started.wait, 5.0)
+            action = job_input_controller.handle_interrupt()
+            assert action is InterruptAction.CANCEL_JOB
+            await task
+
+        out = capsys.readouterr().out
+        job = _reported_job(out, registry)
+        # AC-1: the stop event the run received is the one the interrupt set.
+        assert job.stop_event.is_set()
+        assert job.state is JobState.CANCELLED
+        assert job.verified is False
+        assert "success" not in out.lower()
+        # AC-2: the command ran to its own report and the state is restored.
+        assert job_input_controller.state is InputState.PROMPT
+
+    @pytest.mark.asyncio
+    async def test_the_job_state_is_entered_and_restored_on_completion(
+        self, job_input_controller: ReplInputController
+    ) -> None:
+        from agent.services.models import DbPurgeResult
+
+        cmd = _make_cmd()
+        started = threading.Event()
+        release = threading.Event()
+
+        def fake_purge(*args: object, **kwargs: object) -> DbPurgeResult:
+            """Hold the worker open so the state is read while the job runs."""
+            started.set()
+            release.wait(timeout=5.0)
+            return DbPurgeResult(sessions_removed=1, verified=True)
+
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.purge.side_effect = fake_purge
+            MockSvc.return_value = mock_svc
+            task = asyncio.create_task(cmd._cmd_session("purge --max-age-days 1"))
+            await asyncio.to_thread(started.wait, 5.0)
+            # AC-2: the running job owns the interrupt state.
+            assert job_input_controller.state is InputState.JOB
+            release.set()
+            await task
+
+        assert job_input_controller.state is InputState.PROMPT
+
+    @pytest.mark.asyncio
+    async def test_the_job_state_is_restored_when_the_run_raises(
+        self, job_input_controller: ReplInputController
+    ) -> None:
+        cmd = _make_cmd()
+        started = threading.Event()
+        release = threading.Event()
+
+        def fake_purge(*args: object, **kwargs: object) -> object:
+            """Fail after the release, so the failure path is the one under test."""
+            started.set()
+            release.wait(timeout=5.0)
+            raise RuntimeError("worker failed")
+
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.purge.side_effect = fake_purge
+            MockSvc.return_value = mock_svc
+            task = asyncio.create_task(cmd._cmd_session("purge --max-age-days 1"))
+            await asyncio.to_thread(started.wait, 5.0)
+            assert job_input_controller.state is InputState.JOB
+            release.set()
+            with pytest.raises(RuntimeError):
+                await task
+
+        assert job_input_controller.state is InputState.PROMPT
+
+    @pytest.mark.asyncio
+    async def test_ctrl_c_during_a_not_cancelable_job_prints_the_refusal(
+        self,
+        capsys: pytest.CaptureFixture,
+        job_input_controller: ReplInputController,
+    ) -> None:
+        from agent.services.models import DbVacuumResult
+
+        cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        started = threading.Event()
+        release = threading.Event()
+
+        def fake_vacuum(*args: object, **kwargs: object) -> DbVacuumResult:
+            """A single statement with no progress callback, ended by the release."""
+            started.set()
+            release.wait(timeout=5.0)
+            return DbVacuumResult(
+                mode="STRICT",
+                page_count_before=12,
+                page_count_after=10,
+                pages_reclaimed=2,
+                verified=True,
+            )
+
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.vacuum.side_effect = fake_vacuum
+            MockSvc.return_value = mock_svc
+            task = asyncio.create_task(cmd._cmd_session("vacuum"))
+            await asyncio.to_thread(started.wait, 5.0)
+            action = job_input_controller.handle_interrupt()
+            assert action is InterruptAction.CANCEL_JOB
+            release.set()
+            await task
+
+        out = capsys.readouterr().out
+        job = _reported_job(out, registry)
+        # AC-3: the registry refused, so the job ended with its own result.
+        assert job.operation == "vacuum"
+        assert job.stop_event.is_set() is False
+        assert job.state is JobState.COMPLETED
+        assert job.verified is True
+        assert f"job {job.job_id}: operation cannot be interrupted" in out
+        assert job_input_controller.state is InputState.PROMPT
 
 
 # ── /session retention ─────────────────────────────────────────────────────────────

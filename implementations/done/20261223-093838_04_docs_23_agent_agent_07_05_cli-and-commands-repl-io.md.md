@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the Ctrl-C bullet | Pending | — | — | Land with documents 01 and 02 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the Ctrl-C bullet | Completed | 20261223-114739 | 20261223-114739 | Land with documents 01 and 02 forward-looking seam sentence dropped; the not_cancelable refusal and the untouched awaiting command are stated; TestCmdSessionJobInterrupt cited |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261223-120505 | 20261223-120646 | check_docs_quality, check_docs_content_policy --strict, check_docs_japanese and check_docs_consistency --domain agent pass; full run at the end of the plan batch; end-of-batch full run: pytest Pass (uv run pytest tests/ -n logical --cov=scripts --cov-report= -m not integration and not production_paths_allowed and not repo_scan, then tests/mcp_servers/mdq/test_mdq_rag_boundary.py) and diff-cover Pass (100 percent of the 7 measured added lines in scripts/agent/commands/cmd_session.py) Files: docs/23_agent/agent_07_05_cli-and-commands-repl-io.md |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

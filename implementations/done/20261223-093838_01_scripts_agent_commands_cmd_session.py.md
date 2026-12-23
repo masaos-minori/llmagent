@@ -69,9 +69,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing interrupt cases (companion) | Pending | — | — | Release unit: tests and wiring land together |
-| 2 | Wire begin_job/end_job with the cancel callback and fix the docstring sentence | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the failing interrupt cases (companion) | Completed | 20261223-114739 | 20261223-114739 | Release unit: tests and wiring land together 4 interrupt cases added; all 4 failed before the wiring (DISCARD_INPUT, state stayed PROMPT); all 4 pass after it |
+| 2 | Wire begin_job/end_job with the cancel callback and fix the docstring sentence | Completed | 20261223-114739 | 20261223-114739 | begin_job follows registry.start with a closure calling registry.cancel(job_id); a refusal prints job <id>: <reason> through write_error in the /jobs cancel wording; a cooperative request prints nothing, so _reported_job still parses one job line; end_job runs in finally on completion, failure, and cancellation |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-120505 | 20261223-120646 | fast gates pass; ruff and mypy clean; targeted run tests/agent/commands plus tests/agent/test_repl_input_controller.py = 504 passed; full suite and diff-cover run once at the end of the plan batch end-of-batch full run for the plan batch: pytest Pass (uv run pytest tests/ -n logical --cov=scripts --cov-report= -m not integration and not production_paths_allowed and not repo_scan, then tests/mcp_servers/mdq/test_mdq_rag_boundary.py) and diff-cover Pass (100 percent of the 7 measured added lines in scripts/agent/commands/cmd_session.py); Files: scripts/agent/commands/cmd_session.py, tests/agent/commands/test_agent_cmd_session.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

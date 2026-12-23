@@ -113,7 +113,7 @@ class ReplInputController:
         return self._state
 
     def set_state(self, state: InputState) -> None:
-        """Set the interrupt state directly (used by tests and the shutdown path)."""
+        """Set the interrupt state directly, bypassing the turn and job transitions."""
         self._state = state
 
     async def _read(self, prompt: str) -> str:
@@ -227,7 +227,7 @@ class ReplInputController:
             self._state = InputState.PROMPT
 
     def begin_job(self, cancel: Callable[[], object]) -> None:
-        """Enter the job state; ``cancel`` requests job cancellation (seam)."""
+        """Enter the job state; ``cancel`` requests the running job's cancellation."""
         self._job_cancel = cancel
         if self._state is not InputState.SHUTDOWN:
             self._state_before_job = self._state
