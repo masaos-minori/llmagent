@@ -92,6 +92,26 @@ def _assert_default_termination_window(terminator: AsyncMock) -> None:
     assert call.kwargs.get("budget") is None
 
 
+class TestStartRotatesStderrLog:
+    """A log left over the limit is rotated before the child is spawned."""
+
+    @pytest.mark.asyncio
+    async def test_start_rotates_with_configured_limits(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        cfg = _make_cfg(max_stderr_log_size_mb=2.0, max_stderr_log_files=4)
+
+        with (
+            patch.object(subprocess, "Popen", side_effect=OSError("stop here")),
+            patch.object(mgr._stderr_log_manager, "open_log", return_value=MagicMock()),
+            patch.object(mgr._stderr_log_manager, "rotate_log") as rotate,
+            pytest.raises(OSError, match="stop here"),
+        ):
+            await mgr.start("test", cfg)
+
+        rotate.assert_called_once_with("test", 2 * 1024 * 1024, 4)
+
+
 class TestGetPgidFailureTracking:
     """REQ-001 / REQ-002: tracking-entry behavior when getpgid fails."""
 
@@ -464,6 +484,25 @@ class TestHealthAndRestartTrackingCharacterization:
 
     @pytest.mark.asyncio
     @pytest.mark.characterization
+    async def test_verify_running_async_rotates_log_with_configured_limits(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        cfg = _make_cfg(max_stderr_log_size_mb=1.0, max_stderr_log_files=7)
+        mgr._records["test"] = _make_record(Mock(pid=1, poll=Mock(return_value=None)))
+
+        with (
+            patch.object(
+                hl_module.HealthChecker,
+                "verify_running_async",
+                AsyncMock(return_value=True),
+            ),
+            patch.object(mgr._stderr_log_manager, "rotate_log") as rotate,
+        ):
+            assert await mgr.verify_running_async("test", cfg) is True
+            assert await mgr.verify_running_async("test", cfg) is True
+
+        rotate.assert_called_once_with("test", 1024 * 1024, 7)
+
     async def test_verify_running_async_returns_cached_failure_within_window(
         self, mgr: HttpServerLifecycleManager
     ) -> None:

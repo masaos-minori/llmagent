@@ -390,6 +390,11 @@ class TestStartHttpSubprocess:
         fail_resp.status_code = 503
 
         with (
+            # A real thread hop would let the event loop read the patched clock.
+            patch(
+                "agent.http_lifecycle_subprocess_launcher.asyncio.to_thread",
+                new=AsyncMock(),
+            ),
             patch("agent.http_lifecycle.subprocess.Popen", return_value=mock_proc),
             patch("agent.http_lifecycle.asyncio.sleep", new=AsyncMock()),
             patch("agent.http_lifecycle.time.monotonic", side_effect=monotonic_values),

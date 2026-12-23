@@ -74,7 +74,6 @@ class TestStderrLogManagerInit:
     def test_empty_dict_state(self):
         mgr = StderrLogManager()
         assert mgr._log_paths == {}
-        assert mgr._generations == {}
 
     def test_defaults_mirror_config_model_defaults(self):
         """The plain-value defaults must stay aligned with the config model defaults."""
@@ -212,6 +211,36 @@ class TestGetLogPath:
         assert mgr.get_log_path("server1") == "/tmp/server1.stderr.log"
 
 
+class TestPerCallRetention:
+    def test_numbering_continues_above_generations_from_an_earlier_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "stderr.log")
+            for name, content in ((path, b"x" * 200), (f"{path}.4", b"old")):
+                with open(name, "wb") as f:
+                    f.write(content)
+            mgr = StderrLogManager(max_log_size_bytes=100, max_log_files=3)
+            mgr._log_paths["server1"] = path
+
+            assert mgr.rotate_log("server1") is True
+
+            with open(f"{path}.4", "rb") as f:
+                assert f.read() == b"old"
+            assert os.path.getsize(f"{path}.5") == 200
+
+    def test_per_call_retention_overrides_the_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "stderr.log")
+            for name in (path, f"{path}.1", f"{path}.2"):
+                with open(name, "wb") as f:
+                    f.write(b"x" * 200)
+            mgr = StderrLogManager(max_log_files=5)
+            mgr._log_paths["server1"] = path
+
+            assert mgr.rotate_log("server1", 100, 1) is True
+
+            assert sorted(os.listdir(tmp)) == ["stderr.log", "stderr.log.3"]
+
+
 class TestRetentionAndWriterCompatibility:
     def test_purge_removes_oldest_generations(self):
         mgr = StderrLogManager(max_log_files=2)
@@ -325,12 +354,6 @@ class TestForget:
         mgr._log_paths["server1"] = "/tmp/server1.stderr.log"
         mgr.forget("server1")
         assert "server1" not in mgr._log_paths
-
-    def test_forget_clears_generation_counter(self):
-        mgr = StderrLogManager()
-        mgr._generations["server1"] = 2
-        mgr.forget("server1")
-        assert "server1" not in mgr._generations
 
     def test_forget_leaves_other_entries_intact(self):
         mgr = StderrLogManager()

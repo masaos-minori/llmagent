@@ -132,6 +132,13 @@ class HttpServerLifecycleManager:
         last_check = self._last_health_check.get(server_key, 0.0)
         if time.monotonic() - last_check < HEALTH_RECHECK_INTERVAL_SEC:
             return self._last_health_result.get(server_key, True)
+        # A long-running server's log is checked at the same interval as its health.
+        await asyncio.to_thread(
+            self._stderr_log_manager.rotate_log,
+            server_key,
+            int(cfg.max_stderr_log_size_mb * 1024 * 1024),
+            cfg.max_stderr_log_files,
+        )
         url = cfg.url.rstrip("/") + "/health"
         try:
             result = await HealthChecker.verify_running_async(

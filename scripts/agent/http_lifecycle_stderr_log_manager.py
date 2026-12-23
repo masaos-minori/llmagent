@@ -12,6 +12,7 @@ import logging
 import os
 import shutil
 import tempfile
+import threading
 from typing import IO
 
 from shared.mcp_config import validate_server_key
@@ -42,9 +43,8 @@ class StderrLogManager:
         self._max_log_size_bytes = max_log_size_bytes or _DEFAULT_MAX_LOG_SIZE_BYTES
         self._max_log_files = max_log_files or _DEFAULT_MAX_LOG_FILES
         self._log_paths: dict[str, str] = {}
-        # Generation counter per server key, kept in the manager rather than derived
-        # from the filesystem state.
-        self._generations: dict[str, int] = {}
+        # Rotation runs in worker threads; one rotation at a time per manager.
+        self._rotate_lock = threading.Lock()
 
     def open_log(self, server_key: str, cfg: object) -> IO[bytes]:
         """Open a stderr log file for the given server key.
@@ -124,7 +124,12 @@ class StderrLogManager:
         except OSError:
             return b""
 
-    def rotate_log(self, server_key: str, max_bytes: int | None = None) -> bool:
+    def rotate_log(
+        self,
+        server_key: str,
+        max_bytes: int | None = None,
+        max_files: int | None = None,
+    ) -> bool:
         """Rotate the stderr log if it exceeds the size limit.
 
         Copy-and-truncate (Plan D2): the content is copied to the rotated generation and
@@ -137,6 +142,8 @@ class StderrLogManager:
             server_key: Unique identifier for the server.
             max_bytes: Size limit for this call; the configured default is used when it
                 is not supplied.
+            max_files: Number of rotated generations to keep; the configured default is
+                used when it is not supplied.
 
         Returns:
             True if rotation occurred, False otherwise.
@@ -146,27 +153,31 @@ class StderrLogManager:
 
         log_file_path = self._log_paths[server_key]
         limit = max_bytes if max_bytes is not None else self._max_log_size_bytes
-        try:
-            if os.path.getsize(log_file_path) <= limit:
+        with self._rotate_lock:
+            try:
+                if os.path.getsize(log_file_path) <= limit:
+                    return False
+
+                # Derived from disk, so generations from an earlier run are not
+                # overwritten.
+                generation = max(self._generation_numbers(log_file_path), default=0) + 1
+                rotated_path = f"{log_file_path}.{generation}"
+                with open(log_file_path, "rb") as src, open(rotated_path, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                os.truncate(log_file_path, 0)
+                logger.info("Rotated stderr log for %s", server_key)
+                self.purge_generations(server_key, max_files)
+                return True
+            except OSError:
                 return False
 
-            generation = self._generations.get(server_key, 0) + 1
-            self._generations[server_key] = generation
-            rotated_path = f"{log_file_path}.{generation}"
-            with open(log_file_path, "rb") as src, open(rotated_path, "wb") as dst:
-                shutil.copyfileobj(src, dst)
-            os.truncate(log_file_path, 0)
-            logger.info("Rotated stderr log for %s", server_key)
-            self.purge_generations(server_key)
-            return True
-        except OSError:
-            return False
-
-    def purge_generations(self, server_key: str) -> int:
-        """Remove rotated generations beyond `max_log_files`, oldest first.
+    def purge_generations(self, server_key: str, max_files: int | None = None) -> int:
+        """Remove rotated generations beyond the retention count, oldest first.
 
         Args:
             server_key: Unique identifier for the server.
+            max_files: Number of generations to keep; the configured default is used
+                when it is not supplied.
 
         Returns:
             Number of generation files removed.
@@ -175,25 +186,30 @@ class StderrLogManager:
             return 0
 
         log_file_path = self._log_paths[server_key]
-        prefix = f"{os.path.basename(log_file_path)}."
-        directory = os.path.dirname(log_file_path)
+        keep = max_files if max_files is not None else self._max_log_files
         try:
-            names = os.listdir(directory)
+            numbers = sorted(self._generation_numbers(log_file_path))
         except OSError:
             return 0
 
-        generations = sorted(
-            (n for n in names if n.startswith(prefix) and n[len(prefix) :].isdigit()),
-            key=lambda n: int(n[len(prefix) :]),
-        )
         removed = 0
-        for name in generations[: max(0, len(generations) - self._max_log_files)]:
+        for number in numbers[: max(0, len(numbers) - keep)]:
             try:
-                os.remove(os.path.join(directory, name))
+                os.remove(f"{log_file_path}.{number}")
                 removed += 1
             except OSError:
                 pass
         return removed
+
+    @staticmethod
+    def _generation_numbers(log_file_path: str) -> list[int]:
+        """Return the generation suffixes of the rotated files present on disk."""
+        prefix = f"{os.path.basename(log_file_path)}."
+        return [
+            int(name[len(prefix) :])
+            for name in os.listdir(os.path.dirname(log_file_path))
+            if name.startswith(prefix) and name[len(prefix) :].isdigit()
+        ]
 
     def get_log_path(self, server_key: str) -> str | None:
         """Return the tracked stderr log path for a server key, or None if untracked."""
@@ -202,9 +218,7 @@ class StderrLogManager:
     def forget(self, server_key: str) -> None:
         """Remove the tracked stderr log path for a server key, if present."""
         self._log_paths.pop(server_key, None)
-        self._generations.pop(server_key, None)
 
     def clear(self) -> None:
         """Remove all tracked stderr log paths."""
         self._log_paths.clear()
-        self._generations.clear()

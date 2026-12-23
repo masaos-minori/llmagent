@@ -13,6 +13,7 @@ successful launch and released only when its exit is confirmed (REQ-001, REQ-002
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import subprocess  # nosec B404 — used to launch admin-controlled MCP server processes
@@ -73,6 +74,14 @@ class SubprocessLauncher:
         """
         stderr_fh = self._stderr_log_manager.open_log(server_key, cfg)
         self._stderr_files[server_key] = stderr_fh
+        # A log left over the limit by an earlier run is rotated before the new child
+        # writes to it; a failed rotation returns False and never fails the start.
+        await asyncio.to_thread(
+            self._stderr_log_manager.rotate_log,
+            server_key,
+            int(cfg.max_stderr_log_size_mb * 1024 * 1024),
+            cfg.max_stderr_log_files,
+        )
         if not cfg.cmd or not cfg.cmd[0]:
             self.close_stderr_log(server_key, stderr_fh)
             raise HttpStartupError(
