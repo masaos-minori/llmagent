@@ -873,6 +873,51 @@ class TestReadInputShutdownRace:
         assert result is None
 
 
+class TestShutdownWaiterLeak:
+    """replref001: a completed read or a raising turn must leave no shutdown-wait task.
+
+    The shutdown event subclass counts every `wait()` that has not reached its
+    end, so a race that leaves its waiter pending is visible without naming the
+    pre-fix closure shapes.
+    """
+
+    class _CountingShutdownEvent(asyncio.Event):
+        """An Event whose unfinished `wait()` calls are counted."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.pending_waits = 0
+
+        async def wait(self) -> bool:  # type: ignore[override]
+            self.pending_waits += 1
+            try:
+                return await super().wait()
+            finally:
+                self.pending_waits -= 1
+
+    @pytest.mark.asyncio
+    async def test_reads_and_a_raising_turn_leave_no_pending_waiter(self) -> None:
+        repl = _make_repl_for_shutdown()
+        loop = repl._input_loop
+        event = self._CountingShutdownEvent()
+        repl._shutdown_event = event
+        loop._shutdown_event = event
+
+        with patch("builtins.input", return_value="hello"):
+            for _ in range(3):
+                assert await loop._read_input() == "hello"
+
+        async def _failing_turn() -> None:
+            raise RuntimeError("turn failed")
+
+        with pytest.raises(RuntimeError, match="turn failed"):
+            await loop._await_turn(asyncio.ensure_future(_failing_turn()), repl._ctx)
+
+        # A cancelled waiter needs one loop iteration to finish (Plan Assumptions).
+        await asyncio.sleep(0.05)
+        assert event.pending_waits == 0
+
+
 class TestPromptReadDoesNotUseAnExecutor:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("with_shutdown_event", [True, False])
@@ -1774,7 +1819,7 @@ class TestCloseResourcesServiceCleanupGuards:
         repl._ctx.services.lifecycle.shutdown_all.assert_called_once()
 
 
-# ── run() _sigterm_handler _turn_active guard ──────────────────────────────────
+# ── run() _sigterm_handler shutdown coordination ───────────────────────────────
 
 
 class TestSigtermHandlerShutdownCoordination:
@@ -1785,9 +1830,8 @@ class TestSigtermHandlerShutdownCoordination:
     coordination with ReplInputLoop — see ReplInputLoop._read_input()/
     _repl_loop(), covered by TestReplLoop's signal tests). Its
     _sigterm_handler now unconditionally sets ctx.conv.shutdown_requested
-    and shutdown_event regardless of whether a turn is active; the
-    previous _turn_active/_input_coro attributes were dead code and have
-    been removed from SignalHandler.
+    and shutdown_event; the dead turn-state attributes SignalHandler once
+    carried have been removed.
     """
 
     @staticmethod
@@ -1817,9 +1861,8 @@ class TestSigtermHandlerShutdownCoordination:
         return captured
 
     @pytest.mark.asyncio
-    async def test_sets_shutdown_requested_and_event_when_turn_active(self) -> None:
+    async def test_sets_shutdown_requested_and_event(self) -> None:
         repl = _make_bare_repl()
-        repl._turn_active = True
 
         handlers = await self._run_and_capture_handler(repl)
         assert handlers, "signal handler was not registered via add_signal_handler"
@@ -1829,14 +1872,12 @@ class TestSigtermHandlerShutdownCoordination:
         assert repl._shutdown_event.is_set()
 
     @pytest.mark.asyncio
-    async def test_sets_shutdown_requested_and_event_when_turn_not_active(
-        self,
-    ) -> None:
+    async def test_sets_shutdown_requested_and_event_on_repeated_calls(self) -> None:
         repl = _make_bare_repl()
-        repl._turn_active = False
 
         handlers = await self._run_and_capture_handler(repl)
         assert handlers, "signal handler was not registered via add_signal_handler"
+        handlers[0]()
         handlers[0]()
 
         assert repl._ctx.conv.shutdown_requested is True

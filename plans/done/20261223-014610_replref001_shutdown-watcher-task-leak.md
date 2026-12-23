@@ -105,8 +105,8 @@ N/A: internal behavior.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the leak cases | In Progress | — | — |  |
-| 2 | Replace both races | In Progress | — | — |  |
+| 1 | Add the leak cases | Completed | — | 20261223-153340 |  |
+| 2 | Replace both races | Completed | — | 20261223-153340 |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: internal behavior.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093841_01_scripts_agent_repl_input_loop.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-093841_01_scripts_agent_repl_input_loop.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

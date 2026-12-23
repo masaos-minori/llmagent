@@ -51,8 +51,9 @@ class ReplInputLoop:
 
     Shutdown coordination:
         - shutdown_event is the single source of truth for shutdown signaling
-        - _shutdown_watcher sets shutdown_done when shutdown_event fires
-        - _read_input checks shutdown_done to decide whether to abort input
+        - _race_with_shutdown owns both shutdown races and cancels its waiter
+          on every path, so no shutdown-wait task outlives a race
+        - _read_input checks the race outcome to decide whether to abort input
         - Signal handler delegates cancellation to shutdown_event.set() (see signal_handler.py)
         - the shutdown budget decides acceptance: no command or turn is dispatched
           once its phase is not accepting, and the graceful window is its remaining
@@ -81,7 +82,6 @@ class ReplInputLoop:
         self._view = view
         self._shutdown_event = shutdown_event
         self._budget = budget
-        self._turn_active: bool = False
         self._input_coro: asyncio.Task[InputResult] | None = None
         self._input: ReplInputController = (
             controller if controller is not None else get_input_controller()
@@ -216,6 +216,29 @@ class ReplInputLoop:
         )
         return ""
 
+    async def _race_with_shutdown(self, task: "asyncio.Future[Any]") -> bool:
+        """Race *task* against the shutdown event; report whether the waiter won.
+
+        The single shutdown-race helper (replref001 REQ-002): it creates the
+        shutdown-event waiter, awaits ``asyncio.wait`` with FIRST_COMPLETED, and
+        cancels the waiter in ``finally``, so no shutdown-wait task survives the
+        race on any path (REQ-001). It never cancels *task*: the callers own
+        that decision.
+        """
+        event = self._shutdown_event
+        if event is None:
+            # Both callers only race when a shutdown event exists (REQ-004: the
+            # no-event branches never enter the helper).
+            raise RuntimeError("shutdown race requires a shutdown event")
+        waiter = asyncio.ensure_future(event.wait())
+        try:
+            done, _pending = await asyncio.wait(
+                {task, waiter}, return_when=asyncio.FIRST_COMPLETED
+            )
+            return waiter in done
+        finally:
+            waiter.cancel()
+
     async def _read_input(self) -> str | None:
         """Read a single input line through the controller, with multiline continuation."""
         request = InputRequest(PromptKind.NORMAL, "> ")
@@ -223,26 +246,14 @@ class ReplInputLoop:
         if shutdown_event is not None:
             input_coro = asyncio.ensure_future(self._input.submit(request))
             self._input_coro = input_coro
-            shutdown_done = False
-
-            async def _shutdown_watcher() -> None:
-                """Wait for shutdown event and signal completion."""
-                nonlocal shutdown_done
-                await shutdown_event.wait()
-                shutdown_done = True
-
-            shutdown_coro = asyncio.ensure_future(_shutdown_watcher())
             try:
-                done, pending = await asyncio.wait(
-                    {input_coro, shutdown_coro},
-                    return_when=asyncio.FIRST_COMPLETED,
-                )
+                shutdown_won = await self._race_with_shutdown(input_coro)
             except Exception:
                 input_coro.cancel()
-                shutdown_coro.cancel()
                 raise
-            # _read_input performs cancellation on the shutdown-done branch
-            if shutdown_done or shutdown_coro in done:
+            # _read_input keeps cancelling its own input task on the shutdown-won
+            # branch; only the waiter's cleanup lives in the helper.
+            if shutdown_won:
                 input_coro.cancel()
                 try:
                     await input_coro
@@ -345,32 +356,24 @@ class ReplInputLoop:
     ) -> "_TurnFlow":
         """Wait for one turn, racing it against shutdown; report how the loop goes on."""
         if self._shutdown_event is not None and not self._shutdown_event.is_set():
-            shutdown_task: asyncio.Future[Any] = asyncio.ensure_future(
-                self._shutdown_event.wait()
-            )
-            done, pending = await asyncio.wait(
-                {dispatch_task, shutdown_task},
-                return_when=asyncio.FIRST_COMPLETED,
-            )
-            if dispatch_task in done and shutdown_task not in done:
+            shutdown_won = await self._race_with_shutdown(dispatch_task)
+            # Read the dispatch state immediately: with no await between the
+            # helper's return and this check, the both-completed order is kept.
+            dispatch_done = dispatch_task.done()
+            if dispatch_done and not shutdown_won:
                 # dispatch finished first and shutdown has not (yet)
                 # fired — the normal, no-shutdown-race case.
                 if dispatch_task.cancelled() and self._turn_cancel_pending():
-                    shutdown_task.cancel()
                     self._turn_cancelled()
                     return self._flow_after_interrupt()
                 dispatch_task.result()  # propagate exception if any
-                if shutdown_task in pending:
-                    shutdown_task.cancel()
                 return _TurnFlow.CONTINUE
-            # shutdown_task completed first, or both completed in the
+            # The waiter completed first, or both completed in the
             # same tick (dispatch finishing right as shutdown fires) —
             # either way, exit rather than looping back to _read_input.
-            if dispatch_task in done:
+            if dispatch_done:
                 dispatch_task.result()  # propagate exception if any
-            if shutdown_task in pending:
-                shutdown_task.cancel()
-            if dispatch_task in pending:
+            else:
                 window = self._graceful_window()
                 dispatch_task.cancel()
                 try:
@@ -396,7 +399,6 @@ class ReplInputLoop:
 
     async def _guarded_turn(self, line: str, ctx: "AgentContext") -> "_TurnFlow":
         """Run one turn, containing per-turn errors so the session stays usable."""
-        self._turn_active = True
         ctx.conv.is_processing = True
         try:
             dispatch_task = asyncio.ensure_future(self._dispatch_line(line, ctx))
@@ -421,7 +423,6 @@ class ReplInputLoop:
         except Exception as exc:  # noqa: BLE001 — contain unexpected per-turn errors so the interactive session stays usable after a failing turn
             self._surface_turn_error(exc)
         finally:
-            self._turn_active = False
             self._input.end_turn()
             self._turn_cancel_requested = False
             ctx.conv.is_processing = False
