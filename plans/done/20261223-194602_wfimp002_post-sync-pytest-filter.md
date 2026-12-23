@@ -89,7 +89,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the command and point to section 6 | Pending | — | — | |
+| 1 | Replace the command and point to section 6 | Completed | — | 20261223-212555 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,7 +99,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212538_01_skills_git-commit-and-sync_workflow.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -117,3 +117,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 |---|---|---|---|---|---|---|
 | REQ-001 | Acceptance Criteria | `skills/git-commit-and-sync/workflow.md` | 1 | AC-1, AC-2 | rg check | Confirmed by repository evidence |
 | REQ-002 | Constraints | `skills/git-commit-and-sync/workflow.md` | 1 | AC-1, AC-2 | diff review | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212538 -->

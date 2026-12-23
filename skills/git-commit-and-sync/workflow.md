@@ -272,7 +272,7 @@ first commit. Nothing is unstaged and no command forbidden by `SKILL.md` Core ru
 
 ## Phase 7: Sync (Fetch, Fast-Forward, or Rebase)
 
-Replaces `git pull --ff-only`: `git fetch`, then an explicit fast-forward-or-rebase decision.
+Replaces `git pull --ff-only` with an explicit fast-forward-or-rebase decision.
 
 Always run first:
 
@@ -343,10 +343,10 @@ so it can be reported.
 git rebase @{u}
 ```
 
-This MUST be a plain, non-interactive rebase onto the current branch's own upstream
-only — never `rebase -i`, never `rebase --onto` with a different target.
+Plain, non-interactive, onto the branch's own upstream only: never `rebase -i` or
+`rebase --onto`.
 
-If the rebase completes with no conflicts, continue to Post-Sync Validation below.
+With no conflicts, continue to Post-Sync Validation.
 
 If the rebase reports a conflict, capture the conflicted files before aborting:
 
@@ -381,14 +381,14 @@ If Python files under `scripts/` or `tests/` were touched by the fast-forward or
 also run the tests. Start with the touched files under `tests/` plus, for each touched
 `scripts/<path>/<name>.py`, the matching `tests/<path>/test_<name>.py` when it exists
 (`git diff --name-only ORIG_HEAD HEAD` lists them). Run the whole suite only when no
-matching test file exists or the user asks:
+matching test file exists or the user asks (`rules/toolchain.md` section 6):
 
 ```bash
-uv run pytest tests/ -x -q
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"
 ```
 
-Delegate to `python-test-and-fix` if tests fail, or to `python-lint-typecheck` if
-lint/type gates fail, per `SKILL.md` Composition rules.
+Delegate failing tests to `python-test-and-fix`, failing lint/type gates to
+`python-lint-typecheck` (`SKILL.md` Composition rules).
 
 If validation fails after a rebase, the branch stays in its rebased state and is not
 pushed. MUST NOT roll back with `reset --hard`; report the pre-rebase SHA recorded above
