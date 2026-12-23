@@ -298,3 +298,22 @@ def test_missing_inputs_are_usage_errors(env: Path) -> None:
         grp.main([str(plan), "--rows", "x", "--body-template", str(env / "absent.md")])
         == 2
     )
+
+
+def test_release_unit_is_filled_from_the_plan() -> None:
+    plan = (
+        "## Implementation steps\n1. **Phase 1: a**\n   - [ ] Change `tools/a.py`\n\n"
+        "### Release units\n**Unit**: first | **Phases**: 1 | **Reason**: r\n"
+    )
+
+    text = grp.render_document(
+        "**Release unit**: N/A: not part of a release unit\n",
+        grp.PlanRow("tools/a.py", "Modify a.", "REQ-001"),
+        "01",
+        "20260101-000000",
+        "N/A",
+        "plans/p.md",
+        plan,
+    )
+
+    assert "**Release unit**: first\n" in text

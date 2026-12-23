@@ -16,10 +16,10 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`tools/TOOL_DESCRIPTIONS.md`
+`skills/plan-to-implementation-procedure/workflow.md`
 
 ### Procedure
-State the automatic fill in the two generator rows.
+Replace the manual Release unit bullet with the automatic rule and state which new-name bookkeeping is automatic.
 
 ### Method
 Edit in place, smallest change.
@@ -37,7 +37,7 @@ N/A: no trust boundary changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_tool_descriptions_sync.py`
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
 - The validation command passes and the Plan's criteria for REQ-004 hold.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190505 | 20261223-190505 | Verified: 111 tests passed, gates pass, workflow.md within its ceiling. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190505 | 20261223-190505 | Verified: 111 tests passed, gates pass, workflow.md within its ceiling. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190505 | 20261223-190505 | Verified: 111 tests passed, gates pass, workflow.md within its ceiling. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190505 | 20261223-190505 | Verified: 111 tests passed, gates pass, workflow.md within its ceiling. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261223-183002_wfeff005_procedure-bookkeeping-auto.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-185614
-- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`

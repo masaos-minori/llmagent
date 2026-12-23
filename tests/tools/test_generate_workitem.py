@@ -900,3 +900,38 @@ class TestIssueTitleSlugRule:
         assert slug == "eventbus-001-dlq-requeue"
         assert _CANONICAL_ISSUE_SLUG_RE.fullmatch(slug)
         assert len(re.split(r"[_-]", slug)) <= 4
+
+
+_UNIT_PLAN = """## Implementation steps
+1. **Phase 1: a**
+   - [ ] Change `tools/a.py` and `tools/both.py`
+2. **Phase 2: b**
+   - [ ] Change `tools/both.py` and `tools/out.py`
+
+### Release units
+**Unit**: first | **Phases**: 1 | **Reason**: r
+"""
+
+
+class TestFillReleaseUnit:
+    _LINE = "**Release unit**: N/A: not part of a release unit"
+
+    @pytest.mark.parametrize(
+        ("target", "expected"),
+        [("tools/a.py", "**Release unit**: first"), ("tools/out.py", _LINE)],
+    )
+    def test_unit_follows_the_citing_phases(self, target: str, expected: str) -> None:
+        assert gw.fill_release_unit(self._LINE, _UNIT_PLAN, target) == expected
+
+    def test_several_units_keep_the_default_and_are_reported(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        plan = _UNIT_PLAN + "**Unit**: second | **Phases**: 2 | **Reason**: r\n"
+
+        assert gw.fill_release_unit(self._LINE, plan, "tools/both.py") == self._LINE
+        assert "first, second" in capsys.readouterr().err
+
+    def test_plan_without_units_is_unchanged(self) -> None:
+        plan = "## Implementation steps\n"
+
+        assert gw.fill_release_unit(self._LINE, plan, "tools/a.py") == self._LINE

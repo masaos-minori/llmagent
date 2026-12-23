@@ -84,9 +84,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
-from tools._workitem_fields import field_value
+from tools._workitem_fields import field_value, release_units
 from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
 from tools._workitem_slug_rules import normalize_issue_slug
+from tools.append_plan_work_items import parse_phase_citations
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -434,6 +435,31 @@ def _emit_skeleton(output_path: Path, skeleton: str, dry_run: bool) -> None:
     print(f"Created {relative}")
 
 
+_DEFAULT_RELEASE_UNIT_RE = re.compile(r"^(\*\*Release unit\*\*:) N/A.*$", re.MULTILINE)
+
+
+def fill_release_unit(document: str, plan_content: str, target_file_path: str) -> str:
+    """Name the release unit whose phases cite the target, when exactly one does.
+
+    Several matching units are reported and the default line stays; so does it for a
+    Plan without units.
+    """
+    units = release_units(plan_content)
+    if not units:
+        return document
+    phases = set(parse_phase_citations(plan_content).get(target_file_path, []))
+    names = [name for name, unit in units.items() if phases & set(unit)]
+    if len(names) > 1:
+        print(
+            f"warning: {target_file_path} is in several release units, name one: "
+            f"{', '.join(names)}",
+            file=sys.stderr,
+        )
+    if len(names) != 1:
+        return document
+    return _DEFAULT_RELEASE_UNIT_RE.sub(lambda m: f"{m.group(1)} {names[0]}", document)
+
+
 def generate_all_rows(args: argparse.Namespace, timestamp: str) -> int:
     """Batch mode for `--kind implementation-procedure --all-rows`: generate
     one skeleton per row of the source Plan's `Implementation Target Files`
@@ -480,6 +506,7 @@ def generate_all_rows(args: argparse.Namespace, timestamp: str) -> int:
             [],
             pass_timestamp,
         )
+        skeleton = fill_release_unit(skeleton, plan_content, target_file_path)
         collision = check_collision(output_path)
         if collision is not None:
             print(f"SKIP (exists): {collision.relative_to(REPO_ROOT)}")
@@ -533,14 +560,16 @@ def render_implementation_procedure(
     skeleton = extract_fenced_skeleton(TEMPLATE_IMPLEMENTATION_PROCEDURE)
     if companions:
         skeleton = apply_companions(skeleton, args.target_file_path, companions)
+    plan_content = source_plan_path.read_text(encoding="utf-8")
     skeleton = fill_traceability(
         skeleton,
         source_plan_path,
-        source_plan_path.read_text(encoding="utf-8"),
+        plan_content,
         args.target_file_path,
         companions,
         pass_timestamp,
     )
+    skeleton = fill_release_unit(skeleton, plan_content, args.target_file_path)
     output_path = implementation_procedure_output_path(
         pass_timestamp, args.seq, args.target_file_path
     )

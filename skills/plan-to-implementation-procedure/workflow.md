@@ -323,10 +323,9 @@ For each row in `Implementation Target Files`, in the order they appear in that 
 - If investigation instead reveals that this row's approach needs to change but no additional file is involved (a Plan Gap): read the "Step 3c: Plan Gap" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 - Apply `rules/workflow-lifecycle.md` Requirement Reference Format in the generated
   document (see `templates/implementation-procedure.md`).
-- Fill the `Release unit` line of `## Scope`: take the Plan's `Implementation steps` entry that
-  cites this row's `File Path` (the step-to-row mapping Step 4 uses); when that step number is
-  listed in `Phases` of a `### Release units` entry, write that unit's name, otherwise leave the
-  default `N/A: not part of a release unit`.
+- `Release unit` and new names: the generators fill the unit (by hand only when one reports
+  several). `finalize_procedures.py --apply` marks created names; an earlier sibling's name
+  resolves itself, a later sibling's is refused (change the row order or the declaration).
 - Judge each row against the template's "Lightweight fill for small rows" criteria
   (`templates/implementation-procedure.md` Notes) and shrink the optional-detail sections
   accordingly. This changes only the section bodies — it never merges rows, drops

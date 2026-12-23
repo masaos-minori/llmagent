@@ -143,6 +143,7 @@ def render_document(
     timestamp: str,
     source_issue: str,
     plan_rel: str,
+    plan_text: str,
 ) -> str:
     """Fill the template placeholders and append the row's Traceability block."""
     body = template
@@ -153,6 +154,7 @@ def render_document(
         ("timestamp", timestamp),
     ):
         body = body.replace("{" + key + "}", value)
+    body = gw.fill_release_unit(body, plan_text, row.path)
     trace = (
         "\n## Traceability\n"
         "- **Workflow phase**: plan-to-implementation-procedure\n"
@@ -206,7 +208,9 @@ def run(
         if dry_run:
             print(f"would create {out}")
             continue
-        text = render_document(template, row, seq, timestamp, source_issue, plan_rel)
+        text = render_document(
+            template, row, seq, timestamp, source_issue, plan_rel, plan_text
+        )
         atomic_write_text(out, text)
         created.append(out)
     if dry_run:
