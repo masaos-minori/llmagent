@@ -119,8 +119,8 @@ Consumer scan (`rg`, checked in Step 3): the importer and one test (target rows)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move TokenDisplay | In Progress | — | — |  |
-| 2 | Regenerate and verify | Pending | — | — | |
+| 1 | Move TokenDisplay | Completed | — | 20261223-153540 |  |
+| 2 | Regenerate and verify | Completed | — | 20261223-153540 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,11 +130,11 @@ Consumer scan (`rg`, checked in Step 3): the importer and one test (target rows)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-151741_01_tests_agent_commands_test_cmd_context_refactor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151741_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261223-151741_03_scripts_agent_commands_token_display.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151741_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-151741_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151741_01_tests_agent_commands_test_cmd_context_refactor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151741_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-151741_03_scripts_agent_commands_token_display.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151741_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-151741_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

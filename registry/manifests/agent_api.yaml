@@ -55,6 +55,11 @@ entries:
   name: StatsViewModel
   signature: class StatsViewModel
   summary: Aggregated statistics from an active agent session.
+- file: scripts/agent/commands/cmd_context.py
+  kind: class
+  name: TokenDisplay
+  signature: class TokenDisplay
+  summary: Provides token count display methods.
 - file: scripts/agent/commands/cmd_mcp.py
   kind: function
   name: llm_visible_tool_count
@@ -126,11 +131,6 @@ entries:
   name: SessionTitleGen
   signature: class SessionTitleGen
   summary: Handles session title generation (LLM-based with fallback).
-- file: scripts/agent/commands/token_display.py
-  kind: class
-  name: TokenDisplay
-  signature: class TokenDisplay
-  summary: Provides token count display methods.
 - file: scripts/agent/commands/utils.py
   kind: class
   name: ParsedArgs

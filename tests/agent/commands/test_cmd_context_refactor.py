@@ -8,8 +8,7 @@ import dataclasses
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-from agent.commands.cmd_context import _ContextMixin
-from agent.commands.token_display import _token_source_label
+from agent.commands.cmd_context import _ContextMixin, _token_source_label
 from agent.repository_context import RepositoryContextSnapshot, SnapshotSourceEntry
 from agent.services.context_view import (
     collect_context_state,

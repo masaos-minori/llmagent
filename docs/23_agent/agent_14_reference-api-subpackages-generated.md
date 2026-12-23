@@ -39,6 +39,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
 | `scripts/agent/commands/cmd_config_stats.py` | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
+| `scripts/agent/commands/cmd_context.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |
 | `scripts/agent/commands/cmd_mcp.py` | `llm_visible_tool_count` | `def llm_visible_tool_count(diag_rows) -> int` | Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``). |
 | `scripts/agent/commands/command_defs.py` | `ArgSpec` | `class ArgSpec` | One argument of a command or subcommand. |
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
@@ -53,7 +54,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
 | `scripts/agent/commands/registry.py` | `CommandRegistry` | `class CommandRegistry` | Slash-command dispatcher for AgentREPL. |
 | `scripts/agent/commands/session_title.py` | `SessionTitleGen` | `class SessionTitleGen` | Handles session title generation (LLM-based with fallback). |
-| `scripts/agent/commands/token_display.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |
 | `scripts/agent/commands/utils.py` | `ParsedArgs` | `class ParsedArgs` | Structured result of command argument parsing. |
 |  | `parse_command_args` | `def parse_command_args(tokens) -> ParsedArgs` | Parse command tokens into a structured ParsedArgs. |
 |  | `parse_int_arg` | `def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int` | — |

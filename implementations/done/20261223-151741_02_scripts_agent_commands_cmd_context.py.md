@@ -1,9 +1,9 @@
 ## Goal
-- Modify: import `_token_source_label` from `cmd_context`.
+- Modify: define the helper and the class in this module, add the `ContextStateView` type-checking import, and drop the module import.
 
 ## Scope
 **Release unit**: token-display-merge
-- One file: `tests/agent/commands/test_cmd_context_refactor.py`.
+- One file: `scripts/agent/commands/cmd_context.py`.
 
 ## Assumptions
 - The two earlier Plans leave the `TokenDisplay` import and base list in place.
@@ -22,14 +22,18 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/agent/commands/test_cmd_context_refactor.py`
+`scripts/agent/commands/cmd_context.py`
 ### Procedure
-- Change the import in `tests/agent/commands/test_cmd_context_refactor.py` (REQ-002).
+- Re-run `tools/scan_import_graph.py` and `lint-imports` before the change, as ADR-019 requires (REQ-003; `scripts/agent/commands/cmd_context.py`).
+- Move the helper and class into `scripts/agent/commands/cmd_context.py` (REQ-001).
+- Run the Validation plan for `scripts/agent/commands/cmd_context.py` (REQ-003).
+- Hand off deployment to `skills/deploy/SKILL.md` for `scripts/agent/commands/cmd_context.py` after commit and push; deploying is the user's decision.
 ### Method
-- It imports the removed module.
+- It is the only production importer.
 ### Details
-- It imports the removed module.
-- `REQ-002`: The one test import is repointed, and the manifest and generated table are regenerated.
+- It is the only production importer.
+- `REQ-001`: `TokenDisplay` and `_token_source_label` are defined in `cmd_context.py` with unchanged bodies, `_ContextMixin` keeps `TokenDisplay` as its first base, and `token_display.py` no longer exists.
+- `REQ-003`: `/context` output is unchanged, and the import layer contracts and module size limit still pass.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -50,7 +54,8 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-2` (REQ-002): The refactor tests pass and `tools/generate_reference_table.py --check` reports no drift.
+- `AC-1` (REQ-001): `rg -n token_display scripts tests tools` prints nothing and `_ContextMixin` lists `TokenDisplay` before `MixinBase`.
+- `AC-3` (REQ-003): The command tests, `lint-imports` (10 kept) and `tools/check_module_size.py` pass.
 
 ## Out of Scope
 - Inlining the method into `_ContextMixin`, any change to the printed lines, other ADR-019 candidates, and editing the dated ADR-019 inventory.
@@ -60,9 +65,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,10 +81,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`, `REQ-003`
 - **Source issue**: issues/20261223-003829_cmdref009_merge-token-display-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-025415_cmdref009_merge-token-display-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151741
-- **Related target files**: `tests/agent/commands/test_cmd_context_refactor.py`
+- **Related target files**: `scripts/agent/commands/cmd_context.py`

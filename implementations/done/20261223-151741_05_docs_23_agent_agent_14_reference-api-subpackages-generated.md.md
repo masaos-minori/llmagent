@@ -1,9 +1,9 @@
 ## Goal
-- Delete the module.
+- Modify the generated block by regenerating it.
 
 ## Scope
 **Release unit**: token-display-merge
-- One file: `scripts/agent/commands/token_display.py`.
+- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
 
 ## Assumptions
 - The two earlier Plans leave the `TokenDisplay` import and base list in place.
@@ -22,14 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/token_display.py`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 ### Procedure
-- Delete `scripts/agent/commands/token_display.py` (REQ-001).
+- Run `tools/generate_reference_table.py --manifests` for `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (REQ-002).
 ### Method
-- Its only content moves.
+- It lists symbols under the removed path.
 ### Details
-- Its only content moves.
-- `REQ-001`: `TokenDisplay` and `_token_source_label` are defined in `cmd_context.py` with unchanged bodies, `_ContextMixin` keeps `TokenDisplay` as its first base, and `token_display.py` no longer exists.
+- It lists symbols under the removed path.
+- `REQ-002`: The one test import is repointed, and the manifest and generated table are regenerated.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -41,16 +41,10 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/commands`
-- `uv run python tools/generate_reference_table.py --check`
-- `uv run python tools/check_module_size.py`
-- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
-- `PYTHONPATH=scripts uv run lint-imports`
-- `rules/toolchain.md` section 7
-- `uv run python tools/run_validation_gates.py`
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
-- `AC-1` (REQ-001): `rg -n token_display scripts tests tools` prints nothing and `_ContextMixin` lists `TokenDisplay` before `MixinBase`.
+- `AC-2` (REQ-002): The refactor tests pass and `tools/generate_reference_table.py --check` reports no drift.
 
 ## Out of Scope
 - Inlining the method into `_ContextMixin`, any change to the printed lines, other ADR-019 candidates, and editing the dated ADR-019 inventory.
@@ -60,9 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,10 +69,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-003829_cmdref009_merge-token-display-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-025415_cmdref009_merge-token-display-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151741
-- **Related target files**: `scripts/agent/commands/token_display.py`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

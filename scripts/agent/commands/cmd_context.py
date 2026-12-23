@@ -18,10 +18,10 @@ Clear/system logic delegates to agent.services.conversation_service.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from agent.commands.command_defs_list import command_def
 from agent.commands.mixin_base import MixinBase
-from agent.commands.token_display import TokenDisplay
 from agent.commands.utils import parse_command_args, parse_int_arg
 from agent.history import HistoryCompressionError
 from agent.services.context_view import collect_context_state
@@ -32,9 +32,44 @@ from agent.turn_persistence import (
     commit_compressed_history,
 )
 
+if TYPE_CHECKING:
+    from agent.services.models import ContextStateView
+
 logger = logging.getLogger(__name__)
 
 CONTEXT_PREVIEW_LENGTH = 120
+
+
+def _token_source_label(token_is_exact: bool, tokenize_configured: bool) -> str:
+    """Return a human-readable label for the token count source."""
+    if token_is_exact:
+        return "LLM usage"
+    if tokenize_configured:
+        return "/tokenize (next turn)"
+    return "category-aware estimate"
+
+
+class TokenDisplay(MixinBase):
+    """Provides token count display methods."""
+
+    def _print_token_line(self, state: ContextStateView) -> None:
+        """Print token count / estimate with source label and optional limit info."""
+        token_estimate = state.token_estimate or 0
+        token_limit = state.token_limit
+        token_limit_str = f"{token_limit:,}" if token_limit > 0 else "disabled"
+        token_label = "Token count  " if state.token_is_exact else "Token estimate"
+        src = _token_source_label(state.token_is_exact, state.tokenize_configured)
+        if token_limit > 0:
+            token_pct = int(token_estimate * 100 / token_limit)
+            token_value = f"{token_estimate:,} ({src}, limit={token_limit:,} [active] {token_pct}%)"
+        else:
+            token_value = f"{token_estimate:,} ({src})"
+        self._out.write_kv(
+            [
+                (token_label, token_value),
+                ("Token limit     ", token_limit_str),
+            ]
+        )
 
 
 class _ContextMixin(TokenDisplay, MixinBase):

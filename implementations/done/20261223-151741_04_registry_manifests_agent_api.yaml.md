@@ -1,9 +1,9 @@
 ## Goal
-- Modify the generated block by regenerating it.
+- Modify the manifest by regenerating it.
 
 ## Scope
 **Release unit**: token-display-merge
-- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
+- One file: `registry/manifests/agent_api.yaml`.
 
 ## Assumptions
 - The two earlier Plans leave the `TokenDisplay` import and base list in place.
@@ -22,7 +22,7 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+`registry/manifests/agent_api.yaml`
 ### Procedure
 - Run `tools/generate_reference_table.py --manifests` for `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (REQ-002).
 ### Method
@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-153540 | 20261223-153540 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-025415_cmdref009_merge-token-display-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151741
-- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+- **Related target files**: `registry/manifests/agent_api.yaml`
