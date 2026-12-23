@@ -5,7 +5,7 @@ Regression coverage for the workflow_db_path configuration contract
 - the repository ``config/agent.toml`` carries the ``workflow_db_path`` key
 - ``build_db_config()`` resolves the mapping the owning process supplies, including
   that key, and rejects a malformed one; it reads no configuration file itself
-- ``build_db_config()`` populates ``embedding_dims`` from ``db.store_protocols.get_embedding_dims()``
+- ``build_db_config()`` populates ``embedding_dims`` from ``shared.vector_validation.get_embedding_dims()``
   and ignores a supplied key of that name; ``DbConfig`` rejects a dimension below 1
 - ``scripts/db/config.py`` contains exactly one ``"/opt/llm/db/workflow.sqlite"``
   literal: the ``DbConfig`` field default
@@ -31,7 +31,7 @@ from db.config import (
     build_capacity_thresholds,
     build_db_config,
 )
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

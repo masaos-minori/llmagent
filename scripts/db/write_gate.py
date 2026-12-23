@@ -154,11 +154,6 @@ class WriteGate:
             else:
                 self._state = WriteGateState.CLOSED
 
-    def close_now(self) -> None:
-        """Move the gate straight to `closed`, skipping the settling window."""
-        with self._lock:
-            self._state = WriteGateState.CLOSED
-
     def reset(self) -> None:
         """Return the gate to `open` with a zero counter.
 

@@ -17,8 +17,7 @@ import httpx
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_hot_config import LlmHotConfigHandler
 from shared.llm_reconnect import LlmReconnectHandler
-from shared.llm_types import LLMResponse
-from shared.types import LLMMessage
+from shared.types import LLMMessage, LLMResponse
 
 logger = logging.getLogger(__name__)
 

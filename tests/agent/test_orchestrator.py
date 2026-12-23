@@ -47,7 +47,7 @@ from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.llm_exceptions import LLMErrorKind, LLMTransportError
-from shared.llm_types import LLMMessage, LLMResponse
+from shared.types import LLMMessage, LLMResponse
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import (

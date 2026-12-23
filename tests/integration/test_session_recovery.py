@@ -392,7 +392,7 @@ def _disabled_config(tmp_path: Path, session_db_path: str) -> DbConfig:
 
 def _build_disabled_session_db(path: Path, *, corrupt: bool) -> None:
     from db.schema_sql import build_session_schema_sql
-    from db.store_protocols import get_embedding_dims
+    from shared.vector_validation import get_embedding_dims
 
     conn = sqlite3.connect(str(path))
     conn.execute("PRAGMA journal_mode=WAL")

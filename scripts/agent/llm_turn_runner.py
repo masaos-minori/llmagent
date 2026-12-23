@@ -15,8 +15,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from shared.json_utils import dumps, now_iso_raw
 from shared.llm_exceptions import LLMTransportError
-from shared.otel_noop import NoOpSpan
-from shared.otel_tracer import SpanProtocol, TracerProtocol
+from shared.otel_tracer import NoOpSpan, SpanProtocol, TracerProtocol
 from shared.types import LLMMessage
 
 from agent.context_budget_gate import check_final_payload_budget

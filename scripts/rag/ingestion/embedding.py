@@ -18,10 +18,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import httpx
-from db.store_protocols import validate_embedding_blob
 from shared.json_utils import parse_http_json_value
 from shared.logger import Logger
-from shared.vector_validation import embedding_from_payload, first_element_violation
+from shared.vector_validation import (
+    embedding_from_payload,
+    first_element_violation,
+    validate_embedding_blob,
+)
 
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError

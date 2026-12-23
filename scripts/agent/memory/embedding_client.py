@@ -13,10 +13,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 import httpx
-from db.store_protocols import get_embedding_dims
 from shared.json_utils import parse_http_json_value
 from shared.memory_defaults import MEMORY_EMBED_TIMEOUT_SEC
-from shared.vector_validation import embedding_from_payload, first_element_violation
+from shared.vector_validation import (
+    embedding_from_payload,
+    first_element_violation,
+    get_embedding_dims,
+)
 
 logger = logging.getLogger(__name__)
 

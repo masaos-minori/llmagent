@@ -30,7 +30,7 @@ from db.schema_sql import (
     build_workflow_schema_sql,
 )
 from db.session_consistency import check_session_consistency, is_consistent
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 _EPISODIC_TABLES = ("episodic_events", "episodic_events_fts", "episodic_relations")
 

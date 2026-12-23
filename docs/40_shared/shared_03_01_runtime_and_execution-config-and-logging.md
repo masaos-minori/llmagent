@@ -63,11 +63,10 @@ The production configuration validator (`ProductionConfigValidator`) lives in th
 
 - Configures a file handler and a stream handler (`propagate=False` prevents duplicate output).
 - If a handler is already set for a logger with the same `name`, initialization is a no-op (safe when several `Logger` instances share a name).
-- `structured_log=True` writes JSON Lines, including the correlation context fields (turn, session, RAG query, workflow, task) when set.
-- Context injection: `set_context(...)` adds correlation fields to subsequent log lines. Because the context filter uses `contextvars.ContextVar`, context does not leak between concurrent asyncio tasks sharing the same logger.
+- `structured_log=True` writes JSON Lines (timestamp, level, function, message, and exception text).
 - File write errors (`OSError`) → A WARNING is logged via the `shared.logger.fallback` logger (displayed on stderr), and execution falls back to `StreamHandler` only; no exception is raised.
 - **Log messages must be in English only** (Japanese is not allowed) — per `rules/coding.md` convention.
-- **Secret redaction:** `register_secret(value)` adds a string to a module-level registry. Redaction is construction-based: the registered-value and Bearer rules are applied to the emitted line by both formatters (`_RedactingFormatter` and `_JsonFormatter`), so formatted exception text and context fields are covered regardless of handler or formatter order. `shared.mcp_config._build_single_server()` calls `register_secret()` on every resolved MCP `auth_token` immediately after `resolve_env_ref()` resolves it, so a token never reaches a log line even if a caller accidentally logs a raw header or config value.
+- **Secret redaction:** `register_secret(value)` adds a string to a module-level registry. Redaction is construction-based: the registered-value and Bearer rules are applied to the emitted line by both formatters (`_RedactingFormatter` and `_JsonFormatter`), so formatted exception text is covered regardless of handler or formatter order. `shared.mcp_config._build_single_server()` calls `register_secret()` on every resolved MCP `auth_token` immediately after `resolve_env_ref()` resolves it, so a token never reaches a log line even if a caller accidentally logs a raw header or config value.
 
 - **Configuration validation messages:** shared-layer validation errors carry the field name, expected type, received type name, and a safe category; they never contain the configured value.
 

@@ -12,8 +12,11 @@ import struct
 from collections.abc import Mapping
 
 import orjson
-from db.store_protocols import get_embedding_dims
-from shared.vector_validation import VectorViolation, first_element_violation
+from shared.vector_validation import (
+    VectorViolation,
+    first_element_violation,
+    get_embedding_dims,
+)
 
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
@@ -25,7 +28,7 @@ def _floats_to_blob(values: list[float], expected_dim: int | None = None) -> byt
 
     The shared vector contract (`shared.vector_validation.first_element_violation`) is
     applied with `expected_dim`, defaulting to the configured dimension from
-    `db.store_protocols.get_embedding_dims()`. Non-numeric, non-finite and out-of-range
+    `shared.vector_validation.get_embedding_dims()`. Non-numeric, non-finite and out-of-range
     elements raise `ValueError`, as does a list whose count differs from the expected
     dimension.
     """

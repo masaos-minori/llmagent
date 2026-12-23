@@ -70,6 +70,23 @@ class AccumulatedToolCall(TypedDict):
     function: ToolCallFunction
 
 
+@dataclasses.dataclass(frozen=True)
+class LLMUsage:
+    """Token usage reported by one LLM API call."""
+
+    prompt_tokens: int
+    completion_tokens: int
+
+
+@dataclasses.dataclass(frozen=True)
+class LLMResponse:
+    """Structured result from LLMClient.call() or .stream()."""
+
+    message: LLMMessage
+    finish_reason: str | None
+    usage: LLMUsage | None = None
+
+
 @runtime_checkable
 class RagConfig(Protocol):
     """Canonical runtime config contract for RagPipeline.

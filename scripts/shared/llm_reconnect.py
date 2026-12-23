@@ -15,18 +15,50 @@ answer is the `LLMResponse`; partial output exists only on
 import asyncio
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
 from shared.llm_exceptions import LLMTransportError
-from shared.llm_payload import LlmPayloadHandler
 from shared.llm_sse_helpers import LlmSseHelpers
 from shared.llm_sse_stream import LlmSseStreamHandler
-from shared.llm_types import LLMResponse
-from shared.types import AccumulatedToolCall, LLMMessage
+from shared.types import AccumulatedToolCall, LLMMessage, LLMResponse
 
 logger = logging.getLogger(__name__)
+
+
+class LlmPayloadHandler:
+    """Construct LLM request payloads and parse responses."""
+
+    @staticmethod
+    def _require_dict_field(value: object, field_repr: str) -> dict[str, Any]:
+        """Validate that a raw response field is a dict; raise ValueError with field context."""
+        if not isinstance(value, dict):
+            raise ValueError(f"Unexpected LLM response: {field_repr} is not a dict")
+        return value
+
+    @staticmethod
+    def parse_response(
+        raw: dict[str, Any],
+        on_usage: Callable[[int, int], None] | None = None,
+    ) -> LLMResponse:
+        """Validate and parse raw LLM JSON into LLMResponse DTO; raises ValueError on schema mismatch."""
+        choices = raw.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise ValueError("Unexpected LLM response: missing or empty 'choices'")
+        choice = LlmPayloadHandler._require_dict_field(choices[0], "choices[0]")
+        message_raw = LlmPayloadHandler._require_dict_field(
+            choice.get("message"), "'message'"
+        )
+        finish_reason = choice.get("finish_reason")
+        if finish_reason is not None and not isinstance(finish_reason, str):
+            finish_reason = None
+        usage = LlmSseHelpers.parse_usage(raw, on_usage)
+        return LLMResponse(
+            message=cast(LLMMessage, message_raw),
+            finish_reason=finish_reason,
+            usage=usage,
+        )
 
 
 class LlmReconnectHandler:

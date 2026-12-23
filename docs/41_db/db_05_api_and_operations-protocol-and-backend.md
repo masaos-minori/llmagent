@@ -15,9 +15,9 @@ related:
 
 - Schema → [db_01_architecture_and_schema-overview-and-config.md](db_01_architecture_and_schema-overview-and-config.md)
 
-## 3. Storage Layer Helpers (`db.store_protocols`)
+## 3. Storage Layer Helpers (`shared.vector_validation`)
 
-The embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) are defined in `db/store_protocols.py` and imported from there; the dimension is a fixed code-level constant (`scripts/db/store_protocols.py::QWEN3_EMBEDDING_DIMS`), not config-driven, and `validate_embedding_blob()` rejects non-bytes (`TypeError`) and zero-byte, non-multiple-of-four, or wrong-size (`ValueError`) blobs by applying the length rules of the shared contract in `shared/vector_validation.py`.
+The embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) are defined in `shared/vector_validation.py` and imported from there; the dimension is a fixed code-level constant (`scripts/shared/vector_validation.py::QWEN3_EMBEDDING_DIMS`), not config-driven, and `validate_embedding_blob()` rejects non-bytes (`TypeError`) and zero-byte, non-multiple-of-four, or wrong-size (`ValueError`) blobs by applying the length rules of the shared contract in `shared/vector_validation.py`.
 
 ---
 

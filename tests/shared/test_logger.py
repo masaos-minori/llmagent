@@ -1,5 +1,5 @@
 """tests/test_logger.py
-Unit tests for shared.logger — Logger, _ContextFilter, _JsonFormatter.
+Unit tests for shared.logger — Logger, _JsonFormatter.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from shared.logger import (
     _PRODUCTION_LOG_PREFIX,
     AGENT_LOG_PATH,
     Logger,
-    _ContextFilter,
     _fallback_logger,
     _JsonFormatter,
     _RedactionFilter,
@@ -27,36 +26,6 @@ from shared.logger import (
 )
 
 
-class TestContextFilter:
-    def test_filter_injects_fields(self) -> None:
-        record = logging.LogRecord("test", logging.INFO, "", 0, "msg", (), None)
-        f = _ContextFilter()
-        f.set(turn_id="abc", session_id="1")
-        assert f.filter(record) is True
-        assert record.turn_id == "abc"
-        assert record.session_id == "1"
-
-    def test_set_clears_none_fields(self) -> None:
-        f = _ContextFilter()
-        f.set(turn_id="abc", session_id=None)
-        # None fields should not be stored
-        assert "session_id" not in f._cv.get()
-
-    def test_clear_removes_all_fields(self) -> None:
-        f = _ContextFilter()
-        f.set(turn_id="abc")
-        f.clear()
-        assert f._cv.get() == {}
-
-    def test_filter_does_not_mutate_record_keys(self) -> None:
-        record = logging.LogRecord("test", logging.INFO, "", 0, "msg", (), None)
-        f = _ContextFilter()
-        f.set(extra_field="value")
-        assert f.filter(record) is True
-        assert hasattr(record, "extra_field")
-        assert record.extra_field == "value"
-
-
 class TestJsonFormatter:
     def test_format_produces_valid_json(self) -> None:
         record = logging.LogRecord("test", logging.INFO, "", 0, "hello world", (), None)
@@ -65,16 +34,6 @@ class TestJsonFormatter:
         parsed = orjson.loads(result)
         assert parsed["msg"] == "hello world"
         assert parsed["level"] == "INFO"
-
-    def test_format_includes_context_fields(self) -> None:
-        record = logging.LogRecord("test", logging.INFO, "", 0, "msg", (), None)
-        record.turn_id = "turn-123"
-        record.session_id = "sess-456"
-        fmt = _JsonFormatter()
-        result = fmt.format(record)
-        parsed = orjson.loads(result)
-        assert parsed["turn_id"] == "turn-123"
-        assert parsed["session_id"] == "sess-456"
 
     def test_format_includes_exc_info(self) -> None:
         record = logging.LogRecord(
@@ -90,15 +49,6 @@ class TestJsonFormatter:
         result = fmt.format(record)
         parsed = orjson.loads(result)
         assert "exc" in parsed
-
-    def test_format_omits_missing_context_fields(self) -> None:
-        record = logging.LogRecord("test", logging.INFO, "", 0, "msg", (), None)
-        # No turn_id or session_id set
-        fmt = _JsonFormatter()
-        result = fmt.format(record)
-        parsed = orjson.loads(result)
-        assert "turn_id" not in parsed
-        assert "session_id" not in parsed
 
     def test_format_includes_func_name(self) -> None:
         record = logging.LogRecord("test", logging.INFO, "", 0, "msg", (), None)
@@ -139,29 +89,6 @@ class TestLoggerInit:
     def test_whitespace_log_file_raises_value_error(self) -> None:
         with pytest.raises(ValueError):
             Logger("test_module", "   ")
-
-
-class TestLoggerContext:
-    def test_set_context_injects_fields(self, tmp_path: Path) -> None:
-        log_file = str(tmp_path / "test.log")
-        logger = Logger("ctx_test", log_file)
-        logger.set_context(turn_id="t1", session_id="s1")
-        # The filter should have the fields
-        assert logger._filter._cv.get().get("turn_id") == "t1"
-        assert logger._filter._cv.get().get("session_id") == "s1"
-
-    def test_clear_context_removes_fields(self, tmp_path: Path) -> None:
-        log_file = str(tmp_path / "test.log")
-        logger = Logger("ctx_test", log_file)
-        logger.set_context(turn_id="t1")
-        logger.clear_context()
-        assert logger._filter._cv.get() == {}
-
-    def test_set_context_with_none_omits_field(self, tmp_path: Path) -> None:
-        log_file = str(tmp_path / "test.log")
-        logger = Logger("ctx_test", log_file)
-        logger.set_context(turn_id="t1", session_id=None)
-        assert "session_id" not in logger._filter._cv.get()
 
 
 class TestLoggerDelegation:
@@ -213,15 +140,6 @@ class TestLoggerStructured:
         parsed = orjson.loads(content.strip())
         assert parsed["msg"] == "structured message"
         assert parsed["level"] == "INFO"
-
-    def test_structured_log_with_context(self, tmp_path: Path) -> None:
-        log_file = str(tmp_path / "struct_ctx.log")
-        logger = Logger("struct_ctx", log_file, structured_log=True)
-        logger.set_context(turn_id="t123")
-        logger.info("with context")
-        content = Path(log_file).read_text(encoding="utf-8")
-        parsed = orjson.loads(content.strip())
-        assert parsed["turn_id"] == "t123"
 
 
 class TestLoggerHandlerDuplication:

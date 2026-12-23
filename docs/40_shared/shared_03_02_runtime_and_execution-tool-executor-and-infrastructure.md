@@ -72,7 +72,7 @@ Resolves `tool_name` → `server_key` using `RuntimeToolRegistry` as sole author
 
 `validate_routing_against_live`/`all` return an empty dictionary if no drift is detected.
 
-## 4b. `LifecycleProtocol` (`shared/tool_lifecycle.py`)
+## 4b. `LifecycleProtocol` (`shared/tool_transport_invoker.py`)
 
 `LifecycleProtocol` is the minimum protocol (`ensure_ready(server_key)`) for lifecycle managers injected into `ToolExecutor`. Implementations reside on the MCP side (see MCP documentation).
 

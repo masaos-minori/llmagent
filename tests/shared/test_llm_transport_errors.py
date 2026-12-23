@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Characterization tests for scripts/shared/llm_transport_errors.py.
+"""Characterization tests for LlmTransportErrorHandler in scripts/shared/llm_sse_stream.py.
 
 Locks the current retryable/kind classification behavior of
 LlmTransportErrorHandler before refactoring. Do not change expected
@@ -10,7 +10,7 @@ values feed retry decisions elsewhere in the codebase.
 import httpx
 import pytest
 from shared.llm_exceptions import LLMTransportError
-from shared.llm_transport_errors import LlmTransportErrorHandler
+from shared.llm_sse_stream import LlmTransportErrorHandler
 
 # ── raise_http_status_error ──────────────────────────────────────────────────
 

@@ -15,7 +15,7 @@ from agent.shared.health_models import (
 )
 from agent.startup import StartupOrchestrator
 from agent.startup_validation import StartupValidationPipeline
-from shared.config_errors import ConfigLoadError, ConfigMissingError
+from shared.config_loader import ConfigLoadError, ConfigMissingError
 
 MODULE = "agent.startup_validation"
 

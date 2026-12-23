@@ -15,12 +15,12 @@ import pytest
 from mcp_servers import dispatch as dispatch_module
 from mcp_servers.dispatch import DispatchResult
 from mcp_servers.server import MCPServer
-from shared.config_errors import (
+from shared.config_loader import (
     ConfigIsolationError,
+    ConfigLoader,
     ConfigMissingError,
     ConfigParseError,
 )
-from shared.config_loader import ConfigLoader
 from shared.mcp_dedup_config import _config_fingerprint, load_dedup_section
 
 # ─────────────────────────────────────────────────────────────────────────────

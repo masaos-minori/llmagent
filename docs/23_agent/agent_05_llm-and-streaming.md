@@ -70,7 +70,7 @@ Upon successful reconnection and final content delivery, `on_token("\n")` is cal
 A parser per connection (one instance per connection attempt).
 
 Parser behavior:
-- Blank lines and SSE comments update the last event timestamp (keepalive).
+- Blank lines and SSE comments are skipped (keepalive).
 - Malformed JSON increments `stat_parse_errors`. Exceeding `sse_malformed_retry` raises `MALFORMED_SSE_FRAME`.
 - `[DONE]` sets `is_done=True`.
 

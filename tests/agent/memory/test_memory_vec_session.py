@@ -25,7 +25,7 @@ from agent.memory.store import MemoryStore
 from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 _VEC_SO = "/opt/llm/sqlite-vec/vec0.so"
 _DIMS = get_embedding_dims()

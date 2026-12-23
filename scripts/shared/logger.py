@@ -17,15 +17,12 @@ Library modules that do not own a process log file:
 
 Structured log (JSON-lines):
     logger = Logger(__name__, "/opt/llm/logs/agent.log", structured_log=True)
-    logger.set_context(turn_id="abc", session_id="1")
-    logger.clear_context()
 """
 
 import logging
 import os
 import re
 import sys
-from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -110,50 +107,17 @@ def _require_str(value: object, name: str) -> None:
         raise ValueError(f"{name} must be a non-empty str")
 
 
-class _ContextFilter(logging.Filter):
-    """Injects per-turn trace fields into every LogRecord on this logger.
-
-    Uses contextvars.ContextVar so each asyncio task gets its own context,
-    preventing field leakage between concurrent coroutines sharing the same logger.
-    """
-
-    def __init__(self) -> None:
-        """Initialize with an empty context variable."""
-        super().__init__()
-        self._cv: ContextVar[dict[str, Any]] = ContextVar("_log_context", default={})  # noqa: S603 — log context keys vary by caller
-
-    def set(self, **fields: Any) -> None:
-        """Set trace fields into the current context."""
-        self._cv.set({k: v for k, v in fields.items() if v is not None})
-
-    def clear(self) -> None:
-        """Clear all trace fields from the current context."""
-        self._cv.set({})
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        """Add trace fields from context to the log record."""
-        for k, v in self._cv.get().items():
-            setattr(record, k, v)
-        return True
-
-
 class _JsonFormatter(logging.Formatter):
     """Format a LogRecord as a single JSON line for structured log output."""
 
-    _CONTEXT_KEYS = ("turn_id", "session_id", "rag_query_id", "workflow_id", "task_id")
-
     def format(self, record: logging.LogRecord) -> str:
-        """Format the log record as a JSON string with trace fields included."""
+        """Format the log record as a JSON string."""
         entry: dict[str, Any] = {  # noqa: S603 — log entry keys vary by formatter
             "ts": self.formatTime(record, "%Y-%m-%dT%H:%M:%S"),
             "level": record.levelname,
             "func": record.funcName,
             "msg": record.getMessage(),
         }
-        for key in self._CONTEXT_KEYS:
-            val = getattr(record, key, None)
-            if val is not None:
-                entry[key] = val
         if record.exc_info:
             entry["exc"] = self.formatException(record.exc_info)
         formatted: str = _json_dumps(entry)
@@ -184,24 +148,14 @@ class Logger:
         _require_str(log_file, "log_file")
         log_file = _apply_log_dir_override(log_file)
         self._logger = logging.getLogger(name)
-        self._filter = _ContextFilter()
         self._configure_logger(log_file, structured_log)
-
-    def set_context(self, **fields: Any) -> None:
-        """Inject trace fields (turn_id, session_id, rag_query_id) into log records."""
-        self._filter.set(**fields)
-
-    def clear_context(self) -> None:
-        """Remove all injected trace fields from subsequent log records."""
-        self._filter.clear()
 
     def __getattr__(self, name: str) -> Any:
         """Delegate attribute access to the underlying stdlib logger."""
         return getattr(self._logger, name)
 
     def _configure_logger(self, log_file: str, structured_log: bool) -> None:
-        """Attach FileHandler + StreamHandler and context filter to the named logger."""
-        self._logger.addFilter(self._filter)
+        """Attach the redaction filter, FileHandler and StreamHandler to the named logger."""
         self._logger.addFilter(_RedactionFilter())
         if self._logger.handlers:
             return

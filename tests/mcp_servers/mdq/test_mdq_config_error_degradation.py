@@ -23,8 +23,8 @@ import pytest
 from mcp_servers.mdq import mdq_server, startup_config
 from mcp_servers.mdq.health_check import probe_dependencies
 from mcp_servers.mdq.startup_config import StartupConfig
-from shared.config_errors import ConfigMissingError, ConfigParseError, ConfigReadError
 from shared.config_field_types import ConfigFieldTypeError
+from shared.config_loader import ConfigMissingError, ConfigParseError, ConfigReadError
 from shared.mcp_health_contract import HEALTH_REASON_SERVER_UNAVAILABLE
 
 pytestmark = pytest.mark.contract

@@ -19,7 +19,7 @@ The chunk-size, chunk-overlap, crawl-depth, and max-pages bounds are unvalidated
 | Language detection threshold | CJK ratio above a threshold → `ja`; very short pages → use hint language |
 | Chunk size range | Bounded to keep each chunk within a useful retrieval granularity — not so small it is noise, not so large it dilutes relevance. Current operational value: `config/chunk_splitter.toml`. |
 | Chunk overlap | Preserves context continuity across chunk boundaries by including a trailing slice of the previous chunk. Current operational value: `config/chunk_splitter.toml`. |
-| Embedding dimensions | Fixed code-level constant (`scripts/db/store_protocols.py::get_embedding_dims()`), not config-driven. float32 little-endian BLOB |
+| Embedding dimensions | Fixed code-level constant (`scripts/shared/vector_validation.py::get_embedding_dims()`), not config-driven. float32 little-endian BLOB |
 | Crawl depth | Bounds BFS traversal depth to prevent unbounded crawl time and external-site load. Current operational value: `config/crawler.toml`. |
 | Max crawl pages | Bounds crawl scope per site to prevent unbounded processing time and storage growth. Current operational value: `config/crawler.toml`. |
 | Replication | Single-node SQLite only |
@@ -30,7 +30,7 @@ The chunk-size, chunk-overlap, crawl-depth, and max-pages bounds are unvalidated
 | `chunking_strategy` validation scope | Any non-empty string accepted at parse time (`_validate_str`); the `"text"`/`"heading"` value set is a convention only and is intentionally not enforced. The value is persisted as document metadata and checked for consistency within a URL group; it is not used for dispatch, so a new strategy needs no parse-time change |
 
 **Evidence:**
-- CJK threshold, character count threshold, chunk size/overlap, embedding dims/endianness: Explicit in code (`scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/shared/vector_validation.py` for the element, finiteness, and float32-range rules applied by `scripts/rag/utils.py:floats_to_blob`, `scripts/db/store_protocols.py` for the dimension, `config/chunk_splitter.toml`).
+- CJK threshold, character count threshold, chunk size/overlap, embedding dims/endianness: Explicit in code (`scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/shared/vector_validation.py` for the dimension and for the element, finiteness, and float32-range rules applied by `scripts/rag/utils.py:floats_to_blob`, `config/chunk_splitter.toml`).
 - Crawl depth and max pages: Explicit in code, but operational values in `config/crawler.toml` differ from code defaults.
 - Artifact envelope: `schema_version` is `1`, `artifact_type` is `crawl` or `chunk` (the reader's own type), `created_by` is `crawler` or `chunk_splitter`, and `generation_id` matches 16 lowercase hex characters: Explicit in code (`scripts/rag/ingestion/pipeline_utils.py` `validate_envelope()`).
 - `chunk_index`/`url`/`content` validation, `lang`/`chunking_strategy` parse-time non-enforcement: Explicit in code

@@ -15,8 +15,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from dataclasses import dataclass
 
-from shared.otel_noop import NoOpSpan
-from shared.otel_tracer import SpanProtocol, TracerProtocol
+from shared.otel_tracer import NoOpSpan, SpanProtocol, TracerProtocol
 from shared.store_offload import run_store_call
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 

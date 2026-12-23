@@ -184,7 +184,6 @@ tests/shared/test_config_hot_reload.py	issues/done/20261119-145310_cliplc012_cha
 tests/shared/test_config_loader.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_config_utils.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_config_validator.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/shared/test_events.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_execution_mode.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_execution_snapshot.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_formatters.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
@@ -217,7 +216,6 @@ tests/shared/test_schema_fingerprint.py	issues/done/20261119-145310_cliplc012_ch
 tests/shared/test_security_posture_contract.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_security_result_dto.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_security_startup_flow.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/shared/test_shadow_validation.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_shared_boundary_conditions.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_token_counter.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_tool_constants.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

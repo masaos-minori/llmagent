@@ -918,19 +918,6 @@ class TestControlClient:
         assert request.headers["authorization"] == "Bearer dummy-control-token"
         assert request.url.path == "/v1/call_state/call-1"
 
-    def test_reconcile_is_one_post_with_no_body(self):
-        with respx.mock:
-            route = respx.post(
-                "http://control-server/v1/call_state/call-1/reconcile"
-            ).mock(return_value=httpx.Response(200, json={"decision": "reconciled"}))
-            result = self._client().request_reconcile("call-1")
-            assert route.call_count == 1
-        assert result.ok is True
-        assert result.payload == {"decision": "reconciled"}
-        request = route.calls[0].request
-        assert request.method == "POST"
-        assert request.content == b""
-
     def test_key_is_url_quoted_on_both_paths(self):
         # `url.path` percent-decodes, so the wire form is checked on the request URL.
         with respx.mock:

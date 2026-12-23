@@ -102,7 +102,7 @@ The set of MCP servers and their ports is defined in `[mcp_servers.*]` of `confi
 | Service | Role |
 |---|---|
 | `agent-llm` | Chat/Code Generation LLM (Dual use: MQE & Re-ranking) |
-| `embed-llm` | Text → Vector conversion (dimension: `scripts/db/store_protocols.py::get_embedding_dims()`) |
+| `embed-llm` | Text → Vector conversion (dimension: `scripts/shared/vector_validation.py::get_embedding_dims()`) |
 | `eventbus` | Event Delivery Server (Separate process from MCP servers. Details: `eventbus_01_system-overview.md`) |
 
 #### Implementation Notes (LLM Service URL/Port)

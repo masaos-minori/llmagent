@@ -18,11 +18,11 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import orjson
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM, get_embedding
 from rag.models_data import RagConfigImpl
 from shared.types import RagConfig
+from shared.vector_validation import get_embedding_dims
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

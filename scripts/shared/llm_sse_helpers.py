@@ -6,9 +6,7 @@ from typing import Any
 
 import orjson
 
-from shared.llm_types import LLMUsage
-from shared.sse_parser import RobustSSEParser
-from shared.types import AccumulatedToolCall, ToolCallDelta
+from shared.types import AccumulatedToolCall, LLMUsage, ToolCallDelta
 
 
 class LlmSseHelpers:
@@ -114,14 +112,3 @@ class LlmSseHelpers:
         if on_usage is not None:
             on_usage(pt, ct)
         return LLMUsage(prompt_tokens=pt, completion_tokens=ct)
-
-    @staticmethod
-    def accumulate_parse_errors(
-        parser: RobustSSEParser,
-        stat_parse_errors: int,
-    ) -> int:
-        """Add parse errors to instance stats and reset the parser's counter; return updated count."""
-        if parser.stat_parse_errors:
-            stat_parse_errors += parser.stat_parse_errors
-            parser.stat_parse_errors = 0
-        return stat_parse_errors

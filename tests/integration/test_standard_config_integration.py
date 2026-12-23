@@ -37,10 +37,10 @@ from db.maintenance import (
     purge_old_sessions,
 )
 from db.schema_sql import build_session_schema_sql
-from db.store_protocols import get_embedding_dims
 from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 from shared.runtime_tool_registry import RuntimeToolRegistry
+from shared.vector_validation import get_embedding_dims
 
 from tests.integration.conftest import apply_session_schema
 from tests.shared.runtime_tool_factory import build_fixture_runtime_tool

@@ -22,8 +22,7 @@ from shared.episodic_values import (
     RESOLUTION_STATE_DEFAULT,
     RESOLUTION_STATE_VALUES,
 )
-
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 logger = logging.getLogger(__name__)
 

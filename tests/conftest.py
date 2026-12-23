@@ -124,9 +124,9 @@ def _provision_databases() -> None:
     from db import create_schema
     from db.config import build_db_config
     from db.schema_sql import build_rag_schema_sql, build_session_schema_sql
-    from db.store_protocols import get_embedding_dims
     from eventbus import db_tools
     from shared.config_loader import ConfigLoader
+    from shared.vector_validation import get_embedding_dims
 
     cfg = build_db_config(ConfigLoader().load("agent.toml"))
     create_schema.create_workflow_schema(cfg)

@@ -15,7 +15,6 @@ import pytest
 from shared.token_counter import (
     TOKENIZE_URL_FIELD_PATH,
     TokenizerUnavailableError,
-    _estimate_chars,
     _extract_n_tokens,
     _serialise_for_tokenize,
     _WarnOnce,
@@ -45,27 +44,6 @@ def _make_http(*, status: int = 200, body: dict | None = None) -> httpx.AsyncCli
         response.raise_for_status.return_value = None
     mock.post.return_value = response
     return mock
-
-
-# ── _estimate_chars ────────────────────────────────────────────────────────────
-
-
-def test_estimate_chars_empty() -> None:
-    assert _estimate_chars([]) == 0
-
-
-def test_estimate_chars_counts_content() -> None:
-    msgs: list[LLMMessage] = [{"role": "user", "content": "hello"}]
-    assert _estimate_chars(msgs) == 5
-
-
-def test_estimate_chars_counts_tool_calls() -> None:
-    tc = {"id": "c1", "function": {"name": "f", "arguments": "{}"}}
-    msgs: list[LLMMessage] = [
-        {"role": "assistant", "content": None, "tool_calls": [tc]}
-    ]
-    expected = len(orjson.dumps(tc))
-    assert _estimate_chars(msgs) == expected
 
 
 # ── _serialise_for_tokenize ────────────────────────────────────────────────────

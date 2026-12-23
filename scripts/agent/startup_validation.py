@@ -171,7 +171,7 @@ def _check_embedding_dimensions(
         f"but the store uses {db_dim}.",
         remediation=(
             "Set memory_embed_dim in config/agent.toml to the store dimension "
-            "reported by scripts/db/store_protocols.py (get_embedding_dims)."
+            "reported by scripts/shared/vector_validation.py (get_embedding_dims)."
         ),
     )
 

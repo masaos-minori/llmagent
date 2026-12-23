@@ -38,11 +38,11 @@ from agent.context import ConversationState
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.tool_enums import ToolCallStopReason
 from shared.llm_exceptions import LLMTransportError
-from shared.llm_types import LLMResponse
 from shared.mcp_config import McpServerConfig, TransportType
 from shared.mcp_health import McpServerHealthRegistry
 from shared.tool_executor import ToolExecutor
 from shared.tool_spec import ToolSpec
+from shared.types import LLMResponse
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG, MIN_MAINTENANCE_CONFIG
 from tests.agent._gateway_stub import forwarding_gateway

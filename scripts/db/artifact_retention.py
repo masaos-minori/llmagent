@@ -23,9 +23,10 @@ from db.maintenance import (
     DbMaintenanceConfig,
     MaintenanceMode,
     MaintenanceResult,
+    delete_beyond_limit,
+    delete_by_age,
     handle_maintenance_error,
 )
-from db.retention import delete_beyond_limit, delete_by_age
 from db.rotation import resolve_archive_dir
 
 logger = logging.getLogger(__name__)

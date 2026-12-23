@@ -83,7 +83,7 @@ _REMOVED_KEY_REPLACEMENTS: dict[str, str] = {
 }
 
 # test002 REQ-003: `DbConfig.embedding_dims` is populated in code, not read from a configuration key:
-# `build_db_config()` writes `db.store_protocols.get_embedding_dims()` into it and reads no key of that
+# `build_db_config()` writes `shared.vector_validation.get_embedding_dims()` into it and reads no key of that
 # name (`scripts/db/config.py`). The `dataclass_fields(DbConfig)` derivation below would otherwise accept
 # a `config/agent.toml` key that no reader consumes, so this set subtracts it. Add a `DbConfig` field here
 # when it is derived from code rather than from the file.

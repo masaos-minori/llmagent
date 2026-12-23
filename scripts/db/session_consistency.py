@@ -7,8 +7,7 @@ Mirrors rag_consistency.py's three-part shape:
   - is_consistent(report) predicate
 
 Canonical group: _check_canonical_relations and _check_canonical_values
-are added beside the referential group. The legacy memories and memory_links
-counts are no longer read; the report fields they fed stay at their defaults.
+are added beside the referential group.
 """
 
 import math
@@ -21,11 +20,11 @@ from shared.episodic_values import (
     RESOLUTION_STATE_VALUES,
 )
 from shared.schema_fingerprint import assert_matches
+from shared.vector_validation import get_embedding_dims, validate_embedding_blob
 
 from db.helper import SQLiteHelper
 from db.models import SessionConsistencyReport
 from db.schema_sql import canonical_ddl
-from db.store_protocols import get_embedding_dims, validate_embedding_blob
 
 #: The enum values come from `shared.episodic_values`, the contract home that both layers
 #: import because the import-layer contract forbids db → agent; the pins live in
@@ -147,7 +146,7 @@ def _check_canonical_values(
     ).fetchone()[0]
 
     # One pass over the Vector rows: the dimension rule is the shared one in
-    # store_protocols, and a non-finite value can only be read from a blob whose
+    # shared.vector_validation, and a non-finite value can only be read from a blob whose
     # dimension already matches, so the two counters share the loop.
     dimension_mismatch = non_finite_embedding = 0
     unpack_format = f"<{get_embedding_dims()}f"
@@ -231,14 +230,12 @@ def check_session_consistency(
     # Shape gate first: drift raises, it is not reportable.
     _check_schema_fingerprint(db, vector_enabled)
 
-    # Initialize default values. The legacy memories and memory_links report fields
-    # are not collected any more; the report shape keeps them, so they stay at 0.
-    sessions = messages = memories = 0
-    orphaned_message_count = orphaned_memory_link_count = 0
+    # Initialize default values.
+    sessions = messages = 0
+    orphaned_message_count = 0
     session_diagnostics_readable = False
     read_smoke_test_ok = False
     affected_orphaned_message_ids: tuple[int, ...] | None = None
-    affected_orphaned_memory_link_pairs: tuple[tuple[str, str], ...] | None = None
 
     # Canonical group defaults (amem003 REQ-011): counts only, no row content.
     (
@@ -318,13 +315,10 @@ def check_session_consistency(
     report = SessionConsistencyReport(
         sessions=sessions,
         messages=messages,
-        memories=memories,
         orphaned_message_count=orphaned_message_count,
-        orphaned_memory_link_count=orphaned_memory_link_count,
         session_diagnostics_readable=session_diagnostics_readable,
         read_smoke_test_ok=read_smoke_test_ok,
         affected_orphaned_message_ids=affected_orphaned_message_ids,
-        affected_orphaned_memory_link_pairs=affected_orphaned_memory_link_pairs,
         diagnostic_errors=tuple(diagnostic_errors) if diagnostic_errors else None,
         canonical_events=canonical_events,
         canonical_fts=canonical_fts,
@@ -352,13 +346,12 @@ def _has_canonical_findings(report: SessionConsistencyReport) -> bool:
 def is_consistent(report: SessionConsistencyReport) -> bool:
     """Return True only when all consistency checks pass.
 
-    Consistent requires: no orphaned messages, no orphaned memory links,
+    Consistent requires: no orphaned messages,
     session diagnostics readable, read smoke test passes, no diagnostic errors,
     and no canonical finding counts above zero.
     """
     consistent: bool = (
         report.orphaned_message_count == 0
-        and report.orphaned_memory_link_count == 0
         and report.session_diagnostics_readable
         and report.read_smoke_test_ok
         and not report.diagnostic_errors

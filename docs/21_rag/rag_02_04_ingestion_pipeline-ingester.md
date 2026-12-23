@@ -98,7 +98,7 @@ Content-Type: application/json
 Response: either the object `{"embedding": [float, ...]}` or a list of exactly one such object whose `embedding` is a flat vector or holds exactly one inner vector (the endpoint returned `[{"index": 0, "embedding": [[float, ...]]}]` when last probed on 2026-12-21); any other shape is a failed attempt. The vector length must equal the fixed code-level dimension constant (see below), and every element must be a finite number (a boolean, string, or null is rejected) within the float32 range. The element rules are the shared contract in `scripts/shared/vector_validation.py`; a response that breaks them is retried and ends as `embedding_failed`. A chunk whose content is whitespace-only never reaches the endpoint: it is reported as a validation failure with no request attempted, while an exhausted retry stays an embedding failure
 
 - Embedding dimension: fixed code-level constant returned by
-  `scripts/db/store_protocols.py::get_embedding_dims()`, not a
+  `scripts/shared/vector_validation.py::get_embedding_dims()`, not a
   `config/ingester.toml` key.
 
 ### 4.5 Database Updates

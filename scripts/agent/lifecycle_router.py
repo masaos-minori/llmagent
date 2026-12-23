@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
-from shared.tool_lifecycle import ServerCooldownError
+from shared.tool_transport_invoker import ServerCooldownError
 
 from agent.http_lifecycle import HttpServerLifecycleManager
 from agent.http_lifecycle_errors import (

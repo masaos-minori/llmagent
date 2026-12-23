@@ -125,8 +125,6 @@ CAPABILITY_STATE_BY_NAME: dict[str, CapabilityStateName] = {
     CAPABILITY_STATE_UNAVAILABLE: CAPABILITY_STATE_UNAVAILABLE,
 }
 
-CAPABILITY_STATES: frozenset[str] = frozenset(CAPABILITY_STATE_BY_NAME)
-
 # The audit-availability field (REQ-010): one contract field, not a per-server field, so
 # availability reaches the Agent through the contract and every reader reads the same
 # source. The field name is the health-contract owner's decision, recorded 2026-12-04 for

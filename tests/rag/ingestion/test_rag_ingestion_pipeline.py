@@ -16,10 +16,10 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.ingester import RagIngester
+from shared.vector_validation import get_embedding_dims
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

@@ -61,12 +61,8 @@ class TestLLMTransportError:
 
 
 class TestRobustSSEParserFeed:
-    def _parser(
-        self, malformed_retry: int = 2, heartbeat_timeout: float = 0.0
-    ) -> RobustSSEParser:
-        return RobustSSEParser(
-            malformed_retry=malformed_retry, heartbeat_timeout=heartbeat_timeout
-        )
+    def _parser(self, malformed_retry: int = 2) -> RobustSSEParser:
+        return RobustSSEParser(malformed_retry=malformed_retry)
 
     def test_single_data_line(self) -> None:
         parser = self._parser()
@@ -164,49 +160,11 @@ class TestRobustSSEParserFeed:
 
     def test_negative_malformed_retry_raises(self) -> None:
         with pytest.raises(ValueError, match="malformed_retry"):
-            RobustSSEParser(malformed_retry=-1, heartbeat_timeout=0.0)
-
-    def test_negative_heartbeat_timeout_raises(self) -> None:
-        with pytest.raises(ValueError, match="heartbeat_timeout"):
-            RobustSSEParser(malformed_retry=0, heartbeat_timeout=-1.0)
+            RobustSSEParser(malformed_retry=-1)
 
     def test_zero_boundary_constructs_successfully(self) -> None:
-        parser = RobustSSEParser(malformed_retry=0, heartbeat_timeout=0.0)
+        parser = RobustSSEParser(malformed_retry=0)
         assert parser is not None
-
-
-class TestRobustSSEParserHeartbeat:
-    def test_no_timeout_when_disabled(self) -> None:
-        parser = RobustSSEParser(malformed_retry=0, heartbeat_timeout=0.0)
-        # Should not raise even if called immediately
-        parser.check_heartbeat("http://example.com")
-
-    def test_no_timeout_within_window(self) -> None:
-        parser = RobustSSEParser(malformed_retry=0, heartbeat_timeout=60.0)
-        parser.check_heartbeat("http://example.com")  # just constructed: within window
-
-    def test_timeout_after_inactivity(self) -> None:
-        import time
-
-        parser = RobustSSEParser(malformed_retry=0, heartbeat_timeout=0.001)
-        time.sleep(0.01)
-        with pytest.raises(LLMTransportError) as exc_info:
-            parser.check_heartbeat("http://example.com")
-        assert exc_info.value.kind == "HEARTBEAT_TIMEOUT"
-        assert exc_info.value.retryable is True
-
-    def test_event_resets_heartbeat(self) -> None:
-        import time
-
-        parser = RobustSSEParser(malformed_retry=0, heartbeat_timeout=0.01)
-        time.sleep(0.02)
-        # Feed a valid event to reset the clock
-        parser.feed(b'data: {"choices":[{"delta":{}}]}\n\n')
-        # Should not raise now
-        parser.check_heartbeat("http://example.com")
-
-
-# ── _anext_or_done helper ─────────────────────────────────────────────────────
 
 
 class TestAnextOrDone:

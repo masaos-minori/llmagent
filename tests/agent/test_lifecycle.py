@@ -39,7 +39,7 @@ from agent.lifecycle import LifecycleState, assert_valid_transition
 from agent.lifecycle_router import _ServerLifecycleRouter, _SubprocessLifecycleManager
 from agent.services.models import ProcessInfoSnapshot
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
-from shared.tool_lifecycle import ServerCooldownError
+from shared.tool_transport_invoker import ServerCooldownError
 
 _TEST_HTTP_URL = "http://127.0.0.1:9999"
 

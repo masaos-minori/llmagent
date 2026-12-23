@@ -23,7 +23,7 @@ import respx
 from shared.llm_client import LLMClient
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_reconnect import LlmReconnectHandler
-from shared.llm_types import LLMResponse
+from shared.types import LLMResponse
 
 pytestmark = pytest.mark.contract
 

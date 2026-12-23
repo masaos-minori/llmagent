@@ -10,14 +10,13 @@ import sqlite3
 import threading
 
 from db.config import DbConfig
-from db.helper import SQLiteHelper
+from db.helper import SQLiteHelper, count_table
 from db.rag_consistency import (
     check_rag_consistency,
     is_consistent,
     summarize_issues,
 )
 from db.recovery import recover_corruption
-from shared.db_maintenance import count_table
 
 from agent.services.models import (
     DbRecoverResult,

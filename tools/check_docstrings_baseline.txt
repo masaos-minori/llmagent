@@ -91,7 +91,6 @@ db/create_schema.py	empty description
 db/helper.py	missing separator
 db/models.py	missing separator
 db/schema_sql.py	empty description
-db/store_protocols.py	empty description
 eventbus/app.py	missing separator
 eventbus/auth.py	missing separator
 eventbus/broker.py	missing separator
@@ -204,13 +203,10 @@ rag/stages/search.py	missing separator
 rag/utils.py	missing separator
 shared/__init__.py	missing separator
 shared/config_loader.py	missing separator
-shared/db_maintenance.py	missing separator
-shared/events.py	missing separator
 shared/formatters.py	empty description
 shared/git_helper.py	missing separator
 shared/json_utils.py	missing separator
 shared/llm_exceptions.py	missing separator
-shared/llm_types.py	missing separator
 shared/logger.py	missing separator
 shared/mcp_config.py	missing separator
 shared/otel_tracer.py	missing separator

@@ -27,7 +27,7 @@ Describes the `db/` layer responsibilities, DB file separation, `DbConfig` bound
 
 ## 2. DB Layer Overall Structure
 
-`db/` separates connection lifecycle (`helper.py`), idempotent DDL creation (`create_schema.py`), embedding helpers (`store_protocols.py`), and maintenance operations (`maintenance.py`: WAL checkpoint, VACUUM, purge, rotate, recover). The documents/chunks storage path lives in `scripts/rag/ingestion/`.
+`db/` separates connection lifecycle (`helper.py`), idempotent DDL creation (`create_schema.py`), embedding helpers (`shared/vector_validation.py`), and maintenance operations (`maintenance.py`: WAL checkpoint, VACUUM, purge, rotate, recover). The documents/chunks storage path lives in `scripts/rag/ingestion/`.
 
 The `workflow` database is validated against the current schema at startup and health check; `eventbus.sqlite` is created and validated by the EventBus service and its own tool (`eventbus_06_persistence_schema_and_replay.md`). A database that does not match the current schema (shape mismatch against the canonical DDL by the shared fingerprint) is refused with an explicit error and never modified, archived, or deleted automatically; the operator archives the file and recreates it from the current canonical DDL. Automatic migration is not supported.
 
@@ -35,13 +35,13 @@ Four platform databases exist in the sense [db_08](db_08_active_databases.md) de
 
 Two derived or disposable stores live outside these platform databases. `mcp_dedup.sqlite` (the dispatcher's `dedup_call_state` dedup ledger, with `store_meta` and `call_attempt_history`; `scripts/shared/mcp_dedup.py` `DedupStore`) is a disposable cache owned by the shared MCP dispatcher: it carries operational state (owner leases) and reconciliation evidence (`call_attempt_history`), and that evidence is archive-only, because the store is never rebuilt from a source. Its identity stamp (a `store_meta` row, `PRAGMA user_version`, and an external installation marker) is stated once in [db_08](db_08_active_databases.md), and a lost, replaced, or drifted file is refused at open and archived and recreated by the operator rather than silently recreated. It is not backed up or served by `SQLiteHelper`; `mdq.sqlite` is the derived store for the MDQ MCP server (`scripts/mcp_servers/mdq/`), rebuilt from the Markdown files when its shape drifts. Their schema/dependency overview and lifecycle are in `db_09` and [db_08](db_08_active_databases.md).
 
-**Import Boundaries:** For complete import rules, see [db_04 section 1a](db_04_api_and_operations-module-boundaries-and-helper.md#1a-db-store-module-boundaries). Callers import helpers from `db.store_protocols`; there is no `db.store` re-export module; do not add one.
+**Import Boundaries:** For complete import rules, see [db_04 section 1a](db_04_api_and_operations-module-boundaries-and-helper.md#1a-db-store-module-boundaries). Callers import helpers from `shared.vector_validation`; there is no `db.store` re-export module; do not add one.
 
 ---
 
 ## 3. `DbConfig` (`db/config.py`)
 
-`DbConfig` is the frozen configuration for the DB files (field list and validation: `shared_02_03_types_and_protocols-reference.md`). `agent.toml` sets `workflow_db_path`; the `DbConfig` field default is the single code default used when a caller constructs `DbConfig` directly. DB files themselves are created on first open using only the current canonical DDL; an existing database that does not match the current schema is refused at startup, never migrated. Parent directories must exist. The embedding dimension is a fixed code constant (`scripts/db/store_protocols.py::get_embedding_dims()`), not a `DbConfig` field. `build_db_config()` builds it from `agent.toml`.
+`DbConfig` is the frozen configuration for the DB files (field list and validation: `shared_02_03_types_and_protocols-reference.md`). `agent.toml` sets `workflow_db_path`; the `DbConfig` field default is the single code default used when a caller constructs `DbConfig` directly. DB files themselves are created on first open using only the current canonical DDL; an existing database that does not match the current schema is refused at startup, never migrated. Parent directories must exist. The embedding dimension is a fixed code constant (`scripts/shared/vector_validation.py::get_embedding_dims()`), not a `DbConfig` field. `build_db_config()` builds it from `agent.toml`.
 
 ---
 
@@ -65,7 +65,7 @@ Each `open()` call loads the `sqlite-vec` extension when enabled (then `enable_l
 
 ### 4c. Transaction helpers
 
-`SQLiteHelper` provides context managers `begin_immediate()` / `begin_exclusive()` that wrap `BEGIN IMMEDIATE` / `BEGIN EXCLUSIVE`. Both attempt a `ROLLBACK` upon normal exceptions (swallowing `sqlite3.OperationalError`) and re-raise the original exception. They do not catch `BaseException` (e.g., `KeyboardInterrupt`/`SystemExit`). `begin_exclusive()` is intended specifically for operations requiring exclusive locks, such as `VACUUM` or schema changes. Both are guarded write entry points: the gate is consulted before the `BEGIN` is issued (see 4d).
+`SQLiteHelper` provides the context manager `begin_immediate()` that wraps `BEGIN IMMEDIATE`. It attempts a `ROLLBACK` upon normal exceptions (swallowing `sqlite3.OperationalError`) and re-raises the original exception. It does not catch `BaseException` (e.g., `KeyboardInterrupt`/`SystemExit`). It is a guarded write entry point: the gate is consulted before the `BEGIN` is issued (see 4d).
 
 ### 4d. Write gate
 

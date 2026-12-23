@@ -9,10 +9,11 @@ Defines the rules an embedding vector must satisfy, once, for every layer:
 and, for the embed endpoint response, the wrapper that carries the vector
 (`embedding_from_payload`).
 
-The expected dimension is supplied by the caller and is never imported here: `shared`
-is the leaf layer, so the single definition of the dimension stays in
-`db/store_protocols.py`. Functions return a structured `VectorViolation` instead of
-raising, so each call site keeps its own exception type and message wording.
+The single definition of the embedding dimension is here (`QWEN3_EMBEDDING_DIMS`,
+read through `get_embedding_dims()`). The rule functions still take the expected
+dimension from the caller. They return a structured `VectorViolation` instead of
+raising, so each call site keeps its own exception type and message wording
+(`validate_embedding_blob` is the raising form for stored BLOBs).
 A violation never carries vector contents; at most one offending element is described.
 """
 
@@ -24,14 +25,19 @@ from enum import StrEnum
 from typing import Any
 
 FLOAT32_MAX = 3.4028234663852886e38
+QWEN3_EMBEDDING_DIMS = 1024
 
 __all__ = [
     "FLOAT32_MAX",
+    "QWEN3_EMBEDDING_DIMS",
     "VectorFault",
     "VectorViolation",
     "blob_violation",
     "embedding_from_payload",
     "first_element_violation",
+    "get_embedding_bytes",
+    "get_embedding_dims",
+    "validate_embedding_blob",
 ]
 
 
@@ -153,3 +159,32 @@ def blob_violation(
                     value_repr=repr(value),
                 )
     return None
+
+
+def get_embedding_dims() -> int:
+    """Return the Qwen3 embedding dimension count."""
+    return QWEN3_EMBEDDING_DIMS
+
+
+def get_embedding_bytes() -> int:
+    """Return expected float32 BLOB size in bytes."""
+    return get_embedding_dims() * 4
+
+
+def validate_embedding_blob(blob: bytes) -> None:
+    """Raise TypeError/ValueError if blob is not a valid float32 embedding BLOB.
+
+    The length rules (zero bytes, a size that is not a multiple of four, an unexpected
+    size) are the shared contract in `shared.vector_validation`. Finiteness is not
+    checked here: the consistency probes count non-finite vectors separately.
+    """
+    expected_dims = get_embedding_dims()
+    violation = blob_violation(blob, expected_dims, check_finite=False)
+    if violation is None:
+        return
+    if violation.fault is VectorFault.NOT_BYTES:
+        raise TypeError(f"Embedding must be bytes, got {violation.type_name}")
+    raise ValueError(
+        f"Embedding BLOB must be {get_embedding_bytes()} bytes "
+        f"({expected_dims} float32 dims), got {len(blob)}",
+    )

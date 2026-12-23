@@ -18,7 +18,7 @@ import asyncio
 import contextlib
 import dataclasses
 import logging
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 import httpx
 
@@ -32,7 +32,6 @@ from shared.mcp_health import (
     McpServerHealthRegistry,
     McpServerHealthState,
 )
-from shared.tool_lifecycle import _PERMITTED_LIFECYCLE_EXCEPTIONS, LifecycleProtocol
 from shared.transport_dto import (
     DynamicAvailabilityHint,
     ToolCallResult,
@@ -41,6 +40,30 @@ from shared.transport_dto import (
 
 logger = logging.getLogger(__name__)
 attach_redaction_filter(logger)
+
+
+class ServerCooldownError(RuntimeError):
+    """Raised when a tool call is attempted while an MCP server is in cooldown."""
+
+
+_PERMITTED_LIFECYCLE_EXCEPTIONS: tuple[type[Exception], ...] = (
+    ServerCooldownError,
+    OSError,
+    RuntimeError,
+)
+
+
+@runtime_checkable
+class LifecycleProtocol(Protocol):
+    """Protocol for MCP server lifecycle managers injected into ToolExecutor."""
+
+    async def ensure_ready(self, server_key: str) -> None:
+        """Ensure the MCP server identified by server_key is ready to accept calls.
+
+        May raise only exceptions listed in _PERMITTED_LIFECYCLE_EXCEPTIONS.
+        """
+        ...
+
 
 # Process-wide default per-server concurrency ceiling. Sized from repo facts:
 # the highest configured production limit is 4 (config/agent.toml) and 10

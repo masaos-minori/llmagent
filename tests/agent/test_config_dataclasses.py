@@ -473,10 +473,10 @@ class TestMemoryConfigValidation:
     def test_memory_embed_dim_default_matches_the_store_constant(self) -> None:
         """The two records the startup check compares must not drift silently.
 
-        The dataclass default and `db.store_protocols`' accessor are separate records by
+        The dataclass default and `shared.vector_validation`' accessor are separate records by
         design (Plan Assumption); this pin is what detects one moving away from the other.
         """
-        from db.store_protocols import get_embedding_dims
+        from shared.vector_validation import get_embedding_dims
 
         cfg = MemoryConfig(
             memory_embed_url="http://localhost:8080", memory_embed_dim=1024

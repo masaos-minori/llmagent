@@ -443,7 +443,7 @@ class ControlCallResult:
 
 
 class ControlClient:
-    """Single-attempt client for GET /v1/call_state/{key} and its reconcile POST.
+    """Single-attempt client for GET /v1/call_state/{key}.
 
     Synchronous by design: the stale-call classification path that uses it runs
     inside a running event loop and cannot await an async transport. Control reads
@@ -463,10 +463,6 @@ class ControlClient:
     def get_call_state(self, key: str) -> ControlCallResult:
         """Read the call state for one logical call id."""
         return self._request("GET", f"/v1/call_state/{quote(key, safe='')}")
-
-    def request_reconcile(self, key: str) -> ControlCallResult:
-        """Ask the owning server to reconcile one call; the request has no payload."""
-        return self._request("POST", f"/v1/call_state/{quote(key, safe='')}/reconcile")
 
     def _request(self, method: str, path: str) -> ControlCallResult:
         """One request, typed result, no raise. Logs the path and a fixed label only."""

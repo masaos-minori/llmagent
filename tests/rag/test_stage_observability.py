@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import orjson
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.pipeline import RagPipeline
 from rag.stage import StageResult  # noqa: F401 — imported to verify public symbol
+from shared.vector_validation import get_embedding_dims
 
 
 def _make_cfg(**overrides: object) -> SimpleNamespace:

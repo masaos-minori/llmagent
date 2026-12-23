@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 from db.schema_sql import build_rag_schema_sql
-from db.store_protocols import get_embedding_dims
 from mcp_servers.rag_pipeline import rag_pipeline_health_probe as probe
+from shared.vector_validation import get_embedding_dims
 
 _VEC_SO = "/opt/llm/sqlite-vec/vec0.so"
 _NEEDS_VEC = pytest.mark.skipif(

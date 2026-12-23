@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from mcp_servers.audit import build_event
 from mcp_servers.dispatch import DispatchResult
 from mcp_servers.server import MCPServer, attach_auth_middleware
-from shared.config_errors import ConfigPermissionError
+from shared.config_loader import ConfigPermissionError
 
 from tests.conftest import build_audit_fixture
 
@@ -135,7 +135,7 @@ class TestConfigIsolationValidation:
     ) -> None:
         """A falsy own_config_file must raise ConfigIsolationError at startup."""
         import uvicorn
-        from shared.config_errors import ConfigIsolationError
+        from shared.config_loader import ConfigIsolationError
 
         class _NoConfigServer(MCPServer):
             server_name = "no-config-mcp"

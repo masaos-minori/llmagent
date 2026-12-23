@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from shared.config_errors import ConfigMissingError, ConfigParseError
+from shared.config_loader import ConfigMissingError, ConfigParseError
 
 # Same fallback-literal shape as the workflow_db_path default in
 # scripts/db/config.py; the shared-leaf contract forbids importing scripts/db here.

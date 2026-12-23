@@ -24,8 +24,8 @@ import sys
 from typing import Any
 
 import pytest
-from shared.otel_noop import NoOpSpan as _NoOpSpan
-from shared.otel_noop import NoOpTracer as _NoOpTracer
+from shared.otel_tracer import NoOpSpan as _NoOpSpan
+from shared.otel_tracer import NoOpTracer as _NoOpTracer
 from shared.otel_tracer import (
     _attach_console_exporter,
     _attach_otlp_exporter,

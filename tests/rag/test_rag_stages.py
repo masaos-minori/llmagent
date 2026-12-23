@@ -13,7 +13,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext
 from rag.stages.augment import AugmentStage
@@ -22,6 +21,7 @@ from rag.stages.mqe import MqeStage, _run_mqe
 from rag.stages.rerank import RerankStage, _rerank
 from rag.stages.search import SearchStage
 from shared.types import MergedHit, RawHit
+from shared.vector_validation import get_embedding_dims
 
 
 @pytest.fixture

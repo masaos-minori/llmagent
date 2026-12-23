@@ -34,7 +34,7 @@ from agent.memory.retriever import (
 from agent.memory.scoring import recency_boost as _recency_boost
 from agent.memory.scoring import score as _score
 from db.schema_sql import build_session_schema_sql
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 

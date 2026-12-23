@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for scripts/shared/llm_payload.py.
+"""Tests for LlmPayloadHandler in scripts/shared/llm_reconnect.py.
 
 Characterization tests written ahead of a structural refactor (no behavior
 change intended) to lock current parse behavior, including error paths.
@@ -8,7 +8,7 @@ change intended) to lock current parse behavior, including error paths.
 from __future__ import annotations
 
 import pytest
-from shared.llm_payload import LlmPayloadHandler
+from shared.llm_reconnect import LlmPayloadHandler
 
 
 class TestParseResponse:

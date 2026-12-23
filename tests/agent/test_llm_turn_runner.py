@@ -35,12 +35,11 @@ from agent.turn_persistence import ConversationPersistenceError
 from agent.turn_result import ContextBudgetExceededError
 from shared.json_utils import dumps
 from shared.llm_exceptions import LLMTransportError
-from shared.llm_types import LLMResponse
 from shared.mcp_health import McpServerHealthState
 from shared.token_counter import TokenizerUnavailableError
 from shared.token_estimation import RATIO_TEXT, estimate_tokens
 from shared.transport_dto import DynamicAvailabilityHint, ToolCallResult
-from shared.types import LLMMessage
+from shared.types import LLMMessage, LLMResponse
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
@@ -1805,7 +1804,7 @@ class TestLLMTurnRunnerSpanOwnership:
     def test_no_tracer_span_ctx_gives_shared_noop_span(
         self, runner: LLMTurnRunner
     ) -> None:
-        from shared.otel_noop import NoOpSpan
+        from shared.otel_tracer import NoOpSpan
 
         with runner._span_ctx("final_answer") as span:
             assert isinstance(span, NoOpSpan)

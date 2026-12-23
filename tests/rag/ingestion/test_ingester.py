@@ -23,7 +23,6 @@ from unittest.mock import MagicMock, patch
 
 import orjson
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.enums import IngestionFailureReason
 from rag.ingestion import ingester as ingester_module
 from rag.ingestion.document_manager import DocumentManager, DocumentStore
@@ -33,6 +32,7 @@ from rag.ingestion.ingester import IngestUrlResult, RagIngester, VerificationSta
 from rag.ingestion.pipeline_utils import FailedEntry
 from rag.ingestion.transaction_commit import CommitResult, TransactionManager
 from rag.models_data import PreparedChunk
+from shared.vector_validation import get_embedding_dims
 
 # Canonical rag.sqlite DDL (scripts/db/schema_sql.py _RAG_SCHEMA_TEMPLATE), with the
 # vec0 virtual table replaced by a plain stand-in: the schema fingerprint compares

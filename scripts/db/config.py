@@ -31,8 +31,7 @@ from shared.capacity_metrics import (
     check_pair_direction,
 )
 from shared.config_utils import get_typed
-
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 # The SQLite connection knobs every shipped configuration file (agent,
 # rag_pipeline_mcp_server, ingester, crawler) states; the single source other

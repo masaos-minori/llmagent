@@ -38,7 +38,7 @@ Defined in `mcp_servers/models.py` (NOT in `shared/`; the package is named `mcp_
 
 ## 12. Choosing a Type Kind
 
-`TypedDict` is used for mutable data transport (`LLMMessage`, `ArtifactEvent`), `Protocol` for structural contracts, frozen `dataclass` for immutable value objects, and Pydantic models for MCP HTTP request/response validation.
+`TypedDict` is used for mutable data transport (`LLMMessage`), `Protocol` for structural contracts, frozen `dataclass` for immutable value objects, and Pydantic models for MCP HTTP request/response validation.
 
 **AI Guidance:** If a function accepts `RagConfig`, it should accept any object that satisfies the protocol (including `SimpleNamespace`), provided it has the required fields. Do not assume it must be an `AgentConfig`.
 

@@ -1655,7 +1655,7 @@ def test_restore_without_sidecars_creates_no_quarantine_directory(
 
 from db.helper import SQLiteHelper
 from db.schema_sql import build_rag_schema_sql, build_session_schema_sql
-from db.store_protocols import get_embedding_bytes, get_embedding_dims
+from shared.vector_validation import get_embedding_bytes, get_embedding_dims
 
 vec0_available = VEC_SO.is_file()
 vec_required = pytest.mark.skipif(
@@ -1842,9 +1842,7 @@ def _session_report(**overrides: object) -> SessionConsistencyReport:
     fields: dict = {
         "sessions": 1,
         "messages": 2,
-        "memories": 0,
         "orphaned_message_count": 0,
-        "orphaned_memory_link_count": 0,
         "session_diagnostics_readable": True,
         "read_smoke_test_ok": True,
     }
@@ -2062,7 +2060,6 @@ class TestLogicalVerificationDetailCharacterization:
     ) -> None:
         report = _session_report(
             orphaned_message_count=2,
-            orphaned_memory_link_count=3,
             session_diagnostics_readable=False,
             read_smoke_test_ok=False,
             diagnostic_errors=("boom", "bang"),
@@ -2076,10 +2073,7 @@ class TestLogicalVerificationDetailCharacterization:
             )
 
         assert ok is False
-        assert detail == (
-            "orphan_msgs=2; orphan_mem_links=3; diag_not_readable; "
-            "read_smoke_fail; errors=2"
-        )
+        assert detail == ("orphan_msgs=2; diag_not_readable; read_smoke_fail; errors=2")
 
     def test_session_detail_with_only_an_orphan_lists_only_that_entry(
         self, mock_recovery_db, mock_db_cfg
@@ -2570,7 +2564,7 @@ def _disabled_session_file(tmp_path: Path) -> Path:
     import sqlite3
 
     from db.schema_sql import build_session_schema_sql
-    from db.store_protocols import get_embedding_dims
+    from shared.vector_validation import get_embedding_dims
 
     path = tmp_path / "candidate.sqlite"
     conn = sqlite3.connect(path)

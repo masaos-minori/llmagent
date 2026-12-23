@@ -16,17 +16,17 @@ related:
 
 ## 1. Purpose
 
-To document the `SQLiteHelper` behavior contract, the protocol groups and implementations in `db/store_protocols.py` and `db/store_impl.py`, memory-related table operations, maintenance functions, recovery procedures in case of corruption, error handling, and operational verification plans.
+To document the `SQLiteHelper` behavior contract, the embedding helpers in `shared/vector_validation.py`, memory-related table operations, maintenance functions, recovery procedures in case of corruption, error handling, and operational verification plans.
 
 ---
 
 ## 1a. DB Store Module Boundaries
 
-The DB store layer is split into modules with clear import boundaries. `db/store_protocols.py` holds the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) — import helpers from here. The embedding vector contract itself (element count, numeric element type rejecting booleans, finiteness, float32 range) lives in `shared/vector_validation.py`, because `db` must not import `rag` and `shared` is the leaf layer both may import; the dimension stays defined only here and is passed to the shared helper as an argument. **Rule:** Helpers come from `db.store_protocols`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
+The DB store layer is split into modules with clear import boundaries. `shared/vector_validation.py` holds the embedding vector contract (element count, numeric element type rejecting booleans, finiteness, float32 range), the single definition of the embedding dimension, and the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) — import helpers from there. It lives in `shared` because `db` must not import `rag` and `shared` is the leaf layer both may import. **Rule:** Helpers come from `shared.vector_validation`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
 
 ### How to extend the DB store
 
-The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embedding helpers to `db/store_protocols.py` only, without recreating a protocol/implementation pair. Caller code imports helpers from `db.store_protocols`.
+The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embedding helpers to `shared/vector_validation.py` only, without recreating a protocol/implementation pair. Caller code imports helpers from `shared.vector_validation`.
 
 ---
 

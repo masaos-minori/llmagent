@@ -13,7 +13,7 @@ import pytest
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicEvent
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 
 class TestRowToEvent:

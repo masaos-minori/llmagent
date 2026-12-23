@@ -36,9 +36,9 @@ from db.schema_sql import (
     build_session_schema_sql,
     build_workflow_schema_sql,
 )
-from db.store_protocols import get_embedding_dims
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
 from shared.mcp_dedup_schema import _USER_VERSION
+from shared.vector_validation import get_embedding_dims
 
 from tools.check_db_separation import TABLE_OWNERSHIP
 
@@ -233,7 +233,7 @@ def _write_stub_scripts(tmp_path: pathlib.Path) -> pathlib.Path:
     """Build a DEPLOY_SCRIPTS stand-in whose create_schema.py is a no-op.
 
     The whole scripts/ tree is copied (pycache aside) so the fingerprint gate's
-    imports (db.schema_sql, db.store_protocols, shared.schema_fingerprint) and the
+    imports (db.schema_sql, shared.vector_validation, shared.schema_fingerprint) and the
     recovery drill resolve exactly as in production; only create_schema.py is
     replaced, isolating the gate from the create/verify step it would otherwise run
     first.

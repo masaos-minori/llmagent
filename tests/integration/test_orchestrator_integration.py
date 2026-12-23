@@ -20,7 +20,7 @@ from agent.tool_loop_guard import ToolLoopGuard
 from agent.turn_result import TurnResult
 from agent.workflow import WorkflowHaltError
 from shared.llm_exceptions import LLMErrorKind, LLMTransportError
-from shared.llm_types import LLMMessage, LLMResponse
+from shared.types import LLMMessage, LLMResponse
 
 from tests.conftest import attach_audit
 

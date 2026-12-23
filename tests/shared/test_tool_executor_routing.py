@@ -154,7 +154,7 @@ class TestResolverIntegration:
 class TestLifecycleProtocolIdentity:
     def test_lifecycle_protocol_is_canonical_reexport(self) -> None:
         from shared.tool_executor import LifecycleProtocol as ExecutorLP
-        from shared.tool_lifecycle import LifecycleProtocol as CanonicalLP
+        from shared.tool_transport_invoker import LifecycleProtocol as CanonicalLP
 
         assert ExecutorLP is CanonicalLP
 

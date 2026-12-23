@@ -315,8 +315,7 @@ class TestBuildAgentConfigErrorPath:
         """REQ-001: Startup fails when agent.toml is missing (strict-default)."""
         import pytest
         from agent.context import AgentContext
-        from shared.config_errors import ConfigMissingError
-        from shared.config_loader import ConfigLoader
+        from shared.config_loader import ConfigLoader, ConfigMissingError
 
         with patch.object(
             ConfigLoader, "load_all", side_effect=ConfigMissingError("agent.toml")
@@ -328,8 +327,7 @@ class TestBuildAgentConfigErrorPath:
         """REQ-002: build_agent_config() raises ConfigLoadError when agent.toml is missing."""
         import pytest
         from agent.config_builders import ConfigLoadError, build_agent_config
-        from shared.config_errors import ConfigMissingError
-        from shared.config_loader import ConfigLoader
+        from shared.config_loader import ConfigLoader, ConfigMissingError
 
         with patch.object(
             ConfigLoader, "load_all", side_effect=ConfigMissingError("agent.toml")
@@ -344,7 +342,7 @@ class TestMCPServerFalsyOwnConfigFile:
     def test_falsy_own_config_file_raises(self) -> None:
         """Assert that MCPServer.run_http() raises when own_config_file is falsy."""
         from mcp_servers.server import MCPServer
-        from shared.config_errors import ConfigIsolationError
+        from shared.config_loader import ConfigIsolationError
 
         # MCPServer has no __init__ args; use a minimal subclass to override class attrs
         class _TestServer(MCPServer):

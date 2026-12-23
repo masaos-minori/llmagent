@@ -171,10 +171,6 @@ def classify_result(result: Any) -> StoredResult:
     )
 
 
-def _cap_result(result: Any) -> str:
-    return classify_result(result).payload
-
-
 @dataclass(frozen=True)
 class AcquisitionResult:
     """Outcome of `try_acquire_execution` (Plan D-5 vocabulary).

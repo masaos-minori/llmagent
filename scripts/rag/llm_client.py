@@ -18,7 +18,6 @@ from typing import Any, cast
 
 import httpx
 import orjson
-from db.store_protocols import get_embedding_dims
 from shared.config_loader import ConfigLoader
 from shared.json_utils import (
     dumps as _json_dumps,
@@ -38,6 +37,7 @@ from shared.vector_validation import (
     VectorFault,
     embedding_from_payload,
     first_element_violation,
+    get_embedding_dims,
 )
 
 from rag.exceptions import RagExpansionError, RagRerankError

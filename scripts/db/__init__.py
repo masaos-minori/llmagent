@@ -5,7 +5,6 @@ Import from the db.* submodules directly; the package itself loads none of them.
   - db.config:     DbConfig, build_db_config
   - db.helper:     SQLiteHelper
   - db.models:     DTO dataclasses
-  - db.store_protocols: Embedding helpers
   - db.maintenance: WAL checkpoint, vacuum, purge
   - db.capacity:    capacity measurement and classification
   - db.rotation:    database archive rotation

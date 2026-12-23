@@ -18,8 +18,6 @@ from shared.security.result_dto import (
 
 # One version literal, held in result_dto, so a check and its posture cannot disagree.
 SECURITY_CONTRACT_VERSION = DEFAULT_CONTRACT_VERSION
-# Status string a consumer may render for a validated posture; `validated` is the authority.
-POSTURE_STATUS_OK = "ok"
 
 CHECK_ID_OWN_CONFIG_ONLY = "common.own_config_only"
 CHECK_ID_AUTH_TOKEN = "common.auth_token"

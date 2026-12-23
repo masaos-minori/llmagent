@@ -170,7 +170,7 @@ the policy means comparing each key the file states with the Code default column
 | `history_protect_turns` | HistoryManager | integer | turns | `2` | [RESTART] |
 | `llm_max_tokens` | LLMClient | integer | tokens | `1024` | [OK] |
 | `llm_temperature` | LLMClient | float | n/a | `0.2` | [OK] |
-| `sse_heartbeat_timeout` | RobustSSEParser | float | seconds | `30.0` | [OK] |
+| `sse_heartbeat_timeout` | LlmSseStreamHandler | float | seconds | `30.0` | [OK] |
 | `sse_malformed_retry` | RobustSSEParser | integer | attempts | `2` | [OK] |
 | `sse_reconnect_max` | LLMClient | integer | attempts | `1` | [OK] |
 | `llm_stream_retry_on_heartbeat_timeout` | LLMClient | boolean | n/a | `True` | [OK] |

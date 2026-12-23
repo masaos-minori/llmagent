@@ -265,23 +265,3 @@ class TestParseUsage:
         assert usage is not None
         assert usage.prompt_tokens == 0
         assert usage.completion_tokens == 0
-
-
-class TestAccumulateParseErrors:
-    def test_accumulates_errors(self) -> None:
-        from shared.sse_parser import RobustSSEParser
-
-        parser = RobustSSEParser(malformed_retry=5, heartbeat_timeout=0.0)
-        parser.stat_parse_errors = 3
-        total = LlmSseHelpers.accumulate_parse_errors(parser, 5)
-        assert total == 8
-        assert parser.stat_parse_errors == 0
-
-    def test_no_errors_to_accumulate(self) -> None:
-        from shared.sse_parser import RobustSSEParser
-
-        parser = RobustSSEParser(malformed_retry=5, heartbeat_timeout=0.0)
-        parser.stat_parse_errors = 0
-        total = LlmSseHelpers.accumulate_parse_errors(parser, 5)
-        assert total == 5
-        assert parser.stat_parse_errors == 0

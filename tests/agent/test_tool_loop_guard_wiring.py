@@ -16,9 +16,9 @@ import pytest
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.tool_loop_guard import ToolLoopGuard
 from agent.tool_runner import execute_all_tool_calls
-from shared.llm_types import LLMResponse
 from shared.mcp_health import McpServerHealthState
 from shared.transport_dto import DynamicAvailabilityHint, ToolCallResult
+from shared.types import LLMResponse
 
 from tests.agent.test_tool_runner import _cfg, _make_ctx
 

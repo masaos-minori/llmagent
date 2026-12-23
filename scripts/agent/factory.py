@@ -22,12 +22,12 @@ from typing import TYPE_CHECKING
 import httpx
 from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
-from db.store_protocols import get_embedding_dims
 from shared.git_helper import get_repo_info
 from shared.llm_client import LLMClient, build_embed_url, build_llm_url
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import TracerProtocol, build_tracer
 from shared.tool_executor import ToolExecutor
+from shared.vector_validation import get_embedding_dims
 
 from agent.cli_view import CLIView
 from agent.context import AgentContext, AppServices

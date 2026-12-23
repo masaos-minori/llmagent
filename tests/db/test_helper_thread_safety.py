@@ -134,7 +134,8 @@ async def test_authorized_step_reaches_a_worker_thread_when_gate_closed(
             helper.execute("INSERT INTO probe (val) VALUES (?)", (value,))
             helper.commit()
 
-    gate.close_now()
+    gate.close()
+    gate.close()
     with gate.authorize("persist_snapshot"):
         await asyncio.to_thread(write_row, "authorized")
 
@@ -157,7 +158,8 @@ async def test_unauthorized_worker_thread_is_refused_when_gate_closed(
             helper.execute("INSERT INTO probe (val) VALUES (?)", ("late",))
             helper.commit()
 
-    gate.close_now()
+    gate.close()
+    gate.close()
     with pytest.raises(WriteGateClosed):
         await asyncio.to_thread(write_row)
     assert gate.refused_count == 1
@@ -179,7 +181,8 @@ async def test_authorization_started_in_a_worker_thread_does_not_reach_the_calle
             helper.execute("INSERT INTO probe (val) VALUES (?)", ("worker",))
             helper.commit()
 
-    gate.close_now()
+    gate.close()
+    gate.close()
     await asyncio.to_thread(authorized_write)
 
     assert gate.authorized_step is None

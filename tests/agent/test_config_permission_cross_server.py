@@ -5,8 +5,7 @@ from __future__ import annotations
 import importlib.util
 
 import pytest
-from shared.config_errors import ConfigPermissionError
-from shared.config_loader import ConfigLoader
+from shared.config_loader import ConfigLoader, ConfigPermissionError
 
 
 @pytest.fixture(autouse=True)
@@ -61,7 +60,7 @@ def test_falsy_own_config_file_blocks_cross_server_access(tmp_path) -> None:
     cross-server Config Isolation bypass.
     """
     from mcp_servers.server import MCPServer
-    from shared.config_errors import ConfigIsolationError
+    from shared.config_loader import ConfigIsolationError
 
     # MCPServer has no __init__ args; use a minimal subclass to override class attrs
     class _TestServer(MCPServer):

@@ -134,10 +134,6 @@ def _session_inconsistency_detail(report: SessionConsistencyReport) -> str:
             report.orphaned_message_count > 0,
             f"orphan_msgs={report.orphaned_message_count}",
         ),
-        (
-            report.orphaned_memory_link_count > 0,
-            f"orphan_mem_links={report.orphaned_memory_link_count}",
-        ),
         (not report.session_diagnostics_readable, "diag_not_readable"),
         (not report.read_smoke_test_ok, "read_smoke_fail"),
         (bool(errors), f"errors={len(errors)}"),

@@ -5,7 +5,7 @@ Unit tests for embedding dimension constant:
 
 from __future__ import annotations
 
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 
 def test_get_embedding_dims_returns_constant() -> None:

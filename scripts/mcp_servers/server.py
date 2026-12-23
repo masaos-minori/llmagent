@@ -361,8 +361,7 @@ class MCPServer:
                 f"{self.http_host}. Internal MCP servers must bind to loopback only."
             )
 
-        from shared.config_errors import ConfigIsolationError
-        from shared.config_loader import ConfigLoader
+        from shared.config_loader import ConfigIsolationError, ConfigLoader
 
         if not self.own_config_file:
             raise ConfigIsolationError(

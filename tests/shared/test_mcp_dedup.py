@@ -31,7 +31,7 @@ from typing import get_args
 
 import pytest
 import shared.mcp_dedup as _facade
-from shared.config_errors import ConfigMissingError, ConfigParseError
+from shared.config_loader import ConfigMissingError, ConfigParseError
 from shared.error_codes import ERROR_CODES
 from shared.mcp_call_state_contract import RESULT_CLASSES
 from shared.mcp_dedup import (

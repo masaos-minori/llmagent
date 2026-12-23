@@ -15,12 +15,12 @@ from unittest.mock import MagicMock, patch
 
 import orjson
 import pytest
-from db.store_protocols import get_embedding_dims
 from rag.enums import IngestionFailureReason
 from rag.ingestion import pipeline_utils
 from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.pipeline_utils import ChunkReadCache
 from rag.models_data import ChunkDocument
+from shared.vector_validation import get_embedding_dims
 
 from tests.rag.ingestion import test_rag_ingester as _ingester
 from tests.rag.ingestion import test_rag_ingestion_pipeline as _pipeline

@@ -15,9 +15,9 @@ from unittest.mock import patch
 import orjson
 import pytest
 from agent.config_builders import build_agent_config
-from shared.config_errors import ConfigLoadError
 from shared.config_loader import (
     ConfigLoader,
+    ConfigLoadError,
     ConfigMissingError,
     ConfigParseError,
     ConfigPermissionError,
@@ -598,8 +598,7 @@ class TestNormalizationRule:
     def test_unexpected_path_outside_the_allowed_set_is_refused(
         self, tmp_path: Path
     ) -> None:
-        from shared.config_errors import ConfigPermissionError
-        from shared.config_loader import ConfigLoader
+        from shared.config_loader import ConfigLoader, ConfigPermissionError
 
         ConfigLoader._reset_for_testing()
         ConfigLoader.restrict_to("agent.toml")

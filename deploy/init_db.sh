@@ -144,7 +144,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from shared.config_errors import ConfigMissingError, ConfigParseError
+from shared.config_loader import ConfigMissingError, ConfigParseError
 from shared.mcp_dedup import DedupStoreError, open_dedup_store
 from shared.mcp_dedup_config import load_dedup_section
 from shared.mcp_dedup_schema import _INSTALL_MARKER_NAME, _USER_VERSION

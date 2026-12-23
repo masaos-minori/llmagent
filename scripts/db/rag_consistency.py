@@ -5,6 +5,8 @@ import dataclasses
 import sqlite3
 from collections.abc import Callable, Iterable, Sequence
 
+from shared.vector_validation import get_embedding_dims
+
 from db.helper import SQLiteHelper
 from db.models import (
     OVERALL_INCONSISTENT,
@@ -30,7 +32,6 @@ from db.rag_consistency_queries import (
     _collect_url_counts_and_mismatches,
     _observed_dimensions,
 )
-from db.store_protocols import get_embedding_dims
 
 
 def check_rag_consistency(

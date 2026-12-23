@@ -15,7 +15,7 @@ related:
 
 - Overview → [shared_00_document-guide.md](shared_00_document-guide.md)
 
-## 6. `LLMUsage` / `LLMResponse` (`shared/llm_types.py`)
+## 6. `LLMUsage` / `LLMResponse` (`shared/types.py`)
 
 `LLMUsage` (token counting) and `LLMResponse` (message, finish reason, usage wrapper). Decoupled from `llm_client.py` so callers can import DTOs without importing the full `LLMClient`.
 
@@ -62,16 +62,6 @@ Immutable tool definition — each tool belongs to exactly one MCP server.
 `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
 
 `ToolRegistry` handles static tool ownership only; it is not a runtime route resolver. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.
-
----
-
-## 8. `ArtifactEvent` / `RetryEvent` (`shared/events.py`)
-
-`ArtifactEvent` describes repository artifact creation/updates.
-
-> **Note:** `ArtifactEvent` is a pure data structure (`TypedDict`). No event bus, subscription mechanism, or delivery system exists. It exists solely as a type annotation. Do not assume that instantiating an `ArtifactEvent` triggers any action.
-
-`RetryEvent` describes retries in the workflow stage.
 
 ---
 

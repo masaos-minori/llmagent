@@ -28,7 +28,7 @@ Unregistered keys report `HEALTHY` through the `get_state()` default and are nev
 
 ---
 
-## 18. `LlmPayloadHandler` (`shared/llm_payload.py`)
+## 18. `LlmPayloadHandler` (`shared/llm_reconnect.py`)
 
 `parse_response()` accepts the raw parsed JSON dict (not `httpx.Response`), validates the `choices`/`message` structure, raises `ValueError` on invalid input and delegates usage parsing to `LlmSseHelpers.parse_usage()`, which invokes the optional `on_usage(prompt_tokens, completion_tokens)` callback.
 

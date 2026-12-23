@@ -16,7 +16,7 @@ from agent.memory.embedding_client import (
     EmbeddingClientConfig,
     EmbeddingResult,
 )
-from db.store_protocols import get_embedding_dims
+from shared.vector_validation import get_embedding_dims
 
 _VALID_EMBEDDING = [0.1] * get_embedding_dims()
 

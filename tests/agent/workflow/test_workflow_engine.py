@@ -1234,7 +1234,7 @@ class TestWorkflowEngineSpanOwnership:
             assert tracer.spans[1 + index].attrs["workflow.attempt"] == 1
 
     def test_no_tracer_span_ctx_gives_shared_noop_span(self, store) -> None:
-        from shared.otel_noop import NoOpSpan
+        from shared.otel_tracer import NoOpSpan
 
         wdef = _make_wdef()
         engine = WorkflowEngine(

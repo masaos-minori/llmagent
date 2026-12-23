@@ -30,9 +30,9 @@ from db.schema_sql import (
     build_session_schema_sql,
     build_workflow_schema_sql,
 )
-from db.store_protocols import get_embedding_dims
 from eventbus import db_tools
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
+from shared.vector_validation import get_embedding_dims
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _INIT_DB = _REPO_ROOT / "deploy" / "init_db.sh"

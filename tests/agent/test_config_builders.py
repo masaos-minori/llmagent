@@ -942,7 +942,7 @@ class TestLoadConfig:
         build_agent_config(None) must fail fast when agent.toml is missing,
         preventing the config build from ever running on a stale
         fallback path."""
-        from shared.config_errors import ConfigMissingError
+        from shared.config_loader import ConfigMissingError
 
         with patch("agent.config_builders.ConfigLoader") as MockLoader:
             MockLoader.return_value.load_all.side_effect = ConfigMissingError(

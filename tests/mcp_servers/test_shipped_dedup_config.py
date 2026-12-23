@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from shared.config_errors import ConfigParseError
+from shared.config_loader import ConfigParseError
 from shared.mcp_dedup import DedupStoreConfig, load_dedup_section
 from shared.mcp_dedup_config import DB_DIR_ENV_VAR, _config_fingerprint
 

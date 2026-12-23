@@ -35,7 +35,6 @@ from shared.json_utils import (
 )
 from shared.json_utils import (
     parse_http_json,
-    tool_call_serialized_length,
 )
 from shared.token_estimation import estimate_tokens
 from shared.types import LLMMessage
@@ -59,18 +58,6 @@ class _WarnOnce:
     def reset(self) -> None:
         """Reset the warn-once flag after a successful call."""
         self._warned = False
-
-
-def _estimate_chars(history: list[LLMMessage]) -> int:
-    """Count total characters across all messages (content + serialised tool_calls)."""
-    total = 0
-    for msg in history:
-        content = msg.get("content")
-        total += len(content) if isinstance(content, str) else 0
-        total += sum(
-            tool_call_serialized_length(tc) for tc in msg.get("tool_calls") or []
-        )
-    return total
 
 
 def _serialise_for_tokenize(history: list[LLMMessage]) -> str:

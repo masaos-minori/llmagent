@@ -29,7 +29,9 @@ import sqlite3
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
+import httpx
 import pytest
 from agent.mcp_call_recovery import McpCallRecoveryService
 from agent.workflow.models import TOOL_CALL_STATES
@@ -188,6 +190,18 @@ try:
 finally:
     store.close()
 """
+
+
+def _post_reconcile(base_url: str, token: str, key: str) -> dict[str, Any]:
+    """Call the server's reconcile route directly with the control token."""
+    response = httpx.post(
+        f"{base_url}/v1/call_state/{quote(key, safe='')}/reconcile",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=3.0,
+    )
+    assert response.status_code == 200, f"reconcile refused: {response.status_code}"
+    payload: dict[str, Any] = response.json()
+    return payload
 
 
 def _effects_path(tmp_path: Path) -> Path:
@@ -533,10 +547,7 @@ async def test_c06_crash_after_the_effect_is_resolved_from_recorded_evidence(
     # A reconciler registered at the control seam answers what it can see: here there is
     # no trace, so the decision is no evidence and the handler is not run again.
     proc = await control_api_launcher.start(tool_name=_TOOL)
-    result = ControlClient(proc.base_url(), proc.token).request_reconcile(key)
-    assert result.ok, f"reconcile refused: {result.error}"
-    payload = result.payload
-    assert payload is not None
+    payload = _post_reconcile(proc.base_url(), proc.token, key)
     assert payload["key"] == key
     assert payload["decision"] == "reconciled"
     assert payload["outcome"] == "no_evidence"
@@ -600,10 +611,7 @@ async def test_c08_a_lost_response_is_resolved_without_re_executing(
     proc = await control_api_launcher.start(
         evidence_file=str(evidence), tool_name=_TOOL
     )
-    result = ControlClient(proc.base_url(), proc.token).request_reconcile(key)
-    assert result.ok, f"reconcile refused: {result.error}"
-    payload = result.payload
-    assert payload is not None
+    payload = _post_reconcile(proc.base_url(), proc.token, key)
     assert payload["decision"] == "reconciled"
     assert payload["outcome"] == "evidence_found"
     assert payload["agent_state"] == "reconciliation_required"

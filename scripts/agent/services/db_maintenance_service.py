@@ -16,7 +16,7 @@ from pathlib import Path
 from db.config import DbConfig
 from db.episodic_retention import EpisodicRetentionPolicy
 from db.episodic_retention import run_retention as engine_run_retention
-from db.helper import SQLiteHelper
+from db.helper import SQLiteHelper, count_table
 from db.maintenance import (
     DbMaintenanceConfig,
     RetentionConfig,
@@ -25,7 +25,6 @@ from db.maintenance import (
     vacuum_db,
 )
 from db.recovery import recover_corruption
-from shared.db_maintenance import count_table
 
 from agent.services.models import (
     DbCheckpointResult,
