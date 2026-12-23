@@ -74,7 +74,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/context_budget_gate.py` | `check_final_payload_budget` | `async def check_final_payload_budget(ctx, history, tool_defs) -> None` | Raise the typed error when the payload about to be sent does not fit. |
 | `scripts/agent/conversation_state_manager.py` | `ConversationStateManager` | `class ConversationStateManager` | Manages conversation history state across turns. |
 | `scripts/agent/diagnostic_store.py` | `DiagnosticStore` | `class DiagnosticStore` | Dedicated store for diagnostic messages, separate from conversation history. |
-| `scripts/agent/error_injection_service.py` | `ErrorInjectionService` | `class ErrorInjectionService` | Service for handling synthetic error injection in agent turns. |
 | `scripts/agent/factory.py` | `LlmClientResult` | `class LlmClientResult` | Result of building httpx.AsyncClient and LLMClient. |
 |  | `ToolExecutorResult` | `class ToolExecutorResult` | Result of building ToolExecutor, lifecycle manager, and health registry. |
 |  | `init_tracer` | `def init_tracer(ctx) -> TracerProtocol` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |

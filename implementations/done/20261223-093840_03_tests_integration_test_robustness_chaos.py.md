@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the section 3B header comment | Pending | — | — | Land with document 01 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rename the section 3B header comment | Completed | 20261223-121321 | 20261223-121345 | Drift: 'its 19 chaos cases' - the chaos module alone has 14 cases; 19 was chaos 14 + deleted unit test 5 in the plan baseline. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

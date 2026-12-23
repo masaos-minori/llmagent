@@ -171,7 +171,7 @@ class TestToolLoopGuardChaos:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 3B. ErrorInjectionService Chaos
+# 3B. Transport Error Injection Chaos
 # ═══════════════════════════════════════════════════════════════════════════════
 
 

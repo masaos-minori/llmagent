@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference after the deletion lands | Pending | — | — | Plan Phase 2, same run as document 06 |
-| 2 | Run the reference and documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Regenerate the reference after the deletion lands | Completed | 20261223-121321 | 20261223-121321 | Plan Phase 2, same run as document 06 |
+| 2 | Run the reference and documentation checkers (`rules/tool-gates.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

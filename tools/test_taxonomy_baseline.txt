@@ -81,7 +81,6 @@ tests/agent/test_dedup_audit_correlation.py	issues/done/20261119-145310_cliplc01
 tests/agent/test_diagnostic_store.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_diagnostic_store_security.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_ephemeral_filtering_security.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_error_injection_service.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_failure_handling_policy_cross_cutting.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_history_compression_consistency.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_history_manager.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

@@ -307,11 +307,6 @@ entries:
   name: DiagnosticStore
   signature: class DiagnosticStore
   summary: Dedicated store for diagnostic messages, separate from conversation history.
-- file: scripts/agent/error_injection_service.py
-  kind: class
-  name: ErrorInjectionService
-  signature: class ErrorInjectionService
-  summary: Service for handling synthetic error injection in agent turns.
 - file: scripts/agent/factory.py
   kind: class
   name: LlmClientResult

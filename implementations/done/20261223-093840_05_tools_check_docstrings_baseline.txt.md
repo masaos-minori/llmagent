@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the baseline row of the deleted module | Pending | — | — | Land with document 01 |
-| 2 | Run the docstring gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Delete the baseline row of the deleted module | Completed | 20261223-121321 | 20261223-121321 | Land with document 01 |
+| 2 | Run the docstring gate (`rules/tool-gates.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

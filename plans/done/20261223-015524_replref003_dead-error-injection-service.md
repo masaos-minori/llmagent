@@ -122,9 +122,9 @@ Required: regenerate the API reference (`REQ-003`) and append the ADR-019 note (
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the module and its test | In Progress | — | — |  |
-| 2 | Update the header, baselines, and derived files | In Progress | — | — |  |
-| 3 | Run validation and deployment check | Pending | — | — | |
+| 1 | Delete the module and its test | Completed | — | 20261223-121322 |  |
+| 2 | Update the header, baselines, and derived files | Completed | — | 20261223-121322 |  |
+| 3 | Run validation and deployment check | Completed | — | 20261223-121322 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,13 +134,13 @@ Required: regenerate the API reference (`REQ-003`) and append the ADR-019 note (
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093840_01_scripts_agent_error_injection_service.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261223-093840_03_tests_integration_test_robustness_chaos.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093840_04_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093840_05_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093840_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093840_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093840_08_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-093840_01_scripts_agent_error_injection_service.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-093840_03_tests_integration_test_robustness_chaos.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093840_04_tools_test_taxonomy_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093840_05_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093840_06_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093840_07_docs_23_agent_agent_13_reference-api-generated.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093840_08_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -337,6 +337,10 @@ Re-verified 2026-12-22 at HEAD `9cb1e124f` with `tools/scan_import_graph.py`:
 `deploy/deploy.sh:36`, `--print-metadata`). This confirms that its Dead-code flags row is an
 entry-point annotation, not a deletion candidate.
 
+Re-verified 2026-12-23 at HEAD `6b4b5bff9`: `agent/error_injection_service.py` has no
+remaining reference in the repository; the module and its unit test were deleted, resolving
+its Dead-code flags row by deletion. The recorded table and decision item 3 are unchanged.
+
 ### Exemption sets
 
 - 15 `__init__.py` package-identity files

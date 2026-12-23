@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the dated re-verification note | Pending | — | — | Land with document 01 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Append the dated re-verification note | Completed | 20261223-121321 | 20261223-121322 | Note appended per the quoted wording; HEAD at implementation was 6b4b5bff9. The cited Re-verified 2026-12-22 paragraph exists at line 334. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

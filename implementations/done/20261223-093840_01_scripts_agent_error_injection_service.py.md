@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-run the importer search, then delete the module and its companion test | Pending | — | — | Release unit: land with documents 03-08 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Re-run the importer search, then delete the module and its companion test | Completed | 20261223-121321 | 20261223-121322 | Deployed stale copy remains at /opt/llm/scripts/agent/error_injection_service.py; deploy.sh rsync uses --delete so it clears on next deploy. Nothing imports it there. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

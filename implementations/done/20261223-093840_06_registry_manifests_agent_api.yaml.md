@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest after the deletion lands | Pending | — | — | Plan Phase 2 |
-| 2 | Run the reference check (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Regenerate the manifest after the deletion lands | Completed | 20261223-121321 | 20261223-121321 | Plan Phase 2 |
+| 2 | Run the reference check (`rules/tool-gates.md`) | Completed | 20261223-121321 | 20261223-121321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
