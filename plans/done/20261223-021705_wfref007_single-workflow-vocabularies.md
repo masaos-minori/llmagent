@@ -116,8 +116,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Vocabularies | Pending | — | — | |
-| 2 | Helper | Pending | — | — | |
+| 1 | Vocabularies | In Progress | — | — |  |
+| 2 | Helper | In Progress | — | — |  |
 | 3 | Tests, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -128,7 +128,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151338_01_scripts_agent_workflow_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151338_02_scripts_agent_workflow_workflow_engine.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261223-151338_03_scripts_agent_workflow_workflow_loader.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +153,5 @@ N/A: no release unit
 | REQ-002 | Constraints: accepted values | `scripts/agent/workflow/workflow_loader.py` | 1 | AC-1, AC-2 | `tests/agent/workflow/test_workflow_loader.py` | Explicit in issue |
 | REQ-001 | Required Changes: move vocabularies | `tests/agent/workflow/test_workflow_status_vocabulary.py` | 3 | AC-4 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Explicit in issue |
 | REQ-002 | Constraints: accepted values | `tests/agent/workflow/test_workflow_status_vocabulary.py` | 3 | AC-4 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151338 -->

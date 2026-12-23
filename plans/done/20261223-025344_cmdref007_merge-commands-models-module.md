@@ -118,7 +118,7 @@ Consumer scan (`rg`, checked in Step 3): the importer (target row), the manifest
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move StatsViewModel | Pending | — | — | |
+| 1 | Move StatsViewModel | In Progress | — | — |  |
 | 2 | Regenerate and verify | Pending | — | — | |
 
 ### Blocker Log
@@ -129,7 +129,11 @@ Consumer scan (`rg`, checked in Step 3): the importer (target row), the manifest
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151656_01_scripts_agent_commands_cmd_config_stats.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261223-151656_02_scripts_agent_commands_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151656_03_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151656_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151656_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +155,5 @@ Consumer scan (`rg`, checked in Step 3): the importer (target row), the manifest
 | REQ-002 | Issue Required Changes | `tools/check_docstrings_baseline.txt` | 1 | AC-2 | `tools/generate_reference_table.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `registry/manifests/agent_api.yaml` | 2 | AC-2 | `tools/generate_reference_table.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 2 | AC-2 | `tools/generate_reference_table.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151656 -->

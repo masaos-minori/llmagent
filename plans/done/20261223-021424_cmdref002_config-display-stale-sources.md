@@ -127,9 +127,9 @@ Path B (eight files). `base_config_files()` is a read-only public function; no b
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Accessor and displays | Pending | — | — | |
-| 2 | Reload text | Pending | — | — | |
-| 3 | Tests and doc row | Pending | — | — | |
+| 1 | Accessor and displays | In Progress | — | — |  |
+| 2 | Reload text | In Progress | — | — |  |
+| 3 | Tests and doc row | In Progress | — | — |  |
 | 4 | Gates and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -140,7 +140,14 @@ Path B (eight files). `base_config_files()` is a read-only public function; no b
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151215_01_scripts_shared_config_loader.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151215_02_scripts_agent_commands_cmd_config_display.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151215_03_scripts_agent_commands_cmd_config_stats.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151215_04_scripts_agent_commands_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151215_05_scripts_agent_commands_command_defs_list.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151215_06_scripts_agent_commands_cmd_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151215_07_tests_agent_commands_test_agent_cmd_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-151215_08_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -167,3 +174,5 @@ Path B (eight files). `base_config_files()` is a read-only public function; no b
 | REQ-002 | Required Changes: paths from cfg.db | `tests/agent/commands/test_agent_cmd_config.py` | 3 | AC-1, AC-2, AC-3 | `tests/agent/commands/test_agent_cmd_config.py` | Explicit in issue |
 | REQ-003 | Required Changes: remove flag | `tests/agent/commands/test_agent_cmd_config.py` | 3 | AC-1, AC-2, AC-3 | `tests/agent/commands/test_agent_cmd_config.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes: reload text | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 3 | AC-4 | rg | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151215 -->

@@ -126,10 +126,10 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the runner | Pending | — | — | |
-| 2 | Delegate and table | Pending | — | — | |
-| 3 | Retarget fixtures | Pending | — | — | |
-| 4 | Regenerate | Pending | — | — | |
+| 1 | Create the runner | In Progress | — | — |  |
+| 2 | Delegate and table | In Progress | — | — |  |
+| 3 | Retarget fixtures | In Progress | — | — |  |
+| 4 | Regenerate | In Progress | — | — |  |
 | 5 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -140,7 +140,12 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-150817_01_scripts_agent_commands_maintenance_job_runner.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261223-150817_02_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-150817_03_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-150817_04_tests_agent_commands_test_command_blocking_offload.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-150817_05_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-150817_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,3 +170,5 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 | REQ-005 | Required Changes | `tests/agent/commands/test_command_blocking_offload.py` | 3 | AC-4 | `tests/agent/commands/test_command_blocking_offload.py` | Confirmed by repository evidence |
 | REQ-006 | Acceptance Criteria; Documentation Impact | `registry/manifests/agent_api.yaml` | 4 | AC-5 | Checkers | Confirmed by repository evidence |
 | REQ-006 | Acceptance Criteria; Documentation Impact | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 4 | AC-5 | Checkers | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-150817 -->

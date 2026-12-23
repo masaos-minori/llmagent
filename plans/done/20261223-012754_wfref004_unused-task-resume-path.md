@@ -96,7 +96,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Document the kept path | Pending | — | — | |
+| 1 | Document the kept path | In Progress | — | — |  |
 | 2 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -107,7 +107,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-150547_01_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -125,3 +125,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-002 | Implementation Intent (record that no operator entry point exists) | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | 1, 2 | AC-1 | Documentation checkers | Confirmed by repository evidence |
 | REQ-001 | Required Changes (record the decision) | N/A: verification only, no file row | 1 | AC-1 | Plan Design section | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-150547 -->

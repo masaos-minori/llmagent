@@ -139,10 +139,10 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add lookup and usage | Pending | — | — | |
-| 2 | Use the definitions and raise | Pending | — | — | |
-| 3 | Update cases | Pending | — | — | |
-| 4 | Regenerate | Pending | — | — | |
+| 1 | Add lookup and usage | In Progress | — | — |  |
+| 2 | Use the definitions and raise | In Progress | — | — |  |
+| 3 | Update cases | In Progress | — | — |  |
+| 4 | Regenerate | In Progress | — | — |  |
 | 5 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -153,7 +153,14 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-150620_01_scripts_agent_commands_command_defs.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-150620_02_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-150620_03_scripts_agent_commands_cmd_session.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261223-150620_04_scripts_agent_commands_cmd_context.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-150620_05_scripts_agent_commands_db_session_ops.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-150620_06_tests_agent_commands_test_command_defs.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-150620_09_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-150620_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -185,3 +192,5 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 | REQ-004 | Required Changes; Constraints | `tests/agent/commands/test_agent_cmd_context.py` | 3 | AC-3 | `tests/agent/commands/test_agent_cmd_context.py` | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact | `registry/manifests/agent_api.yaml` | 4 | AC-5 | Generator check | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 4 | AC-5 | Generator check | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-150620 -->

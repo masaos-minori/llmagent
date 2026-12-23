@@ -119,7 +119,7 @@ Consumer scan (`rg`, checked in Step 3): the importer and one test (target rows)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move TokenDisplay | Pending | — | — | |
+| 1 | Move TokenDisplay | In Progress | — | — |  |
 | 2 | Regenerate and verify | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +130,11 @@ Consumer scan (`rg`, checked in Step 3): the importer and one test (target rows)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151741_01_tests_agent_commands_test_cmd_context_refactor.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151741_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261223-151741_03_scripts_agent_commands_token_display.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151741_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151741_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +156,5 @@ Consumer scan (`rg`, checked in Step 3): the importer and one test (target rows)
 | REQ-001 | Issue Required Changes | `scripts/agent/commands/token_display.py` | 1 | AC-1 | `tests/agent/commands/test_cmd_context_refactor.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `registry/manifests/agent_api.yaml` | 2 | AC-2 | `tests/agent/commands/test_cmd_context_refactor.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 2 | AC-2 | `tests/agent/commands/test_cmd_context_refactor.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151741 -->

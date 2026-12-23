@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Logger helper | Pending | — | — | |
-| 2 | Command and tests | Pending | — | — | |
-| 3 | Decision text and rows | Pending | — | — | |
+| 1 | Logger helper | In Progress | — | — |  |
+| 2 | Command and tests | In Progress | — | — |  |
+| 3 | Decision text and rows | In Progress | — | — |  |
 | 4 | Gates and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -140,7 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151028_01_scripts_shared_logger.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261223-151028_03_scripts_agent_commands_cmd_debug.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-151028_06_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-151028_07_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -166,3 +169,5 @@ N/A: no release unit
 | REQ-002 | Required Changes: remove the name list | `tests/agent/commands/test_cmd_debug.py` | 2 | AC-4 | `tests/agent/commands/test_cmd_debug.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes: record the exception | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 3 | AC-5 | gates | Explicit in issue |
 | REQ-004 | Required Changes: record the exception | `docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md` | 3 | AC-5 | gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151028 -->

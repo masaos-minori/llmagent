@@ -113,7 +113,7 @@ Path B (five files; `AppServices` loses an attribute). Caller search at plan tim
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove wiring | Pending | — | — | |
+| 1 | Remove wiring | In Progress | — | — |  |
 | 2 | Tests, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -124,7 +124,9 @@ Path B (five files; `AppServices` loses an attribute). Caller search at plan tim
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-151619_01_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151619_02_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151619_03_scripts_agent_resource_shutdown_coordinator.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +148,5 @@ Path B (five files; `AppServices` loses an attribute). Caller search at plan tim
 | REQ-001 | Required Changes: remove wiring | `tests/agent/test_agent_factory.py` | 2 | AC-1 | `tests/agent/test_agent_factory.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes: field and step | `tests/agent/test_resource_shutdown_coordinator.py` | 2 | AC-1 | `tests/agent/test_resource_shutdown_coordinator.py` | Explicit in issue |
 | REQ-003 | Acceptance Criteria: recorder | N/A: verification only, no file row | 2 | AC-2, AC-3 | caller search | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-151619 -->
