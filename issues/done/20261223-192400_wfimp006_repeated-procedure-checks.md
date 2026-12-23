@@ -57,6 +57,12 @@ The two quickrefs and workflows only.
 ## AI Implementation Instruction
 Do not change which checks exist. Only move them and fix their frequency wording.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: Step 3a runs `check_evidence_freshness.py check {plan_path}` and the citation drift check inside the per-row loop, and `finish_plan_procedures.py` runs `finalize_procedures.py` again after Step 3c may have run it.
+- Mostly refuted for `code-implementation`: Step 6 already skips when Step 5 made no edit, and the documentation-only case already says Step 6 reruns the gate only for Step 5's edits. Only the wording of "once" remains to be qualified.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

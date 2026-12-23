@@ -59,6 +59,13 @@ Classify the six checks as mechanical or judgment. Implement the mechanical ones
 ## AI Implementation Instruction
 Implement only the checks you classify as mechanical. Do not change the Plan template's columns.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: Step 8a lists the checks and `finalize_plan.py` runs none of them.
+- Mechanical: Requirement Traceability columns filled; each REQ id present in Implementation steps, Acceptance Criteria and Tests or Validation plan; `Affected areas` files within the target rows with six columns filled; each `**Risk**` entry has a `**Mitigation**`; step citations follow target-row order.
+- Judgment: the preserved-information list, whether the row order is the right implementation order, and the Path A collapse condition (a Plan does not record its Path).
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

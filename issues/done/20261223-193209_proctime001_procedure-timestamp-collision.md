@@ -58,6 +58,12 @@ N/A: none
 ## AI Implementation Instruction
 Keep the change to the timestamp allocation and the document selection. Do not change which findings the checks report for a single Plan. Do not rename existing work items.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `find_or_record_pass_timestamp` returns a new clock value without looking at other Plans; `parse_generated_docs` globs on the prefix only; `finalize_procedures.py` `_release_unit_results` collects prefixes and passes them on. `generate_repeated_procedures.py` and `generate_procedures_from_spec.py` use the same allocator, so fixing it covers them.
+- Constraint not stated: `tools/generate_workitem.py` is 31767 B against the 32768 B module limit, so the uniqueness lookup belongs in a separate module.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

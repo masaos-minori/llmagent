@@ -56,6 +56,14 @@ The six skills and the size baseline.
 ## AI Implementation Instruction
 Do one skill per commit. Move text verbatim; if a Step's trigger is unclear, leave it in place and report.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: all six files exceed both the 20480 B size limit (baselined) and the 400-line trigger of the `skills/DESIGN.md` File Split Rule.
+- Wrong for `git-commit-and-sync`: the pre-push recheck runs on every path that reaches Phase 8, so only the Rebase subsection is conditional.
+- `python-test-and-fix`: Step 3 runs on three of four Paths and Step 4 on two, so neither is a minority branch; only Step 8 is rare.
+- `python-documentation`: scoped mode, the mode a pipeline cycle uses, skips Phases 3, 6 and 7. This is the largest clear saving.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

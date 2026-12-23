@@ -60,6 +60,13 @@ Keep the blind-input set for files tests really read at runtime. Treat `issues/`
 ## AI Implementation Instruction
 Change only the classification and its tests and the two documents that state it. Do not touch the testmon logic. Reproduce first; if no escalation occurs, stop and report instead of changing the tool.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `classify_path` returns `blind-input set` for `implementations/a.md`, `plans/a.md`, `issues/done/a.md` and `docs/a.md` alike, so every code cycle that writes its own procedure document escalates. A documentation-only cycle does not run the tool at all (Step 4, documentation-only case), so the cost falls on code cycles only.
+- Gap: a change set holding only work-item paths cannot be fixed by reclassification alone. With nothing escalated, `decide` chooses the selection run, testmon collects nothing, and the empty-selection guard runs the full suite. A separate "no test required" decision is needed, placed before the freshness rule, reported as nothing executed rather than as a passed run.
+- Confirmed: the tests that read `plans/` from the repository carry the `repo_scan` marker (`tests/tools/test_workitem_markdown.py`), which the delegated filter deselects, so work-item edits are not read by the delegated run.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

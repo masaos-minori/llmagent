@@ -57,6 +57,13 @@ For each group, read the members, compare their behavior and callers, and record
 ## AI Implementation Instruction
 Decide per group, with evidence. Do not delete or merge a tool in this issue.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Counts corrected: 163 scripts in `tools/`, not 169; `sweep_history_comments.py` was retired on 2026-12-23. `set_step_status_batch.py` is referenced by skills.
+- Much of the triage already exists: plans toolinv001, toolretire001, wfopt007, procaid001 and wfeff008 recorded keep decisions, and `tools/TOOL_DESCRIPTIONS.md` holds the inventory record. A decision here has to start from those and may not silently reverse a recorded keep.
+- No test names these group members: `fix_execution_status_rows`, `fix_procedure_status_cells`, `normalize_execution_status_sections`, `set_cycle_rows`, `replace_procedure_batch_notes`, `apply_procedure_corrections`, `fix_procedure_decision_notes`, `scan_import_graph`, `check_import_cycles`, `summarize_pytest_failures`. The other members named as untested are named by a test.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

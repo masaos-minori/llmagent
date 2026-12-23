@@ -57,6 +57,13 @@ Not required: documentation-only change. Run `uv run python tools/run_validation
 ## AI Implementation Instruction
 Do not change a command's behavior; only make the instruction single. Re-read `run_validation_gates.py --help` before writing any option.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: the three descriptions in `skills/code-implementation/workflow.md` and the dangling "The added command" sentence (`rules/toolchain.md` line 131; the referent is `select_cycle_tests.py`).
+- Wider than written: `skills/python-debug-root-cause/workflow.md` lines 575 and 633 and `skills/python-implementation/workflow.md` line 350 give a serial wider suite without `-n logical` and without deselecting `repo_scan`.
+- Found: `quickref.md` line 10 and `workflow-direct.md` line 47 write `uv run diff-cover` with no argument, which exits with `the following arguments are required: coverage_files`.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

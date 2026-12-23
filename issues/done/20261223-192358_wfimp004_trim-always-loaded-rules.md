@@ -61,6 +61,15 @@ Not required: documentation-only change. Run `uv run python tools/run_validation
 ## AI Implementation Instruction
 Do not paraphrase a rule while moving it. Move or delete text verbatim, and keep each edit reviewable per file.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed sizes: `rules/toolchain.md` 18282 B and `rules/coding.md` 7256 B (25538 B), so a 30 percent cut is at least 7662 B. Section sizes: Type check 3148 B, impact radius 1142 B, section 8 1769 B, Documentation consistency 639 B; in `rules/coding.md`, deprecation 312 B, sign-off 604 B, bandit 714 B. The target is reachable only if moved conditional text counts.
+- The measurement is already recorded in `NC-022` (status `open`), whose `Source File`, `Section` and `Line Number` point at the paragraphs to be removed; that entry has to be updated in the same change. The reason the flag stays (mtime and size cache check) is not in the entry and should move there.
+- Section numbers 1-9 are cited across `rules/`, `skills/` and `tools/`; keep the numbering.
+- Wrong reference: `rules/toolchain-extras.md` has 51 lines, so there is no dated text at lines 98-127.
+- Recommendation for the open question: keep the evidence only in `NC-022`.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

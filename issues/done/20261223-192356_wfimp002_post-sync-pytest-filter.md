@@ -51,6 +51,12 @@ The change is in `skills/git-commit-and-sync/workflow.md` only; no `docs/` chang
 ## AI Implementation Instruction
 Edit only the Phase 7 command block and the sentence around it. Do not reword other phases.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `skills/git-commit-and-sync/workflow.md` line 387 is the only unfiltered whole-suite command under `skills/` (`rg -n 'uv run pytest' skills`).
+- The filtered command to cite is the parallel full-suite line of `rules/toolchain.md` section 6. An unfiltered run also collects `integration`, `production_paths_allowed` and `repo_scan` tests; the second group is exempt from the `/opt/llm` guard.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

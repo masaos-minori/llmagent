@@ -59,6 +59,13 @@ Four documents as listed in Target Files or Areas.
 ## AI Implementation Instruction
 Confirm with the tool before editing the text. If the audit's behavior differs from what the template says, report it instead of choosing silently.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Item 1 confirmed by running the tool: a new path with "New file" in `Change Responsibility` passes `audit_plan_target_paths.py`; with it in `Reason for Modification` the tool reports `missing target path`. `rules/workflow-lifecycle.md` names the wrong column.
+- Item 2 confirmed: `tools/generate_workitem.py` `main` takes the timestamp from its own clock; the `date` command in Step 5 is not used by the scaffold.
+- Item 3 confirmed, but the acceptance command is vacuous: the reference is split over two lines (`plan-to-implementation-procedure/workflow.md` lines 382-383), so `rg -n 'Procedure-Specific Guidance'` already returns nothing. Use `rg -nU 'Procedure-Specific\s+Guidance' skills rules templates`.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

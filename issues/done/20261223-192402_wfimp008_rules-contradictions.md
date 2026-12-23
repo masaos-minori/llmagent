@@ -61,6 +61,15 @@ The six files in Target Files or Areas only.
 ## AI Implementation Instruction
 Confirm items 3 to 5 by reading the text first; skip an item whose conflict does not hold and report it.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Item 1 confirmed (`rules/persisted-schema-change.md` recipe step 2, item 6 and the finding table still describe the removed registry).
+- Item 2 confirmed: two vocabularies exist. Only `rules/ai-execution.md` and `rules/workflow-lifecycle.md` define them.
+- Item 3 mostly refuted: the rule already says "in design documents". Work items are not design documents; one sentence naming the exemption is enough.
+- Item 4 confirmed as unstated (`AGENTS.md` lines 19 and 27). Recommended threshold: ask when two readings would change the target or the output; otherwise record the chosen reading and continue.
+- Item 5 mostly refuted: `skills/python-lint-typecheck/workflow.md` Step 6 already states the condition (changed files, only if available). `rules/toolchain.md` needs only a pointer to it.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

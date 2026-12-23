@@ -58,6 +58,13 @@ The loading text in the four skills and `rules/skill-runtime.md`.
 ## AI Implementation Instruction
 Do not shorten a rule while narrowing a load. Verify each heading with the section-read command before writing it.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `issue-to-plan` and `plan-to-implementation-procedure` load `rules/workflow-lifecycle.md` in full (10752 B).
+- Partly wrong: `code-implementation` loads `rules/toolchain.md` at the end of Step 2 and only for a code change, not in Step 0 for every run. `skills/issue-creator/SKILL.md` already loads `skills/DESIGN.md` and `rules/ai-execution.md` by section, and no listed skill loads `skills/DESIGN.md` whole, so those two criteria are already met.
+- Remaining work: the lifecycle load of the two pipeline skills, and the `toolchain.md` load after wfimp004 changes its sections.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

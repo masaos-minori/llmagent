@@ -56,6 +56,14 @@ The three skill files only.
 ## AI Implementation Instruction
 Establish the coverage from the gate definitions before editing any skill. If a command is not covered by a gate, keep it.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Correction: fast mode, the default, runs no `mypy`, `lint-imports` or `pytest` gate. Replacing the Phase 9 list with "targeted tests, then the gate tool" would drop the type and import checks.
+- Redundant in Phase 9: `ruff` (fast gate and commit hook), `check_compat_shims.py` (fast gate with no path pattern, and a hook), and the explicit `mypy` command when `pre-commit run --files` follows (the `mypy` hook runs). `lint-imports` has no fast gate and no hook and must stay.
+- `python-lint-typecheck` Step 9: the `tox` line is offered as an alternative runner; marking it "only when the user asks" is sufficient.
+- `git-commit-and-sync`: the hooks run by themselves at commit and cannot be listed away; only a sentence stating the overlap is possible.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

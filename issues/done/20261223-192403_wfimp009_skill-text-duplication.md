@@ -57,6 +57,13 @@ The files in Target Files or Areas.
 ## AI Implementation Instruction
 Do not reword the canonical text. Move or point, one rule at a time, and stop when a copy's meaning differs from the canonical text, to report the difference.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Refuted for `## Improvement feedback`: the 15 sections differ from each other (each names the file of its own skill to update), and `skills/DESIGN.md` requires the section. They are not duplicates.
+- Refuted for the toolchain tables: they map Steps of their own skill to tools and do not repeat the changed-file routing of `rules/tool-gates.md`.
+- Confirmed: the unrelated-failure rule of `git-commit-and-sync` is restated in `python-implementation` and `python-lint-typecheck`; the marker-filter rationale is repeated in three Python skills (the literal commands must stay literal).
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

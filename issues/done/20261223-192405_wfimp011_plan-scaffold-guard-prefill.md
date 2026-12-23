@@ -61,6 +61,14 @@ Let the plan scaffold refuse (non-zero exit, no write) when a Plan with the same
 ## AI Implementation Instruction
 Read `generate_workitem.py` first and confirm the claim. If a guard already exists, report and close this issue as invalid.
 
+## Verification Results
+Checked against the source on 2026-12-23. Where a line here differs from the text above, this section applies.
+
+- Confirmed: `render_plan` checks only that the Issue exists. `view_workitem.py list --kind plan --dir all --source-issue {issue}` already performs the lookup.
+- Constraint not stated: `tools/generate_workitem.py` is 31767 B against the 32768 B module limit, so the guard and prefill need a new module.
+- Prefilling `Goal` conflicts with the rule that Goal is one verifiable sentence; prefill `Priority`, `Background`, `Problem` and `Reason for Change` only. Prefilled text can carry claims that Step 2 later refutes, so the workflow has to say it is revised after verification.
+- The `wfeff005` dependency is already satisfied.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue
