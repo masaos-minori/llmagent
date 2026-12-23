@@ -1,12 +1,12 @@
 ## Goal
-- The 36 unreferenced tools each have recorded evidence and a decision, without deleting any.
+- The 36 unreferenced tools each have recorded evidence and a decision, and the six the owner approved are retired.
 
 ## Priority
 Low
 
 ## Scope
 - **In-Scope**: the files of `Implementation Target Files`.
-- **Out-of-Scope**: Deleting or merging any tool, changing tool behavior, filing merge issues (no merge is proposed).
+- **Out-of-Scope**: Deleting any other tool, merging tools, changing tool behavior, filing merge issues (no merge is proposed).
 - **Dependencies**: N/A: none. `tools/TOOL_DESCRIPTIONS.md` is also a row of the wfeff004, wfeff005 and wfeff006 Plans; apply this record after them.
 
 ## Background
@@ -19,11 +19,11 @@ Zero references in instruction files does not show whether a tool is unused.
 Without a record the same inventory is repeated from scratch.
 
 ## Implementation Intent
-Record the inventory result and the removal candidates; leave deletion to an owner-approved change.
+Record the inventory result and retire the six candidates the owner approved on 2026-12-23.
 
 ## Requirements
 - `REQ-001`: The inventory record states the date, the counts, the decision, and the removal candidates.
-- `REQ-002`: No tool, test, or description row is removed.
+- `REQ-002`: Only the six approved tools are removed, with their tests and description rows (owner approval, 2026-12-23).
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -38,12 +38,12 @@ Record the inventory result and the removal candidates; leave deletion to an own
 | `issues/done/20261223-174407_wfeff008_unused-tool-audit.md` | Verified source requirement and decisions. | REQ-001 |
 
 ## Acceptance Criteria
-- `AC-1` (`REQ-001`): The record names the 36 count, the keep decision, and the six candidates, and `check_tool_descriptions_sync.py` passes.
-- `AC-2` (`REQ-002`): The diff touches only the record paragraph.
+- `AC-1` (`REQ-001`): The record names the 36 count, the keep decision, and the six retired tools, and `check_tool_descriptions_sync.py` passes.
+- `AC-2` (`REQ-002`): No file names a retired tool outside work items.
 
 ## Tests
 - `REQ-001`: `uv run python tools/check_tool_descriptions_sync.py`.
-- `REQ-002`: review of `git diff --stat`.
+- `REQ-002`: a search for the six names, and the `tests/tools` run.
 
 ## Documentation Impact
 N/A: no `docs/` file changes; instruction and inventory files that change are target rows.
@@ -63,7 +63,7 @@ N/A: no `docs/` file changes; instruction and inventory files that change are ta
 | `tools/TOOL_DESCRIPTIONS.md` | Modify | Low | 141 | High (100% single author) | not applicable (not rsynced) |
 
 ## Design
-Search: the tool name (with or without `.py`) in `skills/`, `rules/`, `prompts/`, `templates/`, `.github/`, `AGENTS.md`, `routing.md`, `CLAUDE.md`, the config files, and other tools. Candidates are tools at least 30 days old, except `summarize_pytest_failures.py` and `complete_doc_procedure.py`. Removing a candidate needs the owner's approval of the named list and then its own change.
+Search: the tool name (with or without `.py`) in `skills/`, `rules/`, `prompts/`, `templates/`, `.github/`, `AGENTS.md`, `routing.md`, `CLAUDE.md`, the config files, and other tools. Candidates are tools at least 30 days old, except `summarize_pytest_failures.py` and `complete_doc_procedure.py`. The owner approved removing the six candidates on 2026-12-23; the Decision column shows the state before that approval.
 
 | Tool | Last commit | Age (days) | Work-item files naming it | Other areas naming it | Test file | Decision |
 |---|---|---|---|---|---|---|
@@ -128,7 +128,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the inventory record | Pending | — | — | |
+| 1 | Add the inventory record | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

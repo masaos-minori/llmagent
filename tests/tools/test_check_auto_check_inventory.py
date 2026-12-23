@@ -93,11 +93,11 @@ class TestParseRoutingRows:
     def test_all_table_rows_contribute(self) -> None:
         text = _table(
             _row("check-suppression-justification", "Manual", "follow-up"),
-            _row("check_glossary_term_classification.py", "Auto"),
+            _row("check_docs_quality.py", "Auto"),
         )
         findings = parse_routing_rows(text)
         tokens = [tok for tok, _ in findings]
-        assert tokens == ["check_glossary_term_classification.py"]
+        assert tokens == ["check_docs_quality.py"]
 
     def test_code_fence_rows_are_skipped(self) -> None:
         text = _table(
@@ -127,12 +127,12 @@ class TestClassify:
 
     def test_drift_when_close_candidate_exists(self) -> None:
         index = ToolIndex(
-            basenames={"check_glossary_term_classification.py"},
+            basenames={"check_docs_quality.py"},
             rel_paths=set(),
         )
-        status, detail = _classify("check_glossary_term_classificatio.py", index)
+        status, detail = _classify("check_docs_qualit.py", index)
         assert status == "drift"
-        assert detail == "check_glossary_term_classification.py"
+        assert detail == "check_docs_quality.py"
 
 
 class TestAudit:
@@ -153,11 +153,11 @@ class TestAudit:
     def test_drift_documented_tool_produces_warning(self, tmp_path: Path) -> None:
         routing = tmp_path / "routing.md"
         routing.write_text(
-            _table(_row("check_glossary_term_classificatio.py", "Auto")) + "\n",
+            _table(_row("check_docs_qualit.py", "Auto")) + "\n",
             encoding="utf-8",
         )
         index = ToolIndex(
-            basenames={"check_glossary_term_classification.py"},
+            basenames={"check_docs_quality.py"},
             rel_paths=set(),
         )
         issues = audit([(routing, parse_routing_rows)], index)
