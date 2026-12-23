@@ -308,9 +308,9 @@ For each row in `Implementation Target Files`, in the order they appear in that 
     (naming per Workflow position above), using this pass's shared `timestamp` and
     this row's `seq`.
   - Before writing, follow the "Names a procedure creates or cites" checklist of `templates/implementation-procedure.md` (`tools/mark_procedure_new_symbols.py` marks symbols).
-  - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
-    check `code-implementation` runs before executing a procedure). For each mismatch, or
-    for the whole Plan at once with `uv run python tools/finalize_procedures.py {plan_path}`:
+  - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` and
+    `uv run python tools/check_workitem_traceability.py --file {document_path}`. For each mismatch, or
+    for the whole Plan: `uv run python tools/finalize_procedures.py {plan_path}`:
     read the "Step 3c: stale mismatch classification" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
   - If the resulting path already exists (an interrupted cycle is being resumed): read the "Step 3c: existing output path" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 - Classify each evidence gap encountered while investigating a row as Blocking or

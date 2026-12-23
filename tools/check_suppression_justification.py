@@ -34,7 +34,8 @@ SUPPRESSION_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 # Allowlist: files with pre-existing suppression comments that lack a code and/or
-# em-dash justification, grandfathered so only new/modified violations fail the check.
+# em-dash justification. A listed file is skipped entirely, so a new violation in it is
+# not reported either (the check cannot tell old from new lines).
 # Every entry must name an existing file that still has at least one unjustified
 # suppression: an entry whose file was renamed, deleted, or fully justified is dead
 # weight that hides regressions in that path, so it is removed.
@@ -141,7 +142,15 @@ def check_all(content: str, filepath: Path, allowlist: set[Path]) -> list[str]:
     return check_suppression_justification(content, filepath, allowlist)
 
 
-def main() -> int:
+def _display_path(filepath: Path) -> Path:
+    """`filepath` relative to the repository root, or as given when it lies outside."""
+    try:
+        return filepath.relative_to(ROOT_DIR)
+    except ValueError:
+        return filepath
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Check that '# noqa', '# type: ignore', and '# nosec' comments carry a "
@@ -157,9 +166,9 @@ def main() -> int:
     parser.add_argument(
         "files",
         nargs="*",
-        help="Files to check (default: scripts/, tests/)",
+        help="Files to check, relative to the repository root (default: scripts/, tests/)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     # Load allowlist
     if args.allowlist and args.allowlist.exists():
@@ -183,7 +192,7 @@ def main() -> int:
                 files.extend(d.glob("**/*.py"))
         files = sorted(set(files))  # Deduplicate
     else:
-        files = [Path(f) for f in args.files]
+        files = [(ROOT_DIR / f).resolve() for f in args.files]
 
     total_issues = 0
     for filepath in files:
@@ -193,7 +202,7 @@ def main() -> int:
         issues = check_all(content, filepath, allowlist)
         if issues:
             total_issues += len(issues)
-            print(f"\n--- {filepath.relative_to(ROOT_DIR)} ---", file=sys.stderr)
+            print(f"\n--- {_display_path(filepath)} ---", file=sys.stderr)
             for issue in issues:
                 print(issue, file=sys.stderr)
 

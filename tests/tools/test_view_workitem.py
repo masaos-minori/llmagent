@@ -1091,3 +1091,95 @@ def test_the_cache_file_is_the_only_file_a_call_adds(
     }
     assert after - before == {".cache/workitem_index.json"}
     assert before - after == set()
+
+
+ROWS_PLAN = "plans/20261201-000100_rows_plan.md"
+ROWS_PLAN_TEXT = (
+    "## Implementation steps\n"
+    "1. **Phase 1: all**\n"
+    "   - [ ] change (`REQ-001`; `tools/a.py`, `tools/b.py`, `tests/test_a.py`)\n\n"
+    "## Implementation Target Files\n"
+    "**Freeze status**: Frozen\n\n"
+    "| File Path | Change Responsibility | Reason for Modification | Related Requirement | "
+    "Repository Evidence | Related Tests | Validation Status |\n"
+    "|---|---|---|---|---|---|---|\n"
+    "| `tools/a.py` | x | y | `REQ-001` | e | `tests/test_a.py` | n |\n"
+    "| `tests/test_a.py` | x | y | `REQ-001` | e | itself | n |\n"
+    "| `tools/b.py` | x | y | `REQ-001` | e | N/A | n |\n"
+    "| `tools/c.py` | x | y | `REQ-001` | e | N/A | n |\n"
+)
+
+
+def _rows_procedure(target: str, companions: str = "") -> str:
+    related = f"`{target}`" + "".join(f", `{c}`" for c in companions.split(",") if c)
+    return (
+        f"## Goal\nChange {target}.\n\n"
+        f"## Traceability\n- **Source plan**: {ROWS_PLAN}\n"
+        f"- **Related target files**: {related}\n"
+    )
+
+
+@pytest.fixture
+def rows_repo(repo: Path) -> Path:
+    _write(repo, ROWS_PLAN, ROWS_PLAN_TEXT)
+    _write(
+        repo,
+        "implementations/20261201-000101_01_tools_a.py.md",
+        _rows_procedure("tools/a.py", "tests/test_a.py"),
+    )
+    _write(
+        repo,
+        "implementations/done/20261201-000101_03_tools_b.py.md",
+        _rows_procedure("tools/b.py"),
+    )
+    return repo
+
+
+def test_order_rows_maps_each_row_to_its_document(
+    rows_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = _run(rows_repo, capsys, "order", ROWS_PLAN, "--rows")
+
+    assert code == 0
+    assert "row 1 tools/a.py -> implementations/20261201-000101_01_tools_a.py.md" in out
+    assert "row 2 tests/test_a.py -> companion of row 1" in out
+    assert "row 3 tools/b.py -> implementations/done/20261201-000101_03" in out
+    assert "row 4 tools/c.py -> uncovered" in out
+
+
+def test_order_work_list_reports_only_out_of_order_pairs(
+    rows_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "implementations/20261201-000101_01_tools_a.py.md"
+    third = "implementations/done/20261201-000101_03_tools_b.py.md"
+
+    code, ordered, _ = _run(
+        rows_repo, capsys, "order", ROWS_PLAN, "--work-list", first, third
+    )
+    _, swapped, _ = _run(
+        rows_repo, capsys, "order", ROWS_PLAN, "--work-list", third, first
+    )
+
+    assert code == 0
+    assert "order:" not in ordered
+    assert "order: 20261201-000101_03_tools_b.py.md is listed before" in swapped
+
+
+def test_order_json_carries_rows_and_order_only_when_asked(
+    rows_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, plain, _ = _run(rows_repo, capsys, "order", ROWS_PLAN, "--format", "json")
+    _, wide, _ = _run(
+        rows_repo, capsys, "order", ROWS_PLAN, "--rows", "--format", "json"
+    )
+
+    assert "rows" not in orjson.loads(plain)
+    assert orjson.loads(wide)["rows"][1]["covered_by"] == "companion of row 1"
+
+
+def test_order_default_output_ignores_archived_procedures(
+    rows_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(rows_repo, capsys, "order", ROWS_PLAN)
+
+    assert "done/" not in out

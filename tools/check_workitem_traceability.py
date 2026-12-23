@@ -754,7 +754,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "produced and the exit code is 1 on any finding."
         ),
     )
+    parser.add_argument(
+        "--file",
+        nargs="+",
+        metavar="PATH",
+        default=None,
+        help=(
+            "Report only the findings of the named documents (read-only; the "
+            "exit-code rule is unchanged)."
+        ),
+    )
     return parser
+
+
+def _repo_relative(path: str) -> str:
+    """`path` as a repository-relative POSIX path, as `WorkItemDocument.rel_path`."""
+    try:
+        return Path(path).resolve().relative_to(ROOT_DIR.resolve()).as_posix()
+    except ValueError:
+        return Path(path).as_posix()
 
 
 def is_archived_finding(finding: ReportFinding) -> bool:
@@ -789,6 +807,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.active_only:
         findings = [f for f in findings if not is_archived_finding(f)]
+    if args.file:
+        wanted = {_repo_relative(item) for item in args.file}
+        findings = [f for f in findings if f.file in wanted]
 
     _print_findings(findings, args.format)
 

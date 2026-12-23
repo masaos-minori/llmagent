@@ -34,7 +34,7 @@ Option B of the issue, decided by the user on 2026-12-23: the hook passes the co
 |---|---|---|---|---|---|---|
 | `tools/check_suppression_justification.py` | Modify `main` to resolve each given file against `ROOT_DIR` and correct the `DEFAULT_ALLOWLIST` comment | A relative file argument raises `ValueError` at `filepath.relative_to(ROOT_DIR)` when a finding is printed, and the allowlist match needs an absolute path | `REQ-002`, `REQ-003` | `main` builds `files = [Path(f) for f in args.files]` and prints `filepath.relative_to(ROOT_DIR)`; `DEFAULT_ALLOWLIST` holds absolute `ROOT_DIR / ...` paths (checked in Step 3) | `tests/tools/test_check_suppression_justification.py` | Verified |
 | `tests/tools/test_check_suppression_justification.py` | Modify by adding `main`-level tests for relative file arguments | The new path resolution needs one test per case | `REQ-002`, `REQ-004` | `TestAllowlistPassThrough` calls `check_suppression_justification` directly and never `main` (checked in Step 3) | itself | Verified |
-| `.pre-commit-config.yaml` | Modify the `check-suppression-justification` hook: replace `pass_filenames: false` and `types: [python]` with `files: ^(scripts|tests)/.*\.py$`, and add a comment naming the scope | The hook scans every file for any commit that touches Python | `REQ-001` | the hook sets `pass_filenames: false` and `types: [python]`; `uv run python -m tools.run_validation_gates drift` stays `in parity` with the edited hook (measured on a temporary edit, reverted) (checked in Step 3) | N/A: configuration; checked by the drift command and a hook run | Verified |
+| `.pre-commit-config.yaml` | Modify the `check-suppression-justification` hook: replace `pass_filenames: false` and `types: [python]` with `files: ^(scripts\|tests)/.*\.py$`, and add a comment naming the scope | The hook scans every file for any commit that touches Python | `REQ-001` | the hook sets `pass_filenames: false` and `types: [python]`; `uv run python -m tools.run_validation_gates drift` stays `in parity` with the edited hook (measured on a temporary edit, reverted) (checked in Step 3) | N/A: configuration; checked by the drift command and a hook run | Verified |
 | `rules/coding.md` | Modify `## Suppression governance` by adding one sentence on the hook scope (changed files) and the CI scope (all files) | The enforcement mechanism changes | `REQ-003` | `## Suppression governance` names the hook without a scope (checked in Step 3) | N/A: instruction text | Verified |
 
 ## Reference Files
@@ -84,10 +84,10 @@ Option B of the issue, decided by the user on 2026-12-23: the hook passes the co
 
 ## Implementation steps
 1. **Phase 1: Tool and test**
-   - [ ] Resolve file arguments and correct the allowlist comment in `tools/check_suppression_justification.py` (REQ-002, REQ-003).
+   - [ ] Edit `tools/check_suppression_justification.py` to resolve file arguments and correct the allowlist comment (REQ-002, REQ-003).
    - [ ] Add the `main`-level tests to `tests/tools/test_check_suppression_justification.py` (REQ-002, REQ-004).
 2. **Phase 2: Hook and rule text**
-   - [ ] Scope the hook in `.pre-commit-config.yaml` (REQ-001).
+   - [ ] Edit `.pre-commit-config.yaml` to scope the hook to changed files (REQ-001).
    - [ ] Add the scope sentence to `rules/coding.md` (REQ-003).
 
 ### Release units
@@ -109,8 +109,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tool and test | Pending | — | — | |
-| 2 | Hook and rule text | Pending | — | — | |
+| 1 | Tool and test | Completed | — | 20261223-102602 |  |
+| 2 | Hook and rule text | Completed | — | 20261223-102602 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-102326_1_tools_check_suppression_justification.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-102326_3_.pre-commit-config.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-102326_4_rules_coding.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +144,5 @@ N/A: no release unit
 | REQ-003 | Required Changes: rules note | `rules/coding.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-002 | Required Changes: tool accepts relative files | `tests/tools/test_check_suppression_justification.py` | 1 | AC-2 | `tests/tools/test_check_suppression_justification.py` | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria: one unit test | `tests/tools/test_check_suppression_justification.py` | 1 | AC-4 | `tests/tools/test_check_suppression_justification.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-102326 -->

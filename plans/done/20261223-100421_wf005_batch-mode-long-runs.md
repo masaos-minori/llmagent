@@ -91,7 +91,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rule text | Pending | — | — | |
+| 1 | Rule text | Completed | — | 20261223-102652 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,7 +101,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-102620_1_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -119,3 +119,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes: batch mode clause | `rules/toolchain.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-002 | Required Changes: background-run note | `rules/toolchain.md` | 1 | AC-2 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-102620 -->

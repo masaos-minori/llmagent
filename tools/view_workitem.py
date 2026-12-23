@@ -11,7 +11,8 @@ Usage:
         [--target PATH] [--source-issue PATH] [--grep REGEX] [--status TEXT]
         [--priority VALUE] [--by-unit] [--format {text,json}] [--root DIR]
     python tools/view_workitem.py trace PATH [--format {text,json}] [--root DIR]
-    python tools/view_workitem.py order PLAN [--format {text,json}] [--root DIR]
+    python tools/view_workitem.py order PLAN [--rows] [--work-list PATH ...]
+        [--format {text,json}] [--root DIR]
     python tools/view_workitem.py show PATH [PATH ...] --section NAME
         [--section NAME ...] [--format {text,json}] [--root DIR]
 
@@ -41,7 +42,11 @@ from file names. The JSON form gives `ancestors`, `descendants` (nested `childre
 `order PLAN` lists the procedures whose `Source plan` is PLAN (found under `plans/` or
 `plans/done/`) in Plan phase order: `Phase N` groups, `[gated]` for a procedure whose
 Execution Status carries a `Gated:` note, a stderr warning for a procedure no Plan step
-cites. Procedures are read from the open `implementations/` directory.
+cites. Procedures are read from the open `implementations/` directory. `--rows` adds, per
+target row of the Plan, the covering document (`companion of row N` for a companion test,
+`uncovered` otherwise) and `--work-list PATH ...` adds an `order:` line for each listed pair
+that is out of the Plan's row order (informational; the exit code stays 0); either option
+also reads `implementations/done/`.
 
 `show` prints the body of the section whose title is NAME (case-insensitive; a `## `
 section first, then `### `). The JSON form adds the section's table, when it has one.
@@ -71,6 +76,7 @@ if __package__ in (None, ""):
 
 from tools._workitem_fields import (
     freeze_status,
+    related_target_files,
     release_unit,
     source_issue,
     source_plan,
@@ -530,18 +536,76 @@ def _order_phases(
     return phases
 
 
+def _listed_targets(content: str) -> list[str]:
+    """The paths of a procedure's `Related target files`: the target, then its companions."""
+    value = (related_target_files(content) or "").replace("`", "")
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _row_report(
+    plan_text: str, entries: list[OrderedProcedure], root: Path
+) -> list[dict]:
+    """Per row of the Plan's target table: the covering document, a parent row, or none."""
+    rows = target_rows(plan_text)
+    seq_of = {row.path: row.seq for row in rows}
+    documents: dict[str, list[str]] = {}
+    parent: dict[str, int] = {}
+    for entry in entries:
+        targets = _listed_targets(entry.content)
+        if not targets:
+            continue
+        relative = entry.path.relative_to(root).as_posix()
+        documents.setdefault(targets[0], []).append(relative)
+        for companion in targets[1:]:
+            parent[companion] = seq_of.get(targets[0], 0)
+    report: list[dict] = []
+    for row in rows:
+        if row.path in documents:
+            covered = ", ".join(documents[row.path])
+        elif row.path in parent:
+            covered = f"companion of row {parent[row.path]}"
+        else:
+            covered = "uncovered"
+        report.append({"seq": row.seq, "path": row.path, "covered_by": covered})
+    return report
+
+
+def _order_lines(entries: list[OrderedProcedure], work_list: list[str]) -> list[str]:
+    """One line per listed pair that is out of the Plan's row order."""
+    by_name = {entry.path.name: entry for entry in entries}
+    listed: list[OrderedProcedure] = []
+    for item in work_list:
+        entry = by_name.get(Path(item).name)
+        if entry is None:
+            print(f"WARNING: not a procedure of this Plan: {item}", file=sys.stderr)
+        else:
+            listed.append(entry)
+    return [
+        f"{first.path.name} is listed before {second.path.name} "
+        "but follows it in the Plan's row order"
+        for index, first in enumerate(listed)
+        for second in listed[index + 1 :]
+        if first.seq > second.seq
+    ]
+
+
 def _print_order(
-    plan: str, phases: list[tuple[int | str, list[dict]]], fmt: str
+    plan: str,
+    phases: list[tuple[int | str, list[dict]]],
+    fmt: str,
+    extra: dict[str, list] | None = None,
 ) -> None:
+    extra = extra or {}
     if fmt == "json":
-        payload = {
+        payload: dict[str, Any] = {
             "plan": plan,
             "phases": [{"phase": label, "procedures": rows} for label, rows in phases],
+            **extra,
         }
         sys.stdout.write(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode())
         sys.stdout.write("\n")
         return
-    if not phases:
+    if not phases and not extra:
         print(f"No procedures found for plan {plan}")
         return
     print(f"Plan: {plan}")
@@ -550,6 +614,12 @@ def _print_order(
         for row in rows:
             gated = " [gated]" if row["gated"] else ""
             print(f"    {row['path']} [{row['status']}]{gated}")
+    if "rows" in extra:
+        print("  Rows")
+        for row in extra["rows"]:
+            print(f"    row {row['seq']} {row['path']} -> {row['covered_by']}")
+    for line in extra.get("order", []):
+        print(f"  order: {line}")
 
 
 def cmd_order(args: argparse.Namespace) -> int:
@@ -566,16 +636,23 @@ def cmd_order(args: argparse.Namespace) -> int:
     except ValueError:
         print(f"ERROR: not under the root: {args.plan}", file=sys.stderr)
         return EXIT_USAGE
+    wider = args.rows or args.work_list is not None
+    folders = (
+        ["implementations", "implementations/done"] if wider else ["implementations"]
+    )
     procedures = [
         (path, path.read_text(encoding="utf-8", errors="replace"))
-        for path in sorted((root / "implementations").glob("*.md"))
+        for folder in folders
+        for path in sorted((root / folder).glob("*.md"))
     ]
-    entries = order_procedures(
-        normalize_plan_path(located),
-        plan.read_text(encoding="utf-8", errors="replace"),
-        procedures,
-    )
-    _print_order(args.plan, _order_phases(entries, root), args.format)
+    plan_text = plan.read_text(encoding="utf-8", errors="replace")
+    entries = order_procedures(normalize_plan_path(located), plan_text, procedures)
+    extra: dict[str, list] = {}
+    if args.rows:
+        extra["rows"] = _row_report(plan_text, entries, root)
+    if args.work_list is not None:
+        extra["order"] = _order_lines(entries, args.work_list)
+    _print_order(args.plan, _order_phases(entries, root), args.format, extra)
     return EXIT_OK
 
 
@@ -611,6 +688,17 @@ def build_parser() -> argparse.ArgumentParser:
         "order", help="List the procedures of one Plan in Plan phase order"
     )
     order_parser.add_argument("plan")
+    order_parser.add_argument(
+        "--rows",
+        action="store_true",
+        help="Also print the document that covers each target row (reads done/ too)",
+    )
+    order_parser.add_argument(
+        "--work-list",
+        nargs="+",
+        metavar="PATH",
+        help="Also report listed procedures that are out of the Plan's row order",
+    )
     show_parser = sub.add_parser("show", help="Print named sections of work items")
     show_parser.add_argument("paths", nargs="+", metavar="path")
     show_parser.add_argument(

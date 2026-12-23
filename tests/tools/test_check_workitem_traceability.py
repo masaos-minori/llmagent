@@ -627,6 +627,68 @@ class TestCompanionEquality:
         assert findings[0].file.endswith("_02_bar.md")
 
 
+class TestFileFilter:
+    """The `--file` option reports only the named documents' findings."""
+
+    @staticmethod
+    def _tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(cwt, "ROOT_DIR", tmp_path)
+        _write(
+            tmp_path / "plans" / "20260801-110000_bad.md",
+            "# Plan\n\n## Traceability\n- **Source issue**: `issues/missing_a.md`\n",
+        )
+        _write(
+            tmp_path / "plans" / "20260801-120000_bad2.md",
+            "# Plan\n\n## Traceability\n- **Source issue**: `issues/missing_b.md`\n",
+        )
+        _write(
+            tmp_path / "plans" / "20260801-130000_ok.md",
+            "# Plan\n\n## Traceability\n- **Source issue**: N/A\n",
+        )
+
+    def test_named_document_with_a_missing_source_fails_alone(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._tree(tmp_path, monkeypatch)
+
+        code = cwt.main(["--file", "plans/20260801-110000_bad.md"])
+
+        out = capsys.readouterr().out
+        assert code == 1
+        assert "missing_a.md" in out
+        assert "missing_b.md" not in out
+
+    def test_named_clean_document_exits_zero(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._tree(tmp_path, monkeypatch)
+
+        code = cwt.main(["--file", "plans/20260801-130000_ok.md"])
+
+        assert code == 0
+        assert "missing_" not in capsys.readouterr().out
+
+    def test_without_the_option_every_document_is_reported(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._tree(tmp_path, monkeypatch)
+
+        code = cwt.main([])
+
+        out = capsys.readouterr().out
+        assert code == 1
+        assert "missing_a.md" in out and "missing_b.md" in out
+
+
 class TestPlanCoverage:
     """`find_plan_coverage_findings` and the `--plan-coverage` option."""
 

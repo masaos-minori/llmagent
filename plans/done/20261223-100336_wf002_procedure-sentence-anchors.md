@@ -83,7 +83,7 @@ For each changed file, read the old-side hunk ranges of `git diff -U0 <revision>
 
 ## Implementation steps
 1. **Phase 1: Qualifier on changed files**
-   - [ ] Collect cited ranges and add the hunk overlap qualifier in `tools/check_evidence_freshness.py` (REQ-001, REQ-002).
+   - [ ] Edit `tools/check_evidence_freshness.py` to collect cited ranges and add the hunk overlap qualifier (REQ-001, REQ-002).
    - [ ] Add the cases to `tests/tools/test_check_evidence_freshness.py` (REQ-001, REQ-002).
    - [ ] Update the catalog rows in `tools/TOOL_DESCRIPTIONS.md` (REQ-003).
 
@@ -106,7 +106,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Qualifier on changed files | Pending | — | — | |
+| 1 | Qualifier on changed files | Completed | — | 20261223-102244 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,7 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-101933_1_tools_check_evidence_freshness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-101933_3_tools_TOOL_DESCRIPTIONS.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +138,5 @@ N/A: no release unit
 | REQ-001 | Testing Expectations: unit tests | `tests/tools/test_check_evidence_freshness.py` | 1 | AC-1 | `tests/tools/test_check_evidence_freshness.py` | Confirmed by repository evidence |
 | REQ-002 | Testing Expectations: unit tests | `tests/tools/test_check_evidence_freshness.py` | 1 | AC-2 | `tests/tools/test_check_evidence_freshness.py` | Confirmed by repository evidence |
 | REQ-003 | Documentation Impact: tool behavior | `tools/TOOL_DESCRIPTIONS.md` | 1 | AC-3 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-101933 -->

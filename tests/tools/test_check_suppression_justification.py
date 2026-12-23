@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tools import check_suppression_justification as csj
 from tools.check_suppression_justification import check_suppression_justification
 
 
@@ -85,3 +86,49 @@ class TestMultiLineImportFixture:
         issues = check_suppression_justification(content, synthetic, set())
         assert len(issues) == 1
         assert "noqa" in issues[0]
+
+
+class TestMainFileArguments:
+    """`main` resolves file arguments against the repository root."""
+
+    def test_a_relative_argument_is_resolved_and_reported_relatively(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(csj, "ROOT_DIR", tmp_path)
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests" / "bad.py").write_text("x = 1  # noqa\n", encoding="utf-8")
+
+        code = csj.main(["tests/bad.py"])
+
+        assert code == 1
+        assert "--- tests/bad.py ---" in capsys.readouterr().err
+
+    def test_an_allowlisted_file_given_relatively_is_skipped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(csj, "ROOT_DIR", tmp_path)
+        bad = tmp_path / "tests" / "bad.py"
+        bad.parent.mkdir()
+        bad.write_text("x = 1  # noqa\n", encoding="utf-8")
+        allowlist = tmp_path / "allow.txt"
+        allowlist.write_text(f"{bad.resolve()}\n", encoding="utf-8")
+
+        assert csj.main(["--allowlist", str(allowlist), "tests/bad.py"]) == 0
+
+    def test_a_file_outside_the_repository_does_not_raise(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        root = tmp_path / "repo"
+        root.mkdir()
+        monkeypatch.setattr(csj, "ROOT_DIR", root)
+        outside = tmp_path / "outside.py"
+        outside.write_text("x = 1  # noqa\n", encoding="utf-8")
+
+        assert csj.main([str(outside)]) == 1
+        assert "outside.py" in capsys.readouterr().err

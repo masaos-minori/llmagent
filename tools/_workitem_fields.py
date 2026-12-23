@@ -44,12 +44,13 @@ def is_na(value: str) -> bool:
 def clean_path(value: str) -> str:
     """The path a field value names: its first token, without a matching backtick pair,
     an escaped backtick pair, or trailing sentence punctuation."""
-    cleaned = value.strip()
+    cleaned = value.strip().replace("\\`", "`")
+    close = cleaned.find("`", 1) if cleaned.startswith("`") else -1
+    if close > 0:
+        inner = cleaned[1:close].split(None, 1)
+        return inner[0].rstrip(".,;") if inner else ""
     token = cleaned.split(None, 1)[0] if cleaned else cleaned
-    token = token.replace("\\`", "`").rstrip(".,;")
-    if len(token) >= 2 and token.startswith("`") and token.endswith("`"):
-        token = token[1:-1].strip()
-    return token
+    return token.rstrip(".,;")
 
 
 def _path_field(text: str, label: str) -> str | None:

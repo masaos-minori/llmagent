@@ -13,7 +13,9 @@ unchanged (`rules/ai-execution.md` Adversarial Verification (Base)).
   check DOC   report the cited files that changed since the revision (a later commit),
               are uncommitted (working tree, index, or untracked), or are unrecorded (an
               `--also` path the document does not cite). DOC is a Plan, or a procedure,
-              which uses the revision of its `Source plan`.
+              which uses the revision of its `Source plan`. A changed file cited only with
+              line numbers ends with `[cited lines touched]` or `[cited lines untouched]`
+              (a diff hunk since the revision overlaps a cited range, or not; informational).
   record DOC  print the `Evidence revision` line for the current HEAD; refuse while a cited
               file is uncommitted, so the revision never covers unverified text.
   record --write DOC
@@ -36,7 +38,7 @@ import argparse
 import re
 import subprocess  # nosec B404 — fixed argv list built from "git" and document-derived paths after "--", no shell
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -50,6 +52,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 _BACKTICKED_RE = re.compile(r"`([^`]+)`")
 _LINE_SUFFIX_RE = re.compile(r":\d+(?:-\d+)?$")
 _PATH_RE = re.compile(r"^[\w.][\w.-]*(?:/[\w.-]+)+$")
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
 _REVISION_RE = re.compile(r"(?m)^- \*\*Evidence revision\*\*:\s*`?([0-9a-f]{40})`?\s*$")
 _REVISION_LINE_RE = re.compile(r"(?m)^- \*\*Evidence revision\*\*:.*$")
 
@@ -64,6 +67,7 @@ class Freshness:
     uncommitted: frozenset[str]
     unrecorded: frozenset[str]
     total: int
+    verdicts: dict[str, str] = field(default_factory=dict)
 
 
 def cited_paths(text: str, own_path: str | None = None) -> list[str]:
@@ -74,6 +78,26 @@ def cited_paths(text: str, own_path: str | None = None) -> list[str]:
         if _PATH_RE.match(path) and path != own_path and path not in paths:
             paths.append(path)
     return paths
+
+
+def cited_ranges(
+    text: str, own_path: str | None = None
+) -> dict[str, list[tuple[int, int]] | None]:
+    """Cited line ranges per path; `None` marks a path cited at least once without a line."""
+    ranges: dict[str, list[tuple[int, int]] | None] = {}
+    for token in _BACKTICKED_RE.findall(text):
+        token = token.strip()
+        path = _LINE_SUFFIX_RE.sub("", token)
+        if not _PATH_RE.match(path) or path == own_path:
+            continue
+        suffix = token[len(path) + 1 :]
+        known = ranges.get(path, [])
+        if not suffix:
+            ranges[path] = None
+        elif known is not None:
+            low, _, high = suffix.partition("-")
+            ranges[path] = [*known, (int(low), int(high or low))]
+    return ranges
 
 
 def read_revision(doc: Path, root: Path) -> str:
@@ -135,7 +159,42 @@ def _status_paths(root: Path, paths: list[str]) -> set[str]:
     return found
 
 
-def classify(root: Path, sha: str, paths: list[str], also: list[str]) -> Freshness:
+def _hunk_ranges(root: Path, sha: str, path: str) -> list[tuple[int, int, bool]] | None:
+    """Old-side `(first, last, is_insertion)` of each hunk since `sha`; `None` if absent then."""
+    if _git(root, "cat-file", "-e", f"{sha}:{path}").returncode != 0:
+        return None
+    diff = _git(root, "diff", "-U0", sha, "HEAD", "--", path)
+    hunks: list[tuple[int, int, bool]] = []
+    for line in diff.stdout.splitlines():
+        match = _HUNK_RE.match(line)
+        if match:
+            start, count = int(match.group(1)), int(match.group(2) or 1)
+            hunks.append((start, start + count - 1, count == 0))
+    return hunks
+
+
+def _lines_touched(
+    hunks: list[tuple[int, int, bool]] | None, cited: list[tuple[int, int]]
+) -> bool:
+    """True when a hunk overlaps a cited range; an insertion after line `a` touches `N <= a < M`."""
+    if hunks is None:
+        return True
+    for low, high in cited:
+        for first, last, insertion in hunks:
+            if (insertion and low <= first < high) or (
+                not insertion and first <= high and last >= low
+            ):
+                return True
+    return False
+
+
+def classify(
+    root: Path,
+    sha: str,
+    paths: list[str],
+    also: list[str],
+    ranges: dict[str, list[tuple[int, int]] | None] | None = None,
+) -> Freshness:
     """Classify each cited and `--also` path against revision `sha`."""
     if _git(root, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
         raise InputError(
@@ -149,14 +208,30 @@ def classify(root: Path, sha: str, paths: list[str], also: list[str]) -> Freshne
         diff = _git(root, "diff", "--name-only", sha, "HEAD", "--", *everything)
         changed = set(diff.stdout.splitlines())
         uncommitted = _status_paths(root, everything)
+    verdicts = {
+        path: "touched"
+        if _lines_touched(_hunk_ranges(root, sha, path), cited)
+        else "untouched"
+        for path in sorted(changed)
+        if (cited := (ranges or {}).get(path))
+    }
     return Freshness(
-        frozenset(changed), frozenset(uncommitted), unrecorded, len(everything)
+        frozenset(changed),
+        frozenset(uncommitted),
+        unrecorded,
+        len(everything),
+        verdicts,
     )
 
 
 def render(result: Freshness, sha: str) -> str:
     lines = [
         f"{status}: {path}"
+        + (
+            f" [cited lines {result.verdicts[path]}]"
+            if status == "changed" and path in result.verdicts
+            else ""
+        )
         for status, group in (
             ("changed", result.changed),
             ("uncommitted", result.uncommitted),
@@ -208,7 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.write and args.command == "check":
         parser.error("--write is valid only with record")
     try:
-        paths = cited_paths(_read(args.doc), _own_path(args.doc, args.root))
+        text = _read(args.doc)
+        own = _own_path(args.doc, args.root)
+        paths = cited_paths(text, own)
         if args.command == "record":
             dirty = sorted(_status_paths(args.root, paths)) if paths else []
             if dirty:
@@ -222,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"- **Evidence revision**: {head.stdout.strip()}")
             return 0
         sha = read_revision(args.doc, args.root)
-        result = classify(args.root, sha, paths, args.also)
+        result = classify(args.root, sha, paths, args.also, cited_ranges(text, own))
     except InputError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

@@ -320,3 +320,98 @@ def test_record_without_write_does_not_touch_the_file(
 
     assert capsys.readouterr().out.strip() == f"- **Evidence revision**: {sha}"
     assert plan.read_text(encoding="utf-8") == text
+
+
+def _ranged_repo(repo: tuple[Path, str]) -> tuple[Path, str]:
+    root, _ = repo
+    _write(root, "tools/m.py", "".join(f"line {n}\n" for n in range(1, 21)))
+    return root, _commit(root, "add m")
+
+
+def _edit_line(root: Path, number: int, text: str = "edited") -> None:
+    lines = (root / "tools/m.py").read_text(encoding="utf-8").splitlines(keepends=True)
+    lines[number - 1] = f"{text}\n"
+    _write(root, "tools/m.py", "".join(lines))
+    _commit(root, "edit")
+
+
+def test_a_change_outside_the_cited_lines_is_marked_untouched(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = _ranged_repo(repo)
+    plan = _plan(root, sha, "`tools/m.py:5-8`")
+    _edit_line(root, 15)
+
+    assert _check(root, plan) == 1
+
+    assert "changed: tools/m.py [cited lines untouched]" in capsys.readouterr().out
+
+
+def test_a_change_inside_a_cited_range_is_marked_touched(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = _ranged_repo(repo)
+    plan = _plan(root, sha, "`tools/m.py:5-8`, `tools/m.py:19`")
+    _edit_line(root, 7)
+
+    assert _check(root, plan) == 1
+
+    assert "changed: tools/m.py [cited lines touched]" in capsys.readouterr().out
+
+
+def test_an_insertion_inside_a_range_is_touched_and_before_it_is_not(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = _ranged_repo(repo)
+    plan = _plan(root, sha, "`tools/m.py:5-8`")
+    lines = (root / "tools/m.py").read_text(encoding="utf-8").splitlines(keepends=True)
+    _write(root, "tools/m.py", "".join([*lines[:4], "new\n", *lines[4:]]))
+    _commit(root, "insert before the range")
+
+    _check(root, plan)
+    before = capsys.readouterr().out
+    lines = (root / "tools/m.py").read_text(encoding="utf-8").splitlines(keepends=True)
+    _write(root, "tools/m.py", "".join([*lines[:7], "new\n", *lines[7:]]))
+    _commit(root, "insert inside the range")
+    _check(root, plan)
+    inside = capsys.readouterr().out
+
+    assert "[cited lines untouched]" in before
+    assert "[cited lines touched]" in inside
+
+
+def test_a_path_cited_without_a_line_gets_no_qualifier(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = _ranged_repo(repo)
+    plan = _plan(root, sha, "`tools/m.py:5-8`, `tools/m.py`")
+    _edit_line(root, 15)
+
+    assert _check(root, plan) == 1
+
+    out = capsys.readouterr().out
+    assert "changed: tools/m.py\n" in out
+    assert "[cited lines" not in out
+
+
+def test_a_file_created_after_the_revision_is_touched(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = repo
+    plan = _plan(root, sha, "`tools/new.py:1`")
+    _write(root, "tools/new.py", "x = 1\n")
+    _commit(root, "create")
+
+    assert _check(root, plan) == 1
+
+    assert "changed: tools/new.py [cited lines touched]" in capsys.readouterr().out
+
+
+def test_cited_ranges_collects_lines_and_marks_whole_file_claims() -> None:
+    text = "`a/b.py:3`, `a/b.py:7-9`, `c/d.py:2`, `c/d.py`, `e/f.py`"
+
+    assert cef.cited_ranges(text) == {
+        "a/b.py": [(3, 3), (7, 9)],
+        "c/d.py": None,
+        "e/f.py": None,
+    }

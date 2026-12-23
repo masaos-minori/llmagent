@@ -175,6 +175,11 @@ as stale and aborts the cycle, and prints a fix hint per kind of finding.
 - **Line citations**: cite a line that exists in the file now; a backticked path
   earlier in the same paragraph or list item scopes a bare line citation; a file this
   document creates has no lines.
+- **Import-shape claims**: before a procedure states that an import line exists, can be
+  extended, or must be created, check the target with `rg -n "^from|^import" {target}`;
+  an unchecked claim is written as two branches naming both edits. Regression: batch
+  `20261222-200149` called a `rag.utils` import in `scripts/rag/ingestion/crawler.py`
+  extendable, but the edit was a new line.
 - **Placeholders**: a backticked identifier with an underscore is read as a symbol,
   while `<name>` and `{seq}` are not; do not write a placeholder as an import
   statement. A statement that starts a line (after an optional list marker and

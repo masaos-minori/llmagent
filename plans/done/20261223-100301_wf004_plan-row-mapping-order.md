@@ -108,7 +108,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Mapping and order report | Pending | — | — | |
+| 1 | Mapping and order report | Completed | — | 20261223-101909 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-101716_1_tools_view_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-101716_3_tools_TOOL_DESCRIPTIONS.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +142,5 @@ N/A: no release unit
 | REQ-002 | Acceptance Criteria: unit tests | `tests/tools/test_view_workitem.py` | 1 | AC-2 | `tests/tools/test_view_workitem.py` | Confirmed by repository evidence |
 | REQ-003 | Constraints: parseable output | `tests/tools/test_view_workitem.py` | 1 | AC-3 | `tests/tools/test_view_workitem.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes: TOOL_DESCRIPTIONS update | `tools/TOOL_DESCRIPTIONS.md` | 1 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-101716 -->

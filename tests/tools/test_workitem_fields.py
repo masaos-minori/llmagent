@@ -70,6 +70,9 @@ def test_is_na(value: str, expected: bool) -> None:
         ("`plans/x.md`.", "plans/x.md"),
         ("\\`plans/x.md\\`", "plans/x.md"),
         ("  `plans/x.md`  note", "plans/x.md"),
+        ("`plans/x.md ` (moved after generation)", "plans/x.md"),
+        ("`plans/x.md `", "plans/x.md"),
+        ("`plans/x.md", "`plans/x.md"),
         ("", ""),
     ],
 )

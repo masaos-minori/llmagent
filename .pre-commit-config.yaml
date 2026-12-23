@@ -43,8 +43,9 @@ repos:
         name: Check noqa/type:ignore/nosec suppression justifications
         entry: uv run python -m tools.check_suppression_justification
         language: system
-        pass_filenames: false
-        types: [python]
+        # Scope: the commit's changed scripts/ and tests/ Python files. The gate
+        # check_suppression_justification (run_validation_gates.py) and CI scan the whole repository.
+        files: ^(scripts|tests)/.*\.py$
       - id: git-exc-import-guard
         name: git.exc import guard
         entry: bash -c 'missing=$(rg -l "git\\.exc\\." scripts/ | while read f; do ! grep -q "import git\\.exc" "$f" && echo "$f"; done); [ -z "$missing" ] && exit 0 || echo "$missing" && exit 1'

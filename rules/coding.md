@@ -48,6 +48,8 @@ the automated `tools/check_suppression_justification.py` check, wired into
 below are a secondary, human-readable illustration for manually spot-checking a specific
 file — not the sole enforcement mechanism.
 
+The hook checks only the commit's changed `scripts/` and `tests/` Python files; the validation gate and CI scan the whole repository.
+
 ```bash
 rg '# noqa' scripts/ | grep -v '# noqa:.*—'      # noqa without rule code or justification
 rg '# type: ignore' scripts/ | grep -v '\[.*—'    # ignore without error code or justification
