@@ -25,7 +25,11 @@ from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.context import AgentContext
 from agent.production_config_validator import ProductionConfigValidator
-from agent.services.mcp_health import check_readiness, collect_server_postures
+from agent.services.mcp_health import (
+    PostureGate,
+    check_readiness,
+    collect_server_postures,
+)
 from agent.services.mcp_tool_discovery import McpToolDiscoveryService
 from agent.services.models import RagConsistencyResult
 from agent.services.rag_maintenance_service import RagMaintenanceService
@@ -192,6 +196,115 @@ def _check_embedding_dimensions(
     )
 
 
+async def _check_service_readiness(
+    ctx: AgentContext, pipeline: StartupValidationResult
+) -> dict[str, PostureGate] | None:
+    """Probe each MCP server once, classify readiness and return the probed gates.
+
+    One observation rule: the same gates go to readiness (which classifies them) and
+    to discovery, so discovery never applies a gate readiness did not see. Returns
+    None when probing or classification raises; the failure is recorded as a FATAL.
+    """
+    try:
+        gates = await collect_server_postures(ctx)
+        result = await check_readiness(ctx, gates=gates)
+        for msg in result.warning_messages():
+            pipeline.add_warning("readiness", msg)
+        for msg in result.error_messages():
+            pipeline.add_fatal("readiness", msg)
+        if not result.has_issues:
+            pipeline.add_ok("readiness")
+    except Exception as exc:  # noqa: BLE001 — an unexpected readiness-probe failure must be captured and reported as a pipeline fatal rather than crashing startup outright
+        pipeline.add_fatal("readiness", f"Readiness check failed: {exc}")
+        return None
+    return gates
+
+
+async def _discover_tools(
+    ctx: AgentContext, pipeline: StartupValidationResult, gates: dict[str, PostureGate]
+) -> None:
+    """Discover and validate MCP tools and publish the runtime registry.
+
+    ADR-004 Decision #14: a FATAL discovery finding always routes through
+    pipeline.add_fatal() unconditionally — this safety/integrity Fail-Fast path is
+    not weakened by any environment/profile distinction. Discovery reuses the
+    readiness gates and fails closed: an unavailable gate means no server allowed.
+    """
+    try:
+        discovery = await McpToolDiscoveryService(
+            ctx, posture_gates=gates
+        ).discover_all()
+        ctx.services_required.runtime_tools = discovery.registry
+        # Wire RuntimeToolRegistry into ToolExecutor routing resolver.
+        ctx.services_required.tools.set_runtime_registry(discovery.registry)
+
+        if not discovery.findings and not discovery.unreachable:
+            pipeline.add_ok("mcp_tool_discovery")
+        else:
+            for outcome in discovery.findings:
+                if outcome.status == StartupCheckStatus.FATAL:
+                    pipeline.add_fatal("mcp_tool_discovery", outcome.message)
+                elif outcome.status == StartupCheckStatus.WARNING:
+                    pipeline.add_warning("mcp_tool_discovery", outcome.message)
+    except Exception as exc:  # noqa: BLE001 — an unexpected discovery-stage error must be captured and converted into a classified pipeline fatal rather than escaping the validation stage unreported
+        msg = f"MCP tool discovery failed: {exc}. Startup is aborted; no session is created."
+        pipeline.add_fatal(
+            "mcp_tool_discovery",
+            msg,
+            remediation="Check MCP server connectivity and configuration.",
+        )
+
+
+async def _check_rag_consistency(
+    ctx: AgentContext, pipeline: StartupValidationResult
+) -> None:
+    """Run the RAG consistency check off the event loop, bounded by a timeout."""
+    stop = threading.Event()
+    try:
+        loop = asyncio.get_running_loop()
+        rag_check = await asyncio.wait_for(
+            loop.run_in_executor(
+                None,
+                lambda: RagMaintenanceService(ctx.cfg.db).consistency(stop=stop),
+            ),
+            timeout=RAG_CONSISTENCY_TIMEOUT_SEC,
+        )
+        if rag_check.is_consistent:
+            pipeline.add_ok("rag_consistency")
+        else:
+            _record_rag_findings(pipeline, rag_check)
+    except asyncio.CancelledError:
+        # The awaiting stage was cancelled (shutdown request): the executor
+        # future is cancelled but the worker thread keeps running, so set the
+        # run's stop event before propagating the cancellation.
+        stop.set()
+        raise
+    except TimeoutError:
+        stop.set()
+        logger.warning(
+            "RAG consistency check timed out after %ss",
+            RAG_CONSISTENCY_TIMEOUT_SEC,
+        )
+        _record_rag_unverified(
+            pipeline,
+            OVERALL_TIMED_OUT,
+            f"RAG consistency check timed out after "
+            f"{RAG_CONSISTENCY_TIMEOUT_SEC:g}s; startup continues "
+            "with RAG consistency unverified.",
+        )
+    except Exception as exc:  # noqa: BLE001 — a failed RAG consistency check is an availability failure (ADR-004);
+        # it is reported as a warning and startup continues with RAG consistency unverified.
+        category = _classify_rag_failure(exc)
+        logger.warning("RAG consistency check failed: %s", exc)
+        _record_rag_unverified(
+            pipeline,
+            OVERALL_UNAVAILABLE,
+            "RAG consistency check failed: "
+            f"{category} ({type(exc).__name__}): {exc}; startup continues "
+            "with RAG consistency unverified.",
+        )
+
+
 class StartupValidationPipeline:
     """Owns the full service-validation pipeline."""
 
@@ -262,104 +375,21 @@ class StartupValidationPipeline:
             return pipeline
 
         # 5. Service readiness
-        # One observation rule: probe each server's posture once here, then pass
-        # the same gates to readiness (which classifies them) and to discovery
-        # below, so discovery never applies a gate readiness did not see.
-        try:
-            gates = await collect_server_postures(ctx)
-            result = await check_readiness(ctx, gates=gates)
-            for msg in result.warning_messages():
-                pipeline.add_warning("readiness", msg)
-            for msg in result.error_messages():
-                pipeline.add_fatal("readiness", msg)
-            if not result.has_issues:
-                pipeline.add_ok("readiness")
-        except Exception as exc:  # noqa: BLE001 — an unexpected readiness-probe failure must be captured and reported as a pipeline fatal rather than crashing startup outright
-            pipeline.add_fatal("readiness", f"Readiness check failed: {exc}")
+        gates = await _check_service_readiness(ctx, pipeline)
 
-        # A readiness FATAL skips tool discovery and the RAG check.
-        if pipeline.has_fatal:
+        # A readiness FATAL skips tool discovery and the RAG check. A missing
+        # gate mapping always comes with a fatal outcome.
+        if pipeline.has_fatal or gates is None:
             return pipeline
 
         # 6. MCP tool discovery and validation (consolidated)
-        # ADR-004 Decision #14: a FATAL discovery finding always routes through
-        # pipeline.add_fatal() unconditionally — this safety/integrity Fail-Fast
-        # path is not weakened by any environment/profile distinction.
-        # One observation rule: the gates were probed once for readiness above and
-        # are reused here unchanged. Discovery fails closed — it never falls back
-        # to an unprobed default, so an unavailable gate means no server allowed.
-        try:
-            discovery = await McpToolDiscoveryService(
-                ctx, posture_gates=gates
-            ).discover_all()
-            ctx.services_required.runtime_tools = discovery.registry
-            # Wire RuntimeToolRegistry into ToolExecutor routing resolver.
-            ctx.services_required.tools.set_runtime_registry(discovery.registry)
-
-            if not discovery.findings and not discovery.unreachable:
-                pipeline.add_ok("mcp_tool_discovery")
-            else:
-                for outcome in discovery.findings:
-                    if outcome.status == StartupCheckStatus.FATAL:
-                        pipeline.add_fatal("mcp_tool_discovery", outcome.message)
-                    elif outcome.status == StartupCheckStatus.WARNING:
-                        pipeline.add_warning("mcp_tool_discovery", outcome.message)
-        except Exception as exc:  # noqa: BLE001 — an unexpected discovery-stage error must be captured and converted into a classified pipeline fatal rather than escaping the validation stage unreported
-            msg = f"MCP tool discovery failed: {exc}. Startup is aborted; no session is created."
-            pipeline.add_fatal(
-                "mcp_tool_discovery",
-                msg,
-                remediation="Check MCP server connectivity and configuration.",
-            )
+        await _discover_tools(ctx, pipeline, gates)
 
         # A tool-discovery FATAL skips the RAG check too.
         if pipeline.has_fatal:
             return pipeline
 
         # 7. RAG consistency
-        stop = threading.Event()
-        try:
-            loop = asyncio.get_running_loop()
-            rag_check = await asyncio.wait_for(
-                loop.run_in_executor(
-                    None,
-                    lambda: RagMaintenanceService(ctx.cfg.db).consistency(stop=stop),
-                ),
-                timeout=RAG_CONSISTENCY_TIMEOUT_SEC,
-            )
-            if rag_check.is_consistent:
-                pipeline.add_ok("rag_consistency")
-            else:
-                _record_rag_findings(pipeline, rag_check)
-        except asyncio.CancelledError:
-            # The awaiting stage was cancelled (shutdown request): the executor
-            # future is cancelled but the worker thread keeps running, so set the
-            # run's stop event before propagating the cancellation.
-            stop.set()
-            raise
-        except TimeoutError:
-            stop.set()
-            logger.warning(
-                "RAG consistency check timed out after %ss",
-                RAG_CONSISTENCY_TIMEOUT_SEC,
-            )
-            _record_rag_unverified(
-                pipeline,
-                OVERALL_TIMED_OUT,
-                f"RAG consistency check timed out after "
-                f"{RAG_CONSISTENCY_TIMEOUT_SEC:g}s; startup continues "
-                "with RAG consistency unverified.",
-            )
-        except Exception as exc:  # noqa: BLE001 — a failed RAG consistency check is an availability failure (ADR-004);
-            # it is reported as a warning and startup continues with RAG consistency unverified.
-            category = _classify_rag_failure(exc)
-            logger.warning("RAG consistency check failed: %s", exc)
-            _record_rag_unverified(
-                pipeline,
-                OVERALL_UNAVAILABLE,
-                "RAG consistency check failed: "
-                f"{category} ({type(exc).__name__}): {exc}; startup continues "
-                "with RAG consistency unverified.",
-            )
+        await _check_rag_consistency(ctx, pipeline)
 
         return pipeline
