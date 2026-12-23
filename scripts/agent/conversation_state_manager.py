@@ -19,7 +19,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from shared.otel_tracer import TracerProtocol
 from shared.runtime_paths import resolve_repo_root
 from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
@@ -43,7 +42,6 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
-    from agent.diagnostic_store import DiagnosticStore
     from agent.turn_persistence import TurnPersistence
 
 # Ephemeral keys used to identify messages that should be cleaned up between turns.
@@ -73,21 +71,15 @@ class ConversationStateManager:
         self,
         ctx: AgentContext,
         *,
-        diagnostic_store: DiagnosticStore | None = None,
         tasks: set[asyncio.Task[Any]],
         on_discard: Callable[[asyncio.Task[Any]], None],
-        tracer: TracerProtocol | None = None,
         on_first_turn: Callable[[str], Any] | None = None,
-        on_error: Callable[[Exception], None] | None = None,
     ) -> None:
         """Initialize the conversation state manager."""
         self._ctx = ctx
-        self._diagnostic_store = diagnostic_store
         self._tasks = tasks
         self._on_discard = on_discard
-        self._tracer = tracer
         self._on_first_turn = on_first_turn
-        self._on_error = on_error
 
     @property
     def ephemeral_keys(self) -> frozenset[str]:
@@ -317,17 +309,16 @@ class ConversationStateManager:
         the ``compress`` await are preserved.
         """
         ctx = self._ctx
-        if ctx.services_required.hist_mgr is not None:
-            base_history = ctx.conv.history
-            base_len = len(base_history)
-            new_history, result = await ctx.services_required.hist_mgr.compress(
-                base_history
-            )
-            await ctx.conv.swap_history(new_history, base_history, base_len)
-            if result.compressed_count > 0:
-                # Persist the compressed snapshot through the turn's atomic
-                # boundary (SEQ-06); a mid-turn compression failure is then
-                # compensated like any other turn write (AC-006).
-                # The helper also establishes the /undo boundary at the end of
-                # the new snapshot (rows 02/04).
-                await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)
+        base_history = ctx.conv.history
+        base_len = len(base_history)
+        new_history, result = await ctx.services_required.hist_mgr.compress(
+            base_history
+        )
+        await ctx.conv.swap_history(new_history, base_history, base_len)
+        if result.compressed_count > 0:
+            # Persist the compressed snapshot through the turn's atomic
+            # boundary (SEQ-06); a mid-turn compression failure is then
+            # compensated like any other turn write (AC-006).
+            # The helper also establishes the /undo boundary at the end of
+            # the new snapshot (rows 02/04).
+            await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)

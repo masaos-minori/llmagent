@@ -116,12 +116,9 @@ class Orchestrator:
         )
         self._conversation_manager = ConversationStateManager(
             ctx,
-            diagnostic_store=self._diagnostic_store,
             tasks=ctx.turn.background_tasks,
             on_discard=self._on_discard,
-            tracer=tracer,
             on_first_turn=on_first_turn,
-            on_error=on_error,
         )
         self._llm_executor = LlmTurnExecutor(
             ctx,

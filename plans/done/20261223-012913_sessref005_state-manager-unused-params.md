@@ -95,8 +95,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the parameters and guard | Pending | — | — | |
-| 2 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Remove the parameters and guard | Completed | — | 20261223-104025 |  |
+| 2 | Verification and deployment hand-off | Completed | — | 20261223-104025 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -106,7 +106,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-103624_1_scripts_agent_conversation_state_manager.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-103624_2_scripts_agent_orchestrator.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -125,3 +126,5 @@ N/A: no release unit
 | REQ-001 | Required Changes; Acceptance Criteria | `scripts/agent/conversation_state_manager.py` | 1, 2 | AC-1, AC-2 | `tests/agent/test_conversation_state_manager.py` | Explicit in issue |
 | REQ-003 | Required Changes | `scripts/agent/conversation_state_manager.py` | 1, 2 | AC-1, AC-2 | `tests/agent/test_conversation_state_manager.py` | Explicit in issue |
 | REQ-002 | Required Changes | `scripts/agent/orchestrator.py` | 1, 2 | AC-1 | `tests/agent/test_conversation_state_manager.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-103624 -->
