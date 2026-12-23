@@ -32,7 +32,7 @@ skills/code-implementation/workflow.md	40657
 # compressed to pay part of it. The Plan's REQ-004 budget was infeasible: the shortest verified form still adds 299 B
 # over a ceiling with 0 B headroom. The passage cannot move to an edge-case file: every commit cycle reads Phase 6.
 # The ceiling equals the accepted size.
-skills/git-commit-and-sync/workflow.md	22858
+skills/git-commit-and-sync/workflow.md	21149
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.
@@ -62,7 +62,7 @@ skills/issue-to-plan/workflow.md	39375
 skills/plan-to-implementation-procedure/workflow.md	30994
 skills/python-debug-root-cause/workflow.md	30707
 skills/python-design/workflow.md	22436
-skills/python-documentation/workflow.md	25145
+skills/python-documentation/workflow.md	22846
 skills/python-implementation/workflow.md	24926
 skills/python-refactoring/workflow.md	20890
 # Re-recorded at 27812 (2026-11-27, cliplc012 row 11): the Test structure section gains the taxonomy

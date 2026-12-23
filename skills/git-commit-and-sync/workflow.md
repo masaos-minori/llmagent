@@ -316,53 +316,8 @@ non-fast-forward merge or a rebase for this case.
 
 ### Rebase (only when histories have diverged)
 
-Before rebasing, confirm both preconditions hold:
-
-- **Working tree is clean**: `git status --porcelain --untracked-files=no` returns no
-  output (tracked changes only; untracked files do not block a rebase). Re-check; MUST NOT
-  assume Phase 6 made it true.
-- **Upstream branch exists**: already confirmed above.
-
-If either precondition fails, stop and report why the rebase cannot proceed — MUST NOT
-rebase against a dirty tree and MUST NOT rebase without a resolvable upstream. No
-`stash`/`autostash` workaround is allowed.
-
-A dirty tree is expected when Phase 2 left unrelated modified files unstaged. In that case
-the commit exists locally but is unpushed; report:
-- `Committed locally; sync skipped because tracked files are modified: <paths>.`
-- the options for the user: commit or discard those changes themselves, then re-invoke
-  this skill
-
-Because the histories have diverged, a push would be rejected as non-fast-forward. Skip
-Phase 8 entirely in this case (do not attempt the push) and go to Phase 9.
-
-Record the pre-rebase SHA (the `git rev-parse HEAD` output from the classification step)
-so it can be reported.
-
-```bash
-git rebase @{u}
-```
-
-Plain, non-interactive, onto the branch's own upstream only: never `rebase -i` or
-`rebase --onto`.
-
-With no conflicts, continue to Post-Sync Validation.
-
-If the rebase reports a conflict, capture the conflicted files before aborting:
-
-```bash
-git diff --name-only --diff-filter=U
-```
-
-Then abort immediately:
-
-```bash
-git rebase --abort
-```
-
-Stop. MUST NOT push. Report `Rebase onto @{u} failed with conflicts. Rebase aborted; branch restored to its pre-rebase state.` plus the conflicted file paths captured above.
-
-Never continue, skip, or manually resolve the rebase, however small or textual the conflict looks. See `skills/git-commit-and-sync/SKILL.md`, section "Core rules".
+Read the "Rebase (only when histories have diverged)" section of
+`skills/git-commit-and-sync/workflow-edge.md`, then continue with Post-Sync Validation.
 
 ### Post-Sync Validation (after a successful fast-forward or rebase)
 

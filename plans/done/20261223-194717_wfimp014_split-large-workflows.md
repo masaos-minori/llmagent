@@ -108,9 +108,9 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the documentation Phases | Pending | — | — | |
-| 2 | Move the Rebase subsection | Pending | — | — | |
-| 3 | Lower the baseline and record the skipped files | Pending | — | — | |
+| 1 | Move the documentation Phases | Completed | — | 20261223-214052 |  |
+| 2 | Move the Rebase subsection | Completed | — | 20261223-214052 |  |
+| 3 | Lower the baseline and record the skipped files | Completed | — | 20261223-214052 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-214038_01_skills_python-documentation_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-214038_02_skills_python-documentation_workflow-edge.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-214038_03_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-214038_04_skills_git-commit-and-sync_workflow-edge.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-214038_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +148,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-002 | Required Changes | `skills/git-commit-and-sync/workflow-edge.md` | 2 | AC-2 | size report | Confirmed by repository evidence |
 | REQ-003 | Constraints | `tools/check_skill_size_baseline.txt` | 3 | AC-3 | checkers | Explicit in issue |
 | REQ-004 | Required Changes | N/A: verification only, no file row | — | AC-4 | commit message | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-214038 -->
