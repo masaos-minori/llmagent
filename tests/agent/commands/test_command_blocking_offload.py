@@ -79,7 +79,7 @@ def _make_cmd(
     from agent.commands.db_session_ops import DbSessionOps
 
     cmd._db_session_ops = DbSessionOps(ctx, cmd._out)  # type: ignore[arg-type]  # — bare object.__new__ harness passes a SimpleNamespace stub instead of a real AgentContext
-    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]
+    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]  # — bare object.__new__ harness; _job_runner is not a declared attribute of the Mixin
     cmd._job_runner._confirm_for_job = AsyncMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the approval answer in place of the async handler method
     cmd._job_runner._free_space_guard = MagicMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the guard decision in place of the method
     return cmd
