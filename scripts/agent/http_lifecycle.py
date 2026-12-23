@@ -288,7 +288,7 @@ class HttpServerLifecycleManager:
         """Raise HttpStartupError keeping a not-confirmed process fully tracked.
 
         Sibling of _raise_startup_failure for the exit-unconfirmed outcome: the
-        record (process, pgid, stderr-log handle) is retained and flagged
+        record (process, pgid) is retained with its stderr handle and flagged
         failed_start so shutdown_all() still names the server for manual cleanup.
         The termination outcome is recorded on the record so status surfaces
         report why the server is retained (REQ-009); when the caller does not

@@ -45,7 +45,6 @@ def _make_record(
         process=proc,
         pid=getattr(proc, "pid", 0),
         pgid=pgid,
-        stderr_log=None,
         state=state,
     )
 

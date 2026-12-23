@@ -354,7 +354,6 @@ class TestStartupOrchestratorStartServers:
                 process=fake_proc,
                 pid=fake_proc.pid,
                 pgid=99001,
-                stderr_log=None,
                 state=LifecycleState.RUNNING,
             )
             return fake_proc, MagicMock()

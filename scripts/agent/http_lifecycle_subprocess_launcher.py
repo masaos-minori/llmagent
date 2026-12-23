@@ -143,7 +143,6 @@ class SubprocessLauncher:
             process=proc,
             pid=proc.pid,
             pgid=pgid,
-            stderr_log=stderr_fh,
             state=LifecycleState.RUNNING,
         )
         return proc, stderr_fh
@@ -177,7 +176,6 @@ class SubprocessLauncher:
             process=proc,
             pid=proc.pid,
             pgid=None,
-            stderr_log=stderr_fh,
             state=LifecycleState.RUNNING,
         )
         self._records[server_key] = record

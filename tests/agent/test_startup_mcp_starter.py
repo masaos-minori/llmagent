@@ -446,7 +446,6 @@ def _real_router_ctx(failures):
         process=proc,
         pid=12345,
         pgid=12345,
-        stderr_log=None,
         state=LifecycleState.RUNNING,
     )
     fake_http_mgr._records["srv"] = record

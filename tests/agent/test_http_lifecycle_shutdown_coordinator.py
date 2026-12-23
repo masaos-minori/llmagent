@@ -29,7 +29,6 @@ def _records_manager(keys, terminate):
             process=proc,
             pid=proc.pid,
             pgid=proc.pid,
-            stderr_log=None,
             state=LifecycleState.RUNNING,
         )
     manager = MagicMock()

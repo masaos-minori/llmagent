@@ -96,7 +96,6 @@ def _make_record(
         process=proc,  # type: ignore[arg-type] — MagicMock stands in for subprocess.Popen
         pid=proc.pid,
         pgid=pgid,
-        stderr_log=None,
         state=state,
     )
 
