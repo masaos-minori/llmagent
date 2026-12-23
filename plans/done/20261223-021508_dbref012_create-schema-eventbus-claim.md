@@ -95,7 +95,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Doc correction | In Progress | — | — |  |
+| 1 | Doc correction | Completed | — | 20261223-164353 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -105,8 +105,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163103_01_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-163103_02_rules_env.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-163103_01_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-163103_02_rules_env.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

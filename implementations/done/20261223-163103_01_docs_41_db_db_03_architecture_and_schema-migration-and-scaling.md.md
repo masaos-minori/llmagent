@@ -1,9 +1,9 @@
 ## Goal
-- Modify: correct the Database sentence, in Japanese as the file is.
+- Modify: correct the opening sentence of section 8 and runbook step 4.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `rules/env.md`.
+- One file: `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`.
 
 ## Assumptions
 - Runbook step 4 is in scope although the Issue names two sentences: it carries the same claim, and the Acceptance Criteria cover it.
@@ -16,13 +16,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`rules/env.md`
+`docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`
 ### Procedure
-- Correct the sentence in `rules/env.md` (REQ-001)
+- Correct the two sentences in `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` (REQ-001)
 ### Method
-- It says `create_schema()` creates four schemas in order.
+- Both cover `eventbus.sqlite` with `create_schema()`.
 ### Details
-- It says `create_schema()` creates four schemas in order.
+- Both cover `eventbus.sqlite` with `create_schema()`.
 - `REQ-001`: Neither file states or implies that `create_schema()` creates the eventbus schema, and both name `python -m eventbus.db_tools ensure` as its creator.
 
 ## Compatibility considerations
@@ -35,11 +35,7 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `rg` of AC-1 and `uv run python tools/run_validation_gates.py`
-- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
-- `PYTHONPATH=scripts uv run lint-imports`
-- `rules/toolchain.md` section 7
-- `uv run python tools/run_validation_gates.py`
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
 - `AC-1` (REQ-001): `rg -n 'all four schemas|workflow → eventbus の順' docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md rules/env.md` returns nothing.
@@ -53,9 +49,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-164353 | 20261223-164353 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-164353 | 20261223-164353 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +70,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-021508_dbref012_create-schema-eventbus-claim.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163103
-- **Related target files**: `rules/env.md`
+- **Related target files**: `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`

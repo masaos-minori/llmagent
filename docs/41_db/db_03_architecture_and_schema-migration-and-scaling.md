@@ -25,7 +25,7 @@ related:
 
 ## 8. Schema Generation and Current-Schema-Only Policy
 
-`create_schema()` (`db/create_schema.py`) initializes all four schemas (rag, session, workflow, eventbus).
+`create_schema()` (`db/create_schema.py`) initializes the rag, session and workflow schemas; `eventbus.sqlite` is created by `python -m eventbus.db_tools ensure` (section 8b).
 
 - All statements in create-only DDL use `IF NOT EXISTS` — idempotent and safe to run multiple times.
 - **No automatic migration and no version stamping of existing databases exist for any domain.** A database that does not match the current schema is refused at startup or by a health/deploy gate and is never mutated, archived, or deleted by the software. The operator archives it and recreates it from the current canonical DDL.
@@ -95,7 +95,7 @@ Archive-and-recreate runbook (operator procedure; details in [db_07 section 11](
 1. Stop the affected service.
 2. Archive the refused database with `rotate_all_dbs()` (per-DB archive helpers, verified copies).
 3. Remove or rename the refused file. Automatic migration is not supported; do not attempt one.
-4. Recreate the database with the current canonical DDL (`deploy/init_db.sh` or `create_schema()`).
+4. Recreate the database with the current canonical DDL: `deploy/init_db.sh`, or `create_schema()` for rag, session and workflow, or `python -m eventbus.db_tools ensure` for `eventbus.sqlite`.
 5. Restart the service; the startup gate now accepts the new file.
 
 How to read a database's current schema without changing it: [DB API and Operations](db_07_api_and_operations-recovery-and-reference.md#11a-identifying-a-databases-current-schema) (section 11a).
