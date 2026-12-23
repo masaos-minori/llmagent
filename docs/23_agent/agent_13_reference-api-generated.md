@@ -249,7 +249,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `build_denied_messages` | `def build_denied_messages(denied_ids) -> tuple[list[LLMMessage], list[tuple[str, str, None, str]]]` | Build history entries and tool_msgs for denied tool calls. |
 | `scripts/agent/tool_round_completion.py` | `RoundState` | `class RoundState` | What one round has produced so far, keyed by tool_call_id where it matters. |
 |  | `complete_round` | `async def complete_round(ctx, state, tool_calls, turn, out_failed_keys, reason, collect, *, boundary) -> None` | Persist every row the round owes and answer each unanswered declared id. |
-| `scripts/agent/tool_run_recorder.py` | `get_serialization_stats` | `def get_serialization_stats() -> dict[str, int]` | Return current serialization statistics. |
 | `scripts/agent/tool_runner.py` | `execute_one_tool_call` | `async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> ToolExecutionResult` | Execute and truncate one already-prepared tool call. |
 |  | `execute_all_tool_calls` | `async def execute_all_tool_calls(ctx, tool_calls, turn, out_failed_keys, *, guard, boundary) -> None` | Execute all tool calls then append results in original order. |
 | `scripts/agent/tool_scheduler.py` | `MissingToolSpecError` | `class MissingToolSpecError` | Raised when a tool call's call_id has no entry in the call_specs map |

@@ -955,7 +955,6 @@ class TestSessionResetSummaryContract:
             stat_partial_completions=1,
         )
         seeded.stat_serialization_events = [{"step": "serialize"}]
-        seeded.stat_serialization_total_overhead_ms = 1.0
 
         seeded.reset_session()
 

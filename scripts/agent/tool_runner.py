@@ -56,9 +56,9 @@ from agent.tool_result_formatter import (
 from agent.tool_round_completion import RoundState, complete_round
 from agent.tool_run_recorder import (
     _log_dag_buckets,
+    _log_serialization_impact,
     _record_round_exec,
     _record_round_serialization_events,
-    _record_serialization_stats,
 )
 from agent.tool_scheduler import (
     ExecutionPlan,
@@ -496,7 +496,7 @@ async def _execute_with_dag(
     )
     _log_dag_buckets(approved_calls)
     serialization_events = plan.serialization_events
-    _record_serialization_stats(serialization_events)
+    _log_serialization_impact(serialization_events)
 
     await _run_plan_batches(ctx, plan, pc_by_id, guard, collected, dispatched)
 

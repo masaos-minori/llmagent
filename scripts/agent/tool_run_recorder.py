@@ -2,9 +2,8 @@
 
 Recording layer for the single DAG execution path in agent/tool_runner.py. This module
 owns:
-  _serialization_stats counters and get_serialization_stats() (read by commands/cmd_mcp.py)
   _dag_bucket_label / _log_dag_buckets: debug-only scheduling bucket labels
-  _record_serialization_stats: folds one round's events into the counters
+  _log_serialization_impact: the pre-execution serial grouping log line
   _record_round_serialization_events: ctx.stats entries plus the diagnostics write
   _scheduling_mode and _record_round_exec: the round record /mcp stats reads back
 
@@ -31,29 +30,17 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-_serialization_stats: dict[str, int] = {
-    "total_events": 0,
-    "total_tools_affected": 0,
-    "tools_affected_last_round": 0,
-}
-
-
-def get_serialization_stats() -> dict[str, int]:
-    """Return current serialization statistics."""
-    return dict(_serialization_stats)
-
-
-def _record_serialization_stats(
+def _log_serialization_impact(
     serialization_events: tuple[SerializationEvent, ...],
 ) -> None:
-    """Fold one round's serialization events into the module-level counters."""
+    """Log one round's serial grouping before the round runs; no counter is kept.
+
+    The session-scoped `ctx.stats.stat_serialization_events` list is the only store of
+    these events, so this function reports the grouping for the log and keeps no state.
+    """
     if not serialization_events:
-        _serialization_stats["tools_affected_last_round"] = 0
         return
     total_affected = sum(e.tools_count for e in serialization_events)
-    _serialization_stats["total_events"] += len(serialization_events)
-    _serialization_stats["total_tools_affected"] += total_affected
-    _serialization_stats["tools_affected_last_round"] = total_affected
     logger.info(
         "Serialization impact: %d tools grouped serially (normally would run in parallel)",
         total_affected,
@@ -105,7 +92,6 @@ async def _record_round_serialization_events(
             "timestamp": ts,
         }
         ctx.stats.stat_serialization_events.append(round_event)
-        ctx.stats.stat_serialization_total_overhead_ms += elapsed_ms
         if ctx.diagnostics is not None:
             await asyncio.to_thread(
                 ctx.diagnostics.save_serialization_event,

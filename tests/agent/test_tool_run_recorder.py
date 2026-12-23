@@ -9,18 +9,22 @@ values are strings, so the shape assertions read the string form of each value.
 
 from __future__ import annotations
 
+import asyncio
+import logging
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from agent.context import RuntimeStats
 from agent.tool_preparation import PreparedToolCall, _canonical_args_hash
 from agent.tool_run_recorder import (
+    _log_serialization_impact,
     _record_round_exec,
-    _record_serialization_stats,
+    _record_round_serialization_events,
     _scheduling_mode,
-    get_serialization_stats,
 )
-from agent.tool_scheduler import build_execution_groups
+from agent.tool_scheduler import SerializationEvent, build_execution_groups
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolExecutionContext
 
@@ -204,18 +208,71 @@ class TestModeMatchesSchedulingMode:
         assert _scheduling_mode(()) == "dag_sequential"
 
 
-class TestSerializationCountersUnchanged:
-    def test_counters_keep_their_meaning(self) -> None:
-        plan = build_execution_groups(
-            [pc.original_call for pc in (_call("w1", is_write=True), _call("r1"))],
-            {pc.call_id: pc.spec for pc in (_call("w1", is_write=True), _call("r1"))},
+class TestSerializationEventRecording:
+    """The session list is the only store; the log line reports the grouping."""
+
+    def _force_serial_plan(self) -> Any:
+        calls = (_call("w1", is_write=True), _call("r1"))
+        return build_execution_groups(
+            [pc.original_call for pc in calls],
+            {pc.call_id: pc.spec for pc in calls},
             force_serial=True,
         )
-        before = get_serialization_stats()
-        _record_serialization_stats(plan.serialization_events)
-        after = get_serialization_stats()
-        assert after["total_events"] == before["total_events"] + 1
-        assert after["total_tools_affected"] == before["total_tools_affected"] + 2
-        assert after["tools_affected_last_round"] == 2
-        _record_serialization_stats(())
-        assert get_serialization_stats()["tools_affected_last_round"] == 0
+
+    def test_log_line_reports_grouped_tools(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        plan = self._force_serial_plan()
+        with caplog.at_level(logging.INFO, logger="agent.tool_run_recorder"):
+            _log_serialization_impact(plan.serialization_events)
+        messages = [
+            r.message for r in caplog.records if "Serialization impact" in r.message
+        ]
+        assert messages == [
+            "Serialization impact: 2 tools grouped serially "
+            "(normally would run in parallel)"
+        ]
+
+    def test_log_line_silent_without_events(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with caplog.at_level(logging.INFO, logger="agent.tool_run_recorder"):
+            _log_serialization_impact(())
+        assert not [r for r in caplog.records if "Serialization impact" in r.message]
+
+    def test_events_land_in_the_session_list(self) -> None:
+        ctx = SimpleNamespace(
+            stats=RuntimeStats(),
+            diagnostics=None,
+            session=SimpleNamespace(session_id="sess-1"),
+        )
+        events = (
+            SerializationEvent(
+                trigger_tool="write_file",
+                reason="side_effect",
+                tools_count=2,
+                resource_scopes=("file:/f",),
+                is_write=True,
+            ),
+        )
+        asyncio.run(_record_round_serialization_events(ctx, events, "round-1", 12.34))
+        recorded = ctx.stats.stat_serialization_events
+        assert len(recorded) == 1
+        assert recorded[0]["trigger_tool"] == "write_file"
+        assert recorded[0]["serial_reason"] == "side_effect"
+        assert recorded[0]["elapsed_ms"] == 12.3
+
+    def test_diagnostics_write_runs_per_event(self) -> None:
+        diagnostics = MagicMock()
+        ctx = SimpleNamespace(
+            stats=RuntimeStats(),
+            diagnostics=diagnostics,
+            session=SimpleNamespace(session_id="sess-1"),
+        )
+        events = (
+            SerializationEvent(trigger_tool="w1", reason="", tools_count=1),
+            SerializationEvent(trigger_tool="w2", reason="", tools_count=2),
+        )
+        asyncio.run(_record_round_serialization_events(ctx, events, "round-2", 5.0))
+        assert diagnostics.save_serialization_event.call_count == 2
+        assert len(ctx.stats.stat_serialization_events) == 2

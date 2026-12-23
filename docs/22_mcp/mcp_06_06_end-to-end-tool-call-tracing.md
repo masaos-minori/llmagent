@@ -131,31 +131,29 @@ When a round contains tools with side effects (write operations), the scheduler 
 | `resource_read_write_conflict` / `resource_write_write_conflict` | Multiple tool calls have overlapping `resource_scopes` (exact match, or filesystem scope ancestor/descendant relationship) and at least one is a write | All tool calls in the conflicting component are executed serially |
 | `global_write_scope` | Multiple writes without a specific scope (each is treated as occupying the synthetic `global:write` scope) | The scope-less writes are executed serially |
 
-**Log Format:** `ROUND_SERIALIZATION: triggered by <tool> (<reason>) — <N> tools serialized in this round`. `/mcp` shows cumulative serialization statistics.
+**Log Format:** `ROUND_SERIALIZATION: triggered by <tool> (<reason>) — <N> tools serialized in this round`. `/mcp status` summarizes the serialization events of the current session.
 
 **Why this information is important:**
 While serialization reduces concurrency, it prevents race conditions on shared resources. Before attempting to optimize concurrency, check the serialization logs to identify which tools and scopes are most frequently causing grouping.
 
 **Serialization Statistics:**
 
-`scripts/agent/tool_run_recorder.py` keeps the counters the `/mcp` status summary reads through
-`get_serialization_stats()`:
+`ctx.stats.stat_serialization_events` (`agent/context.py`, `RuntimeStats`) is the only store of
+serialization events: `_record_round_serialization_events()` in `scripts/agent/tool_run_recorder.py`
+appends one entry per event and mirrors it into the diagnostics records. No process-wide counters
+are kept.
 
-| Counter | Meaning |
-|---|---|
-| `total_events` | Serialization events recorded so far |
-| `total_tools_affected` | Cumulative tools grouped serially |
-| `tools_affected_last_round` | Tools grouped in the most recent round; a round with no event sets it to 0 |
-
-The counters are module-level state, so they reset on agent restart. `/mcp` prints them only when at
-least one event was recorded, as `Serialization <N> events (avg <avg> tools/event)` followed by the
-per-reason breakdown and the top triggers.
+`/mcp status` summarizes the events of the current session as
+`Serialization <N> events (avg <avg> tools/event)` followed by the per-reason breakdown and the top
+triggers, and prints nothing when the session list is empty. `/clear` resets the session, so the
+summary always reflects the current session only.
 
 Interpretation: a high number of serialization events relative to total tool calls is a candidate
 for adding `resource_scope_kind`/`resource_scope_keys` annotations or reviewing
 `requires_serial=False`, and that decision belongs to the analysis of which tools cause the
 grouping, not to the counter value alone. Proven by `tests/agent/test_tool_run_recorder.py`
-(`test_counters_keep_their_meaning`).
+(`TestSerializationEventRecording`) and `tests/agent/commands/test_cmd_mcp.py`
+(`test_serialization_stats_hidden_after_session_reset`).
 
 ---
 

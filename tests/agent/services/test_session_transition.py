@@ -122,7 +122,7 @@ def _service(ctx: SimpleNamespace, order: list[str] | None = None):
 
 
 def _seed_all_stats(ctx: SimpleNamespace) -> None:
-    """Seed all eight RuntimeStats counters with distinct nonzero values."""
+    """Seed all seven RuntimeStats counters with distinct nonzero values."""
     stats = ctx.stats
     stats.stat_turns = 11
     stats.stat_tool_calls = 12
@@ -130,7 +130,6 @@ def _seed_all_stats(ctx: SimpleNamespace) -> None:
     stats.stat_input_tokens = 101
     stats.stat_output_tokens = 202
     stats.stat_serialization_events = [{"step": "serialize", "ms": 2.0}]
-    stats.stat_serialization_total_overhead_ms = 3.5
     stats.stat_partial_completions = 7
 
 
@@ -142,7 +141,6 @@ def _assert_stats_fresh(stats: RuntimeStats) -> None:
     assert stats.stat_input_tokens is None
     assert stats.stat_output_tokens is None
     assert stats.stat_serialization_events == []
-    assert stats.stat_serialization_total_overhead_ms == 0.0
     assert stats.stat_partial_completions == 0
 
 

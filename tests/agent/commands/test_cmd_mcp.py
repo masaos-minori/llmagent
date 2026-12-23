@@ -12,6 +12,7 @@ import pytest
 from agent.commands.cmd_mcp import llm_visible_tool_count
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.config_dataclasses import MCPConfig
+from agent.context import RuntimeStats
 from agent.lifecycle import LifecycleState
 from agent.services.config_pending_state import PendingConfigState, PendingMcpRecord
 from agent.services.enums import McpAvailability, McpTier
@@ -644,19 +645,9 @@ class TestCmdMcpStatusSerialization:
             },
         ]
         mcp = _Mcp(ctx)
-        with (
-            patch(
-                "agent.services.mcp_status.httpx.AsyncClient",
-                return_value=_mock_client(),
-            ),
-            patch(
-                "agent.tool_run_recorder.get_serialization_stats",
-                return_value={
-                    "total_events": 2,
-                    "total_tools_affected": 3,
-                    "tools_affected_last_round": 1,
-                },
-            ),
+        with patch(
+            "agent.services.mcp_status.httpx.AsyncClient",
+            return_value=_mock_client(),
         ):
             await mcp._cmd_mcp_status()
         out = capsys.readouterr().out
@@ -673,19 +664,34 @@ class TestCmdMcpStatusSerialization:
         ctx.stats = MagicMock()
         ctx.stats.stat_serialization_events = []
         mcp = _Mcp(ctx)
-        with (
-            patch(
-                "agent.services.mcp_status.httpx.AsyncClient",
-                return_value=_mock_client(),
-            ),
-            patch(
-                "agent.tool_run_recorder.get_serialization_stats",
-                return_value={
-                    "total_events": 0,
-                    "total_tools_affected": 0,
-                    "tools_affected_last_round": 0,
-                },
-            ),
+        with patch(
+            "agent.services.mcp_status.httpx.AsyncClient",
+            return_value=_mock_client(),
+        ):
+            await mcp._cmd_mcp_status()
+        out = capsys.readouterr().out
+        assert "Serialization" not in out
+
+    @pytest.mark.asyncio
+    async def test_serialization_stats_hidden_after_session_reset(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        """reset_session() empties the session list, the only store."""
+        ctx = _Ctx({})
+        stats = RuntimeStats()
+        stats.stat_serialization_events = [
+            {
+                "trigger_tool": "write_file",
+                "affected_count": 2,
+                "serial_reason": "side_effect",
+            },
+        ]
+        stats.reset_session()
+        ctx.stats = stats
+        mcp = _Mcp(ctx)
+        with patch(
+            "agent.services.mcp_status.httpx.AsyncClient",
+            return_value=_mock_client(),
         ):
             await mcp._cmd_mcp_status()
         out = capsys.readouterr().out

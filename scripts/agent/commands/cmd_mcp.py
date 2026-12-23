@@ -340,18 +340,15 @@ class _McpMixin(MixinBase):
 
     def _write_serialization_stats(self) -> None:
         """Write the tool-serialization event summary, when any event was recorded."""
-        from agent.tool_run_recorder import get_serialization_stats
-
-        stats = get_serialization_stats()
-        if stats["total_events"] <= 0:
-            return
         events = self._ctx.stats.stat_serialization_events
-        total_events = len(events) or stats["total_events"]
+        if not events:
+            return
+        total_events = len(events)
         reason_counts: dict[str, int] = {}
         trigger_counts: dict[str, int] = {}
         total_affected = 0
         for e in events:
-            reason = e.get("serial_reason") or e.get("reason", "unknown")
+            reason = e.get("serial_reason") or "unknown"
             reason_counts[reason] = reason_counts.get(reason, 0) + 1
             trigger = e.get("trigger_tool", "unknown")
             trigger_counts[trigger] = trigger_counts.get(trigger, 0) + 1

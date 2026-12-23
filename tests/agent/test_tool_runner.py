@@ -33,7 +33,6 @@ from agent.tool_preparation import (
     prepare_tool_calls,
 )
 from agent.tool_result_audit import TOOL_RESULT_MAX_CHARS
-from agent.tool_run_recorder import get_serialization_stats
 from agent.tool_runner import (
     _apply_turn_char_limit,
     _collect_tool_result_msgs,
@@ -2006,7 +2005,6 @@ class TestExecuteStandardSerialization:
         ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
-        ctx.stats.stat_serialization_total_overhead_ms = 0.0
         ctx.diagnostics = None
 
         write_call = _tc("write_file", '{"path": "/tmp/f"}')
@@ -2104,7 +2102,6 @@ class TestExecuteStandardSerialization:
         ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
-        ctx.stats.stat_serialization_total_overhead_ms = 0.0
         ctx.diagnostics = MagicMock()
 
         write_call = _tc("write_file", '{"path": "/tmp/f"}')
@@ -2131,7 +2128,6 @@ class TestExecuteStandardSerialization:
         ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
-        ctx.stats.stat_serialization_total_overhead_ms = 0.0
         ctx.diagnostics = None
 
         write_call_1 = {
@@ -2604,16 +2600,6 @@ class TestDagBucketDebugLines:
             await _execute_with_dag(ctx, [pc], guard=ToolLoopGuard(ctx), collected={})
 
         assert not [r for r in caplog.records if "DAG_BUCKET:" in r.message]
-
-
-class TestSerializationStatsSnapshot:
-    def test_stats_are_a_copy_of_the_module_counters(self) -> None:
-        before = get_serialization_stats()
-
-        snapshot = get_serialization_stats()
-        snapshot["total_events"] = 999
-
-        assert get_serialization_stats() == before
 
 
 class FakeRecorder:
@@ -3817,7 +3803,6 @@ class TestDiagnosticWritesOffEventLoop:
         ctx = _make_ctx(cfg)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
-        ctx.stats.stat_serialization_total_overhead_ms = 0.0
         ctx.diagnostics = MagicMock()
         started, release, writes, stub = self._stub_writer()
         ctx.diagnostics.save_serialization_event = stub

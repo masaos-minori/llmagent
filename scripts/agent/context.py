@@ -281,7 +281,6 @@ class RuntimeStats:
     stat_output_tokens: int | None = None
     # Per-round serialization events captured from _execute_with_dag()
     stat_serialization_events: list[dict] = field(default_factory=list)
-    stat_serialization_total_overhead_ms: float = 0.0
     stat_partial_completions: int = 0
 
     def reset_session(self) -> None:
@@ -298,7 +297,6 @@ class RuntimeStats:
         self.stat_input_tokens = None
         self.stat_output_tokens = None
         self.stat_serialization_events = []
-        self.stat_serialization_total_overhead_ms = 0.0
         self.stat_partial_completions = 0
 
 
