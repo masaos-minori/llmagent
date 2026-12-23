@@ -137,10 +137,10 @@ Path B. Design decision: `recovery_ops.recover_stale_attempts(db)` returns the `
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create module and delegate | Pending | — | — | |
-| 2 | Guard and tests | Pending | — | — | |
-| 3 | Docs and generated reference | Pending | — | — | |
-| 4 | Gates and deploy hand-off | Pending | — | — | |
+| 1 | Create module and delegate | Completed | — | 20261223-121206 |  |
+| 2 | Guard and tests | Completed | — | 20261223-121206 |  |
+| 3 | Docs and generated reference | Completed | — | 20261223-121206 |  |
+| 4 | Gates and deploy hand-off | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,7 +150,15 @@ Path B. Design decision: `recovery_ops.recover_stale_attempts(db)` returns the `
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-120433_01_scripts_agent_workflow_recovery_ops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-120433_02_scripts_agent_workflow_state_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-120433_03_scripts_agent_session_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-120433_05_tests_agent_workflow_test_state_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-120433_06_tests_agent_workflow_test_workflow_state_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-120433_07_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-120433_08_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-120433_09_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-120433_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -178,3 +186,5 @@ Path B. Design decision: `recovery_ops.recover_stale_attempts(db)` returns the `
 | REQ-004 | Required Changes: citations and manifest | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 3 | AC-5 | drift check | Confirmed by repository evidence |
 | REQ-004 | Required Changes: citations and manifest | `registry/manifests/agent_api.yaml` | 3 | AC-6 | drift check | Confirmed by repository evidence |
 | REQ-004 | Required Changes: citations and manifest | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 3 | AC-6 | drift check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-120433 -->

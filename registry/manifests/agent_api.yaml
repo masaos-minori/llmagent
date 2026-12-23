@@ -2461,26 +2461,36 @@ entries:
   name: WorkflowDef
   signature: class WorkflowDef
   summary: Workflow definition with stages and retry configuration.
-- file: scripts/agent/workflow/state_store.py
+- file: scripts/agent/workflow/recovery_ops.py
   kind: class
   name: RecoveryReport
   signature: class RecoveryReport
   summary: Classification counts from the last ``recover_stale_attempts()`` run.
+- file: scripts/agent/workflow/recovery_ops.py
+  kind: class
+  name: AttemptEntry
+  signature: class AttemptEntry
+  summary: One classification row read from the attempts table.
+- file: scripts/agent/workflow/recovery_ops.py
+  kind: class
+  name: ClassifiedAttempt
+  signature: class ClassifiedAttempt
+  summary: An `AttemptEntry` plus the classification decision.
+- file: scripts/agent/workflow/recovery_ops.py
+  kind: function
+  name: recover_stale_attempts
+  signature: def recover_stale_attempts(db) -> RecoveryReport
+  summary: Mark lease-expired running attempts as failed and reconcile their tasks.
+- file: scripts/agent/workflow/recovery_ops.py
+  kind: function
+  name: purge_finished_workflow_events
+  signature: def purge_finished_workflow_events(db) -> int
+  summary: Delete ``processed_events`` rows of terminal tasks past the retention horizon.
 - file: scripts/agent/workflow/state_store.py
   kind: class
   name: StateStore
   signature: class StateStore
   summary: CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle.
-- file: scripts/agent/workflow/state_store.py
-  kind: class
-  name: AttemptEntry
-  signature: class AttemptEntry
-  summary: One classification row read from the attempts table.
-- file: scripts/agent/workflow/state_store.py
-  kind: class
-  name: ClassifiedAttempt
-  signature: class ClassifiedAttempt
-  summary: An `AttemptEntry` plus the classification decision.
 - file: scripts/agent/workflow/task_ops.py
   kind: function
   name: create_task

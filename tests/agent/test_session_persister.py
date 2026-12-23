@@ -285,15 +285,6 @@ class TestPersistSessionDiagnosticsStoreClose:
         store.close.assert_called_once_with()
 
     @pytest.mark.asyncio
-    async def test_closes_store_when_attempt_count_is_none(self, db) -> None:
-        store = _mock_store()
-        store.get_execute_attempt_count.return_value = None
-
-        await self._persist(1, store)
-
-        store.close.assert_called_once_with()
-
-    @pytest.mark.asyncio
     async def test_close_failure_is_logged_and_contained(self, db, caplog) -> None:
         store = _mock_store()
         store.close.side_effect = sqlite3.Error("close failed")

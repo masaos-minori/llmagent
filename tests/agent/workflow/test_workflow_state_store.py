@@ -563,7 +563,7 @@ class TestRecoverStaleAttempts:
                 owner_id="host-a",
                 lease_expires_at=_iso_future(600),
             )
-            with caplog.at_level(logging.WARNING, logger="agent.workflow.state_store"):
+            with caplog.at_level(logging.WARNING, logger="agent.workflow.recovery_ops"):
                 count = s.recover_stale_attempts()
             assert count == 0
             rows = s._db.fetchall(

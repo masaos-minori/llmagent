@@ -274,7 +274,7 @@ class TestRecoverStaleAttemptsOptimisticLocking:
             owner_id="host-a",
             lease_expires_at=_iso_ahead(300),
         )
-        with caplog.at_level(logging.WARNING, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.WARNING, logger="agent.workflow.recovery_ops"):
             result = store.recover_stale_attempts()
         assert result == 0
         assert _attempt_row(workflow_db, "att-1")["status"] == "running"
@@ -297,7 +297,7 @@ class TestRecoverStaleAttemptsOptimisticLocking:
             owner_id="host-a",
             lease_expires_at="garbage",
         )
-        with caplog.at_level(logging.WARNING, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.WARNING, logger="agent.workflow.recovery_ops"):
             result = store.recover_stale_attempts()
         assert result == 0
         assert _attempt_row(workflow_db, "att-1")["status"] == "running"
@@ -316,7 +316,7 @@ class TestRecoverStaleAttemptsOptimisticLocking:
             owner_id="host-a",
             lease_expires_at=_iso_ahead(300),
         )
-        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.INFO, logger="agent.workflow.recovery_ops"):
             result = store.recover_stale_attempts()
         assert result == 0
         assert any(
@@ -335,7 +335,7 @@ class TestRecoverStaleAttemptsOptimisticLocking:
             owner_id="host-a",
             lease_expires_at="garbage",
         )
-        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.INFO, logger="agent.workflow.recovery_ops"):
             result = store.recover_stale_attempts()
         assert result == 0
         assert any(
@@ -484,7 +484,7 @@ class TestPurgeFinishedWorkflowEvents:
         old = _iso(40 * 24 * 3600)
         _seed_task(workflow_db, "task-old", "completed", updated_at=old)
         _seed_event(workflow_db, "task-old:s1:1", "task-old", "s1")
-        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.INFO, logger="agent.workflow.recovery_ops"):
             deleted = store.purge_finished_workflow_events()
         assert deleted == 1
         assert _event_count(workflow_db, "task-old", "s1") == 0
@@ -559,7 +559,7 @@ class TestRecoveryReconcilesTaskStatus:
             owner_id="host-a",
             lease_expires_at=_iso(60),
         )
-        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.INFO, logger="agent.workflow.recovery_ops"):
             recovered = store.recover_stale_attempts()
         assert recovered == 1
         assert _task_status(workflow_db, "task-att-1") == "failed"
@@ -647,7 +647,7 @@ class TestRecoveryReconcilesTaskStatus:
             owner_id="host-b",
             lease_expires_at=_iso(60),
         )
-        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+        with caplog.at_level(logging.INFO, logger="agent.workflow.recovery_ops"):
             recovered = store.recover_stale_attempts()
         assert recovered == 2
         assert _task_status(workflow_db, "task-two") == "failed"

@@ -274,10 +274,12 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `StageDefinition` | `class StageDefinition` | A single stage in a workflow definition. |
 |  | `RetryPolicy` | `class RetryPolicy` | Retry policy configuration for a workflow. |
 |  | `WorkflowDef` | `class WorkflowDef` | Workflow definition with stages and retry configuration. |
-| `scripts/agent/workflow/state_store.py` | `RecoveryReport` | `class RecoveryReport` | Classification counts from the last ``recover_stale_attempts()`` run. |
-|  | `StateStore` | `class StateStore` | CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle. |
+| `scripts/agent/workflow/recovery_ops.py` | `RecoveryReport` | `class RecoveryReport` | Classification counts from the last ``recover_stale_attempts()`` run. |
 |  | `AttemptEntry` | `class AttemptEntry` | One classification row read from the attempts table. |
 |  | `ClassifiedAttempt` | `class ClassifiedAttempt` | An `AttemptEntry` plus the classification decision. |
+|  | `recover_stale_attempts` | `def recover_stale_attempts(db) -> RecoveryReport` | Mark lease-expired running attempts as failed and reconcile their tasks. |
+|  | `purge_finished_workflow_events` | `def purge_finished_workflow_events(db) -> int` | Delete ``processed_events`` rows of terminal tasks past the retention horizon. |
+| `scripts/agent/workflow/state_store.py` | `StateStore` | `class StateStore` | CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle. |
 | `scripts/agent/workflow/task_ops.py` | `create_task` | `def create_task(db, session_id, turn_number, workflow_version, workflow_id, *, capacity) -> TaskRecord` | Create a new task record. |
 |  | `update_task_status` | `def update_task_status(db, task_id, status, *, commit) -> None` | Update the status of a task record in the database. |
 |  | `get_task_by_id` | `def get_task_by_id(db, task_id) -> TaskRecord \| None` | Return the task record for the given task_id, or None if absent. |
