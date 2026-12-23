@@ -20,6 +20,18 @@ line". `tools/detect_stale_references.py` verifies symbol references and line
 citations (including companion files), but an import-shape claim is prose in the
 procedure body and is not checked by any tool at generation time.
 
+Verification (2026-12-23, adversarial pass):
+- Confirmed: the archived procedure
+  `implementations/done/20261222-200149_02_scripts_rag_ingestion_crawler.py.md` records the
+  correction, and `rg -n "^from rag|^import rag|crawler_utils" scripts/rag/ingestion/crawler.py`
+  shows `validate_url` arrives through the `crawler_utils` import block while `rag.utils` is
+  imported on its own line only after the change.
+- `_check_import_refs` in `tools/detect_stale_references.py` checks line-leading `from X import Y`
+  statements only; a prose claim ("extend the existing import") is unchecked.
+- `rg -n "import" skills/plan-to-implementation-procedure/workflow.md` has no rule for import claims.
+  The place Step 3c already sends the writer to is the "Names a procedure creates or cites"
+  checklist of `templates/implementation-procedure.md`.
+
 ## Problem
 An unverified import claim sends the implementer to a line that does not exist.
 The claim shape (extend vs create) determines which edit is executed, so a wrong
@@ -31,23 +43,20 @@ pass. This class of claim has no generation-time check, so the same failure mode
 recurs in every batch the generator does not re-verify by hand.
 
 ## Implementation Intent
-In the generator workflow, an import claim must be verified against the current
-target file before it is written as fact; the alternatives (extend-existing vs
-create-new) are recorded as a conditional branch only when verification did not
-run. Recommended: verify at generation, since the generator already reads the
-target file for its line citations. Tool-side enforcement in
-`tools/detect_stale_references.py` is an option, not a requirement; if added, it
-must extend the existing finding vocabulary, not create a second checker.
+Decided 2026-12-23: generator-workflow rule only (the issue's recommendation, not contradicted by the
+verification). Add one bullet to the "Names a procedure creates or cites" checklist of
+`templates/implementation-procedure.md`, which Step 3c of `plan-to-implementation-procedure` makes
+mandatory before writing: an import-shape claim (exists, extend an existing line, create a new line)
+is verified against the target file with `rg` before it is written as fact; when it was not
+verified it is written as a conditional branch. The detector is not changed.
 
 ## Target Files or Areas
-- `skills/plan-to-implementation-procedure/workflow.md` (claim rule at generation)
-- `tools/detect_stale_references.py` (only if tool-side enforcement is chosen)
+- `templates/implementation-procedure.md` (the "Names a procedure creates or cites" checklist)
 
 ## Required Changes
-- One rule in the generator workflow: an import-shape claim is either verified
-  against the source at generation or written as a conditional branch.
-- If the tool-side option is taken, the detector gains a finding for an
-  import-shape claim contradicted by the current source.
+- One checklist bullet: verify an import-shape claim against the target file before writing it, or
+  write both branches; cite the `crawler.py` / `rag.utils` case of batch `20261222-200149` as the
+  example.
 
 ## Constraints
 - The detector stays read-only and keeps its existing finding vocabulary.
@@ -56,24 +65,18 @@ must extend the existing finding vocabulary, not create a second checker.
   by this issue.
 
 ## Acceptance Criteria
-- The generator workflow states the rule explicitly.
-- The batch `20261222-200149` case is cited as the regression example in the rule
-  or its tests.
-- If the tool-side option is taken, a unit test pins the new finding using the
-  `crawler.py` shape (no direct import, symbol available via another module).
+- The checklist states the rule and the `crawler.py` regression example.
+- `check_workitem_structure.py` and the gates behave as before.
 
 ## Testing Expectations
-- Rule-only outcome: manual verification against the archived case;
-  `check_workitem_structure.py` unchanged behavior confirmed.
-- Tool-side outcome: one unit test per claim shape (exists, extend, create-new)
-  in the existing `tests/tools/` test set.
+Gate run only (`uv run python tools/run_validation_gates.py`); the rule is verified by reading it against the archived case.
 
 ## Documentation Impact
 Skill-workflow documentation only; no `docs/*.md` domain doc change is required.
 
 ## Out of Scope
-- Backfilling or rewriting archived procedure documents.
-- Changing the import layer contract or any boundary rule.
+- Any change to `tools/detect_stale_references.py`.
+- Backfilling or rewriting archived procedure documents; changing the import layer contract.
 
 ## Dependencies
 - Complementary to `issues/20261223-092902_wf002_procedure-sentence-anchors.md`
@@ -81,9 +84,7 @@ Skill-workflow documentation only; no `docs/*.md` domain doc change is required.
 - No open issue covers this problem; the Phase 4 sibling check found no overlap.
 
 ## Unresolved Questions
-- Whether the fix is a generator-workflow rule alone or tool-side enforcement —
-  `Needs confirmation`, recommended generator-workflow rule with the tool option
-  left to planning.
+N/A: the rule-only option was selected on 2026-12-23; tool-side enforcement is out of scope.
 
 ## AI Implementation Instruction
 Do not implement tool enforcement unless planning selected it. Keep the detector

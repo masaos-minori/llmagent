@@ -24,6 +24,16 @@ Operationally observed on 20261223 during batch `20261222-200149`:
   filtered on a 4-thread host), which is below typical foreground timeouts but
   was not met on this host during this run.
 
+Verification (2026-12-23, adversarial pass):
+- Plan batch mode already exists: `skills/code-implementation/workflow-edge.md` "Batch mode (plan
+  batch)" states targeted tests per member, one full suite plus diff-cover at the end, row 3 kept
+  `In Progress` until that run passes, and Resume; `workflow.md` "Multi-file processing" calls them
+  the stated exceptions. It applies whenever a run holds two or more procedures of one Plan, so it
+  is not an opt-in option, and the Execution Status already records it (row 3 `In Progress`).
+- `rg -n "260 s|about 260|foreground|background" rules/toolchain.md` has no hit: the "about 260 s"
+  figure of this issue is not in the document.
+- The only gap is a note for a full run that exceeds the caller's foreground timeout.
+
 ## Problem
 Batch execution is legitimate but undocumented, so it depends on an ad-hoc
 agreement that is invisible to the next session; and full runs that exceed the
@@ -35,22 +45,17 @@ toolchain rule and batch practice stop drifting. The background rerun cost was
 already paid in this session.
 
 ## Implementation Intent
-Add to `rules/toolchain.md`: an opt-in batch mode (targeted gates per procedure,
-one full run plus `diff-cover` at the end of the batch), a requirement that the
-procedure Execution Status records which mode was used, and an operational note
-that a full run exceeding the foreground timeout must be started as a background
-run from the start. No gate selection, coverage, or threshold behavior changes.
+Decided 2026-12-23: plan only the remaining difference. `rules/toolchain.md` gains (1) one sentence
+that the sequence after each step has the plan batch exception of `skills/code-implementation/workflow-edge.md`
+and (2) a note to start a full run in the background from the start when it can exceed the caller's
+foreground timeout. No tool, template, or code-implementation change.
 
 ## Target Files or Areas
-- `rules/toolchain.md`
-- `skills/code-implementation/workflow.md` (per-procedure steps, Execution Status)
-- `templates/implementation-procedure.md` (Execution Status field note)
+- `rules/toolchain.md` (the standard validation sequence and the full-suite section)
 
 ## Required Changes
-- Batch mode clause in the toolchain, marked opt-in per batch.
-- Execution Status records the mode choice (targeted-only per procedure plus the
-  batch-end full run).
-- Background-run note for full gates exceeding the foreground timeout.
+- Pointer sentence from the standard validation sequence to the plan batch exception.
+- Background-run note for full gates; no timing figure that is not measured.
 
 ## Constraints
 - `tools/run_validation_gates.py` behavior is not modified; this is policy
@@ -59,10 +64,8 @@ run from the start. No gate selection, coverage, or threshold behavior changes.
   gate.
 
 ## Acceptance Criteria
-- `rules/toolchain.md` states batch mode, its opt-in condition, and the Execution
-  Status recording requirement.
-- A procedure template or workflow step names the mode field explicitly.
-- The background-run note exists and matches the observed timeout behavior.
+- `rules/toolchain.md` points to the plan batch exception and holds the background-run note.
+- The per-step sequence stays the default; no gate behavior changes.
 
 ## Testing Expectations
 Not required: policy-documentation-only change with no behavior change; verified by
@@ -74,10 +77,9 @@ Rules and skill-workflow documentation only (`rules/toolchain.md`,
 change is required.
 
 ## Out of Scope
-- Changing gate selection, `diff-cover` thresholds, or coverage behavior.
-- Automating background execution inside the gate tool.
-- Retroactively rewriting archived Execution Status tables for batch
-  `20261222-200149`.
+- A new batch mode, an Execution Status mode field, and template changes.
+- Gate selection, `diff-cover` thresholds, coverage behavior, and automating background execution.
+- Rewriting archived Execution Status tables of batch `20261222-200149`.
 
 ## Dependencies
 - No open issue covers this problem; the Phase 4 sibling check found no overlap.
@@ -85,9 +87,7 @@ change is required.
   both make batch state visible; no order required.
 
 ## Unresolved Questions
-- Whether batch mode should become the default for multi-procedure batches or stay
-  opt-in per batch — `Needs confirmation`, recommended opt-in (this batch's mode
-  came from an explicit user agreement).
+N/A: opt-in versus default is moot (plan batch is already conditional on the run content); decided on 2026-12-23 to plan only the remaining difference.
 
 ## AI Implementation Instruction
 Documentation-only change; keep the default per-step sequence intact. Add the

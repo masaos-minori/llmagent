@@ -21,6 +21,18 @@ companion test files (`skills/code-implementation/workflow.md` Step 3,
 `skills/plan-to-implementation-procedure/workflow-edge.md`), so sentence-quote
 resolution is the missing capability, not a parallel system.
 
+Verification (2026-12-23, adversarial pass):
+- The flag was not raised by `detect_stale_references.py`. Its line check is `line_out_of_bounds`
+  only (`_check_line_refs`), and it reads `Line N` text, not `path:N`. The archived procedure
+  `implementations/done/20261222-200149_07_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md`
+  (line 10) names "the freshness tool" as the source.
+- `tools/check_evidence_freshness.py check` reports a cited file as changed when any commit touched
+  it since the Plan's `Evidence revision`; it does not look at which lines changed. That is the
+  false positive: the change was the `:99` bullet, the citation was `:105`.
+- `path:N` drift is already judged by `tools/check_procedure_line_citations.py` (a backticked
+  identifier of the citing line must occur inside the cited range; otherwise `drift`).
+- A quote-anchor convention would add a third mechanism and would not change the freshness result.
+
 ## Problem
 Line-number citations in procedure documents are unstable anchors: any earlier
 change to the cited file shifts them, producing stale flags that may be false
@@ -33,26 +45,23 @@ are read by an AI implementer at execution time, so an ambiguous anchor affects
 execution accuracy, not just understanding.
 
 ## Implementation Intent
-Extend the citation rule in the procedure template and the generator workflow: a
-citation of a document sentence quotes the sentence verbatim as the anchor and
-keeps the line number only as an aid. `detect_stale_references.py` verifies the
-quote against the current file first; the line number is checked only when no
-quote anchor exists. Existing line-citation checks and the companion resolution
-rule stay as they are.
+Decided 2026-12-23 (user): narrow the work to the freshness false positive. For a cited file that
+changed since the revision, `check_evidence_freshness.py check` also states whether the diff since
+the revision touches any cited line range of that file, so a change outside the cited ranges is
+distinguishable from one inside them. No sentence-quote citation form is introduced; the detector
+and the citation checker are unchanged.
 
 ## Target Files or Areas
-- `templates/implementation-procedure.md` (citation form)
-- `skills/plan-to-implementation-procedure/workflow.md` and `workflow-edge.md`
-  (generator citation rule)
-- `tools/detect_stale_references.py` (quote-anchor resolution)
+- `tools/check_evidence_freshness.py`
+- `tests/tools/test_check_evidence_freshness.py`
+- `tools/TOOL_DESCRIPTIONS.md` (row of the changed tool)
 
 ## Required Changes
-- One citation form: verbatim sentence quote as primary anchor, line number as
-  secondary.
-- The detector resolves quote anchors against the current file before any line
-  number, including for companion files.
-- A stale flag distinguishes "quote anchor not found" from "line number drifted
-  but quote found".
+- For each reported `changed` file that the document cites with `path:LINE` or `path:LINE-LINE`,
+  print whether a hunk of the diff from the evidence revision to the working tree overlaps a cited
+  range (`cited-lines-touched`) or not (`cited-lines-untouched`); a file cited without a line stays as
+  before.
+- The exit code, the `changed`, `uncommitted`, and `unrecorded` categories, and `record` are unchanged.
 
 ## Constraints
 - The detector stays read-only.
@@ -62,29 +71,24 @@ rule stay as they are.
   detector's existing finding vocabulary.
 
 ## Acceptance Criteria
-- A procedure citing a quoted sentence passes the detector when the line number
-  has drifted but the quoted sentence is present.
-- The 20261223 false-positive case (quote present, line drifted, different
-  section) is reported as compatible by the tool, not by human judgment.
-- A unit test pins both cases.
+- A cited file changed outside every cited range is reported as changed with `cited-lines-untouched`;
+  a change overlapping a cited range is reported with `cited-lines-touched`.
+- The `rag_02_02` case of batch `20261222-200149` (`:105` cited, `:99` changed) is `untouched`.
+- Unit tests pin: touched, untouched, and a file cited without a line number.
 
 ## Testing Expectations
-- Unit tests in the existing `tests/tools/` set for `detect_stale_references.py`:
-  quote-present-with-drifted-line (Pass), quote-missing (finding), line-only
-  citation (unchanged behavior).
-- Re-run the detector over the archived batch `20261222-200149` procedures; no
-  finding for the docs citation above.
+- Unit tests in `tests/tools/test_check_evidence_freshness.py` with a temporary git repository.
+- Re-run the check against the archived batch procedures read-only.
 
 ## Documentation Impact
 Skill-workflow documentation and the procedure template only; no `docs/*.md`
 domain doc change is required.
 
 ## Out of Scope
-- Re-anchoring governance-document line citations
-  (`plans/20261223-072921_gov003_stale-line-citations.md`).
-- Line-number validation policy for Needs-Confirmation markers
-  (`plans/20261223-072931_gov006_nc-line-number-validation.md`).
-- Rewriting existing archived procedure documents.
+- A sentence-quote citation form, changes to `tools/detect_stale_references.py`, and changes to
+  `tools/check_procedure_line_citations.py`.
+- Rewriting archived documents.
+- `plans/20261223-072921_gov003_stale-line-citations.md` and `plans/20261223-072931_gov006_nc-line-number-validation.md`.
 
 ## Dependencies
 - Complementary to `plans/20261223-072921_gov003_stale-line-citations.md` and
@@ -95,14 +99,11 @@ domain doc change is required.
   overlap.
 
 ## Unresolved Questions
-- Whether the generator should require quote anchors for all document citations
-  or only for citations inside multi-sentence sections — an assumption left for
-  planning.
+N/A: scope decided on 2026-12-23 (freshness only); the quote-anchor question is withdrawn.
 
 ## AI Implementation Instruction
-Extend the existing detector finding vocabulary; do not create a second checker or
-a new finding type outside it. Keep the tool read-only. Add one test per
-acceptance case. Do not re-anchor archived documents by hand.
+Keep the tool read-only and extend its existing output vocabulary (add a qualifier to the `changed`
+line, no new exit code). Add one test per acceptance case. Do not re-anchor archived documents.
 
 ## Traceability
 - **Workflow phase**: issue-creator

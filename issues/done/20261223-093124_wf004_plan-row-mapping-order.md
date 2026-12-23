@@ -24,6 +24,16 @@ names resolved from earlier-`seq` siblings; `--sibling-order any` accepts any
 order), but no tool checks that an execution work list follows the Plan's order;
 in this batch the work order matched the Plan seq only by convention.
 
+Verification (2026-12-23, adversarial pass):
+- `tools/check_plan_target_rows.py plans/done/20261222-190958_crawlrev005_file-url-predicate-residue.md`
+  prints `companion: seq 6 tests/rag/test_rag_utils.py <- row 1` but no covering document per row.
+- `uv run python tools/check_workitem_traceability.py --plan-coverage <that plan>` reports
+  `No findings` and prints no mapping.
+- The issue omits `tools/view_workitem.py order`: it already lists a Plan's procedures in phase order
+  (`cmd_order`), but only globs `implementations/*.md`, so an archived batch prints
+  `No procedures found`. `view_workitem.py trace` lists the procedures of a Plan including `done/`.
+- `generate_workitem.py` assigns `seq`, so the Plan's row order is the order to check against.
+
 ## Problem
 From a filename-only work list, a companion-covered row looks like missing work.
 Execution order is a convention: a wrong order surfaces late as a
@@ -34,25 +44,23 @@ The manual cross-check was actually paid in this batch. Without a mapping report
 every multi-procedure batch re-pays it, and order correctness stays unverifiable.
 
 ## Implementation Intent
-Extend one existing tool — `--plan-coverage` in
-`tools/check_workitem_traceability.py` or the `view_workitem.py` report, decided
-at planning — to print, per Plan row: seq, file path, covering document, or
-`companion of row N` for companion rows. The order part takes the work list as an
-argument (or reports the canonical Plan order) and flags a deviation from seq.
-Report-only: findings use the existing vocabulary, the tools stay read-only, and no
-execution behavior changes.
+Decided 2026-12-23: host the report in `tools/view_workitem.py order` (the issue's decision point;
+the tool already owns "procedures of one Plan in order"). `order` also reads `implementations/done/`
+and prints, per Plan target row, the seq, the path, and the covering document, or `companion of
+row N`; an uncovered row is printed as such. Optional work-list paths after `--work-list` are checked
+against the Plan's seq: a deviation is printed as an informational `order` line (exit code
+unchanged). Both tools stay read-only; `check_workitem_traceability.py` is unchanged.
 
 ## Target Files or Areas
-- `tools/check_workitem_traceability.py` (`--plan-coverage` mode)
-- `tools/check_plan_target_rows.py`
-- `tools/view_workitem.py`
-- `tools/TOOL_DESCRIPTIONS.md` (row update for the chosen tool)
+- `tools/view_workitem.py` (`order`)
+- `tests/tools/test_view_workitem.py`
+- `tools/TOOL_DESCRIPTIONS.md` (`view_workitem.py` row)
 
 ## Required Changes
-- Row-to-document mapping output, including companion rows pointing to the parent
-  document.
-- Work-list order verification against Plan seq, reported as a finding.
-- `TOOL_DESCRIPTIONS.md` updated for the changed tool row.
+- `order` includes `implementations/done/` and prints the row-to-document mapping, companion rows
+  pointing to the parent row.
+- `order --work-list PATH...` prints an `order` line for a list not in Plan seq order.
+- `TOOL_DESCRIPTIONS.md` updated for the changed row.
 
 ## Constraints
 - Both tools stay read-only.
@@ -81,18 +89,11 @@ required.
 - Changing any sibling-resolution behavior in `detect_stale_references.py`.
 
 ## Dependencies
-- `issues/20261223-092803_wf001_traceability-citation-exact-paths.md` adds a step
-  that runs the traceability checker at generation; independent, no order required.
-- No open issue covers this problem; the Phase 4 sibling check found no overlap
-  (`view_workitem.py` was last extended by the completed plan `wkitem002`, no
-  conflict).
+- No order required against the wf001 issue (it adds a Step 3c check; independent).
+- Shares `tools/TOOL_DESCRIPTIONS.md` with the plans of wf001 and wf002 (different rows).
 
 ## Unresolved Questions
-- Which tool hosts the mapping and order report — `Needs confirmation`, decide at
-  planning.
-- Whether the order finding gates exit status or stays informational —
-  `Needs confirmation`, recommended informational, consistent with
-  `--plan-coverage` being an opt-in mode.
+N/A: host tool decided (`view_workitem.py order`) and the order finding stays informational, on 2026-12-23.
 
 ## AI Implementation Instruction
 Choose one tool before editing and update only its `TOOL_DESCRIPTIONS.md` row.
