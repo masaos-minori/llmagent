@@ -141,8 +141,8 @@ verification dependency.
 
 ## Validation Reporting
 
-- After generating output and before archival, report using the shared status structure from `rules/ai-execution.md` (Progress Reporting (Base)):
-  - `Status: Validated` (or `Blocked` / `Needs confirmation`, per the workflow's own Step results)
+- After generating output and before archival, report using the final-report structure of
+  `rules/ai-execution.md` Progress Reporting (Base), which owns the `Status` values:
   - `Output: {generated file path}`
   - `Validation: {result}`
   - `Unresolved items: {items or None}`

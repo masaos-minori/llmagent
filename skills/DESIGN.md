@@ -131,7 +131,7 @@ MUST NOT cite source-code line numbers in design documents (e.g. `recovery.py:12
 stale on the next edit. Reference implementation by class name, function name, method name, or
 protocol name instead (e.g. `recover_corruption()`, `RuntimeToolRegistry.resolve()`). A file
 path may be included only when needed to disambiguate a symbol name that exists in more than
-one place.
+one place. Work items (`issues/`, `plans/`, `implementations/`) are exempt and may cite `file:line`.
 
 ### No concrete configuration values
 

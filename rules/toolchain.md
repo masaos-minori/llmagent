@@ -31,6 +31,7 @@ Always pass `--no-namespace-packages`: CI and the pre-commit mypy hook run mypy 
 
 Run mypy as written. The pre-commit hook also passes `--no-incremental`; do not change that entry until `NC-022` (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`) is decided.
 
+`pyright` is a cross-check, not a gate: see `skills/python-lint-typecheck/workflow.md` Step 6.
 Fix type errors at the source. See `rules/coding.md`, section "Suppression governance".
 
 ### 3. Architecture check (import-linter)

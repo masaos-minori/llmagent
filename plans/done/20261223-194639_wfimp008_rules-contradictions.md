@@ -111,7 +111,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the schema rule | Pending | — | — | |
+| 1 | Rewrite the schema rule | Completed | — | 20261223-213227 |  |
 | 2 | Unify the status line | Pending | — | — | |
 | 3 | Add the threshold and get the owner's review | Pending | — | — | |
 | 4 | Add the two scope sentences | Pending | — | — | |
@@ -124,7 +124,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-213215_01_rules_persisted-schema-change.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-213215_02_rules_workflow-lifecycle.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-213215_03_AGENTS.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-213215_04_skills_DESIGN.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-213215_05_rules_toolchain.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +149,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Unresolved Questions | `AGENTS.md` | 3 | AC-3 | owner review of the diff | Derived from confirmed evidence |
 | REQ-004 | Required Changes | `skills/DESIGN.md` | 4 | AC-4 | text review | Confirmed by repository evidence |
 | REQ-004 | Required Changes | `rules/toolchain.md` | 4 | AC-4 | text review | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-213215 -->

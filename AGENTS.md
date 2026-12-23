@@ -24,7 +24,7 @@ regardless of the chat language.
 1. **Load files selectively.** Read only the skills and docs needed for the current task.
 2. **Always read `routing.md` immediately after this file.** It maps task types to the skills and docs to load.
 3. **Do NOT load all `docs/*.md`.** Only load what `routing.md` specifies for the task at hand.
-4. **Do not generate code, documentation, or anything else speculatively.** Stop and ask when anything is unclear.
+4. **Do not generate code, documentation, or anything else speculatively.** Stop and ask when anything is unclear: that is, when two readings would change the target or the output. Otherwise record the chosen reading and continue.
 5. **Do not perform unrelated refactoring, cleanup, or broad formatting-only rewrites unless the user explicitly requests it.** Change only what the current task requires. This is the one canonical statement of this constraint — skill files must reference it, not restate it.
 6. **Do not commit changes without a clear commit message explaining the reason.**
 7. **If you perform the same operation three or more times, extract it into a Python script, place it under `./tools/`, and reuse it from that point on.**
