@@ -95,7 +95,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Doc correction | Pending | — | — | |
+| 1 | Doc correction | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -105,7 +105,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-163103_01_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-163103_02_rules_env.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -123,3 +124,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes: name the three schemas | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 1 | AC-1, AC-2 | rg and checkers | Confirmed by repository evidence |
 | REQ-001 | Required Changes: name the three schemas | `rules/env.md` | 1 | AC-1, AC-2 | rg and checkers | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-163103 -->

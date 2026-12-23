@@ -90,8 +90,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete backup_is_usable | Pending | — | — | |
-| 2 | Run the checks | Pending | — | — | |
+| 1 | Delete backup_is_usable | In Progress | — | — |  |
+| 2 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,7 +101,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-164101_01_scripts_db_recovery.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -118,3 +118,5 @@ N/A: no release unit
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes | `scripts/db/recovery.py` | 1, 2 | AC-1, AC-2 | `tests/db/test_db_recovery.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-164101 -->

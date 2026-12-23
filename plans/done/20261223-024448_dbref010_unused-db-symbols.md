@@ -104,9 +104,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Drop PurgeCounts re-export | Pending | — | — | |
-| 2 | Delete the three symbols | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Drop PurgeCounts re-export | In Progress | — | — |  |
+| 2 | Delete the three symbols | In Progress | — | — |  |
+| 3 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,7 +116,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-164157_01_scripts_agent_services_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-164157_02_scripts_db_models.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-164157_03_scripts_db_helper.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -138,3 +140,5 @@ N/A: no release unit
 | REQ-003 | Issue Acceptance Criteria | `scripts/db/models.py` | 2, 3 | AC-1, AC-2 | `tests/db` | Explicit in issue |
 | REQ-001 | Issue Required Changes | `scripts/db/helper.py` | 2 | AC-1, AC-2 | `tests/db/test_sqlite_helper.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria | `scripts/db/helper.py` | 2 | AC-1, AC-2 | `tests/db/test_sqlite_helper.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-164157 -->

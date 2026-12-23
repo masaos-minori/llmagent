@@ -106,9 +106,9 @@ Consumer scan (`rg`, checked in Step 3): no `from db import <symbol>` and no att
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write isolation tests | Pending | — | — | |
-| 2 | Reduce the package body | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Write isolation tests | In Progress | — | — |  |
+| 2 | Reduce the package body | In Progress | — | — |  |
+| 3 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,7 @@ Consumer scan (`rg`, checked in Step 3): no `from db import <symbol>` and no att
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-164115_02_scripts_db___init__.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +137,5 @@ Consumer scan (`rg`, checked in Step 3): no `from db import <symbol>` and no att
 | REQ-002 | Issue Acceptance Criteria | `tests/db/test_db_public_api.py` | 1 | AC-1, AC-2 | `tests/db/test_db_public_api.py` | Explicit in issue |
 | REQ-001 | Issue Required Changes | `scripts/db/__init__.py` | 2, 3 | AC-3 | `tests/db/test_db_public_api.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes | `scripts/db/__init__.py` | 2, 3 | AC-4 | `tests/db/test_db_public_api.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-164115 -->

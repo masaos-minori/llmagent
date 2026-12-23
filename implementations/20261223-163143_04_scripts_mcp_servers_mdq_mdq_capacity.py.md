@@ -1,0 +1,88 @@
+## Goal
+- Modify: import from `db.capacity` and correct the docstring reference.
+
+## Scope
+**Release unit**: move
+- One file: `scripts/mcp_servers/mdq/mdq_capacity.py`.
+
+## Assumptions
+- Unimplemented RAG procedures under `implementations/` (timestamps 20261222-2023*, -2054*, -2103*) edit other parts of `scripts/rag/ingestion/ingester.py`. This Plan changes one import line, so the order is free; locate the line by content.
+- The collector tests stay in `tests/db/test_db_maintenance.py`; only their targets move.
+- Overlap judgment: the dbref001 Plan also targets `scripts/db/maintenance.py`; sequencing dependency (recorded as `Depends on`), its one-clause removal does not contradict this move.
+- The `recover_corruption` line in the `maintenance.py` maintenance-schedule docstring is removed together with the recovery claim, because the Issue places recovery in `recovery.py`.
+
+## Design decisions
+- Path B (new module). Recorded consumers of the moved names (`rg`, checked in Step 3): `agent/capacity_monitor.py`, `mcp_servers/mdq/mdq_capacity.py`, `rag/ingestion/ingester.py`, `tests/db/test_db_maintenance.py`, `tests/integration/test_capacity_policy_invariant.py`: all target rows. `db/__init__.py`: not affected (no re-export of the three names).
+- Architecture: `db.capacity` imports `db.config`, `db.recovery`, `db.recovery_classification` and `shared`; nothing in `db` imports `db.capacity`, so there is no cycle and no import-contract change.
+- Fallout: `maintenance.py` shrinks by the capacity section; the new module is far below 32768 B; `ingester.py` (30660 B) does not grow; no tool inventory or generated block changes.
+- Operational: no schema, process or lock change; `deploy.sh` rsyncs `scripts/` with `--delete`.
+- History: see the churn column of `Affected areas`.
+
+## Alternatives considered
+N/A: decided in the Plan
+
+## Implementation
+### Target file
+`scripts/mcp_servers/mdq/mdq_capacity.py`
+### Procedure
+- Repoint `scripts/agent/capacity_monitor.py`, `scripts/mcp_servers/mdq/mdq_capacity.py` and `scripts/rag/ingestion/ingester.py` (REQ-002, REQ-003).
+### Method
+- Importer of the moved class.
+### Details
+- Importer of the moved class.
+- `REQ-002`: Every consumer and every test patch target of the moved names refers to `db.capacity`.
+- `REQ-003`: The `maintenance.py` docstring no longer claims corruption recovery, and the `mdq_capacity.py` docstring names `db.capacity.CapacityCollector`.
+
+## Compatibility considerations
+N/A: no public interface change
+
+## Security considerations
+N/A: no new input or privilege
+
+## Rollback considerations
+N/A: revert the commit
+
+## Validation plan
+- AC-1 `rg`
+- AC-2 and AC-4 `rg`
+- `uv run pytest tests/db tests/agent/test_capacity_monitor.py tests/integration/test_capacity_policy_invariant.py -q`
+- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
+- `PYTHONPATH=scripts uv run lint-imports`
+- `rules/toolchain.md` section 7
+- `uv run python tools/run_validation_gates.py`
+
+## Completion criteria
+- `AC-2` (REQ-002): `rg -n 'db\.maintenance import.*Capacity|db\.maintenance\.(run_integrity_check|shutil|time|CapacityCollector)' scripts tests` returns nothing.
+- `AC-4` (REQ-003): `rg -n 'corruption recovery|recover_corruption' scripts/db/maintenance.py` returns nothing, and `rg -n 'db\.maintenance\.CapacityCollector' scripts` returns nothing.
+
+## Out of Scope
+- Capacity thresholds and metrics, behavior changes, a compatibility re-export from `maintenance.py`, and re-export from `db/__init__.py`.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Add or update tests per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-002`, `REQ-003`
+- **Source issue**: issues/20261223-004401_dbref002_split-capacity-from-maintenance.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261223-022517_dbref002_split-capacity-from-maintenance.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261223-163143
+- **Related target files**: `scripts/mcp_servers/mdq/mdq_capacity.py`

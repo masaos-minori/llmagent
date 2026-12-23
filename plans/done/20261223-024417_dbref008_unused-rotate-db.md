@@ -98,9 +98,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete rotate_db | Pending | — | — | |
-| 2 | Edit db_06 | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Delete rotate_db | In Progress | — | — |  |
+| 2 | Edit db_06 | In Progress | — | — |  |
+| 3 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -110,7 +110,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-164129_01_scripts_db_rotation.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-164129_02_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -128,3 +129,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes | `scripts/db/rotation.py` | 1, 3 | AC-1, AC-2 | `tests/db/test_db_maintenance.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Documentation Impact | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 2 | AC-1 | AC-1 `rg` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-164129 -->

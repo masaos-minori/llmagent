@@ -105,9 +105,9 @@ Path A: private functions of one module family, three files, no public interface
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add characterization test | Pending | — | — | |
-| 2 | Add dataclasses and use them | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Add characterization test | In Progress | — | — |  |
+| 2 | Add dataclasses and use them | In Progress | — | — |  |
+| 3 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -117,7 +117,9 @@ Path A: private functions of one module family, three files, no public interface
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-163954_01_tests_db_test_rag_consistency.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-163954_02_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-163954_03_scripts_db_rag_consistency.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +139,5 @@ Path A: private functions of one module family, three files, no public interface
 | REQ-002 | Issue Required Changes | `scripts/db/rag_consistency_queries.py` | 2 | AC-2, AC-3 | `tests/db/test_rag_consistency.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes | `scripts/db/rag_consistency.py` | 2, 3 | AC-2, AC-3 | `tests/db/test_rag_consistency.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints | `scripts/db/rag_consistency.py` | 2, 3 | AC-2, AC-3 | `tests/db/test_rag_consistency.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-163954 -->

@@ -118,9 +118,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add characterization test | Pending | — | — | |
-| 2 | Create db/retention.py and use it | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Add characterization test | In Progress | — | — |  |
+| 2 | Create db/retention.py and use it | In Progress | — | — |  |
+| 3 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,7 +130,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-163206_01_tests_db_test_db_maintenance.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-163206_02_scripts_db_retention.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261223-163206_03_scripts_db_maintenance.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-163206_04_scripts_db_artifact_retention.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -153,3 +156,5 @@ N/A: no release unit
 | REQ-003 | Issue Constraints, Acceptance Criteria | `scripts/db/maintenance.py` | 2 | AC-2, AC-3 | `tests/db/test_db_maintenance.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `scripts/db/artifact_retention.py` | 2 | AC-2, AC-3 | `tests/db/test_db_maintenance.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints, Acceptance Criteria | `scripts/db/artifact_retention.py` | 2 | AC-2, AC-3 | `tests/db/test_db_maintenance.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-163206 -->

@@ -118,9 +118,9 @@ Path B (new public function). Consumers of `_verify_rag_logic` / `_verify_sessio
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Add verify_logical | Pending | — | — | |
-| 2 | Call it from the drill | Pending | — | — | |
-| 3 | Move patch and add error test | Pending | — | — | |
-| 4 | Run the checks | Pending | — | — | |
+| 2 | Call it from the drill | In Progress | — | — |  |
+| 3 | Move patch and add error test | In Progress | — | — |  |
+| 4 | Run the checks | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,7 +130,9 @@ Path B (new public function). Consumers of `_verify_rag_logic` / `_verify_sessio
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-163709_01_scripts_db_recovery_verification.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-163709_02_scripts_db_recovery_drill.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-163709_03_tests_db_test_recovery_drill.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -150,3 +152,5 @@ Path B (new public function). Consumers of `_verify_rag_logic` / `_verify_sessio
 | REQ-002 | Issue Required Changes | `scripts/db/recovery_drill.py` | 2, 4 | AC-1, AC-2 | `tests/db/test_recovery_drill.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints | `scripts/db/recovery_drill.py` | 2, 4 | AC-1, AC-2 | `tests/db/test_recovery_drill.py` | Explicit in issue |
 | REQ-003 | Issue Constraints | `tests/db/test_recovery_drill.py` | 3 | AC-2, AC-4 | `tests/db/test_recovery_drill.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-163709 -->
