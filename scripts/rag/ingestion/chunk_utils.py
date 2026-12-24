@@ -116,17 +116,16 @@ def merge_text_items(
         return (buf + sep + item).strip()
 
     def segment_oversized(buf: str, item: str) -> list[str] | None:
-        # Only split when the buffer is too short to emit on its own; a
-        # substantial buffer absorbs the overlong item via the emit path,
-        # matching the pre-refactor control flow.
-        if len(item) > max_chunk and len(buf) < min_chunk:
+        if len(item) > max_chunk:
             return _split_overlong(item, max_chunk)
         return None
 
     def place_oversized(
         buf: str, item: str, pieces: list[str]
     ) -> tuple[list[str], str]:
-        # The short (< min_chunk) buffer is dropped, exactly as before.
+        # The pending buffer is emitted before the pieces; a short one is dropped.
+        if buf and len(buf) >= min_chunk:
+            return ([buf, *pieces], "")
         if on_discarded is not None and buf:
             on_discarded(len(buf))
         return (pieces, "")
@@ -139,6 +138,8 @@ def merge_text_items(
         return start_next_buf(buf, item, sep, chunk_overlap)
 
     def short_tail(result: list[str], buf: str, item: str) -> str:
+        if on_discarded is not None and buf:
+            on_discarded(len(buf))
         return item
 
     def finalize_buffer(result: list[str], buf: str) -> None:

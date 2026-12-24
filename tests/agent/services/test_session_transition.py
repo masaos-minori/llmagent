@@ -85,7 +85,7 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
             diagnostics=None,
             # Row 12's wiring: for_context reaches the persister through this
             # monitor's tracker. Inert here (no refresh), as in production.
-            capacity_monitor=CapacityMonitor(MIN_DB_CONFIG, CapacityThresholds()),
+            capacity_monitor=CapacityMonitor(MIN_DB_CONFIG, CapacityThresholds),
         )
 
 

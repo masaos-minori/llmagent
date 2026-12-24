@@ -23,7 +23,6 @@ from eventbus.route_helpers import (
     _db_lock_contention,
     _db_lock_wait_time,
     _db_query_duration,
-    get_broker,
     get_config,
     get_counter_value,
     get_db,
@@ -137,7 +136,8 @@ async def health_check(
 ) -> JSONResponse:
     """Return DB/broker/DLQ task health status as a JSON response."""
     db = get_db(request)
-    broker = get_broker(request)
+    # Not get_broker(): a missing broker is a reported state here, not an error.
+    broker = getattr(request.app.state, "broker", None)
     config = get_config(request)
 
     def _check() -> bool:

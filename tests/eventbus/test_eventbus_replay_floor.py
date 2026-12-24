@@ -251,6 +251,43 @@ class TestSubscribeFloor:
         # AC-3: a rejected resume leaves the stored offset untouched.
         assert _offset_value(_CONSUMER_ID) == 1
 
+    def test_resume_position_one_is_not_overridden_by_last_event_id(
+        self, client: TestClient
+    ) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+        _seed_offset(_CONSUMER_ID, 1)
+
+        # Resume position 1 wins over Last-Event-ID 3 (which would start at 4).
+        _assert_expired(_subscribe(client, last_event_id="3"), requested_seq=1, floor=3)
+
+    def test_start_position_reads_hold_the_db_lock(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from eventbus import delivery_repo, subscribe_route
+        from eventbus.db_conn import get_db_lock
+
+        held: list[bool] = []
+        real_resume = delivery_repo.get_resume_position
+        real_floor = subscribe_route.get_earliest_available_seq
+
+        def _resume(conn: Any, consumer_id: str) -> int:
+            held.append(get_db_lock().locked())
+            return real_resume(conn, consumer_id)
+
+        def _floor(conn: Any) -> int:
+            held.append(get_db_lock().locked())
+            return real_floor(conn)
+
+        monkeypatch.setattr(delivery_repo, "get_resume_position", _resume)
+        monkeypatch.setattr(subscribe_route, "get_earliest_available_seq", _floor)
+        _publish(client)
+        _seed_floor(3)
+
+        assert _subscribe(client).status_code == 410
+        assert held == [True, True]
+
     def test_last_event_id_below_floor(self, client: TestClient) -> None:
         for _ in range(4):
             _publish(client)

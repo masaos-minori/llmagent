@@ -9,6 +9,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
+from agent.config_dataclasses import DiagnosticsConfig
 from agent.services.config_outcome_classification import classify_startup_only_fields
 from agent.services.config_reload import ConfigReloadService
 
@@ -77,52 +78,16 @@ def test_classify_startup_only_memory_embed_dim_change_is_pending(
     assert ctx.cfg.memory.memory_embed_dim == live_before
 
 
-# --- Direct unit tests of _detect_diagnostics_live_fields ---
-
-
-def test_detect_diagnostics_live_fields_empty_dict(svc: ConfigReloadService) -> None:
-    result = svc._detect_diagnostics_live_fields({})
-    assert result == []
-
-
-def test_detect_diagnostics_live_fields_missing_key_returns_empty(
+def test_diagnostics_change_is_reported_as_restart_required(
     svc: ConfigReloadService, ctx: MagicMock
 ) -> None:
-    ctx.cfg.diagnostics.encryption_key = ""
-    result = svc._detect_diagnostics_live_fields({"encryption_key": "new_key"})
-    assert result == []
-
-
-def test_detect_diagnostics_live_fields_change_detected(
-    svc: ConfigReloadService, ctx: MagicMock
-) -> None:
-    ctx.cfg.diagnostics.encryption_key = "old_key"
-    result: list[str] = svc._detect_diagnostics_live_fields(
-        {"diagnostics": {"encryption_key": "new_key"}}
-    )
-    assert "diagnostics.encryption_key" in result
-
-
-def test_detect_diagnostics_live_fields_unchanged_not_reported(
-    svc: ConfigReloadService, ctx: MagicMock
-) -> None:
-    ctx.cfg.diagnostics.encryption_key = "same_key"
-    result: list[str] = svc._detect_diagnostics_live_fields(
-        {"diagnostics": {"encryption_key": "same_key"}}
-    )
-    assert result == []
-
-
-def test_diagnostics_change_is_reported_as_always_live(
-    svc: ConfigReloadService, ctx: MagicMock
-) -> None:
-    """REQ-009: a diagnostics change takes effect on the next save, so it is reported
-    as always_live rather than as a pending record."""
+    """DiagnosticStore keeps its construction snapshot, so a change is pending."""
     from cryptography.fernet import Fernet
 
-    old_key = Fernet.generate_key().decode("utf-8")
-    new_key = Fernet.generate_key().decode("utf-8")
-    ctx.cfg.diagnostics.encryption_key = old_key
-    outcome = svc.apply_config_dict({"diagnostics": {"encryption_key": new_key}})
-    assert "diagnostics.encryption_key" in outcome.always_live
-    assert ctx.cfg.diagnostics.encryption_key == old_key
+    old = DiagnosticsConfig(encryption_key=Fernet.generate_key().decode("utf-8"))
+    ctx.cfg.diagnostics = old
+    outcome = svc.apply_config_dict(
+        {"diagnostics": {"encryption_key": Fernet.generate_key().decode("utf-8")}}
+    )
+    assert "diagnostics.encryption_key" in outcome.startup_only
+    assert ctx.cfg.diagnostics is old

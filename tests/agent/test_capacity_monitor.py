@@ -57,7 +57,7 @@ class TestMonitorSampling:
 
     def test_only_owned_stores_are_measured(self, tmp_path: Path) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _OK_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _OK_PAIRS)
         monitor.refresh()
         assert monitor.level("session") is CapacityLevel.OK
         assert monitor.level("workflow") is CapacityLevel.OK
@@ -74,7 +74,7 @@ class TestMonitorSampling:
             "time",
             SimpleNamespace(monotonic=lambda: clock["now"]),
         )
-        monitor = CapacityMonitor(_store_cfg(tmp_path), _OK_PAIRS)
+        monitor = CapacityMonitor(_store_cfg(tmp_path), lambda: _OK_PAIRS)
         with patch.object(
             monitor._collector,
             "measure_store",
@@ -88,8 +88,17 @@ class TestMonitorSampling:
             monitor.refresh()
             assert measure.call_count == 4  # past the window: sampled again
 
+    def test_changed_thresholds_apply_on_next_refresh(self, tmp_path: Path) -> None:
+        """A /reload replaces the thresholds object; the monitor must follow it."""
+        current = {"value": _OK_PAIRS}
+        monitor = CapacityMonitor(_store_cfg(tmp_path), lambda: current["value"])
+        monitor.refresh()
+        current["value"] = _CRITICAL_PAIRS
+        monitor.refresh()
+        assert monitor.level("session") is CapacityLevel.CRITICAL
+
     def test_report_lines_name_owned_stores(self, tmp_path: Path) -> None:
-        monitor = CapacityMonitor(_store_cfg(tmp_path), _OK_PAIRS)
+        monitor = CapacityMonitor(_store_cfg(tmp_path), lambda: _OK_PAIRS)
         # Before any sampling the level is stated as `unrecorded`: a silent
         # absence would look like activation (row 17's design decision).
         assert monitor.report_lines() == [
@@ -140,7 +149,7 @@ class TestSessionGateChain:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _CRITICAL_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _CRITICAL_PAIRS)
         monitor.refresh()
         assert monitor.level("session") is CapacityLevel.CRITICAL  # real classification
         ctx = _persist_ctx()
@@ -159,7 +168,7 @@ class TestSessionGateChain:
     @pytest.mark.asyncio
     async def test_persist_memories_admitted_at_ok(self, tmp_path: Path) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _OK_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _OK_PAIRS)
         monitor.refresh()
         assert monitor.level("session") is CapacityLevel.OK
         ctx = _persist_ctx()
@@ -201,7 +210,7 @@ class TestMemoryGateChain:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _CRITICAL_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _CRITICAL_PAIRS)
         monitor.refresh()
         assert monitor.level("session") is CapacityLevel.CRITICAL
         svc = MemoryIngestionService(
@@ -225,7 +234,7 @@ class TestMemoryGateChain:
     @pytest.mark.asyncio
     async def test_save_event_admitted_at_ok(self, tmp_path: Path) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _OK_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _OK_PAIRS)
         monitor.refresh()
         assert monitor.level("session") is CapacityLevel.OK
         svc = MemoryIngestionService(
@@ -251,7 +260,7 @@ class TestWorkflowGateChain:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _CRITICAL_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _CRITICAL_PAIRS)
         monitor.refresh()
         assert monitor.level("workflow") is CapacityLevel.CRITICAL
         store = StateStore(db_config=cfg, capacity=monitor.tracker)
@@ -264,7 +273,7 @@ class TestWorkflowGateChain:
 
     def test_create_task_admitted_at_ok(self, tmp_path: Path) -> None:
         cfg = _store_cfg(tmp_path)
-        monitor = CapacityMonitor(cfg, _OK_PAIRS)
+        monitor = CapacityMonitor(cfg, lambda: _OK_PAIRS)
         monitor.refresh()
         assert monitor.level("workflow") is CapacityLevel.OK
         store = StateStore(db_config=cfg, capacity=monitor.tracker)

@@ -50,10 +50,10 @@ def read_stored_freshness(db: SQLiteHelper, doc_id: int) -> StoredFreshness | No
 class ETagManager:
     """Decides document freshness for existing documents; never writes.
 
-    Production callers are is_stale_incoming and resolve_incoming, both from
-    TransactionManager.commit (scripts/rag/ingestion/transaction_commit.py);
-    the returned freshness values persist through DocumentStore.insert inside
-    that transaction. Every decision reads the stored row at most once through
+    The production caller is is_stale_incoming, from TransactionManager.commit
+    (scripts/rag/ingestion/transaction_commit.py); a replacement that passes it
+    persists the incoming freshness values. resolve_incoming has no production
+    caller. Every decision reads the stored row at most once through
     read_stored_freshness and decides from that value.
     """
 

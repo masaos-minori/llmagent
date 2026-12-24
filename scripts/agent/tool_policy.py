@@ -41,31 +41,135 @@ _METACHAR_RE = re.compile(r"[;|&]|&&|\|\||`|\$\(|<\(|>\(|>>|<<|[<>]|[\r\n]")
 
 @dataclass(frozen=True)
 class _ShellShapeRule:
-    """read-only-by-construction shape rule for one shell executable."""
+    """Allow-only shape rule for one shell executable.
 
-    allowed_subcommands: frozenset[str] | None = None
-    deny_flags: frozenset[str] = frozenset()
-    deny_flag_prefixes: frozenset[str] = frozenset()
+    `allowed_flags=None` marks an executable that has no option that writes a file or
+    runs a program, so every flag is accepted. Otherwise a flag is accepted only when
+    it is listed, starts with a listed `--name=` prefix, or fully matches
+    `flag_pattern`; every other flag, including a long-option abbreviation, prompts.
+    """
 
+    allowed_flags: frozenset[str] | None = None
+    allowed_flag_prefixes: tuple[str, ...] = ()
+    flag_pattern: re.Pattern[str] | None = None
+    # A positional token is accepted only when one of these flags is present;
+    # None accepts positionals unconditionally.
+    positional_requires: frozenset[str] | None = None
+
+
+_GREP_RULE = _ShellShapeRule(
+    # No recursion (-r, -R, -d) and no pattern file (-f, --file).
+    allowed_flags=frozenset(
+        """--extended-regexp --fixed-strings --basic-regexp --perl-regexp
+        --ignore-case --invert-match --word-regexp --line-regexp --count
+        --files-with-matches --files-without-match --line-number --with-filename
+        --no-filename --only-matching --quiet --silent --no-messages
+        --byte-offset --color""".split()
+    ),
+    allowed_flag_prefixes=(
+        "--regexp=",
+        "--max-count=",
+        "--after-context=",
+        "--before-context=",
+        "--context=",
+        "--color=",
+    ),
+    # Clusters of value-less flags, optionally ending in a flag with its value.
+    flag_pattern=re.compile(r"-[EFGPivwxclLnHhoqsaIbzZ0-9]*([emABC].*)?"),
+)
+
+_FIND_RULE = _ShellShapeRule(
+    # No action that runs a program (-exec*, -ok*), deletes, or writes a file
+    # (-fprint*, -fls), and nothing that follows symbolic links.
+    allowed_flags=frozenset(
+        """-name -iname -path -ipath -wholename -iwholename -regex -iregex
+        -regextype -type -xtype -size -mtime -mmin -atime -amin -ctime -cmin
+        -newer -newermt -maxdepth -mindepth -depth -empty -not -a -o -and -or
+        -prune -print -print0 -printf -ls -quit -perm -user -group -uid -gid
+        -nouser -nogroup -readable -writable -executable -links -inum -samefile
+        -daystart -xdev -mount -noleaf -true -false -P""".split()
+    ),
+    # Numeric operands such as `-mtime -7` or `-size -10k`.
+    flag_pattern=re.compile(r"-[0-9]+[bcwkMG]?"),
+)
+
+_GIT_HISTORY_FLAGS = frozenset(
+    """--oneline --stat --numstat --shortstat --summary --name-only --name-status
+    --graph --all --decorate --no-decorate -p -u --patch --no-patch -s --cached
+    --staged --reverse --follow --abbrev-commit --no-merges --merges
+    --first-parent --no-color --color --word-diff --no-ext-diff --no-textconv
+    --ignore-space-change --ignore-all-space -b -w -i -n -U --pretty --""".split()
+)
+_GIT_HISTORY_PREFIXES = (
+    "--max-count=",
+    "--since=",
+    "--until=",
+    "--author=",
+    "--grep=",
+    "--format=",
+    "--pretty=",
+    "--date=",
+    "--unified=",
+    "--diff-filter=",
+    "--color=",
+    "--abbrev=",
+    "--stat=",
+    "--word-diff=",
+)
+_GIT_HISTORY_RULE = _ShellShapeRule(
+    allowed_flags=_GIT_HISTORY_FLAGS,
+    allowed_flag_prefixes=_GIT_HISTORY_PREFIXES,
+    flag_pattern=re.compile(r"-(n|U)?[0-9]+"),
+)
+
+# Allow-only rules per git subcommand. A subcommand without an entry prompts.
+_GIT_SUBCOMMAND_RULES: dict[str, _ShellShapeRule] = {
+    "log": _GIT_HISTORY_RULE,
+    "show": _GIT_HISTORY_RULE,
+    "diff": _GIT_HISTORY_RULE,
+    "status": _ShellShapeRule(
+        allowed_flags=frozenset(
+            """-s --short -b --branch --porcelain --long -u -uno -unormal -uall
+            --ignored -z --show-stash --""".split()
+        ),
+        allowed_flag_prefixes=("--porcelain=", "--untracked-files="),
+    ),
+    # List-only: a positional argument creates a branch unless --list is given.
+    "branch": _ShellShapeRule(
+        allowed_flags=frozenset(
+            """-a --all -r --remotes -l --list -v -vv --verbose --show-current
+            --no-color --color -i --ignore-case --contains --merged
+            --no-merged""".split()
+        ),
+        allowed_flag_prefixes=(
+            "--color=",
+            "--contains=",
+            "--merged=",
+            "--no-merged=",
+            "--sort=",
+            "--format=",
+        ),
+        positional_requires=frozenset({"-l", "--list"}),
+    ),
+}
 
 # an executable absent from this table is never auto-approved, even when a
 # config approval_shell_safe_prefixes entry gates it. Interpreters and test runners
 # (python, python3, pytest, uv) have no entry by design — absence is the denial.
+# `git` is decided per subcommand by _GIT_SUBCOMMAND_RULES.
 _SAFE_SHELL_SHAPES: dict[str, _ShellShapeRule] = {
     "ls": _ShellShapeRule(),
     "pwd": _ShellShapeRule(),
     "echo": _ShellShapeRule(),
     "cat": _ShellShapeRule(),
-    "grep": _ShellShapeRule(deny_flags=frozenset({"-r", "-R"})),
-    "find": _ShellShapeRule(deny_flags=frozenset({"-exec", "-delete", "-ok"})),
-    "git": _ShellShapeRule(
-        allowed_subcommands=frozenset({"log", "status", "show", "diff", "branch"}),
-        deny_flags=frozenset(
-            {"-D", "-d", "-M", "-m", "-c", "--delete", "--move", "--copy"}
-        ),
-        deny_flag_prefixes=frozenset({"--output"}),
-    ),
+    "grep": _GREP_RULE,
+    "find": _FIND_RULE,
 }
+# A path-qualified argv[0] is auto-approved only from these directories, so a file
+# that merely has a safe basename is never run without a prompt.
+_TRUSTED_EXECUTABLE_DIRS: frozenset[str] = frozenset(
+    {"", "/bin", "/usr/bin", "/usr/local/bin"}
+)
 GITHUB_MUTATION_TOOLS: frozenset[str] = GITHUB_WRITE_TOOLS | GITHUB_DANGEROUS_TOOLS
 
 # Side-effect membership delegated to the shared canonical set (ADR-004,
@@ -309,25 +413,39 @@ def _check_positional_args(
     return None
 
 
+def _is_allowed_flag(rule: _ShellShapeRule, token: str) -> bool:
+    """Return True when rule accepts the flag token."""
+    if rule.allowed_flags is None or token in rule.allowed_flags:
+        return True
+    if token.startswith(rule.allowed_flag_prefixes):
+        return True
+    return bool(rule.flag_pattern and rule.flag_pattern.fullmatch(token))
+
+
 def _safe_shape_violation(exe: str, argv: list[str]) -> bool:
     """Return True when the argument tail violates, or has no, safe-shape rule for exe.
 
-    rule absence is the denial mechanism (deny-by-default). allowed
-    subcommands and denied flags are per-executable. `argv` is the tail after the
-    executable token.
+    rule absence is the denial mechanism (deny-by-default): an unknown executable,
+    git subcommand or flag is a violation. `argv` is the tail after the executable
+    token.
     """
-    rule = _SAFE_SHELL_SHAPES.get(exe)
+    tokens = argv
+    if exe == "git":
+        rule = _GIT_SUBCOMMAND_RULES.get(argv[0] if argv else "")
+        tokens = argv[1:]
+    else:
+        rule = _SAFE_SHELL_SHAPES.get(exe)
     if rule is None:
         return True
-    tokens = argv
-    if rule.allowed_subcommands is not None:
-        subcommand = argv[0] if argv else ""
-        if subcommand not in rule.allowed_subcommands:
-            return True
-        tokens = argv[1:]
-    if any(token in rule.deny_flags for token in tokens):
+    flags = [t for t in tokens if t.startswith("-") and t != "-"]
+    if not all(_is_allowed_flag(rule, t) for t in flags):
         return True
-    return any(token.startswith(p) for p in rule.deny_flag_prefixes for token in tokens)
+    # git's %G* format placeholders run the configured signature verifier.
+    if exe == "git" and any("%G" in t for t in tokens):
+        return True
+    if rule.positional_requires is None or rule.positional_requires & set(flags):
+        return False
+    return len(flags) != len(tokens)
 
 
 def _escalate_for_path(
@@ -415,6 +533,12 @@ def _special_case_risk(
             return RiskLevel.HIGH
         # fail closed on any shell metacharacter in a token of the vector
         if any(_has_metacharacters(token) for token in argv):
+            return RiskLevel.HIGH
+        # A request-supplied environment can redirect what a read-only command runs
+        # (GIT_EXTERNAL_DIFF, GIT_CONFIG_*, PATH), so it is never auto-approved.
+        if args.get("env"):
+            return RiskLevel.HIGH
+        if os.path.dirname(argv[0]) not in _TRUSTED_EXECUTABLE_DIRS:
             return RiskLevel.HIGH
         if match := _match_executable_identity(
             argv, cfg.approval.approval_shell_safe_prefixes

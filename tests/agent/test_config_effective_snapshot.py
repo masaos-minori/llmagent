@@ -1,8 +1,8 @@
 """Effective-configuration snapshot of the real ``config/agent.toml`` (agentcfg005 row 13).
 
 Pins the deployment contract for the registered configuration fields: the
-inventory measured at HEAD is 29 explicit values equal to their code
-defaults, 23 differing, and 7 registered fields absent from the file
+inventory measured at HEAD is 30 explicit values equal to their code
+defaults, 22 differing, and 7 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
 ``approval.approval_medium_preview_fallback``, and the four unconfigured
 ``capacity`` fields).
@@ -20,7 +20,9 @@ and the absent group (15) are unchanged. The equal count is 28 after test002 reg
 ``memory_embed_dim``: the key is explicit in the file with the value its code default carries, so
 it joins the equal group, and the differing and absent groups are unchanged. The equal count is
 29 after memrev002 registers ``memory_max_content_chars``: the key is explicit in the file with
-the value its code default carries. The count here is a re-measurement, not an inference.
+the value its code default carries. The count here is a re-measurement, not an inference. The equal count is 30 and the
+differing count 22 since ``approval_shell_safe_prefixes`` lost its ``git`` entries in both
+the file and the code default, which made the two identical.
 
 The eight configured ``capacity`` keys (capthr001 interim pairs) are explicit in
 the file and differ from their ``None`` code defaults, so they join the differing
@@ -49,13 +51,12 @@ from db.config import CapacityThresholds
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 29
-RECORDED_DIFFERING_COUNT = 23
+RECORDED_EQUAL_COUNT = 30
+RECORDED_DIFFERING_COUNT = 22
 RECORDED_DIFFERING_FIELDS = frozenset(
     {
         "approval.allowed_root",
         "approval.approval_high_risk_branches",
-        "approval.approval_shell_safe_prefixes",
         "capacity.db_size_critical_mb",
         "capacity.db_size_warning_mb",
         "capacity.free_disk_critical_mb",

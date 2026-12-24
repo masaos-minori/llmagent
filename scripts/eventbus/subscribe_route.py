@@ -115,28 +115,33 @@ async def subscribe(
     # unacked seq at or below the stored offset, else stored offset + 1), so it
     # is converted to the exclusive bound by subtracting one; this keeps an
     # unacked event from being skipped on reconnect after out-of-order ACKs.
-    after_seq = since_seq
-    if consumer_id and after_seq == 0:
+    def _read_start_inputs() -> tuple[int, int]:
+        """Read the resume position (0 when not applicable) and the replay floor."""
         from eventbus.delivery_repo import get_resume_position
 
-        resume_position = get_resume_position(db, consumer_id)
-        if resume_position > 0:
-            after_seq = resume_position - 1
+        resume = 0
+        if consumer_id and since_seq == 0:
+            resume = get_resume_position(db, consumer_id)
+        return resume, get_earliest_available_seq(db)
 
-    # Fallback to Last-Event-ID only if both since_seq and consumer
-    # offset are unavailable; Last-Event-ID L resumes with event L + 1.
-    if after_seq == 0 and last_event_id is not None:
+    resume_position, floor = await run_with_db_lock(_read_start_inputs)
+
+    after_seq = since_seq
+    if resume_position > 0:
+        after_seq = resume_position - 1
+    elif after_seq == 0 and last_event_id is not None:
+        # Fallback to Last-Event-ID only if both since_seq and consumer
+        # offset are unavailable; Last-Event-ID L resumes with event L + 1.
+        # A resume position of 1 also yields after_seq 0 and must not fall back.
         after_seq = last_event_id
 
     # Replay-floor gate (ADR-006 INV-20): the resolved start position — the
     # first Event this subscription would deliver — must not sit below the
-    # persisted floor, whichever of the three paths resolved it. The check runs
-    # in the same start-position block as the get_resume_position read above and
-    # before broker.subscribe, so a rejected resume leaves consumer_offsets
-    # unchanged. A position at or above the floor behaves as before; a position
+    # persisted floor, whichever of the three paths resolved it. The floor is read
+    # under the same DB lock as the resume position, and the check runs before
+    # broker.subscribe, so a rejected resume leaves consumer_offsets unchanged. A position at or above the floor behaves as before; a position
     # above max_seq keeps the existing 412 semantics (checked earlier).
     start_position = after_seq + 1
-    floor = get_earliest_available_seq(db)
     if start_position < floor:
         return JSONResponse(
             status_code=410,

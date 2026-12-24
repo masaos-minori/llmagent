@@ -14,6 +14,7 @@ Provided endpoints:
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, cast
@@ -372,6 +373,19 @@ def _enforce_posture_gate() -> None:
     enforce_posture_gate(_security_posture, logger, "rag-pipeline-mcp")
 
 
+def _route_package_logs() -> None:
+    """Send the INFO+ records of the rag query modules to this server's log file.
+
+    Those modules use plain logging.getLogger loggers, which have no handler of
+    their own. The handlers (and their redacting formatter) are the server's.
+    """
+    package_logger = logging.getLogger("rag")
+    for handler in logger.handlers:
+        package_logger.addHandler(handler)
+    package_logger.setLevel(logging.INFO)
+
+
 if __name__ == "__main__":
+    _route_package_logs()
     server = RagPipelineMCPServer()
     server.run_http()

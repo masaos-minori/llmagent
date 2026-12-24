@@ -14,6 +14,7 @@ Import from here:  from agent.capacity_monitor import CapacityMonitor
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from db.capacity import CapacityCollector
@@ -41,10 +42,14 @@ class CapacityMonitor:
     no sample yet or its last sample is older than the freshness window.
     """
 
-    def __init__(self, db_cfg: DbConfig, thresholds: CapacityThresholds) -> None:
+    def __init__(
+        self, db_cfg: DbConfig, thresholds: Callable[[], CapacityThresholds]
+    ) -> None:
+        """`thresholds` is read on every refresh, so /reload changes apply."""
         self._db_cfg = db_cfg
-        self._thresholds = thresholds
-        self._collector = CapacityCollector(db_cfg, thresholds)
+        self._thresholds_source = thresholds
+        self._thresholds = thresholds()
+        self._collector = CapacityCollector(db_cfg, self._thresholds)
         # store -> monotonic time of the last measurement attempt (freshness gate).
         self._last_sample: dict[str, float] = {}
 
@@ -61,6 +66,11 @@ class CapacityMonitor:
         inside the same window.
         """
         now = time.monotonic()
+        thresholds = self._thresholds_source()
+        if thresholds != self._thresholds:
+            # Reclassify now instead of after the freshness window.
+            self._thresholds = thresholds
+            self._last_sample.clear()
         for store in _OWNED_STORES:
             path_value = getattr(self._db_cfg, CAPACITY_STORE_PATH_KEYS[store], None)
             if path_value is None:

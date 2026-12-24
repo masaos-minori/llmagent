@@ -134,6 +134,7 @@ if __name__ == "__main__":
     # passes the typed configuration down. No db/ function performs the load.
     from shared.config_loader import ConfigLoader
 
+    ConfigLoader.restrict_to("agent.toml")
     try:
         create_schema(build_db_config(ConfigLoader().load("agent.toml")))
     except (

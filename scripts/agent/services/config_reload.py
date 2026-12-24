@@ -29,7 +29,6 @@ from agent.repository_context import (
 from agent.services.config_outcome_classification import (
     PendingChange,
     classify_startup_only_fields,
-    detect_diagnostics_live_fields,
     diff_mcp_definitions,
 )
 from agent.services.config_pending_state import (
@@ -82,10 +81,6 @@ class ConfigReloadOutcome:
     value but requiring a restart to take effect. Distinct from
     `needs_restart`, which is reserved exclusively for MCP server definition
     changes."""
-    always_live: list[str] = field(default_factory=list)
-    """Fields that take effect independently of /reload — they are read from
-    disk on every DiagnosticStore save()/fetch() call, so any change to them
-    is immediately effective without a restart or special handling."""
     stage: ReloadStage = ReloadStage.PREPARED
     """Stage the reload ended in.  `prepared` covers the no-change and
     pending-only cases; `committed` means every applied step is live.  A commit
@@ -249,7 +244,7 @@ class ConfigReloadService:
         one field changes only that field (REQ-002).
 
         The outcome report shape (applied, needs_restart,
-        startup_only, always_live) is unchanged; ``stage`` is new.
+        startup_only) is unchanged; ``stage`` is new.
 
         Raises:
             ConfigReloadValidationError: A candidate-phase rule failed; nothing
@@ -344,7 +339,6 @@ class ConfigReloadService:
         for record in mcp_records:
             outcome.needs_restart.extend(_mcp_record_display(record))
         outcome.startup_only = [record.field_path for record in startup_only_records]
-        outcome.always_live = self._detect_diagnostics_live_fields(new_cfg)
         return outcome
 
     def _prompt_step(self, value: str) -> PreparedStep:
@@ -437,17 +431,6 @@ class ConfigReloadService:
         return d
 
     # ── cfg-field update helpers (moved from _ConfigMixin) ────────────────────
-
-    def _detect_diagnostics_live_fields(
-        self,
-        new_cfg: dict[str, Any],
-    ) -> list[str]:
-        """Return names of diagnostics.* fields that differ between new_cfg and running cfg.
-
-        These fields take effect immediately on every DiagnosticStore save()/fetch()
-        call, independent of /reload — they are config-file-driven, not startup-only.
-        """
-        return detect_diagnostics_live_fields(self._ctx, new_cfg)
 
 
 def _mcp_record_display(record: PendingMcpRecord) -> list[str]:

@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from shared.config_loader import ConfigLoader
+
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_export, maintenance_restore
 from audit_store import maintenance_protocol as mp
@@ -320,4 +322,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # ADR-002: this process may load only its own file through ConfigLoader.
+    ConfigLoader.restrict_to("audit_writer.toml")
     sys.exit(main())

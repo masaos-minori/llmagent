@@ -144,7 +144,9 @@ class RagPipelineMCPService:
             # `RagConfig` declares settable attributes although the pipeline only reads
             # them; the frozen DTO has the same fields read-only, so the cast is exact.
             self._pipeline = RagPipeline(self._http, cast(RagConfig, cfg))
-            self._doc_mgr = DocumentManager(rag_db_path=cfg.rag_db_path)
+            self._doc_mgr = DocumentManager(
+                rag_db_path=cfg.rag_db_path, sqlite_vec_so=cfg.sqlite_vec_so
+            )
         except BaseException:
             await self._http.aclose()
             self._http = None

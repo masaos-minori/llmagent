@@ -168,6 +168,33 @@ def test_recover_no_backup(mock_db_cfg, mock_sqlite_helper):
         assert result.action == "no_backup"
 
 
+@pytest.mark.parametrize(
+    ("make_backup", "action"), [(False, "no_backup"), (True, "bad_backup")]
+)
+def test_recover_without_usable_backup_preserves_damaged_copy(
+    tmp_path: Path, make_backup: bool, action: str
+) -> None:
+    db_path = tmp_path / "rag.sqlite"
+    db_path.write_bytes(b"damaged")
+    Path(f"{db_path}-wal").write_bytes(b"wal")
+    backup = tmp_path / "backup.sqlite"
+    if make_backup:
+        backup.write_bytes(b"also damaged")
+    with patch(
+        "db.recovery._run_integrity_check",
+        return_value=(DbCondition.CORRUPTION, "corruption error"),
+    ):
+        result = recover_corruption(
+            _mock_db_cfg(rag=db_path), backup_path=backup, target="rag"
+        )
+
+    assert result.action == action
+    assert db_path.read_bytes() == b"damaged"
+    [archive] = tmp_path.glob("rag_corrupt_*.sqlite")
+    assert archive.read_bytes() == b"damaged"
+    assert Path(f"{archive}-wal").read_bytes() == b"wal"
+
+
 def test_recover_bad_backup(mock_db_cfg, mock_sqlite_helper):
     with patch("db.recovery._run_integrity_check") as mock_integrity:
         mock_integrity.side_effect = [

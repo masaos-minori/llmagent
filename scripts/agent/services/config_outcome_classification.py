@@ -1,4 +1,4 @@
-"""scripts/agent/services/config_outcome_classification.py — Outcome classification: standalone functions that compare the reload candidate against live state and return the pending records for MCP server changes, startup-only fields, and diagnostics."""
+"""scripts/agent/services/config_outcome_classification.py — Outcome classification: standalone functions that compare the reload candidate against live state and return the pending records for MCP server changes and startup-only fields (including diagnostics)."""
 
 from __future__ import annotations
 
@@ -112,31 +112,13 @@ def classify_startup_only_fields(
         current = getattr(getattr(ctx.cfg, entry.section_path), entry.name)
         if value != current:
             changed.append(PendingChange(entry.name, "startup_only"))
-    return changed
-
-
-def detect_diagnostics_live_fields(
-    ctx: AgentContext,
-    new_cfg: dict,
-) -> list[str]:
-    """Return names of diagnostics.* fields that differ between new_cfg and running cfg.
-
-    These fields take effect immediately on every DiagnosticStore save()/fetch()
-    call, independent of /reload — they are config-file-driven, not startup-only,
-    so they are reported from the payload rather than from a pending record.
-    """
-    changed: list[str] = []
-    diag_new = new_cfg.get("diagnostics")
-    if diag_new is None:
-        return changed
-    diag_running = getattr(ctx.cfg, "diagnostics", None)
-    if diag_running is None:
-        return changed
-    for key in ("encryption_key", "retention_days", "sensitive_fields"):
-        v = diag_new.get(key)
-        if v is None:
-            continue
-        current = getattr(diag_running, key, None)
-        if v != current:
-            changed.append(f"diagnostics.{key}")
+    # The [diagnostics] table is not in the registry. DiagnosticStore keeps the
+    # snapshot it was built with, so every change there needs a restart too.
+    for diag_field in dataclasses.fields(ctx.cfg.diagnostics):
+        if getattr(candidate.diagnostics, diag_field.name) != getattr(
+            ctx.cfg.diagnostics, diag_field.name
+        ):
+            changed.append(
+                PendingChange(f"diagnostics.{diag_field.name}", "startup_only")
+            )
     return changed

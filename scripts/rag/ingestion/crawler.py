@@ -13,6 +13,7 @@ Pipeline position: crawler → chunk_splitter → ingester
 
 import argparse
 import asyncio
+import logging
 from pathlib import Path
 
 import httpx
@@ -199,6 +200,18 @@ class WebCrawler:
 # ──────────────────────────────────────────────────────────────────────────────
 # Entry point
 # ──────────────────────────────────────────────────────────────────────────────
+def _route_package_logs() -> None:
+    """Send the INFO+ records of the other rag modules to this process's crawl log.
+
+    Those modules use plain logging.getLogger loggers, which have no handler of
+    their own. The handlers (and their redacting formatter) are the crawler's.
+    """
+    package_logger = logging.getLogger("rag")
+    for handler in logger.handlers:
+        package_logger.addHandler(handler)
+    package_logger.setLevel(logging.INFO)
+
+
 def main() -> None:
     """CLI entry point for BFS web crawling with language detection."""
     parser = argparse.ArgumentParser(
@@ -228,6 +241,7 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+    _route_package_logs()
 
     if args.url and args.targets_file:
         parser.error("--url and --targets-file are mutually exclusive")

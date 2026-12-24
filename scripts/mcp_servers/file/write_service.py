@@ -30,6 +30,7 @@ from mcp_servers.file.common import (
     FileAuthorizationError,
     FileSecurityMixin,
     FileValidationError,
+    call_identity,
 )
 from mcp_servers.file.formatters import WriteFileFormatter
 from mcp_servers.file.write_models import (
@@ -166,9 +167,12 @@ class WriteFileService(FileSecurityMixin):
         caller sees `applied_audit_failed` rather than a plain success (UNK-02, owner decision of
         2026-12-05). There is no second destination (INV-06).
         """
+        session_id, request_id, idempotency_key = call_identity()
         event = build_event(
-            session_id="",
-            request_id="",
+            session_id=session_id,
+            request_id=request_id,
+            operation_id=idempotency_key,
+            idempotency_key=idempotency_key,
             tool_name=op,
             target_type="file",
             target_id=self._target_identity(target) if target else "",

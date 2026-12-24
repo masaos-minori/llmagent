@@ -249,6 +249,34 @@ class TestOnDiscardedCallback:
         assert dropped == []
         assert result == ["A" * 12, "A" * 12, "AAAAAA xy"]
 
+    def test_overlong_item_after_full_buffer_is_split(self) -> None:
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["a" * 100, "b" * 900, "c" * 100],
+            " ",
+            min_chunk=50,
+            max_chunk=400,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert all(len(chunk) <= 400 for chunk in result)
+        assert result[0] == "a" * 100
+        assert "".join(result).count("b") == 900
+        assert dropped == []
+
+    def test_short_buffer_replaced_by_next_item_fires(self) -> None:
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["a" * 20, "b" * 480],
+            " ",
+            min_chunk=50,
+            max_chunk=490,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert result == ["b" * 480]
+        assert dropped == [20]
+
     def test_without_callback_behavior_is_unchanged(self) -> None:
         # Positional calls without the callback behave exactly as before.
         assert (
@@ -299,8 +327,8 @@ class TestAccumulateOutputCharacterization:
         assert result == [
             "alpha beta gamma",
             "gamma\n\ndelta epsilon zeta eta theta iota kappa",
-            "kappa\n\n" + "p" * 60,
-            "ppppp\n\ntail",
+            "p" * 40,
+            "p" * 20 + "\n\ntail",
         ]
 
     def test_english_path_golden_output(self) -> None:

@@ -35,7 +35,7 @@ def _reload_summary_line(result: ConfigReloadOutcome) -> str:
 
     The wording is the existing CLI contract; only the stage line around it is new.
     """
-    if not result.applied and not result.needs_restart and not result.always_live:
+    if not result.applied and not result.needs_restart:
         if result.startup_only:
             return (
                 "Config reloaded — startup-only settings cannot apply without restart"
@@ -101,10 +101,6 @@ class _ConfigMixin(
                 )
             if result.applied:
                 self._write_item_list(result.applied, "Applied (runtime)", "OK")
-            if result.always_live:
-                self._write_item_list(
-                    result.always_live, "LIVE (always effective)", "LIVE"
-                )
             # The pending list is the container's state, not this command's report:
             # it names every startup-only field still waiting for the restart,
             # including one an earlier /reload recorded (REQ-009, AC-5).

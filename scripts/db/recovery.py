@@ -31,6 +31,7 @@ from db.recovery_restore import (
     _retain_quarantine_archive,
     _stage_restore,
     build_restore_paths,
+    preserve_damaged_copy,
 )
 from db.recovery_verification import _run_logical_verification
 
@@ -360,12 +361,16 @@ def _restore_from_backup(
     """
     backup, detail = _resolve_backup(backup_path)
     if backup is None:
+        if not dry_run:
+            preserve_damaged_copy(db_path)
         return _failure(
             "no_backup", detail, dry_run, active_db_state="preserved_original"
         )
 
     action, detail = _backup_is_usable(backup, target)
     if action is not None:
+        if not dry_run:
+            preserve_damaged_copy(db_path)
         return _failure(action, detail, dry_run, active_db_state="preserved_original")
 
     corrupt_archive, temp_restore, quarantine_dir = build_restore_paths(db_path)

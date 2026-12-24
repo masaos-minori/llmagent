@@ -1,7 +1,6 @@
 # rag-pipeline-mcp server standalone configuration
-# This file is loaded by rag_pipeline_mcp_service.py instead of agent.toml.
-# It overrides module-level _cfg caches in agent_rag, rag_llm, and sqlite_helper
-# so that RAG pipeline runs independently of the main agent process.
+# This file is loaded by RagPipelineConfig (rag_pipeline_models.py) instead of
+# agent.toml, so the RAG pipeline runs independently of the main agent process.
 
 # LLM endpoint used for MQE and reranking
 llm_url = "http://192.168.11.228:8080"

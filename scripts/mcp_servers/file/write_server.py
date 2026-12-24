@@ -34,6 +34,7 @@ from mcp_servers.file.common import (
     FileAuthorizationError,
     _health,
     availability_flags,
+    bind_call_identity,
     call_tool_details,
     emit_file_audit_event,
     requested_target,
@@ -136,9 +137,10 @@ async def _dispatch_write_tool(
     name: str, args: ToolArgs, context: ExecutionContext | None = None
 ) -> DispatchResult:
     """Dispatch a tool request to the write-file service."""
-    return await dispatch_tool(
-        _service.get_dispatch_table(), name, args, context=context
-    )
+    with bind_call_identity(context):
+        return await dispatch_tool(
+            _service.get_dispatch_table(), name, args, context=context
+        )
 
 
 @app.get("/v1/tools")

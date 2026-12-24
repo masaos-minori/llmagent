@@ -46,6 +46,7 @@ from mcp_servers.file.common import (
     FileAuthorizationError,
     FileSecurityMixin,
     FileValidationError,
+    call_identity,
     validate_file_security_base,
 )
 from mcp_servers.file.delete_models import (
@@ -116,9 +117,12 @@ class DeleteFileService(FileSecurityMixin):
         intent (REQ-005, INV-04); a completion-phase refusal is reported through the shared counter,
         because the delete already landed. There is no second destination (INV-06).
         """
+        session_id, request_id, idempotency_key = call_identity()
         event = build_event(
-            session_id="",
-            request_id="",
+            session_id=session_id,
+            request_id=request_id,
+            operation_id=idempotency_key,
+            idempotency_key=idempotency_key,
             tool_name=op,
             target_type="file",
             target_id=path_identifier(path, [str(d) for d in self._allowed_dirs]),

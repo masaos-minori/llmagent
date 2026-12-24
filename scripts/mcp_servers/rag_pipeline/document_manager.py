@@ -28,6 +28,7 @@ class DocumentManager:
         rag_db_path: str = "",
         *,
         db_config: DbConfig | None = None,
+        sqlite_vec_so: str = "",
     ) -> None:
         """Initialize with optional database path override.
 
@@ -39,6 +40,8 @@ class DocumentManager:
         """
         self._db_config = db_config
         self._rag_db_path = rag_db_path
+        # Needed by delete_document: chunks_vec is a vec0 virtual table.
+        self._sqlite_vec_so = sqlite_vec_so
 
     def _make_helper(self) -> SQLiteHelper:
         """Create a SQLiteHelper from the supplied path or the supplied typed config.
@@ -47,7 +50,9 @@ class DocumentManager:
         there is nothing to resolve, so it raises.
         """
         if self._rag_db_path:
-            return SQLiteHelper(db_path=self._rag_db_path)
+            return SQLiteHelper(
+                db_path=self._rag_db_path, sqlite_vec_so=self._sqlite_vec_so
+            )
         if self._db_config is None:
             raise ValueError(
                 "rag_db_path is not configured: supply an explicit path or the typed "
@@ -78,7 +83,8 @@ class DocumentManager:
             params.append(lang)
         sql += " GROUP BY d.doc_id ORDER BY d.fetched_at DESC LIMIT ?"
         params.append(limit)
-        with self._make_helper().open(row_factory=True) as db:
+        # Listing reads no vec0 table, so it does not depend on the extension.
+        with self._make_helper().open(row_factory=True, load_vec=False) as db:
             rows = db.fetchall(sql, tuple(params))
         return [self._to_document_item(row) for row in rows]
 

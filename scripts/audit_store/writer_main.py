@@ -32,6 +32,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from shared.config_loader import ConfigLoader
+
 from audit_store import integrity
 from audit_store import ipc_protocol as proto
 from audit_store.identity import AuditStoreIdentityError
@@ -185,4 +187,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # ADR-002: this process may load only its own file through ConfigLoader.
+    ConfigLoader.restrict_to("audit_writer.toml")
     sys.exit(main())

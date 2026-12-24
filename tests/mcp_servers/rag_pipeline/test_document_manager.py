@@ -344,3 +344,46 @@ class TestDeleteDocument:
 
         assert mgr.delete_document("https://example.com/missing") is False
         assert calls == []
+
+
+# ── delete_document against a real vec0 table ────────────────────────────────
+
+_VEC0_SO = "/opt/llm/sqlite-vec/vec0.so"
+
+
+@pytest.mark.skipif(not Path(_VEC0_SO).exists(), reason="sqlite-vec is not built")
+def test_delete_document_removes_vec0_rows(tmp_path: Path) -> None:
+    """chunks_vec is a vec0 table in production, so delete must load sqlite-vec."""
+    db_path = str(tmp_path / "vec.sqlite")
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.enable_load_extension(True)
+        conn.load_extension(_VEC0_SO)
+        conn.executescript(
+            _SCHEMA_SQL.split("CREATE TABLE IF NOT EXISTS chunks_vec")[0]
+        )
+        conn.execute(
+            "CREATE VIRTUAL TABLE chunks_vec USING vec0("
+            "chunk_id INTEGER PRIMARY KEY, embedding FLOAT[2])"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    doc_id = _insert_document(db_path, url="https://example.com/v")
+    chunk_id = _insert_chunk(db_path, doc_id)
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.enable_load_extension(True)
+        conn.load_extension(_VEC0_SO)
+        conn.execute(
+            "INSERT INTO chunks_vec (chunk_id, embedding) VALUES (?, ?)",
+            (chunk_id, "[0.0, 1.0]"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    mgr = DocumentManager(rag_db_path=db_path, sqlite_vec_so=_VEC0_SO)
+
+    assert mgr.delete_document("https://example.com/v") is True
+    assert mgr.list_documents() == []

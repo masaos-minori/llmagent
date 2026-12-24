@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import os
 import stat as _stat
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from audit_store.client import AuditUnavailableError
@@ -31,6 +33,7 @@ from shared.security.result_dto import (
 
 from mcp_servers.audit import AuditEmission, count_and_report, path_identifier
 from mcp_servers.dispatch import audit_client
+from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.health_response import dedup_health_details, make_health_response
 
 
@@ -40,6 +43,36 @@ class FileAuthorizationError(RuntimeError):
 
 class FileValidationError(ValueError):
     """Raised on invalid input (HTTP 400/422)."""
+
+
+# (session_id, request_id, idempotency_key) of the call being dispatched.
+_CALL_IDENTITY: ContextVar[tuple[str, str, str]] = ContextVar(
+    "file_call_identity", default=("", "", "")
+)
+
+
+@contextmanager
+def bind_call_identity(context: ExecutionContext | None) -> Iterator[None]:
+    """Bind the call identity for the service-layer audit records of one dispatch.
+
+    `asyncio.to_thread()` copies the context, so the handler thread reads the same
+    values. A programmatic call without a context binds empty identifiers.
+    """
+    identity = (
+        (context.session_id, context.request_id, context.idempotency_key)
+        if context is not None
+        else ("", "", "")
+    )
+    token = _CALL_IDENTITY.set(identity)
+    try:
+        yield
+    finally:
+        _CALL_IDENTITY.reset(token)
+
+
+def call_identity() -> tuple[str, str, str]:
+    """Return the bound (session_id, request_id, idempotency_key)."""
+    return _CALL_IDENTITY.get()
 
 
 def resolve_safe(raw_path: str, allowed_dirs: list[Path]) -> Path:

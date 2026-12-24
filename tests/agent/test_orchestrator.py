@@ -4558,7 +4558,7 @@ class TestWorkflowCapacityGate:
         monkeypatch.setattr("agent.orchestrator.StateStore", StateStore)
         ctx = _make_ctx()
         ctx.cfg.db = cfg
-        ctx.capacity_monitor = CapacityMonitor(cfg, thresholds)
+        ctx.capacity_monitor = CapacityMonitor(cfg, lambda: thresholds)
         engine = MagicMock()
         engine.version = "1.0.0"
         engine.run = AsyncMock()

@@ -35,9 +35,11 @@ from shared.security.result_dto import (
     REASON_POSTURE_MISSING,
     REASON_SERVER_KEY_MISMATCH,
 )
+from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.tool_catalog import load_tool_catalog, required_capability_for
 
 from agent.context import AgentContext
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.output_tags import OutputTag
 from agent.services.posture_validator import parse_posture
 from agent.shared.health_models import (
@@ -408,12 +410,36 @@ def remediation_for(error: ServiceWarning) -> str:
     )
 
 
+async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
+    """Return an error when the configured tokenizer cannot give an exact count.
+
+    The pre-send budget gate fails closed without one, so every LLM call would be
+    refused: startup reports it instead of the first turn.
+    """
+    http = ctx.services_required.http
+    if http is None:
+        raise RuntimeError("http service not initialized")
+    url = ctx.cfg.llm.tokenize_url
+    try:
+        await get_exact_token_count(
+            "ping", url, http, timeout=2.0, reason=REASON_TOKENIZER_FAILURE
+        )
+    except TokenizerUnavailableError:
+        message = (
+            f"llm-tokenizer gave no exact token count at {url!r} (tokenize_url); "
+            "every LLM call would be refused"
+        )
+        return ServiceWarning(label="llm-tokenizer", url=url, message=message)
+    return None
+
+
 async def check_service_health(
     ctx: AgentContext, *, gates: dict[str, PostureGate]
 ) -> HealthCheckResult:
     """Probe LLM and Embed service health, then every MCP server posture, at startup.
 
-    The LLM is a required service: its failure is reported as a fatal error. The
+    The LLM is a required service: its failure is reported as a fatal error, and so is
+    a tokenize_url that yields no exact count while the LLM itself is healthy. The
     embed-llm is optional: the agent runs in degraded mode without it, so its
     failure is a non-fatal warning. Derives each /health URL by stripping the path
     from the endpoint URL. An MCP posture entry degrades to a warning only when the
@@ -456,6 +482,10 @@ async def check_service_health(
             else:
                 logger.warning("%s", failure)
                 warnings.append(entry)
+    if ctx.cfg.llm.llm_url and not any(e.label == "llm" for e in errors):
+        tokenizer_error = await _check_tokenizer(ctx)
+        if tokenizer_error is not None:
+            errors.append(tokenizer_error)
     catalog = _load_catalog_for_gates()
     for server_key in sorted(gates):
         gate = gates[server_key]

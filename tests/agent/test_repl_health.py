@@ -135,6 +135,17 @@ class TestProbeMcpHealthDetail:
 # ── check_service_health() ────────────────────────────────────────────────────
 
 
+def _tokenize_ok() -> AsyncMock:
+    """A /tokenize POST that answers with one token."""
+    return AsyncMock(
+        return_value=httpx.Response(
+            200,
+            json={"tokens": [1]},
+            request=httpx.Request("POST", "http://localhost:8000/tokenize"),
+        )
+    )
+
+
 class TestCheckServiceHealth:
     @pytest.mark.asyncio
     async def test_returns_empty_when_all_healthy(self) -> None:
@@ -145,11 +156,32 @@ class TestCheckServiceHealth:
         resp.status_code = 200
         http = AsyncMock(spec=httpx.AsyncClient)
         http.get = _async_result(resp)
+        http.post = _tokenize_ok()
+        ctx.cfg.llm.tokenize_url = "http://localhost:8000/tokenize"
         ctx.services_required.http = http
 
         result = await check_service_health(ctx, gates={})
 
         assert not result.has_issues
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tokenize_url", ["", "http://localhost:8000/tokenize"])
+    async def test_unusable_tokenizer_is_an_error(self, tokenize_url: str) -> None:
+        """An empty or unanswering tokenize_url refuses every LLM call: fatal."""
+        ctx = MagicMock()
+        ctx.cfg.llm.llm_url = "http://localhost:8000"
+        ctx.cfg.llm.tokenize_url = tokenize_url
+        ctx.cfg.memory.memory_embed_url = ""
+        resp = MagicMock()
+        resp.status_code = 200
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = _async_result(resp)
+        http.post = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        ctx.services_required.http = http
+
+        result = await check_service_health(ctx, gates={})
+
+        assert [e.label for e in result.errors] == ["llm-tokenizer"]
 
     @pytest.mark.asyncio
     async def test_returns_error_on_non_200_for_llm(self) -> None:
@@ -205,6 +237,8 @@ class TestCheckServiceHealth:
         ctx.cfg.memory.memory_embed_url = "http://localhost:8081/embedding"
         http = AsyncMock(spec=httpx.AsyncClient)
         http.get = _get
+        http.post = _tokenize_ok()
+        ctx.cfg.llm.tokenize_url = "http://localhost:8000/tokenize"
         ctx.services_required.http = http
 
         result = await check_service_health(ctx, gates={})

@@ -435,7 +435,7 @@ class AgentContext:
         # Capacity monitor for the stores this process owns (REQ-006): built once
         # here, never samples until refresh, so context construction stays I/O-free.
         # The gate rows reach the one RevalidationTracker through this attribute.
-        self.capacity_monitor = CapacityMonitor(self.cfg.db, self.cfg.capacity)
+        self.capacity_monitor = CapacityMonitor(self.cfg.db, lambda: self.cfg.capacity)
 
         # Wired by Orchestrator.__init__() to its DiagnosticStore instance.
         # None until an Orchestrator is constructed with this context.

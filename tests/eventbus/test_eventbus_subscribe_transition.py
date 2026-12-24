@@ -217,7 +217,15 @@ class TestSubscribeCancelledBeforeReplay:
         from eventbus import subscribe_route
         from eventbus.auth import Principal, Role
 
-        async def _raise_cancelled(_func: Any) -> Any:
+        real_run = subscribe_route.run_with_db_lock
+        calls = 0
+
+        async def _raise_cancelled(func: Any) -> Any:
+            # The first call reads the start position; cancel the replay fetch.
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return await real_run(func)
             raise asyncio.CancelledError
 
         monkeypatch.setattr(subscribe_route, "run_with_db_lock", _raise_cancelled)

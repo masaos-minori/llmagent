@@ -308,8 +308,6 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
                 return 0
         self._clear_leftover_temp_files(src_path.stem)
         chunk_doc = self._read_source_data(src_path)
-        if chunk_doc is None:
-            return 0
         chunks = self._build_chunk_list(chunk_doc)
         chunking_strategy = "heading" if self._is_markdown_source(chunk_doc) else "text"
         written = self._write_chunk_files(
@@ -480,13 +478,13 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
 
     # ── File I/O ──────────────────────────────────────────────────────────────
 
-    def _read_source_data(self, src_path: Path) -> ChunkDocument | None:
-        """Read and parse a JSON crawl file; returns ChunkDocument or None on failure."""
-        try:
-            return _crawl_to_chunk_document(read_crawl_json(src_path))
-        except (FileNotFoundError, ChunkFormatError) as e:
-            logger.error("skip %s: %s", src_path.name, e)
-            return None
+    def _read_source_data(self, src_path: Path) -> ChunkDocument:
+        """Read and parse a JSON crawl file.
+
+        Raises ChunkFormatError or FileNotFoundError for an unreadable or invalid
+        file, so _iter_file_outcomes counts it as failed rather than skipped.
+        """
+        return _crawl_to_chunk_document(read_crawl_json(src_path))
 
     def _build_chunk_list(
         self, data: ChunkDocument

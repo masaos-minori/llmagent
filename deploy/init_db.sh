@@ -119,6 +119,8 @@ if ! (PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
     echo "[FATAL] eventbus.sqlite could not be created or does not match the canonical schema (see the eventbus.db_tools message above)." >&2
     echo "Automatic migration and version stamping are not supported." >&2
     echo "  1. Archive it with: python -m eventbus.db_tools rotate" >&2
+    echo "     (on a shape mismatch it writes the archive copy but exits non-zero;" >&2
+    echo "      keep the copy after PRAGMA integrity_check on it reports ok)" >&2
     echo "  2. Remove or rename the reported database at the configured db_path" >&2
     echo "  3. Re-run deploy/init_db.sh" >&2
     exit 1

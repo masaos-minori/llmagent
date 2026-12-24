@@ -342,17 +342,18 @@ class TestHealth:
 
     def test_health_broker_unavailable(self, client: TestClient) -> None:
         """Test that health endpoint returns degraded status when broker is unavailable."""
-        from unittest.mock import patch
+        from eventbus import app as eb_app
 
-        with patch(
-            "eventbus.health_route.get_broker", return_value=None
-        ) as mock_get_broker:
+        broker = eb_app.app.state.broker
+        eb_app.app.state.broker = None
+        try:
             resp = client.get("/health")
-            assert resp.status_code == 503
-            body = resp.json()
-            assert body["status"] == "degraded"
-            assert "broker_unavailable" in body["degraded_reasons"]
-            mock_get_broker.assert_called_once()
+        finally:
+            eb_app.app.state.broker = broker
+        assert resp.status_code == 503
+        body = resp.json()
+        assert body["status"] == "degraded"
+        assert "broker_unavailable" in body["degraded_reasons"]
 
     def test_health_503_when_dlq_task_stopped(self, client: TestClient) -> None:
         """Health endpoint returns HTTP 503 when DLQ task is not running."""
@@ -467,17 +468,18 @@ class TestHealth:
         self, client: TestClient
     ) -> None:
         """Broker backlog threshold check does not raise AttributeError when broker is None."""
-        from unittest.mock import patch
+        from eventbus import app as eb_app
 
-        with patch(
-            "eventbus.health_route.get_broker", return_value=None
-        ) as mock_get_broker:
+        broker = eb_app.app.state.broker
+        eb_app.app.state.broker = None
+        try:
             resp = client.get("/health")
-            assert resp.status_code == 503
-            body = resp.json()
-            assert body["status"] == "degraded"
-            assert "broker_unavailable" in body["degraded_reasons"]
-            mock_get_broker.assert_called_once()
+        finally:
+            eb_app.app.state.broker = broker
+        assert resp.status_code == 503
+        body = resp.json()
+        assert body["status"] == "degraded"
+        assert "broker_unavailable" in body["degraded_reasons"]
 
     def test_health_reports_no_failures_before_first_sweep(
         self, monitoring_client: TestClient

@@ -90,14 +90,10 @@ class TransactionManager:
                     # Delete the existing row before inserting the replacement
                     # so the UNIQUE constraint on documents.url is not violated.
                     self._doc_mgr.delete_existing_document(doc_id)
-                    # file:// and force replaces always write incoming metadata;
-                    # fresh or both-None HTTP payloads keep the resolve_incoming
-                    # guard before writing, so a stale payload can never regress
-                    # stored freshness.
-                    if not (is_local_file_url(url) or force):
-                        etag, last_modified, fetched_at = ETagManager(
-                            self._db, doc_id
-                        ).resolve_incoming(etag, last_modified, fetched_at)
+                    # The stored row is gone now, so the replacement always
+                    # persists the incoming etag, last_modified and fetched_at
+                    # (also when both validators are absent). Stale HTTP input
+                    # was already stopped by is_stale_incoming() above.
                 cursor = self._doc_store.insert(
                     url,
                     title,

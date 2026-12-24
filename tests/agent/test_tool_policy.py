@@ -5,14 +5,16 @@ Unit tests for tool_policy.py: risk classification, path/repo checks, pre-flight
 
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Mapping
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
 from agent.config_builders import build_agent_config
-from agent.config_dataclasses import AgentConfig
+from agent.config_dataclasses import AgentConfig, ApprovalConfig
 from agent.tool_audit import _extract_resource_scope
 from agent.tool_enums import OperationType, RiskLevel
 from agent.tool_exceptions import PolicyViolationError
@@ -105,10 +107,11 @@ def _cfg(**overrides: Any) -> AgentConfig:
         return build_agent_config(defaults)
 
 
-# Post-change shipped approval_shell_safe_prefixes (shellprefix001 seq 02): the config
-# gates the executable; the code-side safe-shape rule decides subcommand/flag
-# acceptability. Interpreters and test runners are absent from the list by design (REQ-006).
+# The shipped approval_shell_safe_prefixes plus an opted-in "git": the config gates the
+# executable; the code-side safe-shape rule decides subcommand/flag acceptability.
+# Interpreters and test runners are absent from the list by design (REQ-006).
 SHELL_PREFIXES_STRICT = ["ls", "cat", "echo", "git", "pwd", "find", "grep"]
+_SHIPPED_AGENT_TOML = Path(__file__).resolve().parents[2] / "config" / "agent.toml"
 
 
 def _runtime_tool(
@@ -2462,3 +2465,80 @@ class TestIsSideEffecting:
 
     def test_unknown_without_registry_is_side_effecting(self) -> None:
         assert is_side_effecting("write_file") is True
+
+
+class TestShellSafeShapeDenyByDefault:
+    """Only provably read-only shapes are auto-approved."""
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["git", "branch", "newname"],
+            ["git", "branch", "-f", "main", "HEAD~3"],
+            ["git", "branch", "-v", "newname"],
+            ["git", "branch", "--set-upstream-to=origin/main"],
+            ["git", "diff", "--ext-diff"],
+            ["git", "log", "--textconv"],
+            ["git", "log", "--output=out.txt"],
+            ["git", "show", "--show-signature"],
+            ["git", "log", "--format=%G?"],
+            ["git", "-c", "core.pager=x", "log"],
+            ["git", "grep", "--open-files-in-pager=sh", "x"],
+            ["find", ".", "-execdir", "touch", "x", "{}", "+"],
+            ["find", ".", "-okdir", "rm", "{}", "+"],
+            ["find", ".", "-fprint", "out"],
+            ["find", ".", "-fprintf", "out", "%p"],
+            ["find", ".", "-fprint0", "out"],
+            ["find", ".", "-fls", "out"],
+            ["find", ".", "-delete"],
+            ["find", "-L", "."],
+            ["grep", "-rn", "x", "."],
+            ["grep", "--recursive", "x", "."],
+            ["grep", "-f/etc/shadow", "a.txt"],
+            ["./git", "status"],
+        ],
+    )
+    def test_not_provably_read_only_prompts(self, argv: list[str]) -> None:
+        cfg = _cfg(approval_shell_safe_prefixes=SHELL_PREFIXES_STRICT)
+        reg = _write_registry(shell_run={})
+        assert classify_risk(cfg, "shell_run", {"argv": argv}, reg) == "high"
+
+    @pytest.mark.parametrize("source", ["shipped_config", "code_default"])
+    @pytest.mark.parametrize("argv", [["git", "status"], ["git", "diff"]])
+    def test_git_prompts_without_opt_in(self, argv: list[str], source: str) -> None:
+        """Repository git config can name programs, so git is not auto-approved."""
+        if source == "shipped_config":
+            prefixes = tomllib.loads(_SHIPPED_AGENT_TOML.read_text(encoding="utf-8"))[
+                "approval_shell_safe_prefixes"
+            ]
+        else:
+            prefixes = ApprovalConfig().approval_shell_safe_prefixes
+        cfg = _cfg(approval_shell_safe_prefixes=prefixes)
+        reg = _write_registry(shell_run={})
+        assert classify_risk(cfg, "shell_run", {"argv": argv}, reg) == "high"
+
+    def test_request_environment_prompts(self) -> None:
+        cfg = _cfg(approval_shell_safe_prefixes=SHELL_PREFIXES_STRICT)
+        reg = _write_registry(shell_run={})
+        args = {"argv": ["git", "diff"], "env": {"GIT_EXTERNAL_DIFF": "x"}}
+        assert classify_risk(cfg, "shell_run", args, reg) == "high"
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["git", "status", "--short"],
+            ["git", "log", "--oneline", "-5"],
+            ["git", "diff", "--stat", "HEAD~1"],
+            ["git", "show", "HEAD"],
+            ["git", "branch"],
+            ["git", "branch", "-a", "-vv"],
+            ["git", "branch", "--list", "feature/x"],
+            ["find", ".", "-type", "f", "-name", "a.py", "-mtime", "-7"],
+            ["grep", "-n", "-i", "x", "a.txt"],
+            ["ls", "-la"],
+        ],
+    )
+    def test_read_only_shape_is_auto_approved(self, argv: list[str]) -> None:
+        cfg = _cfg(approval_shell_safe_prefixes=SHELL_PREFIXES_STRICT)
+        reg = _write_registry(shell_run={})
+        assert classify_risk(cfg, "shell_run", {"argv": argv}, reg) == "none"

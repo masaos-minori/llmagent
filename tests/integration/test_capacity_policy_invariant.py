@@ -334,7 +334,7 @@ class TestAgentMonitorEntryPoint:
                 session_db_path=str(tmp_path / "session.sqlite"),
                 workflow_db_path=str(tmp_path / "workflow.sqlite"),
             ),
-            thresholds,
+            lambda: thresholds,
         )
         monitor.refresh()
         return monitor

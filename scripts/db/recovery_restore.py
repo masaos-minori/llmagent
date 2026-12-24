@@ -44,6 +44,24 @@ def build_restore_paths(db_path: Path) -> tuple[Path, Path, Path]:
     )
 
 
+def preserve_damaged_copy(db_path: Path) -> None:
+    """Copy the damaged database and its sidecars aside when no restore will run.
+
+    Copy only: the live files stay in place. A copy failure is logged and does not
+    replace the caller's failure result, which already leaves the original alone.
+    """
+    try:
+        archive = build_restore_paths(db_path)[0]
+        shutil.copy2(db_path, archive)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(str(db_path) + suffix)
+            if sidecar.exists():
+                shutil.copy2(sidecar, Path(str(archive) + suffix))
+        logger.info("Corrupt DB archived: %s", archive)
+    except (OSError, RuntimeError) as exc:
+        logger.error("Failed to preserve the damaged database %s: %s", db_path, exc)
+
+
 def _quarantine_sidecar_files(
     db_path: Path, quarantine_dir: Path
 ) -> list[tuple[Path, Path]]:

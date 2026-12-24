@@ -736,10 +736,8 @@ class TestFreshnessAtomicity:
 
     def test_both_none_http_payload_writes_incoming_validators(self) -> None:
         """AC-3: a non-forced HTTP payload with both validators absent is not
-        stale, so the replace runs. resolve_incoming cannot keep the stored
-        values here: TransactionManager.commit deletes the stored row before it
-        calls the guard, so the stored read finds nothing and the incoming
-        values are what persists (measured, not assumed).
+        stale, so the replace runs. TransactionManager.commit deletes the stored
+        row before the insert, so the incoming values are what persists.
         """
         conn, db = _make_freshness_db()
         doc_id = _seed_document(
@@ -775,9 +773,8 @@ class TestFreshnessAtomicity:
 
         Called after delete_existing_document, resolve_incoming returns the
         incoming values even for a payload that would keep stored freshness
-        against a live row (both-None with a stored row) — the branch that
-        test_ingester_etag_guard.py pins at unit level is unreachable at the
-        commit call site.
+        against a live row (both-None with a stored row). This is why commit()
+        does not call it after the delete.
         """
         conn, db = _make_freshness_db()
         doc_id = _seed_document(conn)

@@ -213,8 +213,19 @@ class TestClassifyRisk:
             == "none"
         )
 
-    def test_shell_run_git_log_returns_none(self) -> None:
-        cfg = _make_cfg()
+    def test_shell_run_git_log_without_opt_in_returns_high(self) -> None:
+        assert (
+            _classify_risk(
+                _make_cfg(),
+                "shell_run",
+                {"argv": ["git", "log", "--oneline", "-5"]},
+                make_producer_registry(),
+            )
+            == "high"
+        )
+
+    def test_shell_run_git_log_with_opt_in_returns_none(self) -> None:
+        cfg = _make_cfg(approval_shell_safe_prefixes=["git"])
         assert (
             _classify_risk(
                 cfg,

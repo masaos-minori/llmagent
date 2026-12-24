@@ -252,6 +252,11 @@ def _main() -> None:
 
     import uvicorn  # noqa: PLC0415
 
+    # uvicorn.Config configures only the uvicorn loggers; without a root handler
+    # the INFO audit records would be dropped.
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
     cfg = load_config(get_config_path())
     logger.info("eventbus starting on port=%d host=%s", cfg.port, cfg.host)
 

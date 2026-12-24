@@ -1518,10 +1518,8 @@ class TestForceRechunkPrune:
         assert old_count >= 1
         before = [p.name for p in _chunk_series(tmp_path / "chunk", "page")]
         src.write_text("{ not json", encoding="utf-8")
-        assert (
+        with pytest.raises(ChunkFormatError):
             _make_prune_splitter(tmp_path, max_chunk=600).process_file(src, force=True)
-            == 0
-        )
         assert [p.name for p in _chunk_series(tmp_path / "chunk", "page")] == before
 
     def test_chunking_error_preserves_existing_series(self, tmp_path: Path) -> None:
@@ -2590,3 +2588,14 @@ class TestSkipPath:
         assert result.processed == 0
         assert result.failed == 0
         assert result.failures == {}
+
+    def test_invalid_source_without_active_generation_is_classified_failed(
+        self, tmp_path: Path
+    ) -> None:
+        """An unreadable source that must be read fails the run."""
+        src = _write_prune_src(tmp_path, "broken", _LONG_SINGLE)
+        src.write_bytes(b"{ not valid json")
+        result = _make_prune_splitter(tmp_path).run_all()
+        assert result.failed == 1
+        assert result.skipped == 0
+        assert list(result.failures) == [src]
