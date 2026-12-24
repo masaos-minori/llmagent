@@ -118,6 +118,8 @@ A generated projection is not a competing copy: the code remains the sole canoni
 
 ## Implementation Notes
 
+The generated-document list is `DOMAIN_DOCS` in `tools/generate_reference_table.py`, and the fact manifests are the contract manifests under `registry/manifests/`.
+
 ### Contract Manifest Extension
 
 `generate_reference_table.py` manifest mode extends this document class with machine-readable outputs: `registry/manifests/*.yaml` (schema `schemas/contract_manifest.json`) hold the entries that the guarded Markdown blocks are rendered from (the fact manifests). Manifests follow the same rule as the blocks — generated from live code, never hand-edited, drift-checked by the same tool: `--check` fails when a committed manifest diverges from its live sources or a guarded block diverges from its committed manifest.
