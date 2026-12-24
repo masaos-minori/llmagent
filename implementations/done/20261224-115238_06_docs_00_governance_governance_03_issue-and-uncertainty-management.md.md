@@ -1,35 +1,33 @@
 ## Goal
-Record the owner's decision on AAL-047 or revert the amendment (`REQ-002`). OWNER-GATED.
+Remove the ledger entries of the resolved IDs AAL-045 to AAL-050 (`REQ-003`). OWNER-GATED.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- The `Current Decision Approval (pending)` bullet tied to AAL-047 in the Approval Record. OWNER-GATED.
+- Part 5: the entries `#### AAL-045` through `#### AAL-050`, only for IDs the owner resolved. OWNER-GATED.
 
 ## Assumptions
-- Nothing here can be implemented before the owner states approver (role), date, reference, and approve or reject for AAL-047.
 - OWNER GATE: approving AAL-045 to AAL-050 needs an approver role, date, and reference stated by the owner; none is recorded. The implementer MUST NOT write an approver, date, or approval text the owner did not state (governance_03 Part 5).
+- Cross-plan: the earlier approval Plan's open procedure removes AAL-021, 022, 023, 044 from the same file; each removes different entries.
 
 ## Design decisions
-- On approval: replace the pending bullet by a `Current Decision Approval` bullet in the minimal form of governance_01 (Acceptance Evidence Standard), citing the owner-stated role, date, and reference. On rejection: restore INV-03 from the previous commit (git history), then delete the pending bullet. Never write a personal name.
+- Remove only the entries whose ADR bullet was replaced or reverted by documents 01 to 05; never renumber the remaining entries.
 
 ## Alternatives considered
 - A second set of procedures for AAL-021 to 023 and AAL-044: rejected in the Plan Design (the open procedures of the earlier approval Plan already carry them).
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`
+`docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Procedure
-- Obtain the owner statement for AAL-047 (see Assumptions).
-- Edit the bullet tied to AAL-047 accordingly; keep unrelated Approval Record bullets untouched.
+- After documents 01 to 05 record the owner decisions, delete each resolved `#### AAL-0NN` entry block of AAL-045 to AAL-050.
 
 ### Method
-- Use Edit on the exact bullet text (`rg -n "AAL-047" docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`). Never infer an approver or date.
+- Use Edit per entry; read the entry first; keep the blank-line layout between entries.
 
 ### Details
-- Amendment content: INV-03 is narrowed to the state-machine distinction between execution failure and verification failure.
-- Run `uv run python tools/check_adr_structure.py` after the edit; `tools/check_adr_preservation.py` always errors on Approval changes and is reviewed by hand.
 - Status in this run: Deferred, the owner has not answered.
+- If the owner leaves an ID undecided, keep its entry and its pending bullet.
 
 ## Compatibility considerations
 - Documentation only; decision text changes only by reverting a rejected amendment.
@@ -42,14 +40,14 @@ N/A: revert the commit.
 
 ## Validation plan
 - `uv run python tools/check_adr_structure.py`
-- `uv run python tools/check_adr_reference.py`
+- `uv run python tools/check_docs_structure.py "docs/**/*.md"`
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- The bullet tied to AAL-047 is replaced by the owner-stated approval or the amendment is reverted; no pending bullet for AAL-047 remains.
+- No ledger entry remains for an ID without a pending bullet, and no pending bullet cites a removed entry.
 
 ## Out of Scope
-- Decision text other than reverting a rejected amendment; other Approval Record bullets.
+- Entries of other IDs.
 
 - AAL-021, 022, 023, 044 (the earlier approval Plan's procedures) and the Decision Detail 16 wording Plan.
 
@@ -58,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Applied in session 2026-12-24; checkers and gates pass |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | — | Applied in session 2026-12-24; checkers and gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +71,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-113006_adrfu005_owner-approval-ten-aal.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-114124_adrfu005_owner-approval-ten-aal.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-115238
-- **Related target files**: `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`
+- **Related target files**: `docs/00_governance/governance_03_issue-and-uncertainty-management.md`

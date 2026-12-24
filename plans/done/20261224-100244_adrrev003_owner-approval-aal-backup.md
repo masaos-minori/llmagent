@@ -117,10 +117,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Owner decision input for the four entries | Pending | — | — | |
-| 2 | ADR-003 and ADR-008 approval and backup edits | In Progress | — | — |  |
-| 3 | Ledger and index updates | In Progress | — | — |  |
-| 4 | Verification | Pending | — | — | |
+| 1 | Owner decision input for the four entries | Completed | — | — |  |
+| 2 | ADR-003 and ADR-008 approval and backup edits | Completed | — | 20261224-120809 |  |
+| 3 | Ledger and index updates | Completed | — | 20261224-120809 |  |
+| 4 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,10 +130,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-102849_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-102849_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-102849_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-102849_04_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-102849_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-102849_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-102849_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-102849_04_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

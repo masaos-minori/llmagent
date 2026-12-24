@@ -188,7 +188,7 @@ Not applicable
   three exemptions, the zero-importer dead-code treatment, and the per-candidate approval gate).
   Approval of the rule does not approve any individual merge; each candidate remains gated until its
   own owner approval.
-- **Current Decision Approval (pending)**: ADR-019 Decisions 3 and 5 are reworded so that they no longer name specific modules or a recorded inventory; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-049.
+- **Current Decision Approval (amendment, 2026-12-24)**: ADR-019 Decisions 3 and 5 are reworded so that they no longer name specific modules or a recorded inventory. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-049.
 
 ## Related ADRs
 

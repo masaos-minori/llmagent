@@ -61,8 +61,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | In Progress | — | — | Backup-method amendment and pending bullet done (AAL-046); AAL-044 closure awaits the owner statement |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Owner approval recorded (session 2026-12-24); checkers and gates pass |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | — | Owner approval recorded (session 2026-12-24); checkers and gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

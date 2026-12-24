@@ -115,7 +115,7 @@ entries:
   - tests/shared/test_tool_registry.py
   - tests/shared/test_tool_safety_tiers.py
   gate: Non-Blocking
-  invariant: 'INV-04 (Decision Detail #15, approval pending, AAL-021)'
+  invariant: 'INV-04 (Decision Detail #15)'
   status: Confirmed
   timing: CI
 - adr: ADR-003

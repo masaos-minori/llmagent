@@ -400,8 +400,6 @@ A register of ADR decision-text changes that are written into an ADR but still a
 
 Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Scope.
 
-AAL-021, AAL-022, and AAL-023 are blocked: the owner decision was requested on 2026-12-19 and is not given, so they are not promoted.
-
 ### Rules
 
 - An entry ID is `AAL-NNN` (three digits, ascending). An ADR's `Current Decision Approval (pending)` bullet MUST cite its entry ID, and every cited ID MUST have an entry here (`tools/check_adr_structure.py`).
@@ -410,95 +408,14 @@ AAL-021, AAL-022, and AAL-023 are blocked: the owner decision was requested on 2
 
 ### Active Items
 
-#### AAL-021
+#### AAL-051
 
-- **ID:** AAL-021
+- **ID:** AAL-051
 - **ADR:** ADR-003
-- **Decision:** Drift validation aborts startup (severity wording of Decision Detail #15 corrected)
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail #15
-
-#### AAL-022
-
-- **ID:** AAL-022
-- **ADR:** ADR-003
-- **Decision:** Security Posture exclusion from RuntimeToolRegistry and its startup consequence
+- **Decision:** Decision Detail 16 states that an unreachable or not-ready server is also excluded from RuntimeToolRegistry and that ADR-004's availability rules decide the startup consequence.
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #16
-
-#### AAL-023
-
-- **ID:** AAL-023
-- **ADR:** ADR-003
-- **Decision:** Dynamic health hints are advisory error metadata
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail #17
-
-#### AAL-044
-
-- **ID:** AAL-044
-- **ADR:** ADR-008
-- **Decision:** The four `audit.sqlite` cells of the Recovery Policy Matrix that this plan makes true: recovery source, manual restore, backup method, and physical integrity verification.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** `audit.sqlite` column of the Recovery Policy Matrix
-
-#### AAL-045
-
-- **ID:** AAL-045
-- **ADR:** ADR-012
-- **Decision:** DD-05 and INV-05 apply the Dirty Worktree guard to `git_checkout` and `git_pull` only; `git_add`, `git_commit`, and `git_push` are not subject to it.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail #5 and INV-05
-
-#### AAL-046
-
-- **ID:** AAL-046
-- **ADR:** ADR-008
-- **Decision:** Backup-method statements of `rag.sqlite`, `session.sqlite`, and `workflow.sqlite` state the SQLite online backup API with an archive verified at archive time.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Background and the Backup method row of the Recovery Policy Matrix
-
-#### AAL-047
-
-- **ID:** AAL-047
-- **ADR:** ADR-001
-- **Decision:** INV-03 is narrowed to the state-machine distinction between execution failure and verification failure, and states that the production verify stage performs no independent verification.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** INV-03
-
-#### AAL-048
-
-- **ID:** AAL-048
-- **ADR:** ADR-006
-- **Decision:** Decision Detail 19 states the zero-participant purge eligibility and a Review Trigger for the first EventBus consumer.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 19 and Review Triggers
-
-#### AAL-049
-
-- **ID:** AAL-049
-- **ADR:** ADR-019
-- **Decision:** Decisions 3 and 5 are reworded to drop the named modules and the recorded inventory.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Details 3 and 5
-
-#### AAL-050
-
-- **ID:** AAL-050
-- **ADR:** ADR-008
-- **Decision:** ADR-008 states the store scope by the Recovery Policy Matrix and removes the store counts.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** title, Summary, DD-25, DD-26, INV-19, verification table
 
 ## Resolution Rules
 
