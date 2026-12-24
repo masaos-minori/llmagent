@@ -67,6 +67,12 @@ def test_publish_inserts_event(client: TestClient, tmp_path: Path) -> None:
     body = r.json()
     assert body["event_id"] == ev["event_id"]
     assert body["seq"] >= 1
+    with sqlite3.connect(tmp_path / "eventbus.sqlite") as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM events WHERE event_id = ?",
+            (ev["event_id"],),
+        ).fetchone()[0]
+    assert count == 1
     assert not (tmp_path / "storage" / "events.jsonl").exists()
 
 

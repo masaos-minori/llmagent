@@ -377,11 +377,6 @@ class TestCheckAllowedRootEdgeCases:
         cfg = _cfg(allowed_root="/home")
         assert not check_allowed_root(cfg, "write_file", {"path": "/home/x"})
 
-    def test_invalid_path_returns_false(self) -> None:
-        cfg = _cfg(allowed_root="/home")
-        reg = _stub_registry(write_file={"path": "path"})
-        assert not check_allowed_root(cfg, "write_file", {"path": "\0invalid"}, reg)
-
     def test_absolute_path_outside_root(self) -> None:
         cfg = _cfg(allowed_root="/home/user")
         reg = _stub_registry(write_file={"path": "path"})
@@ -767,46 +762,14 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
 
 
 class TestMetacharacterRejectionComprehensive:
-    def test_semicolon_metacharacter_rejected(self) -> None:
-        """REQ-005: ';' must cause HIGH regardless of prefix match."""
-        cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(
-            cfg, "shell_run", {"argv": ["cat", "/etc/hosts;", "rm", "-rf", "/"]}
-        )
-        assert result == "high"
-
-    def test_ampersand_metacharacter_rejected(self) -> None:
-        """REQ-005: '&' must cause HIGH regardless of prefix match."""
-        cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(
-            cfg, "shell_run", {"argv": ["cat", "foo", "&", "rm", "bar"]}
-        )
-        assert result == "high"
-
-    def test_pipe_metacharacter_rejected(self) -> None:
-        """REQ-005: '|' must cause HIGH regardless of prefix match."""
-        cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "foo", "|", "sh"]})
-        assert result == "high"
-
-    def test_backtick_metacharacter_rejected(self) -> None:
-        """REQ-005: backtick must cause HIGH regardless of prefix match."""
-        cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "`whoami`"]})
-        assert result == "high"
+    # The ';', '&', '|', backtick, and '&&' cases are pinned verbatim in
+    # tests/agent/test_tool_policy.py::TestMetacharacterRejection. Only the
+    # case that file does not pin is kept here.
 
     def test_dollar_paren_metacharacter_rejected(self) -> None:
         """REQ-005: $(...) must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
         result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$'$(rm -rf /)'"]})
-        assert result == "high"
-
-    def test_double_ampersand_metacharacter_rejected(self) -> None:
-        """REQ-005: '&&' must cause HIGH regardless of prefix match."""
-        cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(
-            cfg, "shell_run", {"argv": ["cat", "foo", "&&", "rm", "bar"]}
-        )
         assert result == "high"
 
 

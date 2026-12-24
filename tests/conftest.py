@@ -104,11 +104,6 @@ def _build_isolated_root() -> Path:
     return root
 
 
-_VEC_TABLE_RE = re.compile(
-    r"CREATE VIRTUAL TABLE IF NOT EXISTS \w+ USING vec0\(.*?\);", re.DOTALL
-)
-
-
 def _provision_databases() -> None:
     """Create empty, initialized databases in the isolation root.
 
@@ -145,7 +140,9 @@ def _provision_databases() -> None:
             create(cfg)
         except (sqlite3.OperationalError, ValueError):
             # sqlite-vec is unavailable: create the schema without the vec0 tables.
-            sql = _VEC_TABLE_RE.sub("", build_sql(get_embedding_dims()))
+            from tests.shared.vec0_ddl_helpers import strip_vec0
+
+            sql = strip_vec0(build_sql(get_embedding_dims()))
             conn = sqlite3.connect(db_path)
             try:
                 conn.executescript(sql)

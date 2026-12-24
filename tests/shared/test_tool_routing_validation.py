@@ -301,37 +301,9 @@ class TestRoutingAuthority:
         assert old_id != new_id
 
 
-class TestDisabledServerExclusion:
-    def test_disabled_server_tools_not_included(self) -> None:
-        """Tools from a disabled server should not appear in the registry."""
-        from unittest.mock import MagicMock
-
-        disabled_cfg = MagicMock()
-        disabled_cfg.is_disabled = True
-
-        tool = build_fixture_runtime_tool(name="write_file", server_key="disabled_srv")
-        reg = RuntimeToolRegistry(
-            {tool.name: tool},
-            server_configs={"disabled_srv": disabled_cfg},
-            allowed_servers=frozenset(["disabled_srv"]),
-        )
-        assert "write_file" not in reg.all_tools()
-
-    def test_enabled_server_tools_are_included(self) -> None:
-        """Tools from an enabled server should appear in the registry."""
-        from unittest.mock import MagicMock
-
-        enabled_cfg = MagicMock()
-        enabled_cfg.is_disabled = False
-
-        tool = build_fixture_runtime_tool(name="read_file", server_key="enabled_srv")
-        reg = RuntimeToolRegistry(
-            {tool.name: tool},
-            server_configs={"enabled_srv": enabled_cfg},
-            allowed_servers=frozenset(["enabled_srv"]),
-        )
-        tool_names = {t.name for t in reg.all_tools()}
-        assert "read_file" in tool_names
+# Disabled- and enabled-server exclusion is pinned verbatim in
+# tests/shared/test_runtime_tool_registry.py::TestDisabledServerExclusion.
+# Routing-authority pins stay here.
 
 
 class TestApplyPolicyReversibility:

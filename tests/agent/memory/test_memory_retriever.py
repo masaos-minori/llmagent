@@ -37,6 +37,7 @@ from db.schema_sql import build_session_schema_sql
 from shared.vector_validation import get_embedding_dims
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.shared.vec0_ddl_helpers import plainize_vec0, strip_vec0
 
 # Alias kept for test readability
 MemoryRetriever = HybridRetriever
@@ -56,11 +57,6 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
     ),
 }
 
-_VEC0_STMT_RE = re.compile(
-    r"CREATE VIRTUAL TABLE IF NOT EXISTS (\w+) USING vec0\(.*?\n    \)",
-    re.DOTALL,
-)
-
 # sqlite_master also lists each fts5 table's shadow tables, which the DDL text does not name, and
 # its own bookkeeping table for an AUTOINCREMENT column.
 _FTS5_SHADOW_SUFFIXES = ("_config", "_content", "_data", "_docsize", "_idx")
@@ -76,20 +72,13 @@ def _ddl_table_names(ddl: str) -> set[str]:
 
 
 def _plain_ddl(ddl: str) -> str:
-    """The DDL text with each vec0 table replaced by its plain stand-in."""
-
-    def sub(match: re.Match[str]) -> str:
-        name = match.group(1)
-        if name not in _VEC0_PLAIN_SUBSTITUTES:
-            raise AssertionError(f"no plain stand-in defined for vec0 table {name!r}")
-        return _VEC0_PLAIN_SUBSTITUTES[name]
-
-    return _VEC0_STMT_RE.sub(sub, ddl)
+    """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
+    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
 
 
 def _no_vec_ddl(ddl: str) -> str:
-    """The DDL text without the vec0 statements, which is the missing-Vector shape."""
-    return _VEC0_STMT_RE.sub("", ddl)
+    """The DDL text without the vec0 statements: the missing-Vector shape."""
+    return strip_vec0(ddl)
 
 
 def _observed_tables(conn: sqlite3.Connection) -> set[str]:

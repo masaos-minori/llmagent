@@ -30,6 +30,8 @@ from shared.episodic_values import (
     RESOLUTION_STATE_VALUES,
 )
 
+from tests.shared.vec0_ddl_helpers import plainize_vec0
+
 # ── In-memory SQLite helper ───────────────────────────────────────────────────
 
 
@@ -63,24 +65,10 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
     ),
 }
 
-_VEC0_STMT_RE = re.compile(
-    r"CREATE VIRTUAL TABLE IF NOT EXISTS (\w+) USING vec0\(.*?\n    \)",
-    re.DOTALL,
-)
-
 
 def _fallback_from_canonical(ddl: str) -> str:
-    """Canonical DDL with each vec0 virtual table replaced by a plain-table
-    stand-in. The fingerprint compares virtual tables by name only (UNK-01), so
-    the stand-ins satisfy the shape gate without the sqlite-vec extension."""
-
-    def sub(m: re.Match[str]) -> str:
-        name = m.group(1)
-        if name not in _VEC0_PLAIN_SUBSTITUTES:
-            raise AssertionError(f"no plain stand-in defined for vec0 table {name!r}")
-        return _VEC0_PLAIN_SUBSTITUTES[name]
-
-    return _VEC0_STMT_RE.sub(sub, ddl)
+    """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
+    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
 
 
 _SESSION_SCHEMA = _fallback_from_canonical(build_session_schema_sql(EMBED_DIMS))

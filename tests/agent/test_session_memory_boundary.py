@@ -23,6 +23,7 @@ from agent.session import AgentSession
 from db.schema_sql import build_session_schema_sql
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.shared.vec0_ddl_helpers import plainize_vec0
 
 # Fixture dimension for the DDL text the fixture is built from. The plain stand-in carries no
 # vec0 dimension, so this value never reaches a compared shape.
@@ -35,11 +36,6 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
         "(event_id TEXT PRIMARY KEY, embedding BLOB)"
     ),
 }
-
-_VEC0_STMT_RE = re.compile(
-    r"CREATE VIRTUAL TABLE IF NOT EXISTS (\w+) USING vec0\(.*?\n    \)",
-    re.DOTALL,
-)
 
 _SESSION_TABLES = {"sessions", "messages", "session_diagnostics"}
 
@@ -58,15 +54,8 @@ def _ddl_table_names(ddl: str) -> set[str]:
 
 
 def _plain_ddl(ddl: str) -> str:
-    """The DDL text with each vec0 table replaced by its plain stand-in."""
-
-    def sub(match: re.Match[str]) -> str:
-        name = match.group(1)
-        if name not in _VEC0_PLAIN_SUBSTITUTES:
-            raise AssertionError(f"no plain stand-in defined for vec0 table {name!r}")
-        return _VEC0_PLAIN_SUBSTITUTES[name]
-
-    return _VEC0_STMT_RE.sub(sub, ddl)
+    """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
+    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
 
 
 def _memory_names(ddl: str) -> set[str]:

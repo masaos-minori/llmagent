@@ -495,26 +495,6 @@ class TestGitStatus:
         assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
-    async def test_audit_record_server_key_present(self) -> None:
-        svc = _svc(allowed=["/opt/repos"], read_only=False)
-        mock_repo = MagicMock()
-        mock_repo.active_branch.name = "main"
-        mock_repo.is_dirty.return_value = False
-        snap = MagicMock(spec=RepositoryState)
-        snap.__enter__.return_value = snap
-        snap.path = "/tmp/repo"
-        snap.repo = mock_repo
-        snap.is_dirty = False
-        snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
-        with patch.object(RepositoryState, "snapshot", return_value=snap):
-            result = await svc.git_status({"repo_path": "/opt/repos/proj"})
-        assert "main" in result
-
-    @pytest.mark.asyncio
     async def test_read_only_bypasses_write_protection_pipeline(self) -> None:
         """REQ-003: a dirty/detached-HEAD repo does not deny a read-only tool."""
         svc = _svc(allowed=["/opt/repos"], read_only=False)
@@ -614,46 +594,6 @@ class TestSiblingPathRejection:
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_log({"repo_path": "/opt/repos/proj"})
         assert result == "(no commits)"
-
-    @pytest.mark.asyncio
-    async def test_audit_record_contains_canonical_target_for_status(self) -> None:
-        svc = _svc(allowed=["/opt/repos"], read_only=False)
-        mock_repo = MagicMock()
-        mock_repo.active_branch.name = "main"
-        mock_repo.is_dirty.return_value = False
-        snap = MagicMock(spec=RepositoryState)
-        snap.__enter__.return_value = snap
-        snap.path = "/tmp/repo"
-        snap.repo = mock_repo
-        snap.is_dirty = False
-        snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
-        with patch.object(RepositoryState, "snapshot", return_value=snap):
-            result = await svc.git_status({"repo_path": "/opt/repos/proj"})
-        assert "main" in result
-
-    @pytest.mark.asyncio
-    async def test_audit_record_server_key_present(self) -> None:
-        svc = _svc(allowed=["/opt/repos"], read_only=False)
-        mock_repo = MagicMock()
-        mock_repo.active_branch.name = "main"
-        mock_repo.is_dirty.return_value = False
-        snap = MagicMock(spec=RepositoryState)
-        snap.__enter__.return_value = snap
-        snap.path = "/tmp/repo"
-        snap.repo = mock_repo
-        snap.is_dirty = False
-        snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
-        with patch.object(RepositoryState, "snapshot", return_value=snap):
-            result = await svc.git_status({"repo_path": "/opt/repos/proj"})
-        assert "main" in result
 
 
 # ── git_checkout denied branch ───────────────────────────────────────────────

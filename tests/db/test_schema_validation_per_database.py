@@ -18,7 +18,6 @@ degrade into a no-op.
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -44,10 +43,7 @@ from shared.mcp_dedup import _USER_VERSION as dedup_user_version
 from shared.mcp_dedup import DedupStore, DedupStoreError
 from shared.schema_fingerprint import REFUSAL_MESSAGE, build_fingerprint
 
-_VEC0_STATEMENT_RE = re.compile(
-    r"CREATE VIRTUAL TABLE IF NOT EXISTS \w+ USING vec0\(.*?\);",
-    re.DOTALL,
-)
+from tests.shared.vec0_ddl_helpers import strip_vec0
 
 
 def _without_vec0(sql: str) -> str:
@@ -56,7 +52,7 @@ def _without_vec0(sql: str) -> str:
     Mirrors tests/db/test_create_schema.py: the fingerprint gate is exercised
     without loading sqlite-vec. fts5 statements stay; fts5 ships with SQLite.
     """
-    return _VEC0_STATEMENT_RE.sub("", sql)
+    return strip_vec0(sql)
 
 
 def _executescript(path: Path, sql: str) -> None:

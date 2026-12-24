@@ -476,35 +476,12 @@ class TestLoadAllStrictMode:
 
 
 class TestUnknownTopLevelKeyRejection:
-    """Tests for unknown top-level key rejection in production."""
+    """Tests for unknown top-level key rejection in production.
 
-    def test_unknown_top_level_key_rejected_in_production(self) -> None:
-        """Assert that an unknown/mistyped top-level config key is rejected in production."""
-        from agent.production_config_validator import ProductionConfigValidator
-
-        validator = ProductionConfigValidator()
-        result = validator.validate({"unknown_mistyped_key": "value"})
-        assert len(result.errors) > 0
-        assert any("unknown" in e.lower() for e in result.errors)
-
-    def test_known_keys_pass_in_production(self) -> None:
-        """Assert that known keys derived from dataclass fields pass validation."""
-        from agent.production_config_validator import ProductionConfigValidator
-
-        # llm_url is a field name in LLMConfig; allowed_root is required by
-        # the production validator; sqlite_vec_so is a required non-empty value
-        # for processes that open rag.sqlite or session.sqlite.
-        validator = ProductionConfigValidator()
-        result = validator.validate(
-            {
-                "llm_url": "http://localhost:8080",
-                "allowed_root": "/opt/llm",
-                # build_agent_config() resolves the typed DB configuration from the mapping, so the fixture supplies the mirrored path keys.
-                **SHIPPED_DB_PATH_KEYS,
-                "sqlite_vec_so": "/opt/llm/sqlite-vec/vec0.so",
-            }
-        )
-        assert len(result.errors) == 0
+    The generic unknown-key and known-keys pins are owned by
+    tests/agent/test_startup.py::TestUnknownTopLevelKeyRejection; only the
+    capacity- and retention-shaped pins are kept here.
+    """
 
     def test_capacity_keys_pass_in_production(self) -> None:
         """REQ-003, AC-2: the capacity keys are accepted because they are derived from
