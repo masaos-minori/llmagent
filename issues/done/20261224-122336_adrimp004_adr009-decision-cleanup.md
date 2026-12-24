@@ -11,6 +11,7 @@ ADR-009 repeats one rule in two Decision Details, states one non-normatively, an
 - Decision Detail 4 reads "Japanese text can use values normalized by Sudachi or similar tools", which sets no rule.
 - The invariants skip INV-09 ("INV-09 is not used"); Decision Detail 9 maps to INV-08 and Decision Detail 11 to INV-10, so the two numberings are offset.
 - The behavior itself matches the code: `COALESCE(normalized_content, content)` in `scripts/db/schema_sql.py` (trigger) and `scripts/agent/services/rag_maintenance_service.py` (rebuild); `scripts/rag/stages/augment.py` does not reference `normalized_content` (Explicit in code: `rg -n "COALESCE\(normalized_content" scripts`).
+- Adversarial verification (2026-12-24, issue-to-plan): no document outside the ADR cites an `ADR-009 Decision` number (`rg -n "ADR-009 Decision" docs`, excluding ADR-009 itself, has no hit), so renumbering Decision Details would not break external citations; citations inside ADR-009 and the index still need a check.
 
 ## Problem
 Redundant and non-normative text in an approved ADR dilutes the rules that matter.

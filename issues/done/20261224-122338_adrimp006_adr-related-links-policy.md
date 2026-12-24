@@ -10,6 +10,7 @@ Low
 - A scan of the `## Related ADRs` sections of the 18 ADR files found 27 one-directional links; many point to foundational ADRs (ADR-002, ADR-004) from dependents (script run in this review; not a repository tool, so the count is Derived and should be re-run by the implementer with `rg -n "^- ADR-" docs/10_adr/adr_02_*.md`).
 - `tools/check_adr_reference.py` does not flag one-directional links (Explicit in code: it reports no issue today).
 - `docs/10_adr/adr_00_document-guide.md` states no reciprocity rule (Needs confirmation by reading the guide).
+- Adversarial verification (2026-12-24, issue-to-plan): the index already treats reciprocity as the exception: `docs/10_adr/adr_01_index.md` section "Intentional Circular References" lists the bidirectional pairs as intentional and says the authority graph owns normative edges (acyclic by rule). One-directional Related ADRs links are therefore the default and need no repair; the value of this issue is one explicit sentence in the guide, so the scope stays minimal.
 
 ## Problem
 Without a stated rule, readers cannot tell whether a missing back-link is an omission or a design choice.

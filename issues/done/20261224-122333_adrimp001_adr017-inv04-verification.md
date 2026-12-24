@@ -12,15 +12,18 @@ ADR-017 INV-04 states that a token value never appears in log output or audit re
 - No test captures logs while a request with a Bearer header passes the middleware; the only `caplog` use near the middleware tests (`tests/mcp_servers/test_mcp_server_base.py`, the SystemExit test) is unrelated (Explicit in code).
 - A scan for logger calls that mention a token or the Authorization header under `scripts/mcp_servers`, `scripts/agent/startup_validation.py`, and the agent config modules found none (`rg -n "logger\.\w+\(.*(token|Authorization)"`); that is a grep, not a proof, so the absence of a leak is Needs confirmation.
 - The ADR-017 Known Deviations section says "Not applicable".
+- Adversarial verification (2026-12-24, issue-to-plan): the claim is partly refuted. A log redaction mechanism exists: `shared.logger.register_secret()` and the redaction filter; `scripts/shared/mcp_config.py` registers every resolved `auth_token` and control token (lines 419 and 426), `scripts/shared/http_transport.py` and `scripts/mcp_servers/control_api.py` register theirs, and tests exist: `tests/shared/test_logger.py` (redaction of registered secrets, including exception text) and `tests/integration/test_production_security_regression.py::test_mcp_auth_token_redacted_in_logs` (Explicit in code: `rg -n "register_secret" scripts tests`). ADR-017 neither cites this mechanism nor those tests.
+- The tool-auth middleware itself writes no log line and no audit record (`scripts/mcp_servers/server.py` `_auth_middleware` returns 401 or calls `call_next`; the only logger call in that function group is the idempotency warning, which names the tool, not a header) (Explicit in code).
+- Residual gap (Strongly implied by code): the server process reads its own token through the server configuration and `require_auth_token()`; `scripts/mcp_servers/server.py` does not call `register_secret()` for the tool token, so redaction of the tool token in server-side logs relies on no code logging it. Needs confirmation whether the server configuration loader registers it.
 
 ## Problem
-A security invariant is presented as verified while the log and audit paths are not tested; a future logging change could leak a token without any test failing.
+INV-04 is verified only by the exception wording, while an existing redaction mechanism and its tests are not cited; the server-side tool token may not be registered with the redaction filter, so a future log line in a server process could leak it.
 
 ## Reason for Change
 INV-04 is a security statement. The gap costs one test or one honest status word; no time pressure, but the exposure grows with every new log line in the request path.
 
 ## Implementation Intent
-Prefer a behavior test: send authorized and unauthorized requests through the middleware with a known token value and assert that no captured log record and no audit record contains it. If the owner prefers not to add a test now, record INV-04 as partially verified in the ADR and the index row.
+First cite the existing redaction mechanism and tests in INV-04's verification. Then decide the residual gap: either register the server-side tool token with the redaction filter (a code change) or add a behavior test that sends authorized and unauthorized requests through the middleware with a known token and asserts that no captured log record contains it. If the owner prefers not to add a test now, record INV-04 as partially verified in the ADR and the index row.
 
 ## Target Files or Areas
 - `docs/10_adr/adr_02_03_017_mcp-authentication.md`
