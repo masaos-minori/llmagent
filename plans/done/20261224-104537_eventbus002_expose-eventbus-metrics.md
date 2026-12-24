@@ -39,7 +39,7 @@ Add the four missing counters and expose the default Prometheus registry on an a
 |---|---|---|---|---|---|---|
 | `scripts/eventbus/health_route.py` | Modify: add the `GET /metrics` route. | No route serves the registry. | REQ-002; AC-2 | `rg '/metrics' scripts/eventbus` finds nothing (checked in Step 2) | `tests/eventbus/test_eventbus_auth.py` | Verified |
 | `scripts/eventbus/publish_route.py` | Modify: add the publish counter. | Publishes are not counted. | REQ-001; AC-1 | existing counter in the module (checked in Step 2) | `tests/eventbus/test_eventbus_health.py` | Verified |
-| `scripts/eventbus/ack_route.py` | Modify: add the ACK, NACK, and DLQ promotion counters. | These are not counted. | REQ-001; AC-1 | `_do_ack` and `_nack_and_promote` (checked in Step 2) | `tests/eventbus/test_eventbus_health.py` | Verified |
+| `scripts/eventbus/ack_route.py` | Modify: add the ACK and NACK counters. | These are not counted. | REQ-001; AC-1 | `_do_ack` and `nack` (checked in Step 2) | `tests/eventbus/test_eventbus_health.py` | Verified |
 | `tests/eventbus/test_eventbus_route_registry.py` | Modify: add the route and its role to the expected tables. | The registry test locks the route set. | REQ-003; AC-3 | `EXPECTED_ROUTES` (checked in Step 2) | `tests/eventbus/test_eventbus_route_registry.py` | Verified |
 | `tests/eventbus/test_eventbus_auth.py` | Modify: add the 401, 403, and 200 cases. | Authorization of the new route must be locked. | REQ-002; AC-2 | the production route wiring cases (checked in Step 2) | `tests/eventbus/test_eventbus_auth.py` | Verified |
 | `tests/eventbus/test_eventbus_health.py` | Modify: add counter increment cases. | No test reads these counters. | REQ-001; AC-1 | existing health tests (checked in Step 2) | `tests/eventbus/test_eventbus_health.py` | Verified |
@@ -47,6 +47,7 @@ Add the four missing counters and expose the default Prometheus registry on an a
 | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | Modify: add GET `/metrics` to the Monitoring routes. | The ADR lists routes per role. | REQ-003; AC-3 | Decision Detail 2 (checked in Step 2) | N/A: no test covers it | Verified |
 | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Modify: remove the metrics known gap and name the counters. | It records the gap. | REQ-003; AC-3 | the metrics bullet (checked in Step 2) | N/A: no test covers it | Verified |
 | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | Modify: replace the no-scrape-endpoint statement. | It says no endpoint is served. | REQ-003; AC-3 | `rg 'scrape' docs/24_eventbus` (checked in Step 2) | N/A: no test covers it | Verified |
+| `scripts/eventbus/dlq.py` | Modify: add the DLQ promotion counter to both promotion paths. | The sweep promotes without passing through the NACK route. | REQ-001; AC-1 | `_shared_promote` and `_shared_promote_single` (checked in Step 2) | `tests/eventbus/test_eventbus_health.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -89,11 +90,13 @@ ADR-006, ADR-013, and eventbus_07.
 | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
-Define counters in the route modules that already own the events, increment them only after the database write succeeds, and add `GET /metrics` beside `/health` with `require_role(Role.MONITORING)`, returning `prometheus_client.generate_latest()` with its content type.
+Publish, ACK, and NACK counters live in their route modules and count only a new write (not a duplicate publish or an already-acked ACK). The DLQ promotion counter lives in `dlq.py` and counts both promotion paths, the inline `_shared_promote_single` and the sweep `_shared_promote`, under their rowcount guard. `GET /metrics` sits beside `/health` with `require_role(Role.MONITORING)` and returns `generate_latest()` with its content type.
+
+Amended 2026-12-24 by adversarial verification before procedure generation.
 
 ## Implementation steps
 1. **Phase 1: Code, tests, and documents**
-   - [ ] Apply the code, test, and document changes together (REQ-001, REQ-002, REQ-003; `scripts/eventbus/health_route.py`, `scripts/eventbus/publish_route.py`, `scripts/eventbus/ack_route.py`, `tests/eventbus/test_eventbus_route_registry.py`, `tests/eventbus/test_eventbus_auth.py`, `tests/eventbus/test_eventbus_health.py`, `registry/manifests/eventbus_api.yaml`, `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`, `docs/24_eventbus/eventbus_07_configuration-and-operations.md`)
+   - [ ] Apply the code, test, and document changes together (REQ-001, REQ-002, REQ-003; `scripts/eventbus/health_route.py`, `scripts/eventbus/publish_route.py`, `scripts/eventbus/ack_route.py`, `tests/eventbus/test_eventbus_route_registry.py`, `tests/eventbus/test_eventbus_auth.py`, `tests/eventbus/test_eventbus_health.py`, `registry/manifests/eventbus_api.yaml`, `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`, `docs/24_eventbus/eventbus_07_configuration-and-operations.md`, `scripts/eventbus/dlq.py`)
 
 ### Release units
 N/A: no release unit
@@ -115,7 +118,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | Pending | — | — | |
+| 1 | Code, tests, and documents | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,7 +128,16 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-105116_01_scripts_eventbus_health_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_02_scripts_eventbus_publish_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_03_scripts_eventbus_ack_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_04_tests_eventbus_test_eventbus_route_registry.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_06_tests_eventbus_test_eventbus_health.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_07_registry_manifests_eventbus_api.yaml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_09_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_10_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_11_scripts_eventbus_dlq.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +163,5 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | REQ-003 | Required Changes | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-105116 -->

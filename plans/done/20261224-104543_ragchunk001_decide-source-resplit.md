@@ -54,7 +54,7 @@ Make the skip check see files that ingestion moved to `registered/`, and keep `-
 
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`): After ingestion, a second splitter run writes nothing and logs no `not valid` warning.
-- `AC-2` (`REQ-002`): Deleting one registered file makes the next run re-chunk that source; `--force` re-chunks all.
+- `AC-2` (`REQ-002`): Deleting one registered file makes the next run re-chunk that source; `--force` re-chunks all, including ingested sources whose files are in `registered/`.
 - `AC-3` (`REQ-003`): The documented re-ingest procedure produces chunk files and ingestion replaces the URL.
 
 ## Tests
@@ -85,7 +85,9 @@ rag_02_03, rag_05_02, rag_05_06, and rag_05_07.
 | `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
-Let the generation validation accept each manifest file from `chunk/` or `registered/`, still requiring the recorded SHA-256 and indices 0..n-1. Only the splitter's skip check passes the second directory; the ingester's validation of `chunk/` is unchanged.
+Let the generation validation accept each manifest file from `chunk/` or an optional second directory, still requiring the recorded SHA-256 and indices 0..n-1. Only the splitter's skip check passes `registered/`. The already-active check inside `_write_chunk_files` stays limited to `chunk/`; otherwise `--force` after ingestion would write nothing. The ingester's validation is unchanged.
+
+Amended 2026-12-24 by adversarial verification before procedure generation.
 
 ## Implementation steps
 1. **Phase 1: Code, tests, and documents**
@@ -111,7 +113,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | Pending | — | — | |
+| 1 | Code, tests, and documents | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,7 +123,13 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-105130_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_02_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_05_docs_21_rag_rag_05_02-execution-guide.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_06_docs_21_rag_rag_05_06-local-file-re-ingestion.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_07_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,3 +156,5 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | REQ-002 | Required Changes | `docs/21_rag/rag_05_02-execution-guide.md` | 1 | AC-2 | targeted tests | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/21_rag/rag_05_06-local-file-re-ingestion.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-105130 -->

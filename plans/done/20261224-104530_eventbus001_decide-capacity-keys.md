@@ -38,11 +38,13 @@ Remove the unused `publish_rate` and enforce `subscriber_count` at subscription 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/eventbus/config.py` | Modify: delete `publish_rate` from the fields, known keys, types, parsing, and validation. | Nothing reads it. | REQ-001; AC-1 | `rg publish_rate scripts` (checked in Step 2) | `tests/eventbus/test_eventbus_config.py` | Verified |
-| `scripts/eventbus/subscribe_route.py` | Modify: add the capacity check before the offset writes and `broker.subscribe`. | The route admits any number of subscribers. | REQ-002; AC-2 | `broker.subscribe` call in `subscribe` (checked in Step 2) | `tests/eventbus/test_eventbus_subscribe.py` | Verified |
+| `scripts/eventbus/subscribe_route.py` | Modify: map `SubscriberLimitReachedError` to 503. | The route owns the HTTP answer. | REQ-002; AC-2 | `broker.subscribe` call in `subscribe` (checked in Step 2) | `tests/eventbus/test_eventbus_subscribe.py` | Verified |
 | `tests/eventbus/test_eventbus_config.py` | Modify: replace the `publish_rate` cases with an unknown-key case. | They test a removed key. | REQ-001; AC-1 | `rg publish_rate tests/eventbus` (checked in Step 2) | `tests/eventbus/test_eventbus_config.py` | Verified |
 | `tests/eventbus/test_eventbus_subscribe.py` | Modify: add at-capacity and duplicate cases. | No test covers admission. | REQ-002; AC-2 | existing subscribe tests (checked in Step 2) | `tests/eventbus/test_eventbus_subscribe.py` | Verified |
 | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | Modify: describe the cap and remove `publish_rate`, including the capacity sentence on replay. | It records the two gaps. | REQ-003; AC-3 | `rg subscriber_count docs/24_eventbus` (checked in Step 2) | N/A: no test covers it | Verified |
 | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Modify: note the admission limit beside the `subscribers_at_capacity` alert condition. | The ADR lists the health reason only. | REQ-003; AC-3 | the alert conditions bullet (checked in Step 2) | N/A: no test covers it | Verified |
+| `scripts/eventbus/broker.py` | Modify: keep `subscriber_count` and raise `SubscriberLimitReachedError` after the duplicate check. | A check in the route would answer 503 to a duplicate consumer at capacity. | REQ-002; AC-2 | `EventBroker.subscribe` (checked in Step 2) | `tests/eventbus/test_eventbus_broker.py` | Verified |
+| `tests/eventbus/test_eventbus_broker.py` | Modify: add limit and duplicate-at-limit cases. | The broker holds the rule. | REQ-002; AC-2 | existing broker tests (checked in Step 2) | `tests/eventbus/test_eventbus_broker.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -81,11 +83,13 @@ eventbus_07 and ADR-006.
 | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
-In `/subscribe`, when `broker.subscriber_count()` has reached `config.subscriber_count`, raise 503 before any consumer-offset write and with no await between the check and `broker.subscribe`. A consumer that is already connected keeps the 409 response. The health reason is unchanged.
+`EventBroker.subscribe` holds the cap: after the duplicate-consumer check it raises `SubscriberLimitReachedError` when the active count has reached `subscriber_count`, so a duplicate keeps 409 and the check and registration are atomic. `/subscribe` maps the error to 503. No consumer offset is written before that call. The health reason is unchanged.
+
+Amended 2026-12-24 by adversarial verification before procedure generation.
 
 ## Implementation steps
 1. **Phase 1: Code, tests, and documents**
-   - [ ] Apply the code, test, and document changes together (REQ-001, REQ-002, REQ-003; `scripts/eventbus/config.py`, `scripts/eventbus/subscribe_route.py`, `tests/eventbus/test_eventbus_config.py`, `tests/eventbus/test_eventbus_subscribe.py`, `docs/24_eventbus/eventbus_07_configuration-and-operations.md`, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
+   - [ ] Apply the code, test, and document changes together (REQ-001, REQ-002, REQ-003; `scripts/eventbus/config.py`, `scripts/eventbus/subscribe_route.py`, `tests/eventbus/test_eventbus_config.py`, `tests/eventbus/test_eventbus_subscribe.py`, `docs/24_eventbus/eventbus_07_configuration-and-operations.md`, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`, `scripts/eventbus/broker.py`, `tests/eventbus/test_eventbus_broker.py`)
 
 ### Release units
 N/A: no release unit
@@ -108,7 +112,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | Pending | — | — | |
+| 1 | Code, tests, and documents | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +122,11 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-105107_01_scripts_eventbus_config.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105107_02_scripts_eventbus_subscribe_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105107_05_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105107_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105107_07_scripts_eventbus_broker.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,3 +148,5 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | REQ-002 | Required Changes | `tests/eventbus/test_eventbus_subscribe.py` | 1 | AC-2 | `tests/eventbus/test_eventbus_subscribe.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-105107 -->
