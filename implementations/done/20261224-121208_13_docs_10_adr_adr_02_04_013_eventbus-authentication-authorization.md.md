@@ -48,8 +48,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Blocked | — | — | Waiting for the owner's approval of the ADR-013 wording; the code already enforces the rule |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-180000 | 20261224-180000 | Waiting for the owner's approval of the ADR-013 wording; the code already enforces the rule Owner approved the wording on 2026-12-24 |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-180000 | 20261224-180000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

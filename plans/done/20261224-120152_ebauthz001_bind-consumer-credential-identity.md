@@ -128,7 +128,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the changes and verify | In Progress | — | — |  |
+| 1 | Apply the changes and verify | Completed | — | 20261224-135422 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -146,7 +146,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | implementations/20261224-121208_06_tests_eventbus_eventbus_helpers.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261224-121208_08_tests_eventbus_test_eventbus_subscribe.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261224-121208_11_tests_eventbus_test_eventbus_restart_resume.py.md | 1 | Procedure | Completed | — | — |
-| implementations/20261224-121208_13_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-121208_13_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Completed | — | — |
 | implementations/20261224-121208_14_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
