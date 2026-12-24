@@ -41,7 +41,7 @@ The live session carries a monotonically increasing generation. It is runtime-on
 
 #### Transition and persistence snapshots
 
-A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_07_07_cli-and-commands-slash-commands-session-mcp.md) for the command semantics) works from an immutable snapshot of the live session fields: id, generation, history, undo boundary, and statistics. The new state is built off to the side, all fields are committed together, and the snapshot is restored when any step fails. Shutdown persistence takes one immutable snapshot (session id, generation, a copy of the history, turn id, and statistics) and uses it for both Memory extraction and diagnostics; persistence is refused when the generation changed since the capture. Memory extraction creates new entries on every run, so a session is not extracted again until persisted rows exist beyond its finalized boundary marker.
+A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_07_07_cli-and-commands-slash-commands-session-mcp.md) for the command semantics) works from an immutable snapshot of the live session fields: id, generation, history, and statistics. The new state is built off to the side, all fields are committed together, and the snapshot is restored when any step fails. Shutdown persistence takes one immutable snapshot (session id, generation, a copy of the history, turn id, and statistics) and uses it for both Memory extraction and diagnostics; persistence is refused when the generation changed since the capture. Memory extraction creates new entries on every run, so a session is not extracted again until persisted rows exist beyond its finalized boundary marker.
 
 ### Message Saving Rules
 
@@ -55,13 +55,13 @@ A single turn-persistence boundary makes one agent turn's session-DB persistence
 
 On any persistence failure inside the turn, the boundary compensates and surfaces a distinct error:
 
-- **Compensation.** On an append-only turn, only the turn's own rows are removed — those with a `message_id` greater than the turn-start marker, where the marker is the highest `message_id` present when the turn begins. Rows at or below the marker, including the marker row and every prior turn, are retained. On a turn that also compressed its history, the compression rewrite had replaced the session's rows, so compensation instead restores the captured turn-start rows — with their original `message_id` and `created_at`, at or below the marker — and resets the `/undo` boundary, rather than deleting above the marker; this returns the persisted session to its turn-start content instead of leaving it empty. The in-memory `ctx.conv.history` is restored element-wise to the snapshot captured at turn start, and `ctx.conv.undo_floor` to its turn-start value. If the restore itself fails, the rows are left as they are, the failure is logged, and the persistence error is still raised — compensation never falls back to deleting above the marker.
+- **Compensation.** On an append-only turn, only the turn's own rows are removed — those with a `message_id` greater than the turn-start marker, where the marker is the highest `message_id` present when the turn begins. Rows at or below the marker, including the marker row and every prior turn, are retained. On a turn that also compressed its history, the compression rewrite had replaced the session's rows, so compensation instead restores the captured turn-start rows — with their original `message_id` and `created_at`, at or below the marker — rather than deleting above the marker; this returns the persisted session to its turn-start content instead of leaving it empty. The in-memory `ctx.conv.history` is restored element-wise to the snapshot captured at turn start. If the restore itself fails, the rows are left as they are, the failure is logged, and the persistence error is still raised — compensation never falls back to deleting above the marker.
 - **Compensation status.** The outcome of compensation is reported as a status: `completed` for a clean rollback, `failed` when the compensation itself raised, and `not_needed` when no write had committed. The status is carried on the persistence error, so the caller can distinguish a clean rollback from a failed compensation; no production path sets or reads the `TurnResult` field.
 - **Dedicated error type.** A database failure inside the turn is raised as the dedicated conversation-persistence error type (wrapping the underlying database error), never a raw database error. It propagates from the boundary through the orchestrator, which records a distinct persistence error kind, to the REPL, which surfaces a dedicated "turn not persisted, history rolled back" message rather than the generic error format. The public error string carries the message plus the masked exception type name only; raw database detail stays on the wrapped cause for internal logs.
 
-A session whose compensation failed is marked degraded. While it stays degraded the next turn is refused at the turn entry, and the REPL reports the refusal instead of dispatching a turn; a session transition starts a fresh, non-degraded session because it advances the generation. While the session is degraded the REPL accepts exactly `/session load <id>` and `/clear new` and refuses every other line, including `/undo`, `/compact`, and normal turns. A successful transition, including loading the same id, leaves the new session non-degraded; a failed transition rolls the identity back and the previous session stays degraded. The criteria that clear the state without a transition are not defined yet — clearing is a separate follow-up work item.
+A session whose compensation failed is marked degraded. While it stays degraded the next turn is refused at the turn entry, and the REPL reports the refusal instead of dispatching a turn; a session transition starts a fresh, non-degraded session because it advances the generation. While the session is degraded the REPL accepts exactly `/session load <id>` and `/clear new` and refuses every other line, including `/compact` and normal turns. A successful transition, including loading the same id, leaves the new session non-degraded; a failed transition rolls the identity back and the previous session stays degraded. The criteria that clear the state without a transition are not defined yet — clearing is a separate follow-up work item.
 
-This boundary is a failure-triggered path, distinct from the manual `/undo` command and from the save rules above; it does not change their semantics. Rows retained by compensation remain subject to `/undo` and history compression as before.
+This boundary is a failure-triggered path, distinct from the save rules above; it does not change their semantics. Rows retained by compensation remain subject to history compression as before.
 
 ### DiagnosticStore Separation Design
 
@@ -104,9 +104,8 @@ replace_history(paired)   # memory-only; DB row count unchanged
 - **Paired after load.** An assistant row whose `tool_calls` ids are unanswered by the following tool-row run is repaired at load; the restored history ends with that assistant row followed by synthesized tool rows whose `tool_call_id` values match.
 - **Synthesis.** Missing tool rows are synthesized in `tool_calls` order, carrying the original `tool_call_id` and an identifiable interrupted-marker content that conforms to the message whitelist. A WARNING names the repaired session. Canonical implementation: `scripts/agent/services/session_restore.py`.
 - **Memory-only and idempotent.** No row is written to `messages` at load, so the row count is unchanged and a second load reproduces identical history. Synthesized rows reach the database only through the next compression `replace_messages` (see [agent_04_02](agent_04_02_state-and-persistence-history-compression.md)).
-- **Undo floor preserved.** The compression boundary index accounts for synthesized rows inserted before it, so `undo_last_turn()` still lands on the correct turn and messages at or before the boundary are never deleted.
 
-Load-time repair is a distinct, failure-triggered path; it does not change the semantics of `/undo` or of the save rules above.
+Load-time repair is a distinct, failure-triggered path; it does not change the semantics of the save rules above.
 
 A turn that ends with `context_budget_exceeded` is rolled back, including its user message, so that the refused
 content is not re-sent by later turns. A turn that ran a side-effecting tool is kept, because its rows are the
@@ -142,7 +141,7 @@ AgentSession (session.sqlite: sessions + messages)
 - During a session, `history` is the source of truth.
 - The database is a persistent backup.
 - `session load <id>` subcommand reconstructs `ctx.conv.history` from the database.
-- `undo_last_turn()` deletes everything from the last `role='user'` message after the compression boundary; messages at or before the boundary are never deleted. The DB deletion succeeds before the in-memory history is changed.
+- `sessions.undo_floor_message_id` is retained in the schema and no code reads or writes it.
 
 ### Session and Memory Responsibility Boundary
 
@@ -158,7 +157,7 @@ responsible for reusing knowledge across sessions.
 - The provenance `session_id` of an Episodic event is metadata, not an ownership
   relationship. It may refer to a session that has already been deleted and has no
   foreign-key constraint to `sessions`.
-- `/undo`, history compression, `/session load`, `/session delete`, and
+- History compression, `/session load`, `/session delete`, and
   `/session purge` do not modify Episodic Memory.
 - Episodic Memory is generated and managed internally; no command gives users add, delete, prune, or rebuild operations (ADR-008).
 - `/session export` exports conversation history only. Episodic Memory is backed up and

@@ -57,7 +57,7 @@ To prevent orphaned records, `delete_document()` enforces a strict deletion orde
 
 ### Session and Memory Access Rule
 
-Session operations (`AgentSession`, `SessionMessageRepository`, `/session`, `/undo`) must not call Episodic Memory operations, and Episodic Memory operations must not read or modify `sessions` or `messages`. Episodic Memory is read for context only through the memory injection path and written only by internal generation; no user command writes it.
+Session operations (`AgentSession`, `SessionMessageRepository`, `/session`) must not call Episodic Memory operations, and Episodic Memory operations must not read or modify `sessions` or `messages`. Episodic Memory is read for context only through the memory injection path and written only by internal generation; no user command writes it.
 
 **Design judgment:** The provenance `session_id` of an Episodic event has no foreign key, so the database does not enforce this separation; the access rule does.
 

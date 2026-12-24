@@ -51,7 +51,6 @@ class SessionTransitionSnapshot:
     session_id: int | None
     generation: int
     history: tuple[LLMMessage, ...]
-    undo_floor: int
     stats: RuntimeStats
 
 
@@ -62,7 +61,6 @@ def _capture(ctx: AgentContext) -> SessionTransitionSnapshot:
         session_id=session_id,
         generation=ctx.session.generation,
         history=tuple(copy.deepcopy(m) for m in ctx.conv.history),
-        undo_floor=ctx.conv.undo_floor,
         stats=copy.deepcopy(ctx.stats),
     )
 
@@ -179,7 +177,6 @@ class SessionTransitionService:
         ctx = self._ctx
         ctx.session.switch_session(session_id)
         await ctx.conv.restore_messages(list(state.history))
-        ctx.conv.undo_floor = state.undo_floor
         _refresh_correlation(ctx)
         reset_session_stats(ctx)
 
@@ -187,7 +184,6 @@ class SessionTransitionService:
         """Apply the empty-history state for ``/clear new`` (new session already set)."""
         ctx = self._ctx
         await ctx.conv.restore_messages(list(ctx.conv.history[:1]))
-        ctx.conv.undo_floor = 0
         _refresh_correlation(ctx)
         reset_session_stats(ctx)
 
@@ -196,7 +192,6 @@ class SessionTransitionService:
         ctx = self._ctx
         try:
             await ctx.conv.restore_messages(list(snapshot.history))
-            ctx.conv.undo_floor = snapshot.undo_floor
             ctx.session.restore_identity(snapshot.session_id, snapshot.generation)
             for field in dataclasses.fields(snapshot.stats):
                 setattr(ctx.stats, field.name, getattr(snapshot.stats, field.name))

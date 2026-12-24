@@ -71,7 +71,6 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
         conv = ConversationState()
         conv.system_prompt_content = SYSTEM["content"]
         conv.history = [dict(m) for m in OLD_HISTORY]
-        conv.undo_floor = 2
         stats = RuntimeStats(stat_turns=4, stat_tool_calls=2)
         tools = MagicMock()
         yield SimpleNamespace(
@@ -109,7 +108,6 @@ def _state_of(ctx: SimpleNamespace) -> tuple:
         ctx.session.session_id,
         ctx.session.generation,
         [dict(m) for m in ctx.conv.history],
-        ctx.conv.undo_floor,
         ctx.stats.stat_turns,
         ctx.stats.stat_tool_calls,
     )
@@ -160,7 +158,6 @@ class TestLoad:
             "stored question",
             "stored answer",
         ]
-        assert ctx.conv.undo_floor == 0
         assert ctx.stats.stat_turns == 0
         assert ctx.stats.stat_tool_calls == 0
         ctx.services.tools.set_session_id.assert_called_once_with("200")
@@ -405,7 +402,6 @@ class TestClearNew:
         assert new_id != old_id
         assert ctx.session.generation > old_gen
         assert ctx.conv.history == [SYSTEM]
-        assert ctx.conv.undo_floor == 0
         assert ctx.stats.stat_turns == 0
         ctx.services.tools.set_session_id.assert_called_once_with(str(new_id))
 

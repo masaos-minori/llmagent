@@ -72,9 +72,7 @@ def _interrupted_rows(
 def repair_orphan_tool_calls(
     messages: list[LLMMessage],
     session_id: int,
-    *,
-    boundary_index: int | None = None,
-) -> tuple[list[LLMMessage], int]:
+) -> list[LLMMessage]:
     """Pair assistant tool_calls rows with tool-result rows at load time.
 
     For every assistant row carrying ``tool_calls``, the immediately following
@@ -84,13 +82,10 @@ def repair_orphan_tool_calls(
     Pure function over the fetched list: no DB write, so a second load
     reproduces identical output.
 
-    Returns the repaired list and the number of synthesized rows that landed
-    at or before ``boundary_index`` (the pre-repair snapshot count), so the
-    caller can shift the undo_floor consistently. Logs one warning
-    with the session id and total synthesized count when nonzero.
+    Returns the repaired list. Logs one warning with the session id and total
+    synthesized count when nonzero.
     """
     repaired: list[LLMMessage] = []
-    synthesized_before = 0
     total_synthesized = 0
     i = 0
     n = len(messages)
@@ -103,8 +98,6 @@ def repair_orphan_tool_calls(
             rows = _interrupted_rows(msg["tool_calls"], answered, names)
             repaired.extend(rows)
             total_synthesized += len(rows)
-            if boundary_index is not None and j <= boundary_index:
-                synthesized_before += len(rows)
             i = j
             continue
         repaired.append(msg)
@@ -115,38 +108,7 @@ def repair_orphan_tool_calls(
             session_id,
             total_synthesized,
         )
-    return repaired, synthesized_before
-
-
-def _boundary_to_index(
-    n_snapshot: int,
-    messages: list[LLMMessage],
-    *,
-    system_prompt_set: bool,
-    insertions: int = 0,
-) -> int:
-    """Convert a snapshot message count into a rebuilt-history index.
-
-    Adjusts for the single prepended system prompt that restore injects, so
-    ``ctx.conv.undo_floor`` indexes the rebuilt history consistently with the
-    compression path (rows 02/04). Returns 0 when the snapshot is empty.
-    ``insertions`` is the number of rows synthesized by
-    ``repair_orphan_tool_calls`` at or before the snapshot, added so the floor
-    lands on the same turn as before repair.
-    """
-    if not n_snapshot:
-        return 0
-    snapshot_msgs = messages[:n_snapshot]
-    # The restored canonical summary row is re-inserted by restore_session, so it
-    # counts as present in the rebuilt history instead of a dropped system row.
-    system_count = sum(
-        1
-        for m in snapshot_msgs
-        if m.get("role") == "system" and not is_conversation_summary(m)
-    )
-    if system_prompt_set:
-        return 1 + n_snapshot - system_count + insertions
-    return n_snapshot + insertions
+    return repaired
 
 
 def _restored_summary_msgs(
@@ -182,7 +144,6 @@ class RestoredSessionState:
 
     result: SessionRestoreResult
     history: tuple[LLMMessage, ...]
-    undo_floor: int
 
 
 async def _validated_history(candidate: list[LLMMessage]) -> list[LLMMessage]:
@@ -192,56 +153,23 @@ async def _validated_history(candidate: list[LLMMessage]) -> list[LLMMessage]:
     return list(scratch.history)
 
 
-def _clamp_boundary(boundary_index: int, live_len: int, session_id: int) -> int:
-    """Clamp the undo floor into the rebuilt history, warning when rows were dropped."""
-    if boundary_index <= live_len:
-        return boundary_index
-    # replace_history() dropped snapshot rows: clamp to the live history so the
-    # floor can never point past its end. Conservative: /undo loses at most a few
-    # extra turns, and no row below the boundary is ever exposed.
-    logger.warning(
-        "Session %s undo_floor clamped %d -> %d (%d row(s) dropped by validation)",
-        session_id,
-        boundary_index,
-        live_len,
-        boundary_index - live_len,
-    )
-    return live_len
-
-
 async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSessionState:
     """Build the restored state of a stored session without mutating ``ctx``.
 
     The caller (``SessionTransitionService``) commits the returned state. Reads
-    only: the live history, undo floor, session id, correlation id and statistics
+    only: the live history, session id, correlation id and statistics
     are never written here.
 
     Raises SessionNotFoundError when the session does not exist.
     Raises SessionNoMessagesError when the session exists but has no messages.
     """
-    messages, session_found, undo_floor_id = ctx.session.fetch_messages(session_id)
+    messages, session_found = ctx.session.fetch_messages(session_id)
     if not session_found:
         raise SessionNotFoundError(f"Session {session_id} not found.")
     if not messages:
         raise SessionNoMessagesError(f"Session {session_id} has no messages.")
-    # Compute the persisted boundary index first: a raised count_messages_up_to()
-    # must propagate before anything is built.
-    n_snapshot: int | None = None
-    if undo_floor_id:
-        n_snapshot = ctx.session.count_messages_up_to(session_id, undo_floor_id)
-    # Pair orphaned tool_calls rows BEFORE the boundary computation so the restored
-    # history is always well-formed.
-    repaired, synthesized_before = repair_orphan_tool_calls(
-        messages, session_id, boundary_index=n_snapshot
-    )
-    boundary_index: int | None = None
-    if n_snapshot is not None:
-        boundary_index = _boundary_to_index(
-            n_snapshot,
-            messages,
-            system_prompt_set=bool(ctx.conv.system_prompt_content),
-            insertions=synthesized_before,
-        )
+    # Pair orphaned tool_calls rows so the restored history is always well-formed.
+    repaired = repair_orphan_tool_calls(messages, session_id)
     candidate: list[LLMMessage] = repaired
     if ctx.conv.system_prompt_content:
         system_msgs: list[LLMMessage] = cast(
@@ -253,13 +181,6 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
             system_msgs + _restored_summary_msgs(repaired, session_id) + non_system
         )
     history = await _validated_history(candidate)
-    # convert the persisted boundary row ID into a rebuilt-history index: nothing
-    # in the compressed snapshot is undoable after load.
-    undo_floor = (
-        0
-        if boundary_index is None
-        else _clamp_boundary(boundary_index, len(history), session_id)
-    )
     logger.info("Session %s loaded: %s messages", session_id, len(messages))
     result = SessionRestoreResult(
         session_id=session_id,
@@ -268,6 +189,4 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
         dropped=len(candidate) - len(history),
         restored=len(history),
     )
-    return RestoredSessionState(
-        result=result, history=tuple(history), undo_floor=undo_floor
-    )
+    return RestoredSessionState(result=result, history=tuple(history))

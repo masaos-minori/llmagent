@@ -1,8 +1,7 @@
 """tests/test_history_compression_consistency.py
-History compression/undo consistency tests.
+History compression consistency tests.
 
-Locks down: replace_messages() atomicity after compression, undo_last_turn()
-behavior on compressed history, and fallback truncation in-memory contract.
+Locks down: replace_messages() atomicity after compression and fallback truncation in-memory contract.
 """
 
 from __future__ import annotations
@@ -22,7 +21,6 @@ from agent.context import AgentContext, ConversationState
 from agent.conversation_state_manager import ConversationStateManager
 from agent.history import HistoryManager, is_conversation_summary
 from agent.services.session_restore import restore_session
-from agent.services.undo_service import undo_last_turn
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.turn_persistence import ConversationPersistenceError
@@ -139,74 +137,6 @@ def test_replace_messages_preserves_role_sequence(
     assert [m["role"] for m in loaded] == ["user", "assistant"]
 
 
-# --- /undo after compression ---
-
-
-def test_undo_after_compression_removes_summary_message(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """/undo after compression removes the user+summary turn from DB."""
-    session, conn = session_and_conn
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'user', 'user')"
-    )
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'assistant', '[SUMMARY]')"
-    )
-    conn.commit()
-
-    session.undo_last_turn()
-
-    loaded = _msgs(session.fetch_messages(1))
-    assert not any("[SUMMARY]" in m.get("content", "") for m in loaded)
-
-
-def test_undo_on_single_compressed_message_is_safe(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """Undo when only the assistant summary remains (no user row) is a no-op."""
-    session, conn = session_and_conn
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'assistant', '[SUMMARY]')"
-    )
-    conn.commit()
-
-    deleted = session.undo_last_turn()
-
-    assert len(deleted) == 0
-    loaded = _msgs(session.fetch_messages(1))
-    assert len(loaded) == 1
-
-
-# --- Undo invariants ---
-
-
-def test_undo_last_turn_returns_deleted_count(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """undo_last_turn() returns the number of rows deleted."""
-    session, conn = session_and_conn
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'user', 'q')"
-    )
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'assistant', 'a')"
-    )
-    conn.commit()
-
-    deleted = session.undo_last_turn()
-    assert len(deleted) == 2
-
-
-def test_undo_empty_session_returns_zero(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """undo_last_turn() on an empty session returns 0 without raising."""
-    session, _ = session_and_conn
-    deleted = session.undo_last_turn()
-    assert len(deleted) == 0
-
-
 # --- Fallback truncation (in-memory only) ---
 
 
@@ -244,7 +174,7 @@ def test_compress_result_count_matches_replace(repo: SessionMessageRepository) -
     assert len(loaded) == len(compressed_messages)
 
 
-# --- Compression entry points establish the /undo boundary (rows 08/09) ---
+# --- Compression entry points persist the compressed history (rows 08/09) ---
 
 
 class _TurnBoundaryStub:
@@ -274,12 +204,11 @@ def _compression_ctx(
     """Build a minimal ctx driving a compression entry point.
 
     ``session`` is backed by a real (patched) in-memory DB so that
-    ``replace_messages()`` persists the boundary; ``hist_mgr`` is stubbed to
+    ``replace_messages()`` persists the rows; ``hist_mgr`` is stubbed to
     return a compressed result with ``compressed_count > 0``.
     """
     conv = ConversationState()
     conv.history = list(history)
-    conv.undo_floor = 0
     conv.system_prompt_content = ""
     result = SimpleNamespace(compressed_count=1, summary_added=True, is_fallback=False)
     if force:
@@ -298,7 +227,7 @@ def _compression_ctx(
     )
 
 
-async def test_manager_path_sets_undo_floor_to_snapshot_length(
+async def test_manager_path_persists_the_compressed_history(
     session_and_conn: tuple[AgentSession, sqlite3.Connection],
 ) -> None:
     session, conn = session_and_conn
@@ -306,14 +235,10 @@ async def test_manager_path_sets_undo_floor_to_snapshot_length(
     ctx = cast(AgentContext, _compression_ctx(session, history, force=False))
     mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
     await mgr.handle_history_compression(boundary=_TurnBoundaryStub(session))
-    assert ctx.conv.undo_floor == len(history)
-    boundary = conn.execute(
-        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-    ).fetchone()[0]
-    assert boundary == len(history)
+    assert _compact_state(conn) == len(history)
 
 
-async def test_compact_path_sets_undo_floor_to_snapshot_length(
+async def test_compact_path_persists_the_compressed_history(
     session_and_conn: tuple[AgentSession, sqlite3.Connection],
 ) -> None:
     session, conn = session_and_conn
@@ -323,23 +248,15 @@ async def test_compact_path_sets_undo_floor_to_snapshot_length(
     mixin._ctx = ctx
     mixin._out = MagicMock()
     await mixin._cmd_compact()
-    assert ctx.conv.undo_floor == len(history)
-    boundary = conn.execute(
-        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-    ).fetchone()[0]
-    assert boundary == len(history)
+    assert _compact_state(conn) == len(history)
 
 
 def _seed_rows(
     session: AgentSession, conn: sqlite3.Connection, history: list[LLMMessage]
 ) -> None:
-    """Persist `history` as the session's rows with the undo floor at its end."""
+    """Persist `history` as the session's rows."""
     for m in history:
         session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    conn.execute(
-        "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = 1",
-        (len(history),),
-    )
     conn.commit()
 
 
@@ -351,24 +268,20 @@ def _compact_mixin(ctx: object) -> tuple[_ContextMixin, MagicMock]:
     return mixin, out
 
 
-def _compact_state(conn: sqlite3.Connection) -> tuple[int, int]:
+def _compact_state(conn: sqlite3.Connection) -> int:
     rows = conn.execute(
         "SELECT COUNT(*) FROM messages WHERE session_id = 1"
     ).fetchone()[0]
-    floor = conn.execute(
-        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-    ).fetchone()[0]
-    return rows, floor
+    return rows
 
 
-async def test_compact_failure_restores_rows_floor_and_memory(
+async def test_compact_failure_restores_rows_and_memory(
     session_and_conn: tuple[AgentSession, sqlite3.Connection],
 ) -> None:
     session, conn = session_and_conn
     history = _make_history(4)
     _seed_rows(session, conn, history)
     ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
-    ctx.conv.undo_floor = len(history)
     before = _compact_state(conn)
     mixin, out = _compact_mixin(ctx)
 
@@ -382,7 +295,6 @@ async def test_compact_failure_restores_rows_floor_and_memory(
     assert "Compression failed" in out.write_error.call_args.args[0]
     assert _compact_state(conn) == before
     assert [m["content"] for m in ctx.conv.history] == [m["content"] for m in history]
-    assert ctx.conv.undo_floor == len(history)
     assert not session.is_degraded
 
 
@@ -462,21 +374,19 @@ async def test_compression_failure_restores_pre_turn_state(
     session_and_conn: tuple[AgentSession, sqlite3.Connection],
 ) -> None:
     """A failure during the boundary-routed compression persist compensates:
-    DB rows, ``undo_floor_message_id``, and conversation memory all return to
+    DB rows and conversation memory return to
     their pre-turn values (SEQ-06, AC-006, REQ-004)."""
     session, conn = session_and_conn
 
-    # Pre-turn turn: two rows (ids 1..2), undo floor at id 2.
+    # Pre-turn turn: two rows (ids 1..2).
     pre_history = _make_history(1)
     for m in pre_history:
         session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    conn.execute("UPDATE sessions SET undo_floor_message_id = 2 WHERE session_id = 1")
     conn.commit()
 
     # Materialize the real boundary at turn start (marker = 2, snapshot = pre-turn).
     conv = ConversationState()
     conv.history = list(pre_history)
-    conv.undo_floor = 1
     conv.system_prompt_content = ""
     boundary = await session.turn_boundary(conv)
 
@@ -523,12 +433,6 @@ async def test_compression_failure_restores_pre_turn_state(
     ).fetchone()[0]
     assert remaining == 2
 
-    # undo_floor_message_id untouched by the failed atomic replace.
-    floor = conn.execute(
-        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-    ).fetchone()[0]
-    assert floor == 2
-
     # Memory restored element-wise to the pre-turn snapshot.
     assert [m["content"] for m in conv.history] == [
         "User message 0",
@@ -543,8 +447,8 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
 
     The turn compresses (the boundary rewrite succeeds and captures a pre-image)
     and a later boundary write fails: compensation must restore the turn-start
-    rows (ids 1..6 with original ``created_at``), the persisted ``/undo``
-    boundary, and ``conv.history``/``conv.undo_floor`` — not wipe the session
+    rows (ids 1..6 with original ``created_at``) and ``conv.history``, not wipe
+    the session
     (REQ-001, REQ-002, REQ-003, REQ-005; AC-5, AC-6).
     """
     session, conn = session_and_conn
@@ -555,7 +459,6 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
             "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
             (m["role"], m["content"]),
         )
-    conn.execute("UPDATE sessions SET undo_floor_message_id = 6 WHERE session_id = 1")
     conn.commit()
     pre_turn_rows = conn.execute(
         "SELECT message_id, created_at FROM messages WHERE session_id = 1"
@@ -564,7 +467,6 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
 
     conv = ConversationState()
     conv.history = list(turn_history)
-    conv.undo_floor = 3
     conv.system_prompt_content = ""
     boundary = await session.turn_boundary(conv)  # marker = 6, snapshot = pre-turn
 
@@ -589,8 +491,7 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
         ),
     )
     mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-    # Real manager path: rewrite succeeds, the pre-image is captured, and
-    # handle_history_compression sets conv.undo_floor to the snapshot length.
+    # Real manager path: the rewrite succeeds and the pre-image is captured.
     await mgr.handle_history_compression(boundary=boundary)
 
     with patch.object(
@@ -608,76 +509,8 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
     ).fetchall()
     assert rows == pre_turn_rows
 
-    # Persisted /undo boundary reset to its turn-start value.
-    floor = conn.execute(
-        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-    ).fetchone()[0]
-    assert floor == 6
-
-    # Memory and the in-memory /undo floor match their turn-start values (AC-3).
-    assert conv.undo_floor == 3
+    # Memory matches its turn-start value (AC-3).
     assert [m["content"] for m in conv.history] == [m["content"] for m in turn_history]
-
-
-def _gate_ctx(
-    session: AgentSession,
-    history: list[LLMMessage],
-    *,
-    undo_floor: int,
-    db_floor: int,
-) -> object:
-    conv = ConversationState()
-    conv.history = list(history)
-    conv.undo_floor = undo_floor
-    conv.system_prompt_content = ""
-    return SimpleNamespace(
-        conv=conv,
-        session=session,
-        stats=SimpleNamespace(stat_turns=0),
-        services_required=SimpleNamespace(),
-    )
-
-
-async def test_undo_blocked_when_last_user_at_boundary(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(2)  # [q0,a0,q1,a1], ids 1..4
-    for m in history:
-        session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    # In-memory floor lets the search reach q1 (idx 2); DB floor at id 3 blocks it.
-    ctx = cast(AgentContext, _gate_ctx(session, history, undo_floor=2, db_floor=3))
-    conn.execute("UPDATE sessions SET undo_floor_message_id = 3 WHERE session_id = 1")
-    result = await undo_last_turn(ctx)
-    assert result.block_reason is not None
-    assert result.n_removed == 0
-    assert len(ctx.conv.history) == 4  # history untouched
-    remaining = conn.execute(
-        "SELECT COUNT(*) FROM messages WHERE session_id = 1"
-    ).fetchone()[0]
-    assert remaining == 4
-
-
-async def test_undo_after_boundary_removes_turn_from_history_and_db(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(2)  # [q0,a0,q1,a1], ids 1..4
-    for m in history:
-        session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    ctx = cast(AgentContext, _gate_ctx(session, history, undo_floor=2, db_floor=2))
-    conn.execute("UPDATE sessions SET undo_floor_message_id = 2 WHERE session_id = 1")
-    result = await undo_last_turn(ctx)
-    assert result.block_reason is None
-    assert result.n_removed == 2
-    assert [m["content"] for m in ctx.conv.history] == [
-        "User message 0",
-        "Assistant reply 0",
-    ]
-    remaining = conn.execute(
-        "SELECT COUNT(*) FROM messages WHERE session_id = 1"
-    ).fetchone()[0]
-    assert remaining == 2
 
 
 # --- Interleaving: a concurrent append survives the compression swap (REQ-002, AC-2) ---
@@ -687,9 +520,7 @@ async def test_append_during_compression_survives_swap(
     session_and_conn: tuple[AgentSession, sqlite3.Connection],
 ) -> None:
     """A message appended while `compress` awaits survives the swap exactly once,
-    after the compressed messages (AC-2). UNK-02 rule, stated as an assertion: the
-    preserved tail sits below the new `undo_floor` (`undo_floor == len(history)`
-    after the swap), so nothing in the compressed snapshot is undoable."""
+    after the compressed messages (AC-2)."""
     session, conn = session_and_conn
     history = _make_history(4)  # 8 messages
     ctx = cast(AgentContext, _compression_ctx(session, history, force=False))
@@ -726,7 +557,6 @@ async def test_append_during_compression_survives_swap(
         "SELECT role, content FROM messages WHERE session_id = 1 ORDER BY message_id"
     ).fetchall()
     assert [(r[0], r[1]) for r in rows] == [(m["role"], m["content"]) for m in live]
-    assert ctx.conv.undo_floor == len(live)
 
 
 # --- Compress -> persist -> restore round trip (RESTORESUMMARY001 row 06) ---
@@ -752,9 +582,8 @@ async def test_compress_persist_restore_keeps_summary_drops_ephemeral(
     """Round trip: compress -> replace_messages -> restore_session.
 
     Stored rows must hold no ephemeral row and exactly one canonical summary;
-    the rebuilt history is [prompt, canonical summary, ...], a forged
-    non-summary system row is not restored, and the /undo boundary lands on
-    the same turn as the compression boundary.
+    the rebuilt history is [prompt, canonical summary, ...], and a forged
+    non-summary system row is not restored.
     """
     session, conn = session_and_conn
     history = _make_history(4)
@@ -784,17 +613,8 @@ async def test_compress_persist_restore_keeps_summary_drops_ephemeral(
     )
     conn.commit()
 
-    # /undo boundary: up to and including the first remaining user row.
-    conn.execute(
-        "UPDATE sessions SET undo_floor_message_id = "
-        "(SELECT message_id FROM messages WHERE session_id = 1 AND role = 'user' "
-        "ORDER BY message_id LIMIT 1)"
-    )
-    conn.commit()
-
     ctx = MagicMock()
     ctx.session.fetch_messages = session.fetch_messages
-    ctx.session.count_messages_up_to = session.count_messages_up_to
     ctx.conv = ConversationState()
     ctx.conv.system_prompt_content = "Canonical prompt."
     state = await restore_session(ctx, session_id=1)
@@ -807,6 +627,3 @@ async def test_compress_persist_restore_keeps_summary_drops_ephemeral(
     assert sum(1 for m in rebuilt if is_conversation_summary(m)) == 1
     assert not any(m["content"] == "[summary]" for m in rebuilt)
     assert not any(m["content"] == "mem block" for m in rebuilt)
-    # prompt(0) + summary(1) protected, last snapshot user(2) blocked,
-    # first post-compression assistant row(3) is the undoable index.
-    assert state.undo_floor == 3

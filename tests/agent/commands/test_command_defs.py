@@ -137,7 +137,7 @@ class TestCommandDefLookup:
         assert lines == definition.usages()
 
     def test_empty_name_gives_the_bare_form(self) -> None:
-        assert command_def("/history").usage("") == "/history [n]"
+        assert command_def("/clear").usage("") == "/clear [new]"
 
     def test_usage_rejects_an_unknown_subcommand(self) -> None:
         with pytest.raises(KeyError):

@@ -5,8 +5,7 @@ Immutable DTO models for the agent/services subsystem.
 Imports from db.models, shared.config_field_types, agent.services.enums,
 and agent.services.exceptions; the db-layer DTO
 WalCheckpointCounts is defined in db.models and re-exported here for agent-layer
-callers. Hosts session value types, including SessionTarget, alongside
-DeletedRow.
+callers. Hosts session value types, including SessionTarget.
 """
 
 from __future__ import annotations
@@ -147,16 +146,6 @@ class SessionRestoreResult:
 
 
 @dataclass(frozen=True)
-class DeletedRow:
-    """A single deleted message row's identity, returned by the DB-side undo."""
-
-    message_id: int
-    role: str
-    content: str | None
-    tool_call_id: str | None
-
-
-@dataclass(frozen=True)
 class SessionTarget:
     """Immutable identity of a session at one point in time.
 
@@ -166,22 +155,6 @@ class SessionTarget:
 
     session_id: int | None
     generation: int
-
-
-@dataclass(frozen=True)
-class UndoResult:
-    """Result of undoing a conversation action.
-
-    `block_reason` is set when the undo was refused because the last turn is at or
-    before the compression boundary; otherwise it is `None`.
-
-    `deleted_rows` carries the exact rows the DB deleted (ascending `message_id`);
-    the memory side trims to this set to converge memory/DB to parity.
-    """
-
-    n_removed: int
-    block_reason: str | None = None
-    deleted_rows: list[DeletedRow] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

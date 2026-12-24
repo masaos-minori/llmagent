@@ -391,7 +391,7 @@ class TestPersistenceFilterEnforcement:
         ]
         repo.replace_messages(1, messages)
 
-        fetched, _found, _floor = repo.fetch_messages(1)
+        fetched, _found = repo.fetch_messages(1)
         assert [(m["role"], m["content"]) for m in fetched] == [
             ("user", "keep user"),
             ("assistant", "keep assistant"),

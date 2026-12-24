@@ -124,7 +124,6 @@ not fit.
 - The database schema of the reduction state (follows `rules/persisted-schema-change.md`)
 - Long-term memory ranking and retrieval
 - Retention periods of stored messages
-- How `/undo` treats turns that the summary covers
 
 ## Rationale
 

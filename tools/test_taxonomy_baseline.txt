@@ -111,7 +111,6 @@ tests/agent/test_rag_get_cfg.py	issues/done/20261119-145310_cliplc012_characteri
 tests/agent/test_regression_diagnostic_persist.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_regression_history_compress_reload.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_regression_jsonl_config.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_regression_undo_artifact.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_removed_config_keys_rejected.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_repl.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_repl_error_handling.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
@@ -162,7 +161,6 @@ tests/agent/test_tool_scheduler.py	issues/done/20261119-145310_cliplc012_charact
 tests/agent/test_tool_scheduler_comprehensive.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_scheduler_serialization.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_turn_persistence.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_undo_db_memory_parity.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_wal_backup_security.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_wal_checkpoint_manager.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/workflow/test_adapter_alias_surface.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

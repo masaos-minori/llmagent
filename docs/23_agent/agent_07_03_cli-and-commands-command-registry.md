@@ -44,15 +44,15 @@ Index of the built-in slash commands defined in `_COMMANDS`; `/exit` is addition
 | `/stats` | Show session statistics, the memory embedding state, and the Repository Context aggregate state |
 | `/context` | Show history amount, budget breakdown, token count or estimate, system prompt, Repository Context status, and git state |
 | `/plan` | Toggle plan mode |
-| `/undo` | Roll back the last user+assistant turn added after the last history compression |
 | `/reload` | Reload config files, apply runtime-configurable parameters, and reload Repository Context as an atomic snapshot |
 | `/compact` | Force immediate compression of conversation history; owned by `_ContextMixin` in `scripts/agent/commands/cmd_context.py` |
 | `/mcp` | Show MCP server status, tool list and connectivity; bare `/mcp` is the status alias (`/mcp status`) |
 | `/session` | Manage sessions and session database maintenance |
 | `/clear` | Reset conversation history, optionally starting a new session |
-| `/history` | Show the content of recent user/assistant messages |
 | `/jobs` | Show the maintenance job records and request cancellation of one |
 | `/debug` | Log level control; `/debug verbose` also reports the aggregate Repository Context counters (candidates, selected, exclusion reasons) once a snapshot exists |
+
+`/session export` shows the conversation history. No command removes a single turn.
 
 ### Adding New Commands
 

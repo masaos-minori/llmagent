@@ -94,7 +94,6 @@ The session title generation task scheduled on the first turn manages consecutiv
 ### Memory Injection
 
 - Triggered in step ② if `AgentConfig.use_memory_layer=True`.
-- `/undo` removes these injected messages and mode classification hints.
 - Memory injection is added via `append_message(msg, source="memory_injection")` with validation.
 
 ### MDQ/RAG Mode Classification

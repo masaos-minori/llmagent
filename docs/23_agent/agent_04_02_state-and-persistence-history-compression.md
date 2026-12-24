@@ -104,10 +104,9 @@ Key behaviors:
 - A compression does not persist ephemeral system rows: `replace_messages` stores only `role`, `content`, `tool_calls`, and `tool_call_id`, so `_ephemeral` / `_memory_injected` rows are dropped from the stored set. The single canonical summary row (`role=system`, content starting with the shared `CONVERSATION_SUMMARY_PREFIX`) is persisted and is restored by `/session load` after the current system prompt; every other persisted system row is still dropped. See [agent_04_01](agent_04_01_state-and-persistence-state-model.md).
 - Fallback truncation (discarding without summarization) also triggers persistence to maintain database consistency.
 - The in-memory `ctx.conv.history` remains the source of truth for the current session; database persistence serves as a backup for reloads.
-- `/history` and `/session export` operate against `ctx.conv.history`.
+- `/session export` operates against `ctx.conv.history`.
 - In-memory statistics such as `stat_turns` are reset upon reload.
-- A failed `/compact` rewrite is compensated like a turn write: the session rows, `sessions.undo_floor_message_id`, and the in-memory history return to their pre-compress values, and the command reports `Compression failed`. A failed compensation marks the session degraded, and a degraded session refuses `/compact` before it compresses.
-- Each compression updates the undo boundary (`sessions.undo_floor_message_id`) in the same transaction as the snapshot. Messages at or before the boundary, including the summary and the protected recent turns, cannot be undone.
+- A failed `/compact` rewrite is compensated like a turn write: the session rows and the in-memory history return to their pre-compress values, and the command reports `Compression failed`. A failed compensation marks the session degraded, and a degraded session refuses `/compact` before it compresses.
 
 ## Responsibility Boundary
 
@@ -132,11 +131,10 @@ Three token values are kept distinct:
 |---|---|---|---|---|
 | `ctx.conv.history` | Session | In-memory | Per message (asynchronously, before LLM call); a `/session load` or `/clear new` transition finalizes the previous session first, then replaces the history (from the saved rows for a load) | `/clear` (in-memory conversation history only; the saved `messages` rows remain and return on `/session load`) or end of session |
 | `ctx.conv.*` flags | Session | In-memory | — (not persisted) | Session restart |
-| `ctx.conv.undo_floor` | Session | In-memory | Updated at each compression; restored from `sessions` on `/session load` | `/clear` (reset to 0 in memory; the persisted boundary in `sessions` is unchanged) |
 | `ctx.turn.current_turn_id` | Turn | In-memory | — (not persisted) | End of each turn |
 | `ctx.stats.*` | Session | In-memory | — (reported via `/stats`) | `/clear` or a session transition (`/session load`, `/clear new`) |
-| `sessions` table | Persistent | SQLite | Upon session creation; title generated asynchronously during the first turn; compression boundary for `/undo` updated at each compression | `/session delete` |
-| `messages` table | Persistent | SQLite | Every call to `AgentSession.save()` | `/session delete` or `/undo` (a failed in-memory reload after `/undo` is reported with a `/session load` hint, never left silent); never by `/clear` |
+| `sessions` table | Persistent | SQLite | Upon session creation; title generated asynchronously during the first turn | `/session delete` |
+| `messages` table | Persistent | SQLite | Every call to `AgentSession.save()` | `/session delete`; never by `/clear` |
 | Episodic Memory (`session.sqlite`) | Persistent | SQLite only | During Episodic Memory generation (asynchronously) | Internal retention only (not cleared by `/session delete`; state-aware, per event type, period values undecided, SHARED-005) |
 
 ## Key Constraints

@@ -16,8 +16,7 @@ tool round's assistant + tool-result messages) is persisted in a single
 writes to the repository so every turn write flows through one object; no
 turn-path component, and no ``/compact`` command path, may call
 ``ctx.session.save*`` or ``replace_session_messages`` directly (AC-001).
-The command reaches the boundary through ``AgentSession.turn_boundary`` and
-:func:`commit_compressed_history`.
+The command reaches the boundary through ``AgentSession.turn_boundary``.
 
 The boundary itself never touches SQLite: it offloads every repository write
 (and the compensation delete) to a worker thread with :func:`asyncio.to_thread`. Each repository call opens its own short-lived connection, so the
@@ -48,6 +47,7 @@ if TYPE_CHECKING:
 
     from agent.context import ConversationState
     from agent.session import AgentSession
+    from agent.session_message_repo import SessionImage
 
 logger = logging.getLogger(__name__)
 
@@ -126,8 +126,7 @@ class TurnPersistence:
         self.session_id = session.session_id
         self.turn_start_message_id = turn_start_message_id
         self._snapshot = snapshot
-        self._undo_floor_at_turn_start = conv.undo_floor
-        self._pre_rewrite_image: tuple | None = None
+        self._pre_rewrite_image: SessionImage | None = None
         self._write_committed = False
 
     def _validate_phase_group(self, roles: list[str]) -> None:
@@ -221,7 +220,7 @@ class TurnPersistence:
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
             return None  # unreachable: _fail_from_error always raises
-        # replace_messages reports the persisted boundary, not a count: None
+        # replace_messages reports the largest stored id, not a count: None
         # from a non-empty group means nothing was persisted (decision D3).
         if result is None:
             await self._fail_from_error(
@@ -255,7 +254,7 @@ class TurnPersistence:
 
         When the turn rewrote the session (a compression) a captured pre-rewrite
         image exists: restore it with :meth:`restore_session_image`, so the
-        turn-start rows and the persisted ``/undo`` boundary come back even
+        turn-start rows come back even
         though ``replace_messages`` succeeded earlier. Without an image the
         append-only path keeps deleting rows strictly above the marker.
         Offloaded to a worker thread like the writes.
@@ -268,7 +267,6 @@ class TurnPersistence:
                 self.session.restore_session_image,
                 self.session_id,
                 image,
-                image[1],
                 self.turn_start_message_id,
             )
         return await asyncio.to_thread(
@@ -304,7 +302,6 @@ class TurnPersistence:
             )
         finally:
             await self.conv.restore_messages(self._snapshot)
-            self.conv.undo_floor = self._undo_floor_at_turn_start
         raise ConversationPersistenceError(
             "turn not persisted; history rolled back", cause=exc, compensation=status
         ) from exc
@@ -316,7 +313,7 @@ class TurnPersistence:
         (REQ-004). When the compensation ran but failed, True records the attempt
         only: the database may retain partial rows and the session is marked
         degraded (REQ-001). Mirrors the finally of _fail_from_error: _compensate() then
-        restore_messages + undo_floor reset. Compensation runs on a worker thread
+        restore_messages. Compensation runs on a worker thread
         like the writes (REQ-006).
         """
         if not self._write_committed:
@@ -330,17 +327,4 @@ class TurnPersistence:
             )
         finally:
             await self.conv.restore_messages(self._snapshot)
-            self.conv.undo_floor = self._undo_floor_at_turn_start
         return True
-
-
-async def commit_compressed_history(
-    boundary: TurnPersistence,
-    conv: ConversationState,
-    history: list[LLMMessage],
-) -> None:
-    """Persist a compressed history snapshot through the boundary, then set the memory undo floor."""
-    await boundary.replace_messages(history)
-    # Nothing in the compressed snapshot is undoable; only turns appended after
-    # this point are.
-    conv.undo_floor = len(history)

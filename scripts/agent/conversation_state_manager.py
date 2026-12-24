@@ -20,7 +20,6 @@ from agent.bg_task_monitor import bind_task_identity, new_task_identity
 from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import is_ephemeral_message, validate_message
 from agent.repository_reference import build_repository_reference
-from agent.turn_persistence import commit_compressed_history
 
 logger = logging.getLogger(__name__)
 
@@ -205,6 +204,4 @@ class ConversationStateManager:
             # Persist the compressed snapshot through the turn's atomic
             # boundary (SEQ-06); a mid-turn compression failure is then
             # compensated like any other turn write (AC-006).
-            # The helper also establishes the /undo boundary at the end of
-            # the new snapshot (rows 02/04).
-            await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)
+            await boundary.replace_messages(ctx.conv.history)

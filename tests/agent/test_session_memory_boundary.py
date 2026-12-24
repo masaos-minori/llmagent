@@ -173,9 +173,8 @@ def wired(conn: sqlite3.Connection) -> Generator[AgentSession]:
     fake = _FakeSQLiteHelper(conn)
     with (
         patch("agent.session_store_repo.SQLiteHelper", return_value=fake),
-        # undo_last_turn() delegates to SessionMessageRepository.undo_deleted_rows,
-        # which resolves SQLiteHelper in its own module; mock it too so the
-        # delegation routes to this in-memory test connection.
+        # SessionMessageRepository resolves SQLiteHelper in its own module; mock it
+        # too so the delegation routes to this in-memory test connection.
         patch("agent.session_message_repo.SQLiteHelper", return_value=fake),
         patch("agent.memory.write_ops.SQLiteHelper", return_value=fake),
     ):
@@ -209,23 +208,6 @@ class TestSessionOperationsKeepCanonicalMemory:
             "SELECT event_id FROM episodic_events_fts WHERE episodic_events_fts MATCH 'fact'"
         ).fetchall()
         assert {r[0] for r in rows} == {"e1"}
-
-    def test_undo_changes_messages_only(
-        self, wired: AgentSession, conn: sqlite3.Connection
-    ) -> None:
-        _seed_event(conn)
-        before = _snapshot(conn)
-        wired.session_id = 1
-        assert len(wired.undo_last_turn()) == 2
-        assert (
-            conn.execute("SELECT COUNT(*) FROM messages WHERE session_id=1").fetchone()[
-                0
-            ]
-            == 0
-        )
-        changed = _changed_tables(conn, before)
-        assert changed <= _SESSION_TABLES
-        assert changed & _memory_names(build_session_schema_sql(_EMBED_DIM)) == set()
 
 
 class TestCanonicalShapeBoundary:

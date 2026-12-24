@@ -113,9 +113,6 @@ class ConversationState:
     system_prompt_content: str = ""
     shutdown_requested: bool = False
     is_processing: bool = False  # True while handle_turn() is executing
-    undo_floor: int = (
-        0  # index into history of the /undo compression boundary; 0 = none
-    )
     # Set when a per-turn memory injection attempt failed; cleared by the next success.
     memory_disabled: bool = False
     # True once the one-shot memory-disabled warning was shown for this degraded period.

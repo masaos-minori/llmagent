@@ -36,7 +36,7 @@ Session messages are persisted only through `SessionMessageRepository` over `SQL
 
 The `AgentSession` facade builds one message repository for its lifetime. The repository holds no session id: each write receives the facade's current `session_id`, so after `/session load` persistence never attributes writes to a superseded session.
 
-`replace_messages()` writes the compressed snapshot and updates the `/undo` compression boundary (`sessions.undo_floor_message_id`) in the same transaction, so the boundary and the snapshot never diverge. The boundary is a `messages` row ID, which keeps it valid after `/session load`.
+`replace_messages()` writes the compressed snapshot in one transaction. `sessions.undo_floor_message_id` is retained in the schema and unused.
 
 ### Session Retention Policy
 
@@ -60,7 +60,7 @@ Episodic Memory is part of the Session DB backup and of full Session DB recovery
 
 A `session.sqlite` file that does not match the current schema is archived and recreated (ADR-020 DD-09): export conversations with `/session export` first; session history and Episodic Memory are not carried over. This destructive recreation is the final policy for Episodic Memory. Changing `session_vector_enabled` is itself a schema change: an existing database built in the other mode is refused at startup by the schema fingerprint gate owned by `scripts/db/create_schema.py`, so a database is never silently used with a mismatched schema, and the operator resolves it with the same Archive/Recreate policy, exporting conversation history first.
 
-`/clear`, `/undo`, session deletion, and session purge give no user-level Episodic deletion semantics.
+`/clear`, session deletion, and session purge give no user-level Episodic deletion semantics.
 
 ### Role of `session_diagnostics`
 

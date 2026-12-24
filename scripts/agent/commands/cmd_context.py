@@ -6,12 +6,10 @@ Context and history mixin for CommandRegistry.
 Provides _ContextMixin with:
   _cmd_context   — /context: runtime state and budget breakdown
   _cmd_clear     — /clear: reset in-memory conversation history and session stats
-  _cmd_undo      — /undo: roll back the last turn
-  _cmd_history   — /history: show recent messages
   _cmd_compact   — /compact: force immediate context compression
 
 Data collection delegates to agent.services.context_view.
-Undo logic delegates to agent.services.undo_service.
+
 Clear/system logic delegates to agent.services.conversation_service.
 """
 
@@ -20,24 +18,20 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from agent.commands.command_defs_list import command_def
 from agent.commands.mixin_base import MixinBase
-from agent.commands.utils import parse_command_args, parse_int_arg
+from agent.commands.utils import parse_command_args
 from agent.history import HistoryCompressionError
 from agent.services.context_view import collect_context_state
 from agent.services.conversation_service import clear_conversation
 from agent.services.exceptions import ContextStateBuildError
 from agent.turn_persistence import (
     ConversationPersistenceError,
-    commit_compressed_history,
 )
 
 if TYPE_CHECKING:
     from agent.services.models import ContextStateView
 
 logger = logging.getLogger(__name__)
-
-CONTEXT_PREVIEW_LENGTH = 120
 
 
 def _token_source_label(token_is_exact: bool, tokenize_configured: bool) -> str:
@@ -183,54 +177,6 @@ class _ContextMixin(MixinBase):
             return
         self._out.write_success(result.message)
 
-    async def _cmd_undo(self) -> None:
-        """Roll back the last user+assistant turn, gated by the compression boundary."""
-        from agent.services.undo_service import (  # lazy import
-            UndoReloadError,
-            undo_last_turn,
-        )
-
-        try:
-            result = await undo_last_turn(self._ctx)
-        except UndoReloadError as e:
-            self._out.write_error(
-                f"Undo removed {e.deleted_count} message(s) from the saved session, "
-                "but the in-memory conversation history could not be reloaded and "
-                "now differs from it. "
-                f"Run /session load {e.session_id} to reload the saved messages."
-            )
-            return
-        if result.block_reason:  # blocked by the boundary (rows 05/06)
-            self._out.write_no_data(result.block_reason)
-        else:
-            self._out.write_success(
-                f"Last turn undone. ({result.n_removed} messages removed)"
-            )
-
-    def _cmd_history(self, args: str) -> None:
-        """Print last N user/assistant messages in compact form."""
-        parsed = parse_command_args(args.split())
-        n = parse_int_arg(
-            parsed.subcommand or "5",
-            usage=command_def("/history").usage(""),
-            default=5,
-            minimum=1,
-            maximum=200,
-        )
-        ctx = self._ctx
-        turns = [m for m in ctx.conv.history if m["role"] in ("user", "assistant")]
-        recent = turns[-n:]
-        if not recent:
-            self._out.write_no_data("No conversation history.")
-            return
-        for msg in recent:
-            content_raw = msg.get("content")
-            content = content_raw if isinstance(content_raw, str) else ""
-            preview = content[:CONTEXT_PREVIEW_LENGTH].replace("\n", " ")
-            if len(content) > CONTEXT_PREVIEW_LENGTH:
-                preview += "..."
-            self._out.write(f"[{msg['role']}] {preview}")
-
     async def _cmd_compact(self) -> None:
         """Force immediate compression of conversation history.
 
@@ -265,7 +211,7 @@ class _ContextMixin(MixinBase):
                 or result.summary_added
                 or result.is_fallback
             ):
-                await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)
+                await boundary.replace_messages(ctx.conv.history)
         except (HistoryCompressionError, ConversationPersistenceError) as e:
             self._out.write_error(f"Compression failed: {e}")
             return

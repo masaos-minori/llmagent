@@ -128,6 +128,8 @@ class TestRemovedRagVectorSubcommand:
 # they fail like unknown commands on dispatch, are absent from completion and
 # /help, alongside the existing registry-membership assertions above.
 _REMOVED_REJECTION_NAMES: tuple[str, ...] = (
+    "/history",
+    "/undo",
     "/db",
     "/memory",
     "/note",

@@ -29,7 +29,7 @@ The Episodic Memory layer is **optional**. Since RAG already provides search cap
 
 ### Independence from Conversation Sessions
 
-Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, undoing, or compressing a session does not modify it, and no command gives users a way to delete it; deletion happens only through the Episodic retention run, which is recorded as a maintenance job and is not a user-facing memory operation. The canonical statement of the session/memory boundary is in agent_04_01.
+Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, or compressing a session does not modify it, and no command gives users a way to delete it; deletion happens only through the Episodic retention run, which is recorded as a maintenance job and is not a user-facing memory operation. The canonical statement of the session/memory boundary is in agent_04_01.
 
 ## Responsibility Boundary
 

@@ -21,7 +21,7 @@ def _make_corr_ctx(session_id: int | None = 1) -> MagicMock:
     """Minimal MagicMock ctx: only attributes the three flows touch."""
     ctx = MagicMock()
     ctx.session.session_id = session_id
-    ctx.session.fetch_messages.return_value = ([], True, 0)
+    ctx.session.fetch_messages.return_value = ([], True)
     ctx.conv = ConversationState()
     ctx.services_required.tools = MagicMock()
     return ctx
@@ -52,7 +52,6 @@ class TestFlowRefresh:
         ctx.session.fetch_messages.return_value = (
             [{"role": "user", "content": "hello"}],
             True,
-            0,
         )
         tools = ctx.services_required.tools
         state = await restore_session(ctx, 7)
@@ -66,7 +65,6 @@ class TestFlowRefresh:
         ctx.session.fetch_messages.return_value = (
             [{"role": "user", "content": "hello"}],
             True,
-            0,
         )
         ctx.session.generation = 1
         ctx.session.switch_session.side_effect = lambda sid: setattr(

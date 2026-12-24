@@ -41,7 +41,6 @@ from agent.turn_persistence import (
     CompensationStatus,
     ConversationPersistenceError,
     TurnPersistence,
-    commit_compressed_history,
 )
 from db.helper import SQLiteHelper
 from shared.types import LLMMessage
@@ -142,56 +141,6 @@ class TestHappyPath:
 
         roles = [role for _, role, _ in _message_rows(conn)]
         assert roles == ["system"]  # replace cleared the user row, inserted system
-
-
-class TestCommitCompressedHistory:
-    async def test_commit_compressed_history_sets_undo_floor_after_write(
-        self, wired
-    ) -> None:
-        conn, _state = wired
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        conv.undo_floor = 0
-        boundary = await _boundary(session, conv, marker=0)
-        history: list[LLMMessage] = [
-            {"role": "user", "content": "a"},
-            {"role": "assistant", "content": "b"},
-        ]
-
-        await commit_compressed_history(boundary, conv, history)
-
-        assert conv.undo_floor == len(history)
-        stored = conn.execute(
-            "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-        ).fetchone()[0]
-        assert stored == len(history)
-
-    async def test_commit_compressed_history_keeps_the_floor_when_the_write_fails(
-        self, wired
-    ) -> None:
-        _conn, _state = wired
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        conv.history = [{"role": "user", "content": "before"}]
-        conv.undo_floor = 1
-        boundary = await _boundary(session, conv, marker=0)
-
-        with (
-            patch.object(
-                SessionMessageRepository,
-                "replace_messages",
-                side_effect=sqlite3.OperationalError("injected rewrite failure"),
-            ),
-            pytest.raises(ConversationPersistenceError),
-        ):
-            await commit_compressed_history(
-                boundary, conv, [{"role": "user", "content": "after"}]
-            )
-
-        assert conv.undo_floor == 1
-        assert [m["content"] for m in conv.history] == ["before"]
 
 
 # ── Exception type ─────────────────────────────────────────────────────────────
@@ -342,11 +291,9 @@ class TestRollbackPartialTurn:
             {"role": "user", "content": "prior-1"},
             {"role": "assistant", "content": "prior-2"},
         ]
-        conv.undo_floor = 2  # turn-start value
         boundary = await _boundary(session, conv, marker=2)
 
         await boundary.save("user", "turn-3")
-        conv.undo_floor = 5  # the manager's in-memory update during the turn
 
         # The committed write flips the flag; the compensation delete fails.
         state["fail_next"] = 1
@@ -356,12 +303,11 @@ class TestRollbackPartialTurn:
         assert session.is_degraded
 
         # REQ-003: the finally restore is unchanged — memory back to the
-        # turn-start snapshot and the undo floor to its turn-start value.
+        # turn-start snapshot.
         assert conv.history == [
             {"role": "user", "content": "prior-1"},
             {"role": "assistant", "content": "prior-2"},
         ]
-        assert conv.undo_floor == 2
 
 
 # ── Snapshot restore ───────────────────────────────────────────────────────────
@@ -524,26 +470,6 @@ class TestRewriteCompensation:
             (1, "user", "prior-a"),
             (2, "assistant", "prior-b"),
         ]
-
-    async def test_conv_undo_floor_restored_after_rewrite_compensation(
-        self, wired
-    ) -> None:
-        _conn, state = wired
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        conv.undo_floor = 0  # turn-start value
-        boundary = await _boundary(session, conv, marker=0)
-
-        await boundary.replace_messages([{"role": "assistant", "content": "summary"}])
-        conv.undo_floor = 3  # the manager's post-rewrite in-memory update
-
-        state["fail_next"] = 1
-        with pytest.raises(ConversationPersistenceError):
-            await boundary.save_phase_grouped([("assistant", "partial", None, None)])
-
-        # REQ-003/AC-3: the in-memory /undo floor matches its turn-start value.
-        assert conv.undo_floor == 0
 
 
 # ── Offloaded writes (REQ-005 off-thread proof, REQ-006 contention) ───────────
@@ -928,8 +854,8 @@ class TestPublicSeam:
             "user",
         ]
 
-    async def test_replace_session_messages_returns_boundary(self, wired) -> None:
-        """The by-session-id wrapper returns the persisted /undo boundary."""
+    async def test_replace_session_messages_returns_last_id(self, wired) -> None:
+        """The by-session-id wrapper returns the largest stored message id."""
         conn, _state = wired
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = 1
@@ -939,8 +865,6 @@ class TestPublicSeam:
 
         assert isinstance(boundary, int)
         assert (
-            conn.execute(
-                "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-            ).fetchone()[0]
-            == boundary
+            boundary
+            == conn.execute("SELECT MAX(message_id) FROM messages").fetchone()[0]
         )

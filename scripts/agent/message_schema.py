@@ -96,7 +96,7 @@ def is_ephemeral_message(msg: Mapping[str, Any]) -> bool:
     """True when *msg* carries any ephemeral key of ``TRUSTED_SOURCES``.
 
     Key presence decides, not the key's value: a message with a falsy flag is
-    ephemeral too, so persistence, turn cleanup, and undo treat it alike.
+    ephemeral too, so persistence and turn cleanup treat it alike.
     """
     return not _ALL_EPHEMERAL_KEYS.isdisjoint(msg)
 

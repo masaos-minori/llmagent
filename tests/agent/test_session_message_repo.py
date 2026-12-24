@@ -178,10 +178,9 @@ class TestFetchMessages:
     def test_returns_empty_when_session_not_found(
         self, repo: SessionMessageRepository
     ) -> None:
-        messages, found, floor = repo.fetch_messages(999)
+        messages, found = repo.fetch_messages(999)
         assert messages == []
         assert found is False
-        assert floor == 0
 
     def test_returns_messages_in_order(self, repo: SessionMessageRepository) -> None:
         repo.save(1, "user", "first")
@@ -432,32 +431,6 @@ class TestReplaceMessages:
         assert rows[0]["content"] == "[Conversation summary]"
         assert rows[1]["content"] == "new user"
 
-    def test_replace_messages_sets_boundary_to_max_message_id(self) -> None:
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            r.replace_messages(
-                1,
-                [
-                    {"role": "user", "content": "u"},
-                    {"role": "assistant", "content": "a"},
-                ],
-            )
-            rows = conn.execute(
-                "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-            ).fetchall()
-            assert rows[0][0] == 2  # MAX(message_id) of the just-written snapshot
-
     def test_replace_messages_skips_ephemeral_system_rows(
         self, repo: SessionMessageRepository
     ) -> None:
@@ -528,7 +501,7 @@ class TestReplaceMessages:
             ).fetchall()
             assert [r0[0] for r0 in rows] == ["old"]
 
-    def test_fetch_messages_returns_three_tuple_with_boundary(self) -> None:
+    def test_load_ignores_a_stored_undo_floor_value(self) -> None:
         import sqlite3
         from unittest.mock import patch
 
@@ -543,29 +516,10 @@ class TestReplaceMessages:
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
             r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             r.replace_messages(1, [{"role": "user", "content": "u"}])
-            messages, found, floor = r.fetch_messages(1)
+            conn.execute("UPDATE sessions SET undo_floor_message_id = 1")
+            messages, found = r.fetch_messages(1)
             assert found is True
-            assert floor == 1
             assert len(messages) == 1
-
-    def test_fetch_messages_boundary_zero_when_no_messages(self) -> None:
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            messages, found, floor = r.fetch_messages(1)
-            assert found is True
-            assert floor == 0
-            assert messages == []
 
 
 class TestFetchMessagesConnectionLifecycle:
@@ -588,11 +542,10 @@ class TestFetchMessagesConnectionLifecycle:
             return _ClosingFakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            messages, found, floor = SessionMessageRepository(
+            messages, found = SessionMessageRepository(
                 db_config=MIN_DB_CONFIG
             ).fetch_messages(1)
         assert found is True
-        assert floor == 0
         assert [m["content"] for m in messages] == ["hi"]
 
     def test_missing_session_returns_not_found_with_closing_helper(self) -> None:
@@ -605,7 +558,7 @@ class TestFetchMessagesConnectionLifecycle:
             result = SessionMessageRepository(db_config=MIN_DB_CONFIG).fetch_messages(
                 999
             )
-        assert result == ([], False, 0)
+        assert result == ([], False)
 
 
 class TestValidRoles:
@@ -712,7 +665,7 @@ class TestCaptureAndRestoreImage:
                 ("tool", "c", None, "x"),
             ],
         )
-        rows, _floor = repo.capture_session_image(1)
+        rows = repo.capture_session_image(1)
         stored = conn.execute(
             "SELECT message_id, created_at FROM messages ORDER BY message_id"
         ).fetchall()
@@ -720,26 +673,7 @@ class TestCaptureAndRestoreImage:
         # verbatim, not only the role/content/tool fields (REQ-001, AC-1).
         assert [(row[0], row[5]) for row in rows] == stored
 
-    def test_capture_returns_persisted_undo_floor(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        repo, conn, _state = grouped_repo
-        repo.save_phase_grouped(
-            1,
-            [
-                ("user", "a", None, None),
-                ("assistant", "b", None, None),
-                ("tool", "c", None, "x"),
-            ],
-        )
-        conn.execute(
-            "UPDATE sessions SET undo_floor_message_id = 3 WHERE session_id = 1"
-        )
-        conn.commit()
-        image = repo.capture_session_image(1)
-        assert image[1] == 3  # captured value equals the persisted boundary
-
-    def test_capture_yields_floor_zero_when_sessions_row_is_missing(
+    def test_capture_works_when_sessions_row_is_missing(
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         # Malformed state via the fixture's raw connection (FK pragma off):
@@ -749,9 +683,9 @@ class TestCaptureAndRestoreImage:
         conn.execute("DELETE FROM sessions WHERE session_id = 1")
         conn.commit()
 
-        rows, floor = repo.capture_session_image(1)
+        rows = repo.capture_session_image(1)
 
-        # Same row content as the row-present lock, floor 0, no exception (REQ-003, AC-1).
+        # Same row content as the row-present lock, no exception (REQ-003, AC-1).
         assert (
             rows
             == conn.execute(
@@ -759,9 +693,8 @@ class TestCaptureAndRestoreImage:
                 " FROM messages ORDER BY message_id"
             ).fetchall()
         )
-        assert floor == 0
 
-    def test_restore_resets_boundary_and_keeps_only_rows_at_or_below_marker(
+    def test_restore_keeps_only_rows_at_or_below_marker(
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:
         repo, conn, _state = grouped_repo
@@ -786,7 +719,7 @@ class TestCaptureAndRestoreImage:
         )
         conn.commit()
 
-        repo.restore_session_image(1, image, 6, 6)
+        repo.restore_session_image(1, image, 6)
 
         ids = [
             row[0]
@@ -803,10 +736,6 @@ class TestCaptureAndRestoreImage:
             5,
             6,
         ]  # id 7 gone: above the marker, not in the image
-        floor = conn.execute(
-            "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
-        ).fetchone()[0]
-        assert floor == 6
 
     def test_restore_preserves_original_created_at(
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
@@ -821,14 +750,14 @@ class TestCaptureAndRestoreImage:
             ],
         )
         image = repo.capture_session_image(1)
-        original_created_at = image[0][0][5]
+        original_created_at = image[0][5]
         # Mutate the live row after the capture.
         conn.execute(
             "UPDATE messages SET created_at = '2000-01-01T00:00:00Z' WHERE message_id = 1"
         )
         conn.commit()
 
-        repo.restore_session_image(1, image, 0, 3)
+        repo.restore_session_image(1, image, 3)
         # The restore re-inserts from the pre-mutation image with explicit ids,
         # so row 1 carries its original created_at, not the mutated value and
         # not a fresh CURRENT_TIMESTAMP (AC-1).
@@ -853,7 +782,7 @@ class TestCaptureAndRestoreImage:
         image = repo.capture_session_image(1)
         state["fail_next"] = 1
         with pytest.raises(sqlite3.Error):
-            repo.restore_session_image(1, image, 3, 3)
+            repo.restore_session_image(1, image, 3)
         # The failed transaction rolled back before any delete committed: rows
         # are exactly the original ids 1..3, untouched (REQ-002, AC-4).
         ids = [

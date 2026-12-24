@@ -15,7 +15,6 @@ from shared.json_utils import dumps as _json_dumps
 from shared.types import LLMMessage
 
 from agent.message_schema import is_ephemeral_message
-from agent.services.models import DeletedRow
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +37,8 @@ _INSERT_MESSAGE_SQL_WITH_IDS = (
 # Pre-image row captured by capture_session_image: the columns the restore
 # re-inserts verbatim, ordered by message_id.
 type SessionImageRow = tuple[int, str, str, str | None, str | None, str]
-# Captured session pre-image: (rows ordered by message_id, persisted undo floor).
-type SessionImage = tuple[list[SessionImageRow], int]
+# Captured session pre-image: rows ordered by message_id.
+type SessionImage = list[SessionImageRow]
 
 # Insert row built by SessionMessageRepository._build_message_rows: the
 # (session_id, role, content, tool_calls_json, tool_call_id) tuple of
@@ -136,9 +135,8 @@ class SessionMessageRepository:
         """Atomically clear and re-insert all messages for a session.
 
         Used after history compression to persist the compressed snapshot.
-        Runs in a single transaction: DELETE + executemany INSERT + UPDATE the
-        /undo boundary. Returns the persisted boundary (MAX message_id), or None
-        when nothing was persisted. Invalid roles are skipped with a warning.
+        Runs in a single transaction: DELETE + executemany INSERT. Returns the
+        largest stored message_id, or None when nothing was persisted. Invalid roles are skipped with a warning.
         """
         if not messages:
             return None
@@ -166,16 +164,12 @@ class SessionMessageRepository:
         ) as db:
             db.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
             db.executemany(_INSERT_MESSAGE_SQL, rows)
-            boundary = db.execute(
+            last_id = db.execute(
                 "SELECT COALESCE(MAX(message_id), 0) FROM messages WHERE session_id = ?",
                 (session_id,),
             ).fetchone()[0]
-            db.execute(
-                "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
-                (boundary, session_id),
-            )
             db.commit()
-        return int(boundary)
+        return int(last_id)
 
     def turn_start_marker(self, session_id: int | None) -> int:
         """Return the largest ``message_id`` for a session (``0`` when none yet).
@@ -218,18 +212,17 @@ class SessionMessageRepository:
         return int(deleted)
 
     def capture_session_image(self, session_id: int | None) -> SessionImage:
-        """Capture the session's whole row image and its ``/undo`` boundary.
+        """Capture the session's whole row image.
 
         Read-only, same connection pattern as ``fetch_messages``. Returns a
         :data:`SessionImage`: the session's rows (``message_id``, ``role``,
         ``content``, ``tool_calls``, ``tool_call_id``, ``created_at``) ordered
-        by ``message_id``, and the persisted ``undo_floor_message_id``. The
-        boundary captures this image immediately before a compression rewrite so
-        the compensation can restore the turn-start state. A missing
-        ``sessions`` row yields floor 0. Raises ``sqlite3.Error`` on DB failure.
+        by ``message_id``. The boundary captures this image immediately before a
+        compression rewrite so the compensation can restore the turn-start state.
+        Raises ``sqlite3.Error`` on DB failure.
         """
         if session_id is None:
-            return ([], 0)
+            return []
         with SQLiteHelper("session", db_config=self._db_config).open() as db:
             rows = db.fetchall(
                 "SELECT message_id, role, content, tool_calls, tool_call_id,"
@@ -237,26 +230,19 @@ class SessionMessageRepository:
                 " ORDER BY message_id",
                 (session_id,),
             )
-            floor_row = db.execute(
-                "SELECT undo_floor_message_id FROM sessions WHERE session_id = ?",
-                (session_id,),
-            ).fetchone()
-            undo_floor = floor_row[0] if floor_row else 0
-        return (rows, int(undo_floor))
+        return rows
 
     def restore_session_image(
         self,
         session_id: int | None,
         image: SessionImage,
-        undo_floor: int,
         marker: int,
     ) -> int:
         """Restore a captured pre-image in one ``begin_immediate`` transaction.
 
         Deletes every row of the session, re-inserts the captured rows whose
         ``message_id`` is at or below ``marker`` with their original
-        ``message_id`` and ``created_at``, and resets
-        ``sessions.undo_floor_message_id`` to ``undo_floor``.
+        ``message_id`` and ``created_at``.
         Rows above ``marker`` (this turn's partial rows) are discarded; rows at
         or below it are restored, so the turn-start content survives even when
         ``replace_messages`` rewrote the session earlier in the turn. Returns
@@ -266,7 +252,6 @@ class SessionMessageRepository:
         """
         if session_id is None:
             return 0
-        rows, _ = image
         with (
             SQLiteHelper("session", db_config=self._db_config).open(
                 write_mode=True
@@ -289,67 +274,12 @@ class SessionMessageRepository:
                         tool_call_id,
                         created_at,
                     )
-                    for message_id, role, content, tool_calls, tool_call_id, created_at in rows
+                    for message_id, role, content, tool_calls, tool_call_id, created_at in image
                     if message_id <= marker
                 ],
             )
-            db.execute(
-                "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
-                (undo_floor, session_id),
-            )
         # sqlite3.Error propagates: the failed transaction rolls back atomically
         return int(deleted)
-
-    def undo_deleted_rows(self, session_id: int | None) -> list[DeletedRow]:
-        """Return the rows deleted by a /undo, ascending message_id.
-
-        One transaction: read the /undo boundary, find the last user row, gate on
-        `last_user_id > undo_floor`, then SELECT and DELETE every row at/after it.
-        Returns [] when there is no session, no user row, or the last user turn is
-        at/before the boundary (nothing undoable). Raises sqlite3.Error on DB failure.
-        """
-        if session_id is None:
-            return []
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True, row_factory=True
-        ) as db:
-            floor_row = db.execute(
-                "SELECT undo_floor_message_id FROM sessions WHERE session_id = ?",
-                (session_id,),
-            ).fetchone()
-            undo_floor = floor_row[0] if floor_row else 0
-            rows = db.fetchall(
-                "SELECT message_id, role FROM messages WHERE session_id = ? "
-                "ORDER BY message_id DESC",
-                (session_id,),
-            )
-            last_user_id = None
-            for r in rows:
-                if r["role"] == "user":
-                    last_user_id = r["message_id"]
-                    break
-            if last_user_id is None or last_user_id <= undo_floor:
-                return []  # nothing undoable: at/before the boundary
-            deleted_rows = db.fetchall(
-                "SELECT message_id, role, content, tool_call_id "
-                "FROM messages WHERE session_id = ? AND message_id >= ? "
-                "ORDER BY message_id",
-                (session_id, last_user_id),
-            )
-            db.execute(
-                "DELETE FROM messages WHERE session_id = ? AND message_id >= ?",
-                (session_id, last_user_id),
-            )
-            db.commit()
-        return [
-            DeletedRow(
-                message_id=r["message_id"],
-                role=r["role"],
-                content=r["content"],
-                tool_call_id=r["tool_call_id"],
-            )
-            for r in deleted_rows
-        ]
 
     def save_phase_grouped(
         self,
@@ -393,42 +323,24 @@ class SessionMessageRepository:
         """Return the currently active valid roles set."""
         return _DEFAULT_VALID_ROLES
 
-    def count_messages_up_to(self, session_id: int, message_id: int) -> int:
-        """Count messages for a session whose ``message_id`` is <= ``message_id``.
-
-        Messages are stored in insertion order, so this is the number of
-        snapshot messages at the /undo boundary (row 10): messages with an id at
-        or below the boundary belong to the compressed snapshot; later ids are
-        turns added after compression. Raises sqlite3.Error on DB failure.
-        """
-        with SQLiteHelper("session", db_config=self._db_config).open() as db:
-            return int(
-                db.execute(
-                    "SELECT COUNT(*) FROM messages WHERE session_id = ? AND message_id <= ?",
-                    (session_id, message_id),
-                ).fetchone()[0]
-            )
-
-    def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool, int]:
+    def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool]:
         """Fetch and parse messages for a session from DB.
 
-        Returns a 3-tuple of (messages, session_found, undo_floor_message_id).
+        Returns a 2-tuple of (messages, session_found).
         - messages: list of message dicts (role/content/tool_calls) in insertion order.
           Empty list if no messages exist for this session.
         - session_found: True if session exists in the sessions table, False otherwise.
-        - undo_floor_message_id: the persisted /undo compression boundary (0 when none).
-        Returns ([], False, 0) when session does not exist.
-        Returns ([], True, 0) when session exists but has no messages.
+        Returns ([], False) when session does not exist.
+        Returns ([], True) when session exists but has no messages.
         Raises sqlite3.Error on DB failure.
         """
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
             session_rows = db.fetchall(
-                "SELECT undo_floor_message_id FROM sessions WHERE session_id = ?",
+                "SELECT session_id FROM sessions WHERE session_id = ?",
                 (session_id,),
             )
-            undo_floor = session_rows[0][0] if session_rows else 0
             session_found = len(session_rows) > 0
             # Query inside the block: the connection is closed on exit.
             rows = (
@@ -441,11 +353,11 @@ class SessionMessageRepository:
                 else []
             )
         if not session_found:
-            return ([], False, 0)
+            return ([], False)
         if not rows:
-            return ([], True, 0)
+            return ([], True)
         messages = [self._parse_row(session_id, r) for r in rows]
-        return (messages, True, undo_floor)
+        return (messages, True)
 
     def fetch_messages_after(
         self, session_id: int, marker: int

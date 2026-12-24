@@ -174,7 +174,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `DbMaintenanceError` | `class DbMaintenanceError` | Raised when a DB maintenance operation fails. |
 |  | `SessionNotFoundError` | `class SessionNotFoundError` | Raised when a requested session does not exist or has no messages. |
 |  | `SessionNoMessagesError` | `class SessionNoMessagesError` | Raised when a requested session exists but has no messages. |
-|  | `NothingToUndoError` | `class NothingToUndoError` | Raised when undo is requested but no user message is in history. |
 | `scripts/agent/services/export_formatter.py` | `fence_for` | `def fence_for(text) -> str` | The code fence that can close `text`: longest backtick run plus one, minimum three. |
 |  | `escape_md` | `def escape_md(value) -> str` | Neutralise the Markdown structure a value could introduce in a heading line. |
 |  | `render_history_md` | `def render_history_md(history) -> str` | Render conversation history as a Markdown export string with a closable fence. |
@@ -209,9 +208,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `SessionTitleResult` | `class SessionTitleResult` | Result of generating a session title. |
 |  | `McpProbeResult` | `class McpProbeResult` | Result of probing a single MCP server's health status. |
 |  | `SessionRestoreResult` | `class SessionRestoreResult` | Result of restoring a session from the database. |
-|  | `DeletedRow` | `class DeletedRow` | A single deleted message row's identity, returned by the DB-side undo. |
 |  | `SessionTarget` | `class SessionTarget` | Immutable identity of a session at one point in time. |
-|  | `UndoResult` | `class UndoResult` | Result of undoing a conversation action. |
 |  | `ConversationActionResult` | `class ConversationActionResult` | Result of executing a conversation action. |
 |  | `ContextStateView` | `class ContextStateView` | Current context state view including character/token budgets and compression info. |
 |  | `DbStats` | `class DbStats` | Database statistics including document, chunk, session, and message counts. |
@@ -234,15 +231,13 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `compare_fingerprint` | `def compare_fingerprint(server_key, posture) -> PostureValidationResult` | Report whether a server's fingerprint changed since the last posture seen for that key. |
 |  | `reset_fingerprint_state` | `def reset_fingerprint_state() -> None` | Clear the process-local fingerprint map, for tests. |
 | `scripts/agent/services/rag_maintenance_service.py` | `RagMaintenanceService` | `class RagMaintenanceService` | Maintenance operations scoped exclusively to rag.sqlite. |
-| `scripts/agent/services/session_restore.py` | `repair_orphan_tool_calls` | `def repair_orphan_tool_calls(messages, session_id, *, boundary_index) -> tuple[list[LLMMessage], int]` | Pair assistant tool_calls rows with tool-result rows at load time. |
+| `scripts/agent/services/session_restore.py` | `repair_orphan_tool_calls` | `def repair_orphan_tool_calls(messages, session_id) -> list[LLMMessage]` | Pair assistant tool_calls rows with tool-result rows at load time. |
 |  | `RestoredSessionState` | `class RestoredSessionState` | State rebuilt from a stored session, ready to be committed atomically. |
 |  | `restore_session` | `async def restore_session(ctx, session_id) -> RestoredSessionState` | Build the restored state of a stored session without mutating ``ctx``. |
 | `scripts/agent/services/session_title.py` | `SessionTitleService` | `class SessionTitleService` | Generate a short LLM-based title and persist it to a caller-supplied target. |
 | `scripts/agent/services/session_transition.py` | `SessionTransitionRefusedError` | `class SessionTransitionRefusedError` | Raised when a transition is requested while a turn is running. |
 |  | `SessionTransitionSnapshot` | `class SessionTransitionSnapshot` | Immutable copy of every field a transition commit changes. |
 |  | `SessionTransitionService` | `class SessionTransitionService` | Runs ``/clear new`` and ``/session load`` as one atomic transition. |
-| `scripts/agent/services/undo_service.py` | `UndoReloadError` | `class UndoReloadError` | Raised when the memory reload after the undo DB delete failed. |
-|  | `undo_last_turn` | `async def undo_last_turn(ctx) -> UndoResult` | Roll back the last user+assistant turn, gated by the compression boundary. |
 | `scripts/agent/services/workflow_schema.py` | `check_workflow_definition` | `def check_workflow_definition(workflows_dir) -> None` | Raise RuntimeError if the workflow definition file is missing or invalid. |
 |  | `SchemaCheckResult` | `class SchemaCheckResult` | Result of a workflow schema check. |
 |  | `check_workflow_schema` | `def check_workflow_schema(db_config, db_path) -> SchemaCheckResult` | Return SchemaCheckResult indicating whether the workflow DB schema is valid. |

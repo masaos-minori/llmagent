@@ -100,7 +100,3 @@ class SessionNotFoundError(RuntimeError):
 
 class SessionNoMessagesError(RuntimeError):
     """Raised when a requested session exists but has no messages."""
-
-
-class NothingToUndoError(RuntimeError):
-    """Raised when undo is requested but no user message is in history."""

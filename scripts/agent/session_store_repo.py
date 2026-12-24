@@ -6,8 +6,7 @@ statements moved verbatim from ``AgentSession.start()``, ``set_title()``,
 ``list_sessions()``, ``delete_session()``, plus the two names those statements
 exist for: :class:`SchemaMissingError` and ``SESSION_TITLE_MAX_CHARS``.
 The ``AgentSession`` facade keeps session-identity state and delegates every
-statement here. The ``/undo``-boundary ``sessions`` statements stay in
-``SessionMessageRepository`` (interleaved single-transaction writes). The
+statement here. The
 module imports nothing from ``agent.session`` (cycle rule).
 """
 

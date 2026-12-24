@@ -432,16 +432,6 @@ class TestFetchMessages:
         assert msgs is not None
         assert "tool_calls" not in (msgs[0] if msgs else {})
 
-    def test_returns_three_tuple_with_boundary(self, session: AgentSession) -> None:
-        session.start()
-        session.save("user", "q1")
-        messages, found, floor = session.fetch_messages(
-            session.session_id  # type: ignore[arg-type]
-        )
-        assert found is True
-        assert isinstance(floor, int)
-        assert len(messages) == 1
-
 
 # ── set_title() ───────────────────────────────────────────────────────────────
 
@@ -659,122 +649,6 @@ class TestSessionIdConcurrency:
         conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
         count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
         assert count == 8
-
-
-# ── undo_last_turn() ──────────────────────────────────────────────────────────
-
-
-class TestUndoLastTurn:
-    def test_removes_from_last_user_message(self, session: AgentSession) -> None:
-        session.start()
-        session.save("user", "q1")
-        session.save("assistant", "a1")
-        session.save("user", "q2")
-        session.save("assistant", "a2")
-        deleted = session.undo_last_turn()
-        assert len(deleted) == 2
-        msgs = _msgs(session.fetch_messages(session.session_id))  # type: ignore[arg-type]  # session_id narrowed by start() but typed int | None
-        assert msgs is not None
-        assert len(msgs) == 2
-        assert msgs[0]["content"] == "q1"
-        assert msgs[1]["content"] == "a1"
-
-    def test_with_tool_result_messages(self, session: AgentSession) -> None:
-        session.start()
-        session.save("user", "q1")
-        session.save("assistant", "a1")
-        session.save("tool", "result1", tool_call_id="tc1")
-        session.save("user", "q2")
-        deleted = session.undo_last_turn()
-        assert len(deleted) == 1
-        msgs = _msgs(session.fetch_messages(session.session_id))  # type: ignore[arg-type]  # session_id narrowed by start() but typed int | None
-        assert msgs is not None
-        assert len(msgs) == 3
-
-    def test_no_op_when_no_user_message(self, session: AgentSession) -> None:
-        session.start()
-        session.save("assistant", "a1")
-        deleted = session.undo_last_turn()
-        assert deleted == []
-
-    def test_no_op_when_session_id_none(self, session: AgentSession) -> None:
-        deleted = session.undo_last_turn()
-        assert deleted == []
-
-    def test_no_op_when_empty_history(self, session: AgentSession) -> None:
-        session.start()
-        deleted = session.undo_last_turn()
-        assert deleted == []
-
-
-class TestUndoLastTurnBoundary:
-    """DB-boundary gate for undo_last_turn (rows 02/03)."""
-
-    def test_blocks_when_last_user_at_or_before_boundary(self) -> None:
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        with (
-            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
-            patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
-        ):
-            session = AgentSession(db_config=MIN_DB_CONFIG)
-            session.start()
-            sid = session.session_id
-            session.save("user", "q1")
-            session.save("assistant", "a1")
-            session.save("user", "q2")
-            session.save("assistant", "a2")
-            conn.execute(
-                "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
-                (3, sid),
-            )
-            conn.commit()
-            # q2 lives at message_id 3 == boundary: nothing undoable
-            assert session.undo_last_turn() == []
-            rows = _msgs(session.fetch_messages(sid))  # type: ignore[arg-type]
-            assert rows is not None
-            assert len(rows) == 4
-
-    def test_deletes_only_last_turn_beyond_boundary(self) -> None:
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        with (
-            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
-            patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
-        ):
-            session = AgentSession(db_config=MIN_DB_CONFIG)
-            session.start()
-            sid = session.session_id
-            session.save("user", "q1")
-            session.save("assistant", "a1")
-            session.save("user", "q2")
-            session.save("assistant", "a2")
-            conn.execute(
-                "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
-                (1, sid),
-            )
-            conn.commit()
-            # boundary at id 1: only q2(3)/a2(4) are undoable
-            assert len(session.undo_last_turn()) == 2
-            rows = _msgs(session.fetch_messages(sid))  # type: ignore[arg-type]
-            assert rows is not None
-            assert [m["content"] for m in rows] == ["q1", "a1"]
 
 
 # ── TestAgentSessionRagBoundary ────────────────────────────────────────────────

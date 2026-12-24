@@ -1315,11 +1315,6 @@ entries:
   name: SessionNoMessagesError
   signature: class SessionNoMessagesError
   summary: Raised when a requested session exists but has no messages.
-- file: scripts/agent/services/exceptions.py
-  kind: class
-  name: NothingToUndoError
-  signature: class NothingToUndoError
-  summary: Raised when undo is requested but no user message is in history.
 - file: scripts/agent/services/export_formatter.py
   kind: function
   name: fence_for
@@ -1501,19 +1496,9 @@ entries:
   summary: Result of restoring a session from the database.
 - file: scripts/agent/services/models.py
   kind: class
-  name: DeletedRow
-  signature: class DeletedRow
-  summary: A single deleted message row's identity, returned by the DB-side undo.
-- file: scripts/agent/services/models.py
-  kind: class
   name: SessionTarget
   signature: class SessionTarget
   summary: Immutable identity of a session at one point in time.
-- file: scripts/agent/services/models.py
-  kind: class
-  name: UndoResult
-  signature: class UndoResult
-  summary: Result of undoing a conversation action.
 - file: scripts/agent/services/models.py
   kind: class
   name: ConversationActionResult
@@ -1632,8 +1617,7 @@ entries:
 - file: scripts/agent/services/session_restore.py
   kind: function
   name: repair_orphan_tool_calls
-  signature: def repair_orphan_tool_calls(messages, session_id, *, boundary_index)
-    -> tuple[list[LLMMessage], int]
+  signature: def repair_orphan_tool_calls(messages, session_id) -> list[LLMMessage]
   summary: Pair assistant tool_calls rows with tool-result rows at load time.
 - file: scripts/agent/services/session_restore.py
   kind: class
@@ -1665,16 +1649,6 @@ entries:
   name: SessionTransitionService
   signature: class SessionTransitionService
   summary: Runs ``/clear new`` and ``/session load`` as one atomic transition.
-- file: scripts/agent/services/undo_service.py
-  kind: class
-  name: UndoReloadError
-  signature: class UndoReloadError
-  summary: Raised when the memory reload after the undo DB delete failed.
-- file: scripts/agent/services/undo_service.py
-  kind: async function
-  name: undo_last_turn
-  signature: async def undo_last_turn(ctx) -> UndoResult
-  summary: Roll back the last user+assistant turn, gated by the compression boundary.
 - file: scripts/agent/services/workflow_schema.py
   kind: function
   name: check_workflow_definition
@@ -2316,12 +2290,6 @@ entries:
   name: TurnPersistence
   signature: class TurnPersistence
   summary: Owns all session-DB writes of one agent turn (all-or-nothing).
-- file: scripts/agent/turn_persistence.py
-  kind: async function
-  name: commit_compressed_history
-  signature: async def commit_compressed_history(boundary, conv, history) -> None
-  summary: Persist a compressed history snapshot through the boundary, then set the
-    memory undo floor.
 - file: scripts/agent/turn_result.py
   kind: class
   name: ContextBudgetExceededError

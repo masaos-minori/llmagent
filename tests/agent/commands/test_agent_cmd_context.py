@@ -1,6 +1,6 @@
 """
 tests/test_agent_cmd_context.py
-Behavior-lock tests for _ContextMixin: _cmd_undo, _cmd_clear, _cmd_history.
+Behavior-lock tests for _ContextMixin: _cmd_clear.
 """
 
 from __future__ import annotations
@@ -11,14 +11,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.command_defs_list import _COMMANDS
-from agent.commands.exceptions import CommandValidationError
 from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
 from agent.output_port import CliOutputPort
 from agent.repl import completion_command_names
 from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown
-from agent.services.models import DeletedRow, UndoResult
 from shared.types import LLMMessage
 
 # ── Test harness ──────────────────────────────────────────────────────────────
@@ -37,7 +35,6 @@ def _make_ctx() -> MagicMock:
     ctx.conv.plan_mode = False
     ctx.conv.system_prompt_name = "default"
     ctx.conv.system_prompt_content = "You are helpful."
-    ctx.conv.undo_floor = 0
     ctx.conv.history = []
     ctx.session.session_id = 1
     ctx.services_required.hist_mgr = None
@@ -67,247 +64,6 @@ def _injected_msg() -> dict:
 
 def _ephemeral_msg() -> dict:
     return {"role": "system", "content": "[mode hint]", "_ephemeral": True}
-
-
-def _last_turn_rows(history: list[dict]) -> list[DeletedRow]:
-    """Build the DeletedRows the DB-side undo returns for the last real turn.
-
-    Mirrors SessionMessageRepository.undo_deleted_rows: the DB deletes from the
-    last 'user' row onwards. Memory-only injected/ephemeral artifacts precede
-    that row and are stripped on the memory side, so they are excluded here.
-    Lets the identity-match trim run against real row identity in these
-    MagicMock-session command tests.
-    """
-    start = len(history) - 1
-    while start > 0 and (
-        history[start].get("role") != "user" or history[start].get("_memory_injected")
-    ):
-        start -= 1
-    return [
-        DeletedRow(
-            message_id=index,
-            role=msg["role"],
-            content=msg.get("content"),
-            tool_call_id=msg.get("tool_call_id"),
-        )
-        for index, msg in enumerate(history[start:])
-    ]
-
-
-# ── _cmd_undo ─────────────────────────────────────────────────────────────────
-
-
-class TestCmdUndo:
-    async def test_undo_removes_last_user_and_assistant(self) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-            _user_msg("second"),
-            _assistant_msg("second reply"),
-        ]
-        ctx.stats.stat_turns = 2
-        ctx.session.undo_last_turn.return_value = _last_turn_rows(ctx.conv.history)
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        assert ctx.conv.history == [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-        ]
-        assert ctx.stats.stat_turns == 1
-
-    async def test_undo_removes_memory_injection_before_user(self) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-            _injected_msg(),
-            _user_msg("second"),
-            _assistant_msg("second reply"),
-        ]
-        ctx.stats.stat_turns = 2
-        ctx.session.undo_last_turn.return_value = _last_turn_rows(ctx.conv.history)
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        # injection marker + second user + second assistant must be removed
-        assert ctx.conv.history == [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-        ]
-        assert ctx.stats.stat_turns == 1
-
-    async def test_undo_removes_ephemeral_hint_before_user(self) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-            _ephemeral_msg(),
-            _user_msg("second"),
-            _assistant_msg("second reply"),
-        ]
-        ctx.stats.stat_turns = 2
-        ctx.session.undo_last_turn.return_value = _last_turn_rows(ctx.conv.history)
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        # ephemeral hint + second user + second assistant must be removed
-        assert ctx.conv.history == [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-        ]
-        assert ctx.stats.stat_turns == 1
-
-    async def test_undo_removes_both_ephemeral_and_memory_injected_before_user(
-        self,
-    ) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-            _injected_msg(),
-            _ephemeral_msg(),
-            _user_msg("second"),
-            _assistant_msg("second reply"),
-        ]
-        ctx.stats.stat_turns = 2
-        ctx.session.undo_last_turn.return_value = _last_turn_rows(ctx.conv.history)
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        assert ctx.conv.history == [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-        ]
-        assert ctx.stats.stat_turns == 1
-
-    async def test_undo_calls_undo_last_turn(self) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg(), _assistant_msg()]
-        ctx.stats.stat_turns = 1
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        ctx.session.undo_last_turn.assert_called_once()
-
-    async def test_undo_with_no_user_message_prints_nothing(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg()]
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        out = capsys.readouterr().out
-        assert "Nothing to undo" in out
-
-    async def test_undo_stat_turns_floor_at_zero(self) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg(), _assistant_msg()]
-        ctx.stats.stat_turns = 0
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        assert ctx.stats.stat_turns == 0
-
-    async def test_undo_with_tool_messages_removes_from_user_onwards(self) -> None:
-        """Tool messages after user message are included in the undo cut."""
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-            _user_msg("second"),
-            {"role": "assistant", "content": "", "tool_calls": [{"id": "t1"}]},
-            {"role": "tool", "content": "result", "tool_call_id": "t1"},
-            _assistant_msg("final"),
-        ]
-        ctx.stats.stat_turns = 2
-        ctx.session.undo_last_turn.return_value = _last_turn_rows(ctx.conv.history)
-        cmd = _FakeCmd(ctx)
-        await cmd._cmd_undo()
-        # Everything from the last user message onwards must be removed
-        assert ctx.conv.history == [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("first reply"),
-        ]
-
-    async def test_undo_success_renders_removed_count(self, capsys: Any) -> None:
-        # A success UndoResult (block_reason is None) renders the removed count.
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg(), _assistant_msg()]
-        ctx.stats.stat_turns = 1
-        cmd = _FakeCmd(ctx)
-        with patch(
-            "agent.services.undo_service.undo_last_turn",
-            new_callable=AsyncMock,
-            return_value=UndoResult(n_removed=2),
-        ) as mock_undo:
-            await cmd._cmd_undo()
-        mock_undo.assert_called_once_with(ctx)
-        out = capsys.readouterr().out
-        assert "2 messages removed" in out
-
-    async def test_undo_block_renders_block_reason(self, capsys: Any) -> None:
-        # A blocked UndoResult (block_reason set) renders the reason and changes
-        # neither history nor stats.
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg(), _assistant_msg()]
-        ctx.stats.stat_turns = 1
-        cmd = _FakeCmd(ctx)
-        reason = "Nothing to undo: at or before the compression boundary."
-        with patch(
-            "agent.services.undo_service.undo_last_turn",
-            new_callable=AsyncMock,
-            return_value=UndoResult(n_removed=0, block_reason=reason),
-        ):
-            await cmd._cmd_undo()
-        out = capsys.readouterr().out
-        assert reason in out
-        assert ctx.conv.history == [_system_msg(), _user_msg(), _assistant_msg()]
-        assert ctx.stats.stat_turns == 1
-
-    async def test_undo_reload_failure_reports_count_and_recovery_hint(
-        self, capsys: Any
-    ) -> None:
-        from agent.services.undo_service import UndoReloadError
-
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg(), _assistant_msg()]
-        cmd = _FakeCmd(ctx)
-        with patch(
-            "agent.services.undo_service.undo_last_turn",
-            new_callable=AsyncMock,
-            side_effect=UndoReloadError(3, 17),
-        ):
-            await cmd._cmd_undo()
-        out = capsys.readouterr().out
-        assert "removed 3 message(s)" in out
-        assert "could not be reloaded" in out
-        assert "/session load 17" in out
-        assert "Last turn undone" not in out
-
-    async def test_undo_reload_failure_through_the_real_service_is_not_silent(
-        self, capsys: Any
-    ) -> None:
-        import sqlite3
-
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg("q"), _assistant_msg("a")]
-        ctx.conv.undo_floor = 0
-        # The DB delete returns rows the memory tail cannot match -> reload path.
-        ctx.session.undo_last_turn.return_value = [
-            DeletedRow(message_id=9, role="tool", content="orphan", tool_call_id="x")
-        ]
-        ctx.session.fetch_messages.side_effect = sqlite3.OperationalError("disk gone")
-        cmd = _FakeCmd(ctx)
-
-        await cmd._cmd_undo()
-
-        out = capsys.readouterr().out
-        assert "/session load 1" in out
-        assert "Last turn undone" not in out
 
 
 # ── _cmd_clear ────────────────────────────────────────────────────────────────
@@ -409,7 +165,14 @@ class TestCmdClear:
 # unknown command, have no handler to mutate state, and are absent from /help.
 
 
-_REMOVED_COMMAND_NAMES: tuple[str, ...] = ("/diff", "/system", "/audit", "/workflow")
+_REMOVED_COMMAND_NAMES: tuple[str, ...] = (
+    "/diff",
+    "/system",
+    "/audit",
+    "/workflow",
+    "/history",
+    "/undo",
+)
 
 
 def _registry_ctx() -> MagicMock:
@@ -552,74 +315,6 @@ class TestTokenBreakdown:
         assert result.token_system == 15
         assert result.token_history == 28
         assert result.token_tool_messages == 50
-
-
-# ── _cmd_history ──────────────────────────────────────────────────────────────
-
-
-class TestCmdHistory:
-    def test_history_prints_last_n_messages(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [
-            _system_msg(),
-            _user_msg("first"),
-            _assistant_msg("reply1"),
-            _user_msg("second"),
-            _assistant_msg("reply2"),
-        ]
-        cmd = _FakeCmd(ctx)
-        cmd._cmd_history("2")
-        out = capsys.readouterr().out
-        assert "second" in out
-        assert "reply2" in out
-
-    def test_history_default_is_5(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg("q1"), _assistant_msg("a1")]
-        cmd = _FakeCmd(ctx)
-        cmd._cmd_history("")
-        out = capsys.readouterr().out
-        assert "q1" in out
-
-    def test_history_invalid_n_raises_the_usage_line(self) -> None:
-        ctx = _make_ctx()
-        cmd = _FakeCmd(ctx)
-        with pytest.raises(CommandValidationError, match="/history"):
-            cmd._cmd_history("abc")
-
-    @pytest.mark.parametrize("arg", ["0", "-3", "201"])
-    def test_history_rejects_out_of_range(self, arg: str, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), _user_msg("q1"), _assistant_msg("a1")]
-        cmd = _FakeCmd(ctx)
-        with pytest.raises(CommandValidationError, match="/history"):
-            cmd._cmd_history(arg)
-        assert "q1" not in capsys.readouterr().out
-
-    def test_history_no_conversation_prints_message(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg()]
-        cmd = _FakeCmd(ctx)
-        cmd._cmd_history("5")
-        out = capsys.readouterr().out
-        assert "No conversation history" in out
-
-    def test_history_truncates_long_content(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        long_content = "x" * 200
-        ctx.conv.history = [_system_msg(), _user_msg(long_content)]
-        cmd = _FakeCmd(ctx)
-        cmd._cmd_history("1")
-        out = capsys.readouterr().out
-        assert "..." in out
-
-    def test_history_none_content_does_not_crash(self, capsys: Any) -> None:
-        ctx = _make_ctx()
-        ctx.conv.history = [_system_msg(), {"role": "user", "content": None}]
-        cmd = _FakeCmd(ctx)
-        cmd._cmd_history("1")
-        out = capsys.readouterr().out
-        assert "[user]" in out
 
 
 # ── collect_context_state ─────────────────────────────────────────────────────

@@ -34,7 +34,7 @@ Separate what is sent to the LLM from what is stored: keep original rows marked 
 - Include tool call names and arguments in the summary input.
 
 ## Constraints
-Load, undo, and export semantics must be decided for retained rows. Retention must still bound database growth.
+Load and export semantics must be decided for retained rows. Retention must still bound database growth.
 
 ## Acceptance Criteria
 - Original messages remain retrievable after compression.

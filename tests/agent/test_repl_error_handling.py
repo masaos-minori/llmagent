@@ -239,7 +239,6 @@ async def test_degraded_session_dispatches_only_the_two_transition_commands(
 
     lines = iter(
         [
-            "/undo",
             "/compact",
             "/session list",
             "/session load",
@@ -262,5 +261,5 @@ async def test_degraded_session_dispatches_only_the_two_transition_commands(
 
     dispatched = [call.args[0] for call in loop._dispatch_line.await_args_list]
     assert dispatched == ["/clear new", "/session load 7"]
-    assert view.write_warning.call_count == 6
+    assert view.write_warning.call_count == 5
     assert "degraded" in view.write_warning.call_args[0][0]

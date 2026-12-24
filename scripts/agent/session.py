@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from db.config import DbConfig
 from shared.types import LLMMessage
 
-from agent.services.models import DeletedRow, SessionRow, SessionTarget
+from agent.services.models import SessionRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
 from agent.session_store_repo import SessionStoreRepository
 from agent.turn_persistence import TurnPersistence
@@ -176,13 +176,10 @@ class AgentSession:
         self,
         session_id: int | None,
         image: SessionImage,
-        undo_floor: int,
         marker: int,
     ) -> int:
         """Delegate to the message repo: restore a captured pre-image."""
-        return self._message_repo.restore_session_image(
-            session_id, image, undo_floor, marker
-        )
+        return self._message_repo.restore_session_image(session_id, image, marker)
 
     def delete_messages_from(self, session_id: int, marker: int) -> int:
         """Delegate to the message repo: delete every message after the marker."""
@@ -198,13 +195,12 @@ class AgentSession:
         """
         return self._message_repo.replace_messages(session_id, messages)
 
-    def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool, int]:
+    def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool]:
         """Fetch messages for a session from DB.
 
-        Returns a 3-tuple of (messages, session_found, undo_floor_message_id).
+        Returns a 2-tuple of (messages, session_found).
         - messages: list of message dicts in insertion order. Empty list if none.
         - session_found: True if session exists in the sessions table, False otherwise.
-        - undo_floor_message_id: the persisted /undo compression boundary (0 when none).
         """
         return self._message_repo.fetch_messages(session_id)
 
@@ -217,10 +213,6 @@ class AgentSession:
         exist beyond the marker.
         """
         return self._message_repo.fetch_messages_after(session_id, marker)
-
-    def count_messages_up_to(self, session_id: int, message_id: int) -> int:
-        """Delegate to the message repo (row 10): snapshot count at the boundary."""
-        return self._message_repo.count_messages_up_to(session_id, message_id)
 
     async def turn_boundary(self, conv: ConversationState) -> TurnPersistence:
         """Materialize the persistence boundary for one write scope (a turn or ``/compact``).
@@ -308,21 +300,6 @@ class AgentSession:
             )
             for row in self._store_repo.list_sessions(limit)
         ]
-
-    def undo_last_turn(self) -> list[DeletedRow]:
-        """Delete the last turn, gated by the /undo compression boundary.
-
-        Delegates to SessionMessageRepository.undo_deleted_rows: the repo reads the
-        persisted boundary (sessions.undo_floor_message_id), walks back to the last
-        'user' role message, and deletes every message from that row onwards
-        (message_id >= last_user_id) in one transaction, returning those rows
-        ascending by message_id. Returns [] when nothing is undoable (no user
-        message, or the last user turn is at/before the boundary). The deleted-row
-        identity crosses to the service layer so memory trims to the same set.
-        """
-        if self.session_id is None:
-            return []
-        return self._message_repo.undo_deleted_rows(self.session_id)
 
     def delete_session(self, session_id: int) -> bool:
         """Delete a session and all its messages from DB.

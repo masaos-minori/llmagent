@@ -292,8 +292,6 @@ def test_help_output_lists_every_usage_line() -> None:
         "/config extra",
         "/clear nwe",
         "/clear new extra",
-        "/history 5 extra",
-        "/history --all",
         "/mcp status extra",
         "/jobs status 1 2",
         "/session stats extra",
@@ -317,7 +315,6 @@ async def test_dispatch_rejects_undeclared_arguments(line: str) -> None:
     [
         "/clear",
         "/clear new",
-        "/history 5",
         "/session rename Bob's --draft title",
         "/session checkpoint full",
         "/session purge --max-sessions 3 --max-age-days 1",

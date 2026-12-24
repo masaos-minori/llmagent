@@ -65,13 +65,6 @@ _COMMANDS: list[CommandDef] = [
         help="Toggle plan mode",
     ),
     CommandDef(
-        name="/undo",
-        prefix=False,
-        is_async=True,
-        handler="_cmd_undo",
-        help="Roll back the last user+assistant turn",
-    ),
-    CommandDef(
         name="/reload",
         prefix=False,
         is_async=False,
@@ -164,14 +157,6 @@ _COMMANDS: list[CommandDef] = [
         handler="_cmd_clear",
         help="Reset conversation history; 'new' also starts a new session",
         args=(ArgSpec("new", choices=("new",)),),
-    ),
-    CommandDef(
-        name="/history",
-        prefix=True,
-        is_async=False,
-        handler="_cmd_history",
-        help="Show the content of recent user/assistant messages (default: 5)",
-        args=(ArgSpec("n", default="5"),),
     ),
     CommandDef(
         name="/jobs",

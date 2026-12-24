@@ -27,32 +27,15 @@ def _make_ctx(
     system_prompt_content: str = "",
     extra_history: list[dict] | None = None,
     session_found: bool = True,
-    undo_floor_id: int = 0,
-    count_raises: bool = False,
-    prior_undo_floor: int = 0,
 ) -> MagicMock:
     """Build a minimal AgentContext mock.
 
-    ``fetch_messages`` returns the 3-tuple ``(messages, found, undo_floor_id)``
-    that the restored service unpacks (rows 02/03). ``undo_floor_id`` defaults
-    to 0 (no boundary); set it non-zero to exercise the boundary conversion.
-    ``count_raises`` makes ``count_messages_up_to`` raise ``sqlite3.OperationalError``
-    to exercise the failure path. ``prior_undo_floor`` seeds a pre-existing floor so a
-    half-restore is distinguishable from an untouched session.
+    ``fetch_messages`` returns the 2-tuple ``(messages, found)``.
     """
     ctx = MagicMock()
-    ctx.session.fetch_messages.return_value = (
-        messages or [],
-        session_found,
-        undo_floor_id,
-    )
-    if count_raises:
-        ctx.session.count_messages_up_to.side_effect = sqlite3.OperationalError(
-            "disk I/O error"
-        )
+    ctx.session.fetch_messages.return_value = (messages or [], session_found)
     ctx.conv = ConversationState()
     ctx.conv.system_prompt_content = system_prompt_content
-    ctx.conv.undo_floor = prior_undo_floor
     ctx.conv.history = list(extra_history or [])
     ctx.session.session_id = 0
     return ctx
@@ -172,51 +155,20 @@ class TestRestoreSession:
         assert state.result.fetched == 5
 
     async def test_builder_leaves_live_state_untouched(self) -> None:
-        """AC-1: the builder never writes history, floor, id, correlation or stats."""
+        """AC-1: the builder never writes history, id, correlation or stats."""
         msgs = [{"role": "user", "content": "restored"}]
         live = [{"role": "user", "content": "live turn"}]
         ctx = _make_ctx(
             messages=msgs,
             extra_history=live,
-            prior_undo_floor=5,
             system_prompt_content="S",
         )
         ctx.stats.stat_turns = 9
         await restore_session(ctx, session_id=4)
         assert ctx.conv.history == live
-        assert ctx.conv.undo_floor == 5
         assert ctx.session.session_id == 0
         assert ctx.stats.stat_turns == 9
         ctx.services_required.tools.set_session_id.assert_not_called()
-
-    async def test_undo_floor_zero_when_no_boundary(self) -> None:
-        msgs = [{"role": "user", "content": "hi"}]
-        ctx = _make_ctx(messages=msgs, system_prompt_content="Canonical.")
-        state = await restore_session(ctx, session_id=6)
-        assert state.undo_floor == 0
-
-    async def test_undo_floor_converts_boundary_to_index(self) -> None:
-        # Snapshot = first 2 rows (system summary + user); post-compression =
-        # the remaining assistant + user rows. system_prompt is set, so the
-        # rebuilt history is [canonical SYS] + non-system rows.
-        messages = [
-            {"role": "system", "content": "[summary]"},
-            {"role": "user", "content": "q1"},
-            {"role": "assistant", "content": "a1"},
-            {"role": "user", "content": "q2"},
-        ]
-        ctx = _make_ctx(
-            messages=messages, system_prompt_content="Canonical.", undo_floor_id=2
-        )
-        ctx.session.count_messages_up_to.return_value = 2  # n_snapshot
-        state = await restore_session(ctx, session_id=42)
-        # 1 + n_snapshot - system_count = 1 + 2 - 1 = 2 -> first post-compression
-        # turn (a1) is the first undoable index; snapshot turns stay blocked.
-        assert state.undo_floor == 2
-        assert state.history[0]["role"] == "system"
-        assert state.history[0]["content"] == "Canonical."
-        # index 1 (q1, last snapshot user) is below the floor; index 2 (a1) above.
-        assert state.history[1]["content"] == "q1"
 
     async def test_summary_restored_after_canonical_prompt(self) -> None:
         # AC-2: the canonical summary row is restored once, right after the
@@ -267,29 +219,6 @@ class TestRestoreSession:
             if r.levelno == logging.WARNING
         )
 
-    async def test_undo_floor_counts_restored_summary(self) -> None:
-        # AC-4: with a canonical summary in the snapshot the floor lands on the
-        # same turn as test_undo_floor_converts_boundary_to_index (a1): the
-        # restored summary occupies a slot, so the index is one higher.
-        messages = [
-            _summary_row("prior turns"),
-            {"role": "user", "content": "q1"},
-            {"role": "assistant", "content": "a1"},
-            {"role": "user", "content": "q2"},
-        ]
-        ctx = _make_ctx(
-            messages=messages, system_prompt_content="Canonical.", undo_floor_id=2
-        )
-        ctx.session.count_messages_up_to.return_value = 2  # n_snapshot
-        state = await restore_session(ctx, session_id=42)
-        # 1 + n_snapshot - system_count(non-summary) = 1 + 2 - 0 = 3.
-        assert state.undo_floor == 3
-        assert state.history[0]["content"] == "Canonical."
-        assert state.history[1]["content"].startswith("[Conversation summary]")
-        # index 2 (q1, last snapshot user) is below the floor; index 3 (a1) above.
-        assert state.history[2]["content"] == "q1"
-        assert state.history[3]["content"] == "a1"
-
     async def test_restore_with_summary_is_idempotent(self) -> None:
         """AC-6: two restores over the same summary-bearing rows give equal histories."""
 
@@ -308,87 +237,6 @@ class TestRestoreSession:
         assert (
             sum(1 for m in state_a.history if m["role"] == "system") == 2
         )  # prompt + exactly one summary
-
-    async def test_count_failure_leaves_session_state_untouched(self) -> None:
-        """A raised count_messages_up_to() must propagate before any state is mutated."""
-        msgs = [
-            {"role": "system", "content": "[summary]"},
-            {"role": "user", "content": "q1"},
-        ]
-        ctx = _make_ctx(
-            messages=msgs,
-            system_prompt_content="Canonical.",
-            extra_history=[{"role": "user", "content": "live turn"}],
-            undo_floor_id=2,
-            prior_undo_floor=7,
-            count_raises=True,
-        )
-        ctx.stats.stat_turns = 3
-        with pytest.raises(sqlite3.OperationalError):
-            await restore_session(ctx, session_id=77)
-        # history not rebuilt, session not switched, prior floor not reset to the
-        # fully-undoable default, stats not zeroed.
-        assert ctx.conv.history == [{"role": "user", "content": "live turn"}]
-        assert ctx.session.session_id == 0
-        assert ctx.conv.undo_floor == 7
-        assert ctx.stats.stat_turns == 3
-
-    async def test_undo_floor_clamped_when_snapshot_row_is_dropped(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        """A snapshot row dropped by validation must leave undo_floor inside the history."""
-        # Missing "content": validate_message() fails and _sanitize_message() returns
-        # None, so replace_history() drops the row instead of sanitizing it.
-        dropped = {"role": "user", "_memory_injected": True}
-        msgs = [
-            {"role": "system", "content": "[summary]"},
-            dropped,
-            {"role": "assistant", "content": "a1"},
-            {"role": "user", "content": "q2"},
-        ]
-        ctx = _make_ctx(
-            messages=msgs,
-            system_prompt_content="Canonical.",
-            undo_floor_id=4,
-        )
-        ctx.session.count_messages_up_to.return_value = 4  # snapshot covers all 4 rows
-        with caplog.at_level(logging.WARNING, logger="agent.services.session_restore"):
-            state = await restore_session(ctx, session_id=43)
-        # Unclamped index would be 1 + 4 - 1 = 4 against a 3-element live history.
-        assert len(state.history) == 3
-        assert state.undo_floor == 3
-        assert state.undo_floor <= len(state.history)
-        assert any(
-            "undo_floor clamped" in record.getMessage()
-            for record in caplog.records
-            if record.levelno == logging.WARNING
-        )
-
-    async def test_drop_outside_snapshot_leaves_index_unchanged(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        """Drops outside the snapshot range must not clamp or warn."""
-        dropped = {"role": "assistant", "_memory_injected": True}
-        msgs = [
-            {"role": "system", "content": "[summary]"},
-            {"role": "user", "content": "q1"},
-            dropped,
-            {"role": "user", "content": "q2"},
-        ]
-        ctx = _make_ctx(
-            messages=msgs,
-            system_prompt_content="Canonical.",
-            undo_floor_id=2,
-        )
-        ctx.session.count_messages_up_to.return_value = 2  # snapshot is rows 1-2 only
-        with caplog.at_level(logging.WARNING, logger="agent.services.session_restore"):
-            state = await restore_session(ctx, session_id=44)
-        # 1 + 2 - 1 = 2 against a 3-element live history: no clamp, no warning.
-        assert len(state.history) == 3
-        assert state.undo_floor == 2
-        assert not any(
-            "undo_floor clamped" in record.getMessage() for record in caplog.records
-        )
 
     async def test_orphan_assistant_tool_calls_repaired_at_load(self) -> None:
         """AC-001: an assistant row whose tool_calls were never answered is
@@ -474,47 +322,6 @@ class TestRestoreSession:
                 "name": "f",
             }
         ]
-
-    async def test_undo_floor_accounts_for_synthesized_rows(self) -> None:
-        """AC-004: synthesized rows at or before the snapshot boundary shift the
-        undo_floor so the floor lands on the same turn as before repair."""
-        messages: list[dict] = [
-            {"role": "user", "content": "q1"},
-            {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": "call_a",
-                        "type": "function",
-                        "function": {"name": "f", "arguments": "{}"},
-                    },
-                    {
-                        "id": "call_b",
-                        "type": "function",
-                        "function": {"name": "g", "arguments": "{}"},
-                    },
-                ],
-            },
-            {
-                "role": "tool",
-                "content": "answered",
-                "tool_call_id": "call_a",
-                "name": "f",
-            },
-            {"role": "user", "content": "q2"},
-        ]
-        ctx = _make_ctx(messages=messages, undo_floor_id=3)
-        ctx.session.count_messages_up_to.return_value = 3  # snapshot covers rows 0-2
-        state = await restore_session(ctx, session_id=45)
-        # Pre-repair index is 3; one synthesized row landed at the boundary
-        # (j == n_snapshot) so the floor shifts by 1 and never passes history end.
-        assert state.undo_floor == 4
-        assert state.undo_floor <= len(state.history)
-        # The synthesized row sits at the floor position: the repaired turn
-        # stays protected, only q2 is undoable.
-        assert state.history[3]["tool_call_id"] == "call_b"
-        assert "interrupted" in state.history[3]["content"]
 
     async def test_orphan_repair_logs_warning_with_session_id_and_count(
         self, caplog: pytest.LogCaptureFixture

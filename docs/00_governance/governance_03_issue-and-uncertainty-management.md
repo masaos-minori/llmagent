@@ -108,7 +108,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Current Description:** the Agent specifications describe the current behavior: refusal without reduction, the old reduction order, and compression that rewrites the stored session.
 - **Observed Implementation:** there is no assembly function; compression deletes and re-inserts the session's messages; the budget check refuses a payload that needs a reduction; tool results are limited by characters.
 - **Impact:** original messages are still lost at compression, and a turn can be refused while reducible content exists.
-- **Recommended Action:** plan and implement ADR-021, deciding how `/undo` treats summarized turns and passing the persisted-schema procedure for the reduction state.
+- **Recommended Action:** plan and implement ADR-021, passing the persisted-schema procedure for the reduction state.
 - **Resolution Target:** the implementation passes the ADR-021 invariant tests and the Agent specifications describe it
 
 #### MCP-003

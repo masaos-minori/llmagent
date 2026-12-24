@@ -223,9 +223,9 @@ Required (`REQ-005`): the documents listed in Implementation Target Files. State
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove `/history` | Pending | — | — | |
-| 2 | Remove `/undo` and the boundary | Pending | — | — | |
-| 3 | Documents, work items, verification | Pending | — | — | |
+| 1 | Remove `/history` | Completed | 2026-12-24 | 2026-12-25 | |
+| 2 | Remove `/undo` and the boundary | Completed | 2026-12-24 | 2026-12-25 | |
+| 3 | Documents, work items, verification | Completed | 2026-12-24 | 2026-12-25 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
