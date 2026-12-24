@@ -102,8 +102,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the three DB document sentences | Pending | — | — | |
-| 2 | Recheck count statements and run the gates | Pending | — | — | |
+| 1 | Reword the three DB document sentences | Completed | — | 20261224-115427 |  |
+| 2 | Recheck count statements and run the gates | Completed | — | 20261224-115427 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -113,7 +113,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-115006_01_docs_41_db_db_08_active_databases.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-115006_02_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-115006_03_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -122,7 +124,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-113921
-- **Evidence revision**: {sha} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: c5de57c46ca23cb3a6bf13f01b1abb5879c2a22e
 - **Related target files**: {paths} — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -133,3 +135,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes, Implementation Intent | N/A: verification only, no file row | — | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Acceptance Criteria | N/A: verification only, no file row | — | — | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-115006 -->

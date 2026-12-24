@@ -90,13 +90,13 @@ The owner is asked once for all ten IDs. Recommendation to present: approve AAL-
 1. **Phase 1: Owner decision input**
    - [ ] Present the ten IDs with the recommendation and obtain role, date, reference, and approve or reject for each (`REQ-001`; `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md`).
 2. **Phase 2: ADR Approval Records**
-   - [ ] Record the AAL-045 decision (`REQ-002`; `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md`).
-   - [ ] Record the AAL-046 and AAL-050 decisions (`REQ-002`; `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`).
-   - [ ] Record the AAL-047 decision (`REQ-002`; `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`).
-   - [ ] Record the AAL-048 decision (`REQ-002`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
-   - [ ] Record the AAL-049 decision (`REQ-002`; `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`).
+   - [ ] Update the Approval Record for AAL-045 ordered by the owner decision (`REQ-002`; `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md`).
+   - [ ] Update the Approval Record for AAL-046 and AAL-050 ordered by the owner decision (`REQ-002`; `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`).
+   - [ ] Update the Approval Record for AAL-047 ordered by the owner decision (`REQ-002`; `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`).
+   - [ ] Update the Approval Record for AAL-048 ordered by the owner decision (`REQ-002`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
+   - [ ] Update the Approval Record for AAL-049 ordered by the owner decision (`REQ-002`; `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`).
 3. **Phase 3: Ledger**
-   - [ ] Remove the resolved entries AAL-045 to AAL-050 (`REQ-003`; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
+   - [ ] Update Part 5 by removing the resolved entries AAL-045 to AAL-050 (`REQ-003`; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
 4. **Phase 4: Verification**
    - [ ] Run the ADR checkers and `uv run python tools/run_validation_gates.py`; no deploy step (documentation only; `REQ-003`; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
 
@@ -118,8 +118,8 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Obtain the owner statement | Pending | — | — | |
-| 2 | Record approvals or revert in the five ADRs | Pending | — | — | |
-| 3 | Remove resolved ledger entries | Pending | — | — | |
+| 2 | Record approvals or revert in the five ADRs | In Progress | — | — |  |
+| 3 | Remove resolved ledger entries | In Progress | — | — |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +130,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-115238_01_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261224-115238_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-115238_03_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-115238_04_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-115238_05_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-115238_06_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,7 +144,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-114124
-- **Evidence revision**: {sha} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: c5de57c46ca23cb3a6bf13f01b1abb5879c2a22e
 - **Related target files**: {paths} — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -155,3 +160,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes, Implementation Intent | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes, Acceptance Criteria | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 3, 4 | AC-3 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes, Acceptance Criteria | N/A: verification only, no file row | 1 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-115238 -->

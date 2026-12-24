@@ -79,9 +79,9 @@ Adopt option (a) of the issue: the two terms are distinct by design (db_08 line 
 
 ## Implementation steps
 1. **Phase 1: Rewording**
-   - [ ] Cite the existing ADR-008 heading (`REQ-001`; `docs/90_deployment/deployment_01_deployment.md`).
-   - [ ] Replace the "four domains" phrase with "platform domains" (`REQ-002`; `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`).
-   - [ ] Reword the "these four domains" phrase so the stores outside the Agent runtime's four persistence domains are named by ADR-008's term (`REQ-002`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`).
+   - [ ] Update the citation to the existing ADR-008 heading (`REQ-001`; `docs/90_deployment/deployment_01_deployment.md`).
+   - [ ] Update the "four domains" phrase to "platform domains" (`REQ-002`; `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`).
+   - [ ] Update the "these four domains" phrase so the stores outside the Agent runtime's four persistence domains are named by ADR-008's term (`REQ-002`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`).
 2. **Phase 2: Verification**
    - [ ] Run the searches of AC-1 and AC-2 and `uv run python tools/run_validation_gates.py`; no deploy step (documentation only; `REQ-001`; `docs/90_deployment/deployment_01_deployment.md`).
 
@@ -102,8 +102,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the three phrases | Pending | — | — | |
-| 2 | Recheck and run the gates | Pending | — | — | |
+| 1 | Reword the three phrases | Completed | — | 20261224-115435 |  |
+| 2 | Recheck and run the gates | Completed | — | 20261224-115435 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -113,7 +113,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-115151_01_docs_90_deployment_deployment_01_deployment.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-115151_02_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-115151_03_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -122,7 +124,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-114058
-- **Evidence revision**: {sha} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: c5de57c46ca23cb3a6bf13f01b1abb5879c2a22e
 - **Related target files**: {paths} — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -134,3 +136,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes, Background | `docs/90_deployment/deployment_01_deployment.md` | 1, 2 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Background | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 1 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Background | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | 1 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-115151 -->
