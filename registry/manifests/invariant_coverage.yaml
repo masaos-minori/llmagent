@@ -653,7 +653,7 @@ entries:
   - tests/mcp_servers/test_require_auth_token.py::TestRequireAuthToken::test_non_empty_token_is_returned_unchanged
   - tests/mcp_servers/test_require_auth_token.py::test_empty_token_prevents_every_server_from_importing
   gate: Blocking
-  invariant: INV-02, INV-04
+  invariant: INV-02
   status: Confirmed
   timing: CI
 - adr: ADR-017
@@ -676,6 +676,21 @@ entries:
   gate: Blocking
   invariant: INV-03
   status: Confirmed
+  timing: CI
+- adr: ADR-017
+  cadence: CI.
+  check_type: Unit Test
+  cited:
+  - tests/integration/test_production_security_regression.py::test_mcp_auth_token_redacted_in_logs
+  - tests/mcp_servers/test_mcp_server_base.py::TestAttachAuthMiddleware::test_auth_paths_do_not_log_the_token
+  - tests/mcp_servers/test_require_auth_token.py::TestRequireAuthToken::test_message_names_the_server_and_variable
+  - tests/shared/test_logger.py::TestAttachRedactionFilter::test_attached_filter_redacts_registered_secret
+  - tests/shared/test_logger.py::TestExceptionRedaction::test_registered_secret_in_exception_text_is_redacted_plain
+  expected_evidence: maintainer decision on registering the server-side tool token
+    with the redaction filter.
+  gate: Non-Blocking
+  invariant: INV-04
+  status: Partial
   timing: CI
 generated_by: tools/generate_reference_table.py
 manifest: invariant_coverage

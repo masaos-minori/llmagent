@@ -97,9 +97,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the ADR-009 Decision Details and add the pending bullet | Pending | — | — | |
-| 2 | Add the ledger entry | Pending | — | — | |
-| 3 | Verification | Pending | — | — | |
+| 1 | Reword the ADR-009 Decision Details and add the pending bullet | Completed | — | 20261224-125658 |  |
+| 2 | Add the ledger entry | Completed | — | 20261224-125658 |  |
+| 3 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -109,7 +109,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-125546_01_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-125546_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -130,3 +131,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes, Implementation Intent | `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` | 1 | AC-1, AC-2 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Constraints | `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` | 1 | AC-1, AC-2 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Constraints | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-125546 -->

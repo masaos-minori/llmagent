@@ -66,13 +66,13 @@ Japanese BM25 search requires normalization by morphological analysis, but the c
 1. `chunks.content` is the original readable text and the only text used for the LLM Context.
 2. `chunks.normalized_content` is text normalized for search and is used only for the FTS5 Index.
 3. FTS5 indexes `COALESCE(normalized_content, content)`.
-4. Japanese text can use values normalized by Sudachi or similar tools.
-5. For English, code, and text not subject to normalization, `normalized_content = NULL`, falling back to `content`.
+4. Japanese text may be normalized by Sudachi or a similar tool; the choice of tool is outside this decision (Out of Scope).
+5. For English, code, and text not subject to normalization, including Markdown heading chunks, `normalized_content = NULL`, falling back to `content`.
 6. A normalization failure never alters `content`: normalized text never replaces it, and a source file whose Japanese normalization fails produces no chunks.
 7. The original text is not restored from `normalized_content`.
 8. The FTS Trigger and manual rebuilds use the same text-selection rule.
 9. Changes to the Tokenizer or normalization method do not change the original LLM-facing text.
-10. Text that is not Japanese-normalized, including Markdown heading chunks, has `normalized_content = NULL` and is indexed by `content`.
+10. Merged into Decision Detail 5; the number is kept so that existing references stay valid.
 11. AugmentStage outputs only `content` and does not output `normalized_content` to the LLM Context.
 12. A sentence whose normalization succeeds but yields empty text keeps its original text in `content`, with `normalized_content = NULL`.
 
@@ -173,7 +173,7 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 - INV-10: AugmentStage outputs only `content` and does not output `normalized_content` to the LLM Context.
 - INV-11: A sentence whose normalized text is empty keeps its original text in `content` with `normalized_content = NULL`.
 
-INV-09 is not used.
+INV-09 is not used; Decision Detail numbers and invariant numbers are therefore not aligned.
 
 ### English Text Selection
 
@@ -306,6 +306,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval (amendment, 2026-12-04)**: Folding INV-09 into INV-04, the Failure Conditions relabel, and the normalization-failure and existing-chunk reword, stating that a file whose normalization fails is counted as failed (`ChunkRunResult.failed`) and not as skipped. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-012.
 - **Current Decision Approval (Shape B, English normalization)**: Approved as of 2026-11-19 under the task-level approval decision (repository owner). Scope: English `chunks.normalized_content` is `NULL` and `chunks.content` is the original crawled text (Shape B); records the rejected Shape-A tradeoff. Individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-06)**: The Startup Validation verification bullet states the startup classification as ADR-004 Decision Group 2 item 7 defines it, and the Fail-Open or Degraded Conditions entry refers to ADR-004 item 7 and ADR-005 instead of stating that no downgrade to warnings exists. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (pending)**: ADR-009 Decision Details 4, 5, and 10 are reworded without changing any rule or invariant, and the invariant numbering note is added; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-053.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

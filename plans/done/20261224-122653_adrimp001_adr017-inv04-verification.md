@@ -111,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the middleware log test | Pending | — | — | |
-| 2 | Update the ADR-017 and index verification | Pending | — | — | |
-| 3 | Regenerate the manifest and verify | Pending | — | — | |
+| 1 | Add the middleware log test | Completed | — | 20261224-125409 |  |
+| 2 | Update the ADR-017 and index verification | Completed | — | 20261224-125409 |  |
+| 3 | Regenerate the manifest and verify | Completed | — | 20261224-125409 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,7 +123,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-123446_01_tests_mcp_servers_test_mcp_server_base.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-123446_02_docs_10_adr_adr_02_03_017_mcp-authentication.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-123446_03_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-123446_04_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes, Documentation Impact | `docs/10_adr/adr_02_03_017_mcp-authentication.md` | 2 | AC-2 | `tests/shared/test_logger.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Documentation Impact | `docs/10_adr/adr_01_index.md` | 2 | AC-2 | `tests/mcp_servers/test_mcp_server_base.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Documentation Impact | `registry/manifests/invariant_coverage.yaml` | 3 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-123446 -->

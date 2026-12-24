@@ -408,6 +408,24 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Active Items
 
+#### AAL-052
+
+- **ID:** AAL-052
+- **ADR:** ADR-017
+- **Decision:** Decision Detail 7 states that the Bearer comparisons are constant-time and the order of the control, tool-authentication, and idempotency middleware.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail #7
+
+#### AAL-053
+
+- **ID:** AAL-053
+- **ADR:** ADR-009
+- **Decision:** Decision Details 4, 5, and 10 are reworded without changing any rule or invariant, and the invariant numbering note is added.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Details 4, 5, 10 and the INV-09 note
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:

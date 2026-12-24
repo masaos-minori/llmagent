@@ -327,7 +327,8 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `config/chunk_splitter.toml` — chunk_splitter configuration file
 - `config/ingester.toml` — ingester configuration file
 - `config/eventbus.toml` — EventBus configuration file
-- Tests — `tests/shared/test_config_loader.py`, `tests/eventbus/test_eventbus_config.py`, `tests/agent/test_config_permission_cross_server.py`
+- `scripts/shared/tool_catalog.py` — the catalog reader named in the Exceptions entry for the catalog
+- Tests — `tests/shared/test_config_loader.py`, `tests/eventbus/test_eventbus_config.py`, `tests/agent/test_config_permission_cross_server.py`, `tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`, `tests/agent/test_http_lifecycle_health_check.py`, `tests/agent/test_startup_mcp_starter.py`
 
 ## Completion Checklist
 

@@ -97,8 +97,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the eight paths to the three References sections | Pending | — | — | |
-| 2 | Verify the warnings are gone | Pending | — | — | |
+| 1 | Add the eight paths to the three References sections | Completed | — | 20261224-125654 |  |
+| 2 | Verify the warnings are gone | Completed | — | 20261224-125654 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -108,7 +108,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-125532_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-125532_02_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-125532_03_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +131,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes, Acceptance Criteria | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | 1 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes, Acceptance Criteria | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 1 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes, Acceptance Criteria | `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` | 1, 2 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-125532 -->

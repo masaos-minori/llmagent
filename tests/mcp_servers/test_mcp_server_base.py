@@ -293,6 +293,22 @@ class TestAttachAuthMiddleware:
         resp = client.get("/ping", headers={"Authorization": "Bearer wrong"})
         assert resp.status_code == 401
 
+    def test_auth_paths_do_not_log_the_token(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """ADR-017 INV-04: no log record of the auth middleware paths (missing,
+        wrong, and correct Bearer token) carries the configured token."""
+        import logging
+
+        token = "tok-adr017-inv04-do-not-log"
+        client = _make_test_app(token)
+        with caplog.at_level(logging.DEBUG):
+            client.get("/ping")
+            client.get("/ping", headers={"Authorization": "Bearer wrong-value"})
+            client.get("/ping", headers={"Authorization": f"Bearer {token}"})
+        assert token not in caplog.text
+        assert token not in "\n".join(caplog.messages)
+
     def test_request_id_present_on_auth_failure(self) -> None:
         # X-Request-Id should NOT be set on 401 because JSONResponse is returned
         # directly without going through call_next — this is expected behavior.

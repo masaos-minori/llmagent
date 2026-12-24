@@ -508,6 +508,8 @@ Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
 - `scripts/shared/tool_registry.py::ToolRegistry`
 - `scripts/shared/runtime_tool.py::RuntimeTool`
 - `scripts/agent/services/mcp_tool_discovery.py` — `McpToolDiscoveryService`
+- `scripts/agent/services/mcp_tool_discovery_fetch.py` — the discovery fetch path
+- `scripts/shared/tool_catalog.py` — the catalog read by readiness and discovery
 - `scripts/agent/startup_validation.py` — Discovery invocation and `set_runtime_registry()` wiring
 - `scripts/shared/mcp_health.py::McpServerHealthRegistry`
 - `scripts/shared/tool_executor.py::ToolExecutor`

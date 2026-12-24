@@ -454,6 +454,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/db/recovery_restore.py` (`_resolve_backup()`, `_stage_restore()`, `_quarantine_sidecar_files()`, `_stage_backup_sidecars()`)
 - `scripts/db/rotation.py` (`rotate_all_dbs()`)
 - `scripts/eventbus/db_tools.py` (EventBus-owned create, rotate, verify)
+- `scripts/eventbus/db_conn.py` (`open_db()`, the EventBus connection opener)
 - `scripts/db/session_consistency.py` (`check_session_consistency()`)
 - `rag.sqlite` (`documents`, `chunks`, `chunks_fts`, `chunks_vec`)
 - `session.sqlite` (`sessions`, `messages`, `session_diagnostics`, and the Episodic Memory events, relations, and derived indexes)

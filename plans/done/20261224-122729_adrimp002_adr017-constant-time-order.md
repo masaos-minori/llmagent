@@ -96,9 +96,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add Decision Detail 7 and the pending bullet | Pending | — | — | |
-| 2 | Add the ledger entry | Pending | — | — | |
-| 3 | Verification | Pending | — | — | |
+| 1 | Add Decision Detail 7 and the pending bullet | Completed | — | 20261224-125649 |  |
+| 2 | Add the ledger entry | Completed | — | 20261224-125649 |  |
+| 3 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -108,7 +108,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-125438_01_docs_10_adr_adr_02_03_017_mcp-authentication.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-125438_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -128,3 +129,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes, Implementation Intent | `docs/10_adr/adr_02_03_017_mcp-authentication.md` | 1 | AC-1 | `tests/mcp_servers/test_mcp_server_base.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes, Implementation Intent | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-125438 -->
