@@ -28,7 +28,7 @@ auth_token = "${ENV:EVENTBUS_AUTH_TOKEN}"
 #   - consumer_token → CONSUMER role (can subscribe, ack, nack); it requires
 #     consumer_authorization below
 #   - operator_token → OPERATOR role (can manage DLQ, replay)
-#   - monitoring_token → MONITORING role (can access /health)
+#   - monitoring_token → MONITORING role (can access /health and /metrics)
 #   - admin_token → operator, monitoring, and admin roles (no publisher or consumer role)
 publisher_token = ""
 consumer_token = ""

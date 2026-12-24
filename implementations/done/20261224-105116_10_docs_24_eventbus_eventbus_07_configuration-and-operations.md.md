@@ -1,12 +1,12 @@
 ## Goal
-- Modify: add the ACK and NACK counters.
+- Modify: replace the no-scrape-endpoint statement.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/eventbus/ack_route.py`.
+- One target file: `docs/24_eventbus/eventbus_07_configuration-and-operations.md`.
 
 ## Assumptions
-- `_do_ack` and `nack` (checked while the Plan was verified).
+- `rg 'scrape' docs/24_eventbus` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,13 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/eventbus/ack_route.py`
+`docs/24_eventbus/eventbus_07_configuration-and-operations.md`
 ### Procedure
-- Modify: add the ACK and NACK counters.
+- Modify: replace the no-scrape-endpoint statement.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-001`: Publish, ACK, NACK, and DLQ promotion are counted after a successful write.
+- `REQ-003`: The route tables, the manifest, and the documents include the route.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -37,7 +37,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- Each operation raises its counter by one; a duplicate or rejected request does not.
+- ADR-006, ADR-013, and eventbus_07 describe the route; the known gap is removed.
 
 ## Out of Scope
 - Every other file.
@@ -47,9 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105933 | 20261224-105933 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-105933 | 20261224-105933 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +62,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-095524_eventbus002_expose-eventbus-metrics.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104537_eventbus002_expose-eventbus-metrics.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105116
-- **Related target files**: `scripts/eventbus/ack_route.py`
+- **Related target files**: `docs/24_eventbus/eventbus_07_configuration-and-operations.md`

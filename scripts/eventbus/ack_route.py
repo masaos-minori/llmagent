@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from prometheus_client import Counter
 
 from eventbus.auth import (
     Principal,
@@ -27,6 +28,9 @@ from eventbus.route_helpers import (
 )
 
 logger = logging.getLogger(__name__)
+
+_ack_counter = Counter("eventbus_ack_total", "Number of newly acknowledged events")
+_nack_counter = Counter("eventbus_nack_total", "Number of accepted NACKs")
 
 router = APIRouter()
 
@@ -94,6 +98,7 @@ async def _do_ack(
         raise HTTPException(status_code=404, detail=ERR_EVENT_NOT_FOUND)
     resp: dict[str, Any] = {"event_id": event_id, "acked": True}
     if newly_acked:
+        _ack_counter.inc()
         logger.info("event acked event_id=%s", event_id)
         resp["seq"] = seq
         return resp
@@ -215,6 +220,7 @@ async def nack(
     status, consumer_failure_count, promoted = await run_with_db_lock(_nack_and_promote)
     if status == "not_found":
         raise HTTPException(status_code=404, detail=ERR_EVENT_NOT_FOUND)
+    _nack_counter.inc()
     logger.info(
         "event nacked event_id=%s consumer_delivery_failure_count=%d",
         event_id,

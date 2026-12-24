@@ -125,6 +125,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `fetch_dlq` | `def fetch_dlq(conn, limit, offset) -> list[sqlite3.Row]` | Return events currently in the DLQ (dlq_at IS NOT NULL). |
 |  | `count_dlq` | `def count_dlq(conn) -> int` | Return the number of events currently in the DLQ. |
 | `scripts/eventbus/health_route.py` | `is_ready` | `def is_ready(liveness, readiness) -> bool` | Return the readiness gate predicate used by the deployment gate. |
+|  | `metrics` | `async def metrics(_principal) -> Response` | Return the process metrics registry in the Prometheus text format. |
 |  | `health_check` | `async def health_check(request, _principal) -> JSONResponse` | Return DB/broker/DLQ task health status as a JSON response. |
 | `scripts/eventbus/json_utils.py` | `dumps` | `def dumps(obj, option) -> str` | Serialize `obj` to a JSON string with orjson (sorted keys by default). |
 |  | `now_iso` | `def now_iso() -> str` | Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string. |

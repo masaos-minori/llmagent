@@ -118,7 +118,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | In Progress | — | — |  |
+| 1 | Code, tests, and documents | Completed | — | 20261224-105934 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,16 +128,16 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-105116_01_scripts_eventbus_health_route.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_02_scripts_eventbus_publish_route.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_03_scripts_eventbus_ack_route.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_04_tests_eventbus_test_eventbus_route_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_06_tests_eventbus_test_eventbus_health.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_07_registry_manifests_eventbus_api.yaml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_09_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_10_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105116_11_scripts_eventbus_dlq.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105116_01_scripts_eventbus_health_route.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_02_scripts_eventbus_publish_route.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_03_scripts_eventbus_ack_route.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_04_tests_eventbus_test_eventbus_route_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_06_tests_eventbus_test_eventbus_health.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_07_registry_manifests_eventbus_api.yaml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_09_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_10_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105116_11_scripts_eventbus_dlq.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

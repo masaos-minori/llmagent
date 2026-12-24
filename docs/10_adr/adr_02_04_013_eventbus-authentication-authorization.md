@@ -71,7 +71,7 @@ The EventBus is intentionally kept in service (keep decision recorded in `adr_02
    - Publisher: POST `/publish`
    - Consumer: GET `/subscribe`, POST `/events/{event_id}/ack`, POST `/nack`
    - Operator: GET `/dlq`, POST `/dlq/{event_id}/requeue`, GET `/replay`
-   - Monitoring: GET `/health`
+   - Monitoring: GET `/health`, GET `/metrics`
    - Admin: POST `/admin/topics/authorization`, POST `/admin/consumers/{consumer_id}/decommission`
 
    Admin Role is not a superset of the Consumer Role: each role grants only its own routes. A principal that holds several roles can reach Consumer routes only if it also has explicit `consumer_id` and topic bindings.
@@ -227,7 +227,7 @@ The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py
 
 ### Fail-Open or Degraded Conditions
 
-- None. `/health` requires the Monitoring role.
+- None. `/health` and `/metrics` require the Monitoring role.
 
 ### Retry Policy
 

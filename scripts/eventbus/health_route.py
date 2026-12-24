@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/eventbus/health_route.py — Health check endpoint handler."""
+"""scripts/eventbus/health_route.py — Health check and metrics endpoint handlers."""
 
 import logging
 import os
@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from eventbus.auth import Principal, Role, require_role
 from eventbus.db_conn import check_db
@@ -127,6 +128,14 @@ def _purge_lag_seconds(last_retention_at: str | None) -> float:
     if recorded.tzinfo is None:
         recorded = recorded.replace(tzinfo=UTC)
     return max(0.0, (datetime.now(UTC) - recorded).total_seconds())
+
+
+@router.get("/metrics")
+async def metrics(
+    _principal: Principal = Depends(require_role(Role.MONITORING)),
+) -> Response:
+    """Return the process metrics registry in the Prometheus text format."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @router.get("/health")

@@ -419,6 +419,11 @@ entries:
   summary: Return the readiness gate predicate used by the deployment gate.
 - file: scripts/eventbus/health_route.py
   kind: async function
+  name: metrics
+  signature: async def metrics(_principal) -> Response
+  summary: Return the process metrics registry in the Prometheus text format.
+- file: scripts/eventbus/health_route.py
+  kind: async function
   name: health_check
   signature: async def health_check(request, _principal) -> JSONResponse
   summary: Return DB/broker/DLQ task health status as a JSON response.

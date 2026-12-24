@@ -23,6 +23,10 @@ entries:
   roles:
   - MONITORING
   route: /health
+- method: GET
+  roles:
+  - MONITORING
+  route: /metrics
 - method: POST
   roles:
   - CONSUMER

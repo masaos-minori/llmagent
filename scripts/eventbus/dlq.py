@@ -30,6 +30,11 @@ logger = logging.getLogger(__name__)
 
 # -- Metrics ------------------------------------------------------------------
 
+_dlq_promotion_counter = Counter(
+    "eventbus_dlq_promotion_total",
+    "Number of events promoted to the DLQ",
+)
+
 _dlq_file_write_failure_counter = Counter(
     "eventbus_dlq_file_write_failure_total",
     "Number of DLQ file write failures",
@@ -138,6 +143,7 @@ def _shared_promote(db: sqlite3.Connection, max_retry: int) -> int:
             insert_outbox_row(db, event_id, now)
         db.commit()
         if cur.rowcount:
+            _dlq_promotion_counter.inc()
             promoted += 1
 
     return promoted
@@ -169,6 +175,7 @@ def _shared_promote_single(
         insert_outbox_row(db, event_id, now)
     db.commit()
     if cur.rowcount:
+        _dlq_promotion_counter.inc()
         logger.warning(
             "dlq inline promoted event_id=%s consumer_delivery_failure_count=%s",
             event_id,

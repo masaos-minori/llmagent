@@ -135,7 +135,7 @@ The definition of each reason, tier, signal level, and the condition that fails 
 
 Initial replay is performed in bounded, configurable batches rather than one unbounded read. This prevents memory exhaustion during large replays and reduces database lock contention by releasing and reacquiring the database lock between batches. `subscriber_count` limits the concurrent subscribers; nothing limits the publish rate.
 
-The database-lock contention and slow-consumer metrics are in-process Prometheus metrics. The service does not serve a Prometheus scrape endpoint; `/health` reports the lock-wait and query-duration averages and the contention total in its `metrics` object, and reports `slow_consumers_detected` when a subscriber's queue depth reaches `slow_consumer_threshold`.
+`GET /metrics` (Monitoring role) serves the in-process Prometheus metrics, including the publish, ACK, NACK, DLQ promotion, database-lock contention, and slow-consumer metrics; `/health` reports the lock-wait and queue values that drive its status.
 
 ---
 

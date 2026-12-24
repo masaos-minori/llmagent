@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from eventbus.delivery_repo import NackResult
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from tests.eventbus.eventbus_helpers import eventbus_auth_headers, eventbus_test_tokens
 
@@ -109,6 +110,10 @@ class TestAckEvent:
         ).fetchone()
         assert row_off_b is not None
         assert int(row_off_b["offset"]) == seq
+
+
+def _counter(name: str) -> float:
+    return REGISTRY.get_sample_value(name) or 0.0
 
 
 @pytest.fixture
@@ -980,7 +985,9 @@ def test_nack_crash_before_outbox_insert_is_repaired_by_sweep(
 
     # one background sweep cycle repairs the promotion and carries its request row
     state["fail"] = False
+    promoted_before = _counter("eventbus_dlq_promotion_total")
     assert dlq.sweep_orphans(db, max_retry=2) == 1
+    assert _counter("eventbus_dlq_promotion_total") == promoted_before + 1
     assert (
         db.execute(
             "SELECT dlq_at FROM events WHERE event_id = ?", (event_id,)
@@ -1083,3 +1090,44 @@ def test_nack_artifact_write_failure_is_re_driven_by_outbox(
     assert row["status"] == "done"
     assert row["attempts"] == 1
     assert _failure_count(db, event_id) == 2
+
+
+def test_publish_ack_nack_and_promotion_are_counted(client: Any) -> None:
+    names = (
+        "eventbus_publish_total",
+        "eventbus_ack_total",
+        "eventbus_nack_total",
+        "eventbus_dlq_promotion_total",
+    )
+    before = {name: _counter(name) for name in names}
+    publisher = eventbus_auth_headers("publisher")
+
+    def publish(event_id: str) -> None:
+        response = client.post(
+            "/publish",
+            headers=publisher,
+            json={
+                "event_id": event_id,
+                "topic": "t",
+                "payload": {},
+                "producer": "p",
+                "published_at": "2026-06-22T11:56:00Z",
+            },
+        )
+        assert response.status_code == 200
+
+    acked, nacked = str(uuid.uuid4()), str(uuid.uuid4())
+    for event_id in (acked, acked, nacked):
+        publish(event_id)
+    for _ in range(2):
+        response = client.post(f"/events/{acked}/ack?consumer_id=consumer-A")
+        assert response.status_code == 200
+    for attempt in ("k1", "k2"):
+        assert _nack(client, nacked, attempt).status_code == 200
+
+    assert {name: _counter(name) - before[name] for name in names} == {
+        "eventbus_publish_total": 2,
+        "eventbus_ack_total": 1,
+        "eventbus_nack_total": 2,
+        "eventbus_dlq_promotion_total": 1,
+    }

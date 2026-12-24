@@ -25,6 +25,11 @@ _broker_notify_failure_counter = Counter(
     "Number of broker notification failures after successful database commit",
 )
 
+_publish_counter = Counter(
+    "eventbus_publish_total",
+    "Number of events newly stored by publish",
+)
+
 # Validates the envelope's date-time format fields (published_at). Registration of
 # the date-time checker requires rfc3339-validator, declared in pyproject.toml.
 _FORMAT_CHECKER = jsonschema.FormatChecker()
@@ -74,6 +79,7 @@ async def publish(
         raise HTTPException(status_code=409, detail=ERR_EVENT_CONFLICT)
 
     if inserted:
+        _publish_counter.inc()
         event_dict = {
             "seq": seq,
             "event_id": event_id,

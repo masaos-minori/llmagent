@@ -1444,6 +1444,7 @@ class TestProductionRouteWiring:
         ("method", "path", "right_token", "wrong_token"),
         [
             ("GET", "/health", "prod-monitoring-token", "prod-consumer-token"),
+            ("GET", "/metrics", "prod-monitoring-token", "prod-consumer-token"),
             ("POST", "/publish", "prod-publisher-token", "prod-consumer-token"),
         ],
     )
@@ -1460,7 +1461,7 @@ class TestProductionRouteWiring:
         assert self._call(prod_client, method, path, wrong_token).status_code == 403
         assert self._call(prod_client, method, path, right_token).status_code == 200
         # The shared auth_token holds only control-plane roles (no Publisher/Consumer).
-        control_status = 200 if path == "/health" else 403
+        control_status = 200 if method == "GET" else 403
         assert (
             self._call(prod_client, method, path, "test-token-control").status_code
             == control_status

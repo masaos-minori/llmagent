@@ -28,6 +28,7 @@ from fastapi.routing import APIRoute
 
 EXPECTED_ROUTES = {
     ("GET", "/health"),
+    ("GET", "/metrics"),
     ("POST", "/publish"),
     ("GET", "/replay"),
     ("GET", "/subscribe"),
@@ -42,6 +43,7 @@ EXPECTED_ROUTES = {
 # The registered surface with the role each route's dependency requires.
 EXPECTED_ROUTE_ROLES: dict[tuple[str, str], list[str]] = {
     ("GET", "/health"): ["MONITORING"],
+    ("GET", "/metrics"): ["MONITORING"],
     ("POST", "/publish"): ["PUBLISHER"],
     ("GET", "/replay"): ["OPERATOR"],
     ("GET", "/subscribe"): ["CONSUMER"],

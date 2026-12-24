@@ -1,12 +1,12 @@
 ## Goal
-- Modify: add the `GET /metrics` route.
+- Modify: add GET `/metrics` to the Monitoring routes.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/eventbus/health_route.py`, with its companion tests.
+- One target file: `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`.
 
 ## Assumptions
-- `rg '/metrics' scripts/eventbus` finds nothing (checked while the Plan was verified).
+- Decision Detail 2 (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,18 +16,13 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/eventbus/health_route.py`
+`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`
 ### Procedure
-- Modify: add the `GET /metrics` route.
+- Modify: add GET `/metrics` to the Monitoring routes.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-002`: `GET /metrics` returns the registry to the Monitoring role only.
-
-### Companion test files
-- `tests/eventbus/test_eventbus_auth.py`
-  - Procedure: Modify: add the 401, 403, and 200 cases.
-  - Validation: the file's tests pass, or the file is gone when deleted.
+- `REQ-003`: The route tables, the manifest, and the documents include the route.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -42,7 +37,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- `/metrics` returns 401 without a token, 403 for other roles, and 200 with the counter names for Monitoring.
+- ADR-006, ADR-013, and eventbus_07 describe the route; the known gap is removed.
 
 ## Out of Scope
 - Every other file.
@@ -52,9 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105933 | 20261224-105933 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-105933 | 20261224-105933 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +62,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-095524_eventbus002_expose-eventbus-metrics.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104537_eventbus002_expose-eventbus-metrics.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105116
-- **Related target files**: `scripts/eventbus/health_route.py`, `tests/eventbus/test_eventbus_auth.py`
+- **Related target files**: `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`
