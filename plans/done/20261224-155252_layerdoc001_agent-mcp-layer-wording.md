@@ -92,7 +92,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Correct the descriptions and the omit list | Pending | — | — |  |
+| 1 | Correct the descriptions and the omit list | In Progress | — | — |  |
 | 2 | Verify | Pending | — | — |  |
 
 ### Blocker Log
@@ -103,7 +103,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| implementations/20261224-160715_01_.importlinter.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-160715_02_rules_env.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-160715_03_pyproject.toml.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -122,3 +124,5 @@ N/A: no release unit
 | REQ-001 | Required Changes | `.importlinter` | 1, 2 | AC-1, AC-2 | `rg` search of AC-1, `lint-imports`, validation gates | Confirmed by repository evidence |
 | REQ-001 | Required Changes | `rules/env.md` | 1, 2 | AC-1, AC-2 | `rg` search of AC-1, `lint-imports`, validation gates | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `pyproject.toml` | 1, 2 | AC-1, AC-2 | `rg` search of AC-1, `lint-imports`, validation gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-160715 -->

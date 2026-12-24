@@ -104,8 +104,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Remove the methods and update tests | Pending | — | — |  |
-| 2 | Update the document | Pending | — | — |  |
+| 1 | Remove the methods and update tests | In Progress | — | — |  |
+| 2 | Update the document | In Progress | — | — |  |
 | 3 | Verify and hand off deployment | Pending | — | — |  |
 
 ### Blocker Log
@@ -116,7 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| implementations/20261224-160758_01_scripts_rag_ingestion_etag_manager.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261224-160758_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -136,3 +137,5 @@ N/A: no release unit
 | REQ-002 | Constraints | `tests/rag/ingestion/test_ingester_etag_guard.py` | 1, 3 | AC-2 | `tests/rag/ingestion/test_ingester_etag_guard.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints | `tests/rag/ingestion/test_ingestion_freshness.py` | 1, 3 | AC-2 | `tests/rag/ingestion/test_ingestion_freshness.py` | Confirmed by repository evidence |
 | REQ-003 | Documentation Impact | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | 2, 3 | AC-1 | `rg` search of AC-1 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-160758 -->

@@ -87,7 +87,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Rewrite the stale paragraph | Pending | — | — |  |
+| 1 | Rewrite the stale paragraph | In Progress | — | — |  |
 | 2 | Verify | Pending | — | — |  |
 
 ### Blocker Log
@@ -98,7 +98,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| implementations/20261224-160638_01_docs_21_rag_rag_02_01_ingestion_pipeline-overview.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -116,3 +116,5 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes | `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md` | 1, 2 | AC-1, AC-2 | `rg` search of AC-1 and validation gates | Confirmed by repository evidence |
 | REQ-002 | Constraints | `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md` | 1, 2 | AC-1, AC-2 | `rg` search of AC-1 and validation gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-160638 -->
