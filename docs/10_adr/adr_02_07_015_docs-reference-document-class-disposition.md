@@ -67,7 +67,7 @@ Applies to every document that carries a generated guarded block (a `<!-- AUTO-G
 
 ### Out of Scope
 
-Selecting which Reference-class documents migrate to generated status, and when, and performing that migration, are outside this ADR; Implementation Notes lists the documents currently generated.
+Selecting which Reference-class documents migrate to generated status, and when, and performing that migration, are outside this ADR; the documents currently generated are named by `DOMAIN_DOCS` in `tools/generate_reference_table.py`.
 
 ## Rationale
 
@@ -120,23 +120,13 @@ A generated projection is not a competing copy: the code remains the sole canoni
 
 ## Implementation Notes
 
-Documents carrying a generated guarded block (Explicit in code — `tools/generate_reference_table.py` `DOMAIN_GENERATORS` and its `REFERENCE_DOC_*` targets):
-
-- `mcp` — `docs/22_mcp/mcp_01_tool_ownership_matrix.md`
-- `deployment` — `docs/90_deployment/deployment_01_deployment.md`
-- `agent` — `docs/23_agent/agent_13_reference-api-generated.md` (top-level `scripts/agent/*.py` symbols) and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (`scripts/agent/` subpackage symbols)
-- `eventbus` — `docs/24_eventbus/eventbus_08_reference_api.md`
-- `memory` — `docs/23_agent/agent_11_04_memory-module-reference-generated.md`
-- `mandatoriness` — `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md`
-- `agent_config_migration` — `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
-
-See Implementation References for the tool list.
+The documents carrying a generated guarded block are those named by `DOMAIN_DOCS` in `tools/generate_reference_table.py`; `uv run python tools/generate_reference_table.py --check` verifies them (Explicit in code).
 
 ### Contract Manifest Extension
 
 `generate_reference_table.py` manifest mode extends this document class with machine-readable outputs: `registry/manifests/*.yaml` (schema `schemas/contract_manifest.json`) hold the entries that the guarded Markdown blocks are rendered from, so the guard-block renderers consume manifests instead of regenerating tables directly. Manifests follow the same rule as the blocks — generated from live code, never hand-edited, drift-checked by the same tool: `--check` fails when a committed manifest diverges from its live sources or a guarded block diverges from its committed manifest.
 
-- Fact manifests: `tool_ownership`, `mcp_endpoints`, `eventbus_route_roles`, `db_schema_versions`, `config_ownership`, `health_contracts`, `invariant_coverage`, `component_mandatoriness`, `agent_config_migration`.
+- Fact manifests are the contract manifests under `registry/manifests/` that the guarded blocks are rendered from.
 - Rendering manifests for the symbol reference documents (`agent_api`, `eventbus_api`, `memory_api`) are internal to the class mechanism; they are inputs to the guarded blocks, not separate published outputs.
 - The `component_mandatoriness` manifest renders the component-mandatoriness table of `agent_08_04`; `adr_authority` has its source (`config/adr_authority.toml`) and no manifest, and whether one is produced is a maintainer decision.
 - The `architecture_assumptions` manifest is deferred until its source module lands; its absence is an explicit deferred-state, not a pipeline failure.
@@ -204,4 +194,4 @@ Acceptance conditions and their current state.
 - [x] The Owner and required Reviewers are defined (see Approval Record — review completed through a Named Approval Record)
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas
-- [x] The documents listed in Implementation Notes declare `class: Reference` in their front matter
+- [x] Every document carrying a generated guarded block declares `class: Reference` in its front matter
