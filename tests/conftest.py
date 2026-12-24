@@ -138,7 +138,7 @@ def _provision_databases() -> None:
     ):
         try:
             create(cfg)
-        except (sqlite3.OperationalError, ValueError):
+        except sqlite3.OperationalError, ValueError:
             # sqlite-vec is unavailable: create the schema without the vec0 tables.
             from tests.shared.vec0_ddl_helpers import strip_vec0
 
