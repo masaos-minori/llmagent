@@ -437,6 +437,20 @@ def firejail_on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _restore_rag_package_logger() -> Generator[None]:
+    """Undo the handler wiring an entry point leaves on the "rag" package logger.
+
+    The entry scripts and the RAG server set that logger to INFO, which would drop
+    the DEBUG records later tests capture, in tests/rag or elsewhere.
+    """
+    package = logging.getLogger("rag")
+    handlers, level = list(package.handlers), package.level
+    yield
+    package.handlers[:] = handlers
+    package.setLevel(level)
+
+
+@pytest.fixture(autouse=True)
 def _reset_tool_registry() -> Generator[None]:
     """Reset the global ToolRegistry singleton before and after every test.
 
