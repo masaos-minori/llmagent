@@ -21,7 +21,7 @@ The repository owner no longer wants these commands in the CLI contract.
 ## Implementation Intent
 Follow these steps in order.
 
-- Step 0, before any code change: revise the Plan `plans/20261224-230139_ctxasm001_agent-context-assembly-reduction.md`, whose `REQ-003` requires `/undo` behaviour. Commit the changes that are uncommitted in the working tree.
+- Step 0, before any code change: commit the changes that are uncommitted in the working tree.
 - Step 1: remove `/history`. This step is independent and can be committed alone.
 - Step 2: remove the `/undo` command and its service.
 - Step 3: remove the `undo_floor` bookkeeping. Commit Steps 2 and 3 together.
@@ -77,8 +77,8 @@ Remove both commands from the CLI contract. State that `/session export` shows t
 - Implementing ADR-021.
 
 ## Dependencies
-- `plans/20261224-230139_ctxasm001_agent-context-assembly-reduction.md` must be revised first.
-- The changes uncommitted on 2026-12-24, including the command argument validation and the generated `/help`, must be committed first.
+- The changes still uncommitted in the command modules, among them `scripts/agent/commands/cmd_context.py` and `registry.py`, must be committed first.
+- `plans/20261224-230139_ctxasm001_agent-context-assembly-reduction.md` is implemented after this issue. It assumes that `/undo` and the boundary bookkeeping are gone.
 
 ## Unresolved Questions
 - Needs confirmation: retaining the column is the proposed default; the repository owner has not explicitly confirmed it.
