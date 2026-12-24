@@ -111,8 +111,8 @@ def code_for_exception(exc: BaseException, *, condition: str | None = None) -> s
 
     `condition` is the condition the caller knows when the exception's reason code names more
     than one condition. `REASON_SYMLINK_ESCAPE` is the only shared one: the executable resolver
-    (`scripts/mcp_servers/shell/shell_service_static_helpers.py:190`) and the CWD check
-    (`scripts/mcp_servers/shell/shell_service.py:403`) both record it. A reason code that names
+    (`scripts/mcp_servers/shell/shell_env.py`) and the CWD check
+    (`scripts/mcp_servers/shell/shell_execution_plan.py:227`) both record it. A reason code that names
     exactly one condition is resolved from the shared table, so a caller that has one does not
     pass a condition. A condition outside the closed set raises `ValueError`, and a condition is
     accepted only for a policy denial.

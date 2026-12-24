@@ -16,7 +16,7 @@ dedup acquisition (REQ-001, REQ-005). The only reads are the ones the policy rul
 resolved identity are consumed as decided, not re-decided here.
 
 Dependency direction: shell_execution_plan -> shell_models, shell_error_codes,
-shell_service_static_helpers, shared. It is imported by `shell_service.py`, which is the reporter;
+shell_env, shell_resource_limits, shared. It is imported by `shell_service.py`, which is the reporter;
 the reverse edge is not allowed.
 
 Import from here:  from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
@@ -39,6 +39,11 @@ from shared.security.result_dto import (
 )
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, WriteOutcome
 
+from mcp_servers.shell.shell_env import (
+    build_command_env,
+    command_env_key_names,
+    resolve_executable,
+)
 from mcp_servers.shell.shell_error_codes import code_for_exception
 from mcp_servers.shell.shell_models import (
     _COMMAND_ARG_CONTRACT,
@@ -49,12 +54,7 @@ from mcp_servers.shell.shell_models import (
     _ArgShapeContract,
     normalize_vector,
 )
-from mcp_servers.shell.shell_service_static_helpers import (
-    build_command_env,
-    command_env_key_names,
-    compute_effective_limits,
-    resolve_executable,
-)
+from mcp_servers.shell.shell_resource_limits import compute_effective_limits
 
 # The stage the request reached when the record was produced. The names are the REQ-003 order, so a
 # denial names the stage that refused rather than the input that triggered it.

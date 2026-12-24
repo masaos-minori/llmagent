@@ -28,8 +28,8 @@ from mcp_servers.dispatch import dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.shell import shell_execution_plan
 from mcp_servers.shell.shell_models import ShellRunRequest
+from mcp_servers.shell.shell_resource_limits import compute_effective_limits
 from mcp_servers.shell.shell_service import ShellService
-from mcp_servers.shell.shell_service_static_helpers import compute_effective_limits
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers.shell.test_shell_mcp_service import (
@@ -69,7 +69,7 @@ def audit() -> Iterator[AuditClientFixture]:
 def _firejail_present() -> Iterator[None]:
     """Report the firejail binary as present, so no case here depends on the host."""
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         yield
@@ -127,7 +127,7 @@ class TestNoSideEffectDuringPreview:
         """REQ-005, AC-3: the effective limits are computed without applying them.
 
         The computation is read through the plan builder, so the case shows the compute-without-apply
-        path the split in `shell_service_static_helpers.py` exists for. Enforceability is not claimed:
+        path that `shell_resource_limits.py` now owns. Enforceability is not claimed:
         the parent observes only the exit result (UNK-01).
         """
         args = _preview_args(_preview_request(service))
@@ -138,7 +138,7 @@ class TestNoSideEffectDuringPreview:
                 side_effect=compute_effective_limits,
             ) as computed,
             patch(
-                "mcp_servers.shell.shell_service_static_helpers.resource.setrlimit",
+                "mcp_servers.shell.shell_resource_limits.resource.setrlimit",
                 side_effect=_NO_LIMIT_APPLIED,
             ) as applied,
         ):
@@ -216,7 +216,7 @@ class TestNoSideEffectDuringPreview:
                 side_effect=_NO_PROCESS,
             ) as spawned,
             patch(
-                "mcp_servers.shell.shell_service_static_helpers.resource.setrlimit",
+                "mcp_servers.shell.shell_resource_limits.resource.setrlimit",
                 side_effect=_NO_LIMIT_APPLIED,
             ) as applied,
             patch.object(

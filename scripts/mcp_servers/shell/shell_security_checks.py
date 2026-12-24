@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/mcp_servers/shell/shell_service_static_helpers.py
+"""scripts/mcp_servers/shell/shell_security_checks.py
 
-Static helper functions for ShellService, extracted to reduce service.py size.
+The shell-mcp security posture tree: the startup validation entry point
+(`validate_shell_security`) with its frozen check order, the sandbox backend
+proof, the sandbox contract checks, and the check-id vocabulary the posture
+contract reads.
 
 These helpers have no instance state — they operate purely on their arguments.
 validate_shell_security() is a pure function of its arguments for the same reason.
@@ -9,13 +12,8 @@ validate_shell_security() is a pure function of its arguments for the same reaso
 
 from __future__ import annotations
 
-import logging
-import os
-import pwd
-import resource
 import shutil
-from collections.abc import Callable, Collection, Mapping, Sequence
-from typing import Final
+from collections.abc import Collection, Sequence
 
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
@@ -24,7 +22,6 @@ from shared.security.result_dto import (
     REASON_CONTRACT_ENTRY_MISSING,
     REASON_CONTRACT_VERSION_UNSUPPORTED,
     REASON_CWD_NOT_VALIDATED,
-    REASON_DUPLICATE_BASENAME,
     REASON_IDENTITY_NOT_APPLIED,
     REASON_NOT_APPLICABLE,
     REASON_OK,
@@ -33,59 +30,19 @@ from shared.security.result_dto import (
     REASON_SANDBOX_BACKEND_UNSUPPORTED,
     REASON_SANDBOX_OPTION_UNSUPPORTED,
     REASON_SANDBOX_VERSION_BELOW_POLICY,
-    REASON_SYMLINK_ESCAPE,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
 
-from mcp_servers.shell.shell_models import EffectiveLimits, ShellAuthorizationError
+from mcp_servers.shell.shell_identity import validate_execution_identity
+from mcp_servers.shell.shell_models import ShellAuthorizationError
+from mcp_servers.shell.shell_resource_limits import _resource_limits_error
 from mcp_servers.shell.shell_sandbox_contract import (
     COMPILE_TIME_SUPPORT,
     CONTRACT_ARGS,
     MIN_SUPPORTED_VERSION,
     REQUIRED_ISOLATION_ELEMENTS,
     REQUIRED_OPTIONS,
-)
-
-logger = logging.getLogger(__name__)
-
-# RLIMIT_CPU: CPU time ceiling in seconds, computed as timeout_sec * multiplier,
-# floored at a minimum so short timeouts still get a workable CPU budget.
-_CPU_LIMIT_SAFETY_MULTIPLIER = 2
-_MIN_CPU_LIMIT_SEC = 60
-_BYTES_PER_MB = 1024 * 1024
-# RLIMIT_NOFILE: max open file descriptors.
-_MAX_OPEN_FILE_DESCRIPTORS = 256
-# RLIMIT_NPROC: max subprocess/thread count (prevents fork bombs).
-_MAX_SUBPROCESS_COUNT = 64
-# RLIMIT_FSIZE: max size of any file written by the child, in megabytes.
-_MAX_WRITTEN_FILE_MB = 256
-
-
-# Environment a sandboxed command may inherit from the server process. Everything else,
-# in particular the MCP Bearer tokens and GITHUB_TOKEN the Agent hands to this process, is
-# withheld so model-chosen commands cannot read credentials.
-_BASE_ENV_KEYS = frozenset(
-    {"HOME", "USER", "LOGNAME", "SHELL", "LANG", "TMPDIR", "TMP", "TEMP"}
-)
-_BASE_ENV_PREFIXES = ("LC_",)
-# Matched on `_`-delimited segments so TOKENIZERS_PARALLELISM is kept.
-_SECRET_ENV_SEGMENTS = frozenset(
-    {"TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "CREDENTIALS", "APIKEY"}
-)
-# Loader and interpreter injection variables (REQ-006). They are removed whatever their source
-# is — the base environment, the request environment, or a server-set value — because they
-# decide which code the resolved executable loads, so a name-based denylist cannot be the guard.
-_LOADER_ENV_KEYS: Final[frozenset[str]] = frozenset(
-    {
-        "LD_PRELOAD",
-        "LD_LIBRARY_PATH",
-        "LD_AUDIT",
-        "PYTHONPATH",
-        "PYTHONSTARTUP",
-        "DYLD_PRELOAD",
-        "DYLD_LIBRARY_PATH",
-    }
 )
 
 _SANDBOX_BACKEND = "firejail"
@@ -120,25 +77,6 @@ def _sandbox_backend_message(backend: str, reason_code: str) -> str:
     return f"{_SANDBOX_BACKEND_MESSAGES[reason_code]} (backend={backend!r})"
 
 
-def _resource_limits_error() -> str | None:
-    """Return the name of a non-positive resource-limit constant, or None when all are positive.
-
-    The constants are read at call time so the check reflects exactly the limits
-    set_resource_limits() is about to apply.
-    """
-    limits = {
-        "_CPU_LIMIT_SAFETY_MULTIPLIER": _CPU_LIMIT_SAFETY_MULTIPLIER,
-        "_MIN_CPU_LIMIT_SEC": _MIN_CPU_LIMIT_SEC,
-        "_MAX_OPEN_FILE_DESCRIPTORS": _MAX_OPEN_FILE_DESCRIPTORS,
-        "_MAX_SUBPROCESS_COUNT": _MAX_SUBPROCESS_COUNT,
-        "_MAX_WRITTEN_FILE_MB": _MAX_WRITTEN_FILE_MB,
-    }
-    for name, value in limits.items():
-        if value <= 0:
-            return name
-    return None
-
-
 def _check(
     check_id: str,
     status: SecurityCheckStatus,
@@ -164,93 +102,6 @@ CHECK_ID_SANDBOX_CONTRACT = "server.sandbox_contract"
 CHECK_ID_SANDBOX_OPTION_SUPPORT = "server.sandbox_option_support"
 CHECK_ID_SANDBOX_VERSION_POLICY = "server.sandbox_version_policy"
 CHECK_ID_SANDBOX_CAPABILITY_SUPPORT = "server.capability_support"
-
-
-def is_loader_env_key(key: str) -> bool:
-    """Return True when an environment variable name is a loader or interpreter injection key.
-
-    The match is by name, not by source, so the removal does not depend on whether the value
-    came from the base environment, the request environment, or the server (REQ-006).
-    """
-    return key.upper() in _LOADER_ENV_KEYS
-
-
-def resolve_executable(token: str, shell_path: str) -> str:
-    """Return the validated absolute path for one argv token inside the server search path.
-
-    The rules the canonical contract states (owner decision for the plan's `UNK-04`): the token is
-    a bare base name, only the directories declared by `shell_path` are searched, the candidate
-    must be a regular executable file, a symlinked candidate is refused because its target can
-    leave the search path, and a basename found in more than one search directory is refused as
-    ambiguous. Resolution happens once here, so the authorized binary is the spawned binary (REQ-005).
-
-    Raises:
-        ShellAuthorizationError: with the reason code of the violated rule. The message names the
-            rule, never the token or the resolved file, so the denial stays reportable.
-    """
-    if not shell_path:
-        raise ShellAuthorizationError(
-            "no server search path is configured", code=REASON_PATH_OUT_OF_BOUNDARY
-        )
-    if "/" in token:
-        raise ShellAuthorizationError(
-            "executable operand must be a base name, not a path",
-            code=REASON_PATH_OUT_OF_BOUNDARY,
-        )
-    matches = []
-    for directory in (entry for entry in shell_path.split(":") if entry):
-        candidate = os.path.join(directory, token)
-        if os.path.islink(candidate):
-            raise ShellAuthorizationError(
-                "executable candidate is a symlink", code=REASON_SYMLINK_ESCAPE
-            )
-        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-            matches.append(candidate)
-    if not matches:
-        raise ShellAuthorizationError(
-            "executable is outside the server search path",
-            code=REASON_PATH_OUT_OF_BOUNDARY,
-        )
-    if len(matches) > 1:
-        raise ShellAuthorizationError(
-            "executable basename is not unique in the server search path",
-            code=REASON_DUPLICATE_BASENAME,
-        )
-    return os.path.abspath(matches[0])
-
-
-def validate_execution_identity(
-    execution_user: str,
-) -> tuple[int | None, int | None, tuple[int, ...]]:
-    """Return the (uid, gid, supplementary groups) the child runs under, or raise.
-
-    An empty `execution_user` means the server identity is inherited, which is a valid state. A
-    configured identity that cannot be applied is a denial, and root is prohibited (REQ-008).
-    Supplementary groups are the server's groups only for an inherited identity: a switched
-    identity starts with no groups, because membership cannot be derived from a user name here.
-
-    Raises:
-        ShellAuthorizationError: `REASON_IDENTITY_NOT_APPLIED`. The message names the rule, never
-            the configured user name.
-    """
-    if not execution_user:
-        return None, None, tuple(os.getgroups())
-    if execution_user == "root":
-        raise ShellAuthorizationError(
-            "execution identity cannot be root", code=REASON_IDENTITY_NOT_APPLIED
-        )
-    try:
-        entry = pwd.getpwnam(execution_user)
-    except KeyError:
-        raise ShellAuthorizationError(
-            "execution identity does not resolve to a user",
-            code=REASON_IDENTITY_NOT_APPLIED,
-        ) from None
-    if entry.pw_uid == 0:
-        raise ShellAuthorizationError(
-            "execution identity resolves to uid 0", code=REASON_IDENTITY_NOT_APPLIED
-        )
-    return entry.pw_uid, entry.pw_gid, ()
 
 
 def init_sandbox(backend: str) -> str:
@@ -555,179 +406,3 @@ def _sandbox_binary_check(backend: str, reason_code: str | None) -> SecurityChec
         if missing
         else "firejail binary is present",
     )
-
-
-def compute_effective_limits(
-    max_memory_mb: int, timeout_sec: int, max_output_kb: int = 0
-) -> EffectiveLimits:
-    """Return the effective resource values, without applying them (REQ-003, AC-1).
-
-    The same numbers `set_resource_limits()` applies, decided in one place so the preview can
-    report them without calling `setrlimit` (REQ-005). `timeout_sec` and `max_output_kb` are the
-    values the caller has already clamped; this function does not clamp them, because the clamp
-    rule is the plan builder's (plan row 1). Enforceability is not claimed here: the parent
-    observes only the exit result (plan UNK-01).
-    """
-    return EffectiveLimits(
-        timeout_sec=timeout_sec,
-        max_output_kb=max_output_kb,
-        cpu_sec=max(timeout_sec * _CPU_LIMIT_SAFETY_MULTIPLIER, _MIN_CPU_LIMIT_SEC),
-        memory_bytes=max_memory_mb * _BYTES_PER_MB,
-        nofile=_MAX_OPEN_FILE_DESCRIPTORS,
-        nproc=_MAX_SUBPROCESS_COUNT,
-        fsize_bytes=_MAX_WRITTEN_FILE_MB * _BYTES_PER_MB,
-    )
-
-
-def set_resource_limits(max_memory_mb: int, timeout_sec: int) -> None:
-    """Set resource limits in the child process via preexec_fn.
-
-    The values are the ones `compute_effective_limits()` decides, so the computation has one
-    implementation and this remains the only `resource.setrlimit` call site; the preview path
-    never reaches it (REQ-005, AC-3). The signature is unchanged because the pins read it.
-
-    Limits set: RLIMIT_CPU, RLIMIT_AS, RLIMIT_NOFILE, RLIMIT_NPROC, RLIMIT_FSIZE.
-    """
-    limits = compute_effective_limits(max_memory_mb, timeout_sec)
-    resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_sec, limits.cpu_sec))
-    resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes, limits.memory_bytes))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (limits.nofile, limits.nofile))
-    resource.setrlimit(resource.RLIMIT_NPROC, (limits.nproc, limits.nproc))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (limits.fsize_bytes, limits.fsize_bytes))
-
-
-def make_preexec(
-    max_memory_mb: int,
-    timeout_sec: int,
-    uid: int | None,
-    gid: int | None,
-    groups: Sequence[int] = (),
-) -> Callable[[], None]:
-    """Build preexec_fn for the child process.
-
-    Identity is applied in the declared order: supplementary groups first, then GID, then UID
-    (REQ-008). The order matters because group and user switching require privileges that are
-    lost after `setuid`, so an application that ran after it could not be applied at all. An
-    empty group sequence means no groups are applied, which is the state a switched identity
-    starts from. Always applies resource limits. No logging here — called in forked child.
-    """
-
-    def _preexec() -> None:
-        """Apply groups, then group id, then user id, then resource limits."""
-        if groups:
-            os.setgroups(tuple(groups))
-        if gid is not None:
-            os.setgid(gid)
-        if uid is not None:
-            os.setuid(uid)
-        set_resource_limits(max_memory_mb, timeout_sec)
-
-    return _preexec
-
-
-def is_secret_env_key(key: str) -> bool:
-    """Return True when an environment variable name looks like a credential.
-
-    Matches MCP_* names and names with a TOKEN, SECRET, PASSWORD, PASSWD, CREDENTIAL(S) or
-    API_KEY word segment; the name is split on underscores so harmless names that merely
-    contain such letters (TOKENIZERS_PARALLELISM) are kept.
-    """
-    segments = key.upper().split("_")
-    if segments[0] == "MCP":
-        return True
-    if any(segment in _SECRET_ENV_SEGMENTS for segment in segments):
-        return True
-    return any(
-        first == "API" and second == "KEY"
-        for first, second in zip(segments, segments[1:], strict=False)
-    )
-
-
-def identity_child_vars(execution_user: str) -> dict[str, str]:
-    """The child variables that must match the final execution identity (REQ-008).
-
-    An inherited identity keeps the base values, so an empty mapping is returned: the recorded
-    identity and the environment are then the same identity. A switched identity takes `HOME`,
-    `USER`, `LOGNAME`, and `SHELL` from the passwd entry, so the environment cannot report a
-    different identity from the one `make_preexec` applies. A name that cannot be resolved is
-    reported by `validate_execution_identity`, not here.
-
-    Raises:
-        ShellAuthorizationError: `REASON_IDENTITY_NOT_APPLIED` for a name the passwd database
-            does not have.
-    """
-    if not execution_user:
-        return {}
-    try:
-        pw = pwd.getpwnam(execution_user)
-    except KeyError as exc:
-        raise ShellAuthorizationError(
-            "configured execution identity cannot be applied",
-            code=REASON_IDENTITY_NOT_APPLIED,
-        ) from exc
-    return {
-        "HOME": pw.pw_dir,
-        "USER": pw.pw_name,
-        "LOGNAME": pw.pw_name,
-        "SHELL": pw.pw_shell,
-    }
-
-
-def _compose_command_env(
-    base_env: Mapping[str, str],
-    path: str,
-    req_env: Mapping[str, str],
-    identity_vars: Mapping[str, str] = {},
-) -> dict[str, str]:
-    """Decide which environment variables the sandboxed command gets (REQ-006, REQ-008).
-
-    Copies only the base keys from `base_env`, merges the already filtered caller `req_env`, then
-    applies the identity variables, then the server `PATH` last, so a request cannot change which
-    binary the resolver searches or which identity the child reports. Drops every secret-shaped key
-    and every loader or interpreter injection key, whatever source the key came from. `LC_*` base
-    keys are still copied, and `LD_*` loader keys are refused by name regardless of source, so the
-    child variables are decided at this boundary rather than inherited from whatever the caller
-    passed. This is the single decision; both consumers read it.
-    """
-    env = {
-        key: value
-        for key, value in base_env.items()
-        if key in _BASE_ENV_KEYS or key.startswith(_BASE_ENV_PREFIXES)
-    }
-    env.update(req_env)
-    env.update(identity_vars)
-    env["PATH"] = path
-    return {
-        key: value
-        for key, value in env.items()
-        if not is_secret_env_key(key) and not is_loader_env_key(key)
-    }
-
-
-def build_command_env(
-    base_env: Mapping[str, str],
-    path: str,
-    req_env: Mapping[str, str],
-    identity_vars: Mapping[str, str] = {},
-) -> dict[str, str]:
-    """Build the environment of a sandboxed command from an explicit allowlist.
-
-    The applied-path view of `_compose_command_env()`, with the signature the existing pins read.
-    """
-    return _compose_command_env(base_env, path, req_env, identity_vars)
-
-
-def command_env_key_names(
-    base_env: Mapping[str, str],
-    path: str,
-    req_env: Mapping[str, str],
-    identity_vars: Mapping[str, str] = {},
-) -> tuple[str, ...]:
-    """Return the sorted names of the environment variables the command gets, without values.
-
-    The display view the plan record carries (REQ-009, AC-6): the names are the ones that survive
-    the same decision `build_command_env()` makes, so the reported names cannot disagree with the
-    names the applied path uses. Key names are not secrets (plan UNK-03); the values, which the
-    masker protects, are never returned here.
-    """
-    return tuple(sorted(_compose_command_env(base_env, path, req_env, identity_vars)))

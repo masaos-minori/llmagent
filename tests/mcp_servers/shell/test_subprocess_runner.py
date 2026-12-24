@@ -33,8 +33,8 @@ from contextlib import AbstractContextManager
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
+from mcp_servers.shell import shell_resource_limits
 from mcp_servers.shell import shell_sandbox_contract as contract
-from mcp_servers.shell import shell_service_static_helpers
 from mcp_servers.shell.shell_models import ShellKillStep, ShellProcessResult
 from mcp_servers.shell.subprocess_runner import RESOURCE_LIMIT_SIGNALS, SubprocessRunner
 
@@ -98,7 +98,7 @@ def _lifted_task_limit() -> AbstractContextManager[object]:
         if hard == resource.RLIM_INFINITY
         else min(_LIFTED_TASK_LIMIT, hard)
     )
-    return patch.object(shell_service_static_helpers, "_MAX_SUBPROCESS_COUNT", value)
+    return patch.object(shell_resource_limits, "_MAX_SUBPROCESS_COUNT", value)
 
 
 async def _run(
@@ -279,7 +279,7 @@ class TestSignalExitAndResourceLimitAttribution:
         # the 64-task limit and aborts with SIGABRT before it writes anything.
         with tempfile.TemporaryDirectory() as workdir:
             with (
-                patch.object(shell_service_static_helpers, "_MAX_WRITTEN_FILE_MB", 1),
+                patch.object(shell_resource_limits, "_MAX_WRITTEN_FILE_MB", 1),
                 _lifted_task_limit(),
             ):
                 record = await _make_runner().run_subprocess(

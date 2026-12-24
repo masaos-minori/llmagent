@@ -8,11 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from mcp_servers.shell.shell_env import build_command_env, is_secret_env_key
 from mcp_servers.shell.shell_service import ShellService
-from mcp_servers.shell.shell_service_static_helpers import (
-    build_command_env,
-    is_secret_env_key,
-)
 from shared.protocols.shell import ShellPolicy
 
 
@@ -20,7 +17,7 @@ from shared.protocols.shell import ShellPolicy
 def _firejail_present() -> Iterator[None]:
     """Make the firejail binary present so no test depends on the host."""
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         yield

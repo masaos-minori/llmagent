@@ -79,7 +79,7 @@ _SANDBOX_SEPARATOR = "--"
 def _firejail_present() -> Iterator[None]:
     """Report the firejail binary as present, so no case here depends on the host."""
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         yield

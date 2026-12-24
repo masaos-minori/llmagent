@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 from mcp_servers.shell import shell_sandbox_contract as contract
-from mcp_servers.shell import shell_service_static_helpers as startup
+from mcp_servers.shell import shell_security_checks as startup
 from shared.security.result_dto import (
     REASON_OK,
     REASON_SANDBOX_OPTION_UNSUPPORTED,

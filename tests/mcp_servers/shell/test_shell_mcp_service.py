@@ -39,12 +39,12 @@ from mcp_servers.shell.shell_models import (
     ShellValidationError,
     build_shell_policy,
 )
-from mcp_servers.shell.shell_service import ShellService
-from mcp_servers.shell.shell_service_static_helpers import init_sandbox as _init_sandbox
-from mcp_servers.shell.shell_service_static_helpers import make_preexec as _make_preexec
-from mcp_servers.shell.shell_service_static_helpers import (
+from mcp_servers.shell.shell_resource_limits import make_preexec as _make_preexec
+from mcp_servers.shell.shell_resource_limits import (
     set_resource_limits as _set_resource_limits,
 )
+from mcp_servers.shell.shell_security_checks import init_sandbox as _init_sandbox
+from mcp_servers.shell.shell_service import ShellService
 from shared import error_codes, write_outcome
 from shared.protocols.shell import ShellPolicy
 from shared.security.result_dto import (
@@ -81,7 +81,7 @@ def audit() -> Iterator[AuditClientFixture]:
 def _firejail_present() -> Iterator[None]:
     """Make the firejail binary present for every test here, so no test depends on the host."""
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         yield
@@ -332,7 +332,7 @@ class TestInitSandbox:
 
     def test_firejail_not_found_raises_runtime_error(self) -> None:
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+            "mcp_servers.shell.shell_security_checks.shutil.which",
             return_value=None,
         ):
             with pytest.raises(RuntimeError, match="firejail is not found in PATH"):
@@ -555,7 +555,7 @@ class TestExecutionUser:
 class TestSetResourceLimits:
     def test_cpu_limit_floors_at_60_seconds(self) -> None:
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.resource.setrlimit"
+            "mcp_servers.shell.shell_resource_limits.resource.setrlimit"
         ) as mock_setrlimit:
             _set_resource_limits(max_memory_mb=128, timeout_sec=10)
         calls = {call.args[0]: call.args[1] for call in mock_setrlimit.call_args_list}
@@ -567,7 +567,7 @@ class TestSetResourceLimits:
 
     def test_cpu_limit_scales_with_timeout_above_floor(self) -> None:
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.resource.setrlimit"
+            "mcp_servers.shell.shell_resource_limits.resource.setrlimit"
         ) as mock_setrlimit:
             _set_resource_limits(max_memory_mb=64, timeout_sec=100)
         calls = {call.args[0]: call.args[1] for call in mock_setrlimit.call_args_list}
@@ -582,7 +582,7 @@ class TestMakePreexec:
     def test_preexec_calls_resource_limits_when_no_uid_gid(self) -> None:
         preexec = _make_preexec(max_memory_mb=128, timeout_sec=10, uid=None, gid=None)
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.set_resource_limits"
+            "mcp_servers.shell.shell_resource_limits.set_resource_limits"
         ) as mock_limits:
             preexec()
         mock_limits.assert_called_once_with(128, 10)
@@ -591,15 +591,15 @@ class TestMakePreexec:
         order: list[str] = []
         with (
             patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setgid",
+                "mcp_servers.shell.shell_resource_limits.os.setgid",
                 side_effect=lambda g: order.append(f"setgid:{g}"),
             ) as mock_setgid,
             patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setuid",
+                "mcp_servers.shell.shell_resource_limits.os.setuid",
                 side_effect=lambda u: order.append(f"setuid:{u}"),
             ) as mock_setuid,
             patch(
-                "mcp_servers.shell.shell_service_static_helpers.set_resource_limits"
+                "mcp_servers.shell.shell_resource_limits.set_resource_limits"
             ) as mock_limits,
         ):
             preexec = _make_preexec(max_memory_mb=64, timeout_sec=5, uid=1000, gid=1000)
@@ -611,13 +611,9 @@ class TestMakePreexec:
 
     def test_preexec_uid_only_skips_setgid(self) -> None:
         with (
-            patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setgid"
-            ) as mock_setgid,
-            patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setuid"
-            ) as mock_setuid,
-            patch("mcp_servers.shell.shell_service_static_helpers.set_resource_limits"),
+            patch("mcp_servers.shell.shell_resource_limits.os.setgid") as mock_setgid,
+            patch("mcp_servers.shell.shell_resource_limits.os.setuid") as mock_setuid,
+            patch("mcp_servers.shell.shell_resource_limits.set_resource_limits"),
         ):
             preexec = _make_preexec(max_memory_mb=64, timeout_sec=5, uid=2000, gid=None)
             preexec()
@@ -626,13 +622,9 @@ class TestMakePreexec:
 
     def test_preexec_gid_only_skips_setuid(self) -> None:
         with (
-            patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setgid"
-            ) as mock_setgid,
-            patch(
-                "mcp_servers.shell.shell_service_static_helpers.os.setuid"
-            ) as mock_setuid,
-            patch("mcp_servers.shell.shell_service_static_helpers.set_resource_limits"),
+            patch("mcp_servers.shell.shell_resource_limits.os.setgid") as mock_setgid,
+            patch("mcp_servers.shell.shell_resource_limits.os.setuid") as mock_setuid,
+            patch("mcp_servers.shell.shell_resource_limits.set_resource_limits"),
         ):
             preexec = _make_preexec(max_memory_mb=64, timeout_sec=5, uid=None, gid=3000)
             preexec()
@@ -757,7 +749,7 @@ class TestSingleNormalizedPlan:
             pw_shell="/bin/sh",
         )
         monkeypatch.setattr(
-            "mcp_servers.shell.shell_service_static_helpers.pwd.getpwnam",
+            "mcp_servers.shell.shell_identity.pwd.getpwnam",
             lambda name: entry,
         )
         svc = ShellService(

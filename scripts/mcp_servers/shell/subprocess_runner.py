@@ -3,7 +3,7 @@
 
 Subprocess execution logic for shell-mcp.
 
-Dependency direction: mcp_servers.shell.subprocess_runner → shell_models, shell_service_static_helpers,
+Dependency direction: mcp_servers.shell.subprocess_runner → shell_models, shell_resource_limits,
 shell_sandbox_contract
 Import from here:  from mcp_servers.shell.subprocess_runner import SubprocessRunner
 """
@@ -17,8 +17,8 @@ import signal
 from collections.abc import Callable, Sequence
 
 from .shell_models import ShellKillStep, ShellProcessResult, ShellTerminationKind
+from .shell_resource_limits import make_preexec
 from .shell_sandbox_contract import build_child_args
-from .shell_service_static_helpers import make_preexec
 
 # The signals the resource limits deliver, so a death by one of them is attributable to the
 # limit (UNK-01). Any other signal is recorded as observed and attributed by the mapping, which

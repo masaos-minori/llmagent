@@ -34,7 +34,7 @@ from tests.mcp_servers.shell.test_shell_mcp_service import _make_policy
 def _firejail_present() -> Iterator[None]:
     """Make the firejail binary present so ShellService construction succeeds."""
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         yield

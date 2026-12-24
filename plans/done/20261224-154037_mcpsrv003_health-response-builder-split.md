@@ -127,7 +127,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the validated spec object; reduce `make_health_response` to construction plus delegation; move derivation and assembly verbatim; run the health lock, mypy, ruff | Pending | — | — | |
+| 1 | Add the validated spec object; reduce `make_health_response` to construction plus delegation; move derivation and assembly verbatim; run the health lock, mypy, ruff | In Progress | — | — |  |
 | 2 | Run the full `tests/mcp_servers/` suite, validation gates, lint-imports, and diff-cover; verify AC-1..AC-4 | Pending | — | — | |
 
 ### Blocker Log
@@ -138,7 +138,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-231236_01_scripts_mcp_servers_health_response.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,7 +147,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-154037
-- **Evidence revision**: d33c7f0b6a8e0e0ad14345a438bc5cb79431ec4d — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 3ed3f89d0aee41b82a7b53eb352a4586a6543635
 - **Related target files**: `scripts/mcp_servers/health_response.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -158,3 +158,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Implementation Intent: split validation, derivation branching, and payload assembly into the chosen shape (spec-object builder) | `scripts/mcp_servers/health_response.py` | 1 | AC-1, AC-2, AC-3, AC-4 | `tests/mcp_servers/test_health_response.py`, `tests/integration/test_capacity_policy_invariant.py` | Explicit in issue |
 | REQ-002 | Issue Constraints: response JSON unchanged for valid inputs, same ValueError messages, both readiness paths, import-layer contract | `scripts/mcp_servers/health_response.py` | 1 | AC-1, AC-2, AC-3, AC-4 | `tests/mcp_servers/test_health_response.py`, `tests/integration/test_capacity_policy_invariant.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-231236 -->

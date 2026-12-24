@@ -112,7 +112,7 @@ def _shell_dispatch(tmp_path: Path) -> set[str]:
     # init_sandbox() refuses any backend it cannot prove safe, so the dispatch table is built
     # with the firejail binary patched present rather than depending on the host.
     with patch(
-        "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+        "mcp_servers.shell.shell_security_checks.shutil.which",
         return_value="/usr/bin/firejail",
     ):
         svc = ShellService(policy)

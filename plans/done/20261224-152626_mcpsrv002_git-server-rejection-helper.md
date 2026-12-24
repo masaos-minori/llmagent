@@ -11,21 +11,21 @@ Medium
   - Keep the pending-write rejection response (verified at line 524) unchanged — its audit context differs (see `Background`).
 - **Out-of-Scope**:
   - The audit emission skeleton and the shared span helper (owned by the mcpsrv001 plan of this batch; its frozen `Design` decisions 2-3 define the span API this helper builds on).
-  - Error-code vocabulary or response-text changes; unifying the `tool_disabled` custom text into `_rejection_text` (that would change the response text and break 20 test pins — a behavior change, not a refactor).
+  - Error-code vocabulary or response-text changes; unifying the `tool_disabled` custom text into `_rejection_text` (that would change the response text — forbidden by the Issue's Constraints — and diverge from the `Tool disabled:` shape the other servers' tests pin 20 times; a behavior change, not a refactor).
   - Other servers' `call_tool` handlers, the dispatch layer, and the write-protection pipeline.
   - `docs/` changes (the Issue records none).
 - **Dependencies**: The mcpsrv001 issue of this batch (audit-skeleton-unification) lands first: both restructure the same `call_tool` handler, and mcpsrv001 moves the audit-variable assignment into the shared emission helper, so this Plan's helper is specified against that post-migration shape.
-  - **Depends on**: plans/20261224-144430_mcpsrv001_audit-skeleton-unification.md | phase all | both Plans restructure the same `call_tool` handler; this Plan's helper records rejections through the span API that Plan ships and MUST NOT be implemented before that Plan's implementation completes
+  - **Depends on**: plans/done/20261224-144430_mcpsrv001_audit-skeleton-unification.md | phase all | both Plans restructure the same `call_tool` handler; this Plan's helper records rejections through the span API that Plan ships and MUST NOT be implemented before that Plan's implementation completes
 
 ## Background
 - Source: the complexity-analysis report `memo-improve.md` (working note, HEAD `d33c7f0b6`, 2026-12-24), finding F-2 (`Confirmed by repository evidence`, `checked in Step 2`).
 - `call_tool` spans lines 368-549 = 182 lines, AST-measured (`uv run python -c "ast..."` reports `call_tool lines 368 - 549 = 182`) (`Confirmed by repository evidence`, `checked in Step 2`).
 - `grep -n 'outcome, error_code = "rejected"' scripts/mcp_servers/git/git_server.py` shows exactly six assignments at lines 406, 413, 421, 434, 447, 459 with codes `tool_disabled`, two `validation_error`, typed `reason.code` twice, and `deny.code` (`Confirmed by repository evidence`, `checked in Step 2`).
 - The Issue's Background claim "each followed by a log call and a `return CallToolResponse(result=_rejection_text(...), is_error=True)`" is inaccurate; the verified branch shapes (source read of lines 400-470) are: branch 1 (line 406, `tool_disabled`) has NO log call and returns the custom text `f"Tool disabled: {disabled_reason}"`, not `_rejection_text(...)`; branches 2-3 (lines 413, 421, both `validation_error`) have no log call; branches 4-6 (lines 434, 447, 459) log BEFORE the assignment via `logger.info(fmt_kvlog("call_tool", tool=req.name, ms=...))` (lines 429, 442, 454), and branches 4 and 6 additionally assign `details = {"requested_target": requested}` (`Corrected against repository evidence`, `checked in Step 2`).
-- The seventh `_rejection_text` call at line 524 assembles the pending-write (`GitPolicyError`) response on the applied path, inside the `post_state` block after the emission, and assigns no `outcome`/`error_code` — the dispatch-attributed outcome stays (comment at lines 519-522) — so its audit context differs from the six entry rejections; per the Issue's Required Changes it stays separate (resolves the Issue's Unresolved Question 2) (`Confirmed by repository evidence`, `checked in Step 2`).
+- The seventh `_rejection_text` call at line 524 assembles the pending-write (`GitPolicyError`) response on the applied path — after the `with post_state:` block (`:509-512`), inside the `pre_state` snapshot block, and before the `finally` emission (`:531-540`) — and assigns no `outcome`/`error_code` at the assembly site; the `GitPolicyError` handler (`:495-497`) has already assigned `outcome, write_outcome = "rejected", ""`, so the recorded outcome is the handler's rejection, not a dispatch-attributed value (the reporting-order comment sits at `:517-519`) — so its audit context differs from the six entry rejections (exception-handler assignment, post-dispatch, `write_outcome` set); per the Issue's Required Changes it stays separate (resolves the Issue's Unresolved Question 2) (`Corrected against repository evidence`, `checked in Step 2`).
 - `_rejection_text(code, detail)` at `scripts/mcp_servers/git/git_server.py:198` is the shared response-text builder and remains the text source for the five branches that use it (`Confirmed by repository evidence`, `checked in Step 2`).
 - The Issue's Unresolved Question 1 (shape after mcpsrv001) is resolved by the frozen mcpsrv001 plan: its `Design` decisions 2-3 move the audit-variable assignment into the shared span helper's rejection-recording API, so the duplication that remains in these six branches after that migration is the log plus response assembly (`Derived from confirmed evidence`, `checked in Step 2`).
-- Response-text locks: `grep -rn "Tool disabled" tests/ | wc -l` returns 20 pins across `tests/`; rejection codes and texts are pinned in five files under `tests/mcp_servers/git/` (`test_mcp_git.py`, `test_git_call_tool_validation.py`, `test_git_security_validation.py`, `test_git_service_dispatch.py`, `test_git_security_compliance.py`) (`Confirmed by repository evidence`, `checked in Step 2`).
+- Response-text locks: `grep -rn "Tool disabled" tests/ | wc -l` returns 20 pins across `tests/` — all in the other servers' test files (github, web_search, shell, mdq, file), none under `tests/mcp_servers/git/`; the git tests pin the disabled branch's audit record instead (`tests/mcp_servers/git/test_mcp_git.py:978-993`: `outcome == "rejected"`, `error_code == "tool_disabled"`), and rejection codes and texts are pinned in five files under `tests/mcp_servers/git/` (`test_mcp_git.py`, `test_git_call_tool_validation.py`, `test_git_security_validation.py`, `test_git_service_dispatch.py`, `test_git_security_compliance.py`) (`Corrected against repository evidence`, `checked in Step 2`).
 - No AST shape pin on the `call_tool` branches exists in `tests/mcp_servers/git/`: `tests/mcp_servers/git/test_git_approval_independence.py` scans only for agent/approval identifiers, not handler shape (`Checked in Step 2`).
 - `scripts/mcp_servers/git/git_server.py` is 25832 B; the helper adds roughly 20 lines, staying far under the 32768 B module-size gate (`rules/tool-gates.md` `check_module_size.py`) (`Confirmed by repository evidence`, `checked in Step 2`).
 
@@ -58,7 +58,7 @@ Maintainability only: no wrong behavior observed today (`N/A: no observed defect
 |---|---|---|
 | `tests/mcp_servers/git/test_mcp_git.py` | Pins rejection responses and audit records (including refusal reporting) end-to-end; the primary behavior lock for the migration and the 588-test package baseline | `scripts/mcp_servers/git/git_server.py`, `REQ-002` |
 | `tests/mcp_servers/git/test_git_call_tool_validation.py` | Pins the two `validation_error` branches and their response text; the second behavior lock for the migrated branches | `scripts/mcp_servers/git/git_server.py`, `REQ-002` |
-| `plans/20261224-144430_mcpsrv001_audit-skeleton-unification.md` | The frozen sibling Plan whose `Design` decisions 2-3 define the span API this helper builds on; the implemented `call_tool` shape it produces is the shape this helper is written against (`Depends on` bullet) | `scripts/mcp_servers/git/git_server.py`, `REQ-001` |
+| `plans/done/20261224-144430_mcpsrv001_audit-skeleton-unification.md` | The frozen sibling Plan (archived) whose `Design` decisions 2-3 define the span API this helper builds on; the implemented `call_tool` shape it produces is the shape this helper is written against (`Depends on` bullet) | `scripts/mcp_servers/git/git_server.py`, `REQ-001` |
 
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`): each of the six entry-rejection branches is a single helper call; the assignment/log/return triple no longer appears scattered through `call_tool` — verifiable by reading the handler; the exact `grep` counts depend on the post-mcpsrv001 shape (the Issue's AC-1 defers them, and `Background` records the verified pre-001 counts).
@@ -75,15 +75,15 @@ Maintainability only: no wrong behavior observed today (`N/A: no observed defect
 N/A: internal single-module refactor; the Issue records no `docs/` change.
 
 ## Assumptions
-- Implementation happens after the mcpsrv001 plan's implementation lands; the helper records rejections through whatever rejection-recording API mcpsrv001's span ships (its frozen `Design` decision 3 fixes the constraint — no `"rejected"` literal in server modules — but the exact method name is settled in that Plan's implementation procedure).
-- The handler-local `t0` used by the branch log `ms=` values survives mcpsrv001: the mcpsrv001 span adds its own entry measurement for the audit record, while the `logger.info(fmt_kvlog(...))` lines are observability logs, not audit records, and no mcpsrv001 requirement removes them; if the landed shape differs, the helper receives the elapsed measurement instead (tracked as `UNK-01`).
+- Implementation happens after the mcpsrv001 plan's implementation lands; the helper records rejections through the rejection-recording API mcpsrv001's frozen procedure ships: `span.reject(error_code)` (mcpsrv001 procedure doc 01; its doc 06 maps all six branches onto it). The constraint behind it — no `"rejected"` literal in server modules — is mcpsrv001's frozen `Design` decision 3.
+- The handler-local `t0` used by the branch log `ms=` values survives mcpsrv001 — confirmed by its frozen procedure (doc 06: `t0` (`:417`) and `import time` stay, and the four log lines keep reading `time.perf_counter() - t0`): the mcpsrv001 span adds its own entry measurement for the audit record, while the `logger.info(fmt_kvlog(...))` lines are observability logs, not audit records, and no mcpsrv001 requirement removes them; if the landed shape differs, the helper receives the elapsed measurement instead (tracked as `UNK-01`).
 - The `tool_disabled` branch keeps its custom text `f"Tool disabled: {disabled_reason}"` via the helper's override parameter: unifying it into `_rejection_text` would change the response text (20 test pins) and violate the Issue's behavior-preservation constraint.
 - Overlap judgment (Step 8b): the shared `scripts/mcp_servers/git/git_server.py` target with the frozen mcpsrv001 plan is a **sequencing dependency**, not a conflict — mcpsrv001 owns the emission-skeleton migration and the git wrapper delegate, while this Plan's `_reject` helper is built against the handler shape that migration produces; the structured `Depends on` bullet in `Scope` enforces the order, and no design decision in either Plan contradicts the other on this file.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The exact post-mcpsrv001 shape of `call_tool`: the span's rejection-recording method name and whether the handler-local `t0` survives for the branch log lines | The mcpsrv001 plan is frozen but not yet implemented, so its landed shape cannot be observed at plan time | Re-read the implemented `call_tool` at implementation time per the Issue's AI Implementation Instruction ("re-read the current `call_tool` shape first"); adapt the helper to the shipped API; stop and report if a branch does not fit the helper without a behavior change | False |
+| UNK-01 | The exact post-mcpsrv001 shape of `call_tool`: the span's rejection-recording method name and whether the handler-local `t0` survives for the branch log lines | Both answers now exist in mcpsrv001's frozen procedure docs (`span.reject(error_code)` — doc 01; `t0` and the four log lines survive — doc 06), but the landed shape can only be observed once that Plan's implementation completes | Re-read the implemented `call_tool` at implementation time per the Issue's AI Implementation Instruction ("re-read the current `call_tool` shape first"); adapt the helper to the shipped API; stop and report if a branch does not fit the helper without a behavior change | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -119,7 +119,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 
 ## Risks
 - **Risk**: the mcpsrv001 implementation lands a branch shape that the helper assumption does not match (span API name, `t0` survival), so the migration stalls mid-way → **Mitigation**: `UNK-01` plus the Issue's AI Implementation Instruction require re-reading the landed `call_tool` first; the stop-and-report rule in Phase 1 prevents a partial migration.
-- **Risk**: unifying the `tool_disabled` custom text into `_rejection_text` would change the response text and break the 20 `Tool disabled` pins → **Mitigation**: `Design` decision 1 keeps a custom-text override; no response text is edited; the test pins lock it.
+- **Risk**: unifying the `tool_disabled` custom text into `_rejection_text` would change the response text — forbidden by the Issue's Constraints — and diverge from the cross-server `Tool disabled:` convention (the 20 pins sit in the other servers' tests) → **Mitigation**: `Design` decision 1 keeps a custom-text override; no response text is edited; the git package tests pass unmodified as the lock.
 - **Risk**: the helper changes the log placement or content for branches 4-6 (e.g. logging after assembly, or a different `ms` format) → **Mitigation**: `Design` decision 2 reproduces the exact `fmt_kvlog` call and order; branches 1-3 log nothing; the git package tests pass unmodified as the lock.
 
 ## Execution Status
@@ -127,7 +127,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the post-mcpsrv001 `call_tool` shape; add the `_reject` helper; migrate the six entry-rejection branches; run git tests, mypy, ruff | Pending | — | — | Gated on the mcpsrv001 plan's implementation (`Depends on`) |
+| 1 | Re-read the post-mcpsrv001 `call_tool` shape; add the `_reject` helper; migrate the six entry-rejection branches; run git tests, mypy, ruff | In Progress | — | — | Gated on the mcpsrv001 plan's implementation (`Depends on`) |
 | 2 | Run the full validation gates and the diff-cover sequence; verify AC-1/AC-2/AC-3 | Pending | — | — | |
 
 ### Blocker Log
@@ -138,7 +138,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-221151_01_scripts_mcp_servers_git_git_server.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,7 +147,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-152626
-- **Evidence revision**: d33c7f0b6a8e0e0ad14345a438bc5cb79431ec4d — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 3ed3f89d0aee41b82a7b53eb352a4586a6543635
 - **Related target files**: `scripts/mcp_servers/git/git_server.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -158,3 +158,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes: add the local rejection helper and migrate the six outcome, error_code = rejected branches | `scripts/mcp_servers/git/git_server.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/git/test_mcp_git.py`, `tests/mcp_servers/git/test_git_call_tool_validation.py`, `tests/mcp_servers/git/test_git_security_validation.py`, `tests/mcp_servers/git/test_git_service_dispatch.py`, `tests/mcp_servers/git/test_git_security_compliance.py` | Explicit in issue |
 | REQ-002 | Issue Constraints: behavior-preserving refactor — response text, is_error, audit values, log content, HTTP status unchanged | `scripts/mcp_servers/git/git_server.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/git/test_mcp_git.py`, `tests/mcp_servers/git/test_git_call_tool_validation.py`, `tests/mcp_servers/git/test_git_security_validation.py`, `tests/mcp_servers/git/test_git_service_dispatch.py`, `tests/mcp_servers/git/test_git_security_compliance.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-221151 -->

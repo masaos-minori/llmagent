@@ -485,7 +485,7 @@ class EffectiveLimits:
 
     `timeout_sec` and `max_output_kb` are the clamped effective values, not the request values;
     the other five are the ceilings `set_resource_limits()` applies in the child. Declared here
-    because `shell_service_static_helpers.py` computes them and already imports this module, so
+    because `shell_resource_limits.py` computes them and already imports this module, so
     no other row can own the record (plan row 3 amendment, approved 2026-12-09). Enforceability
     is not asserted: the parent observes only the exit result (plan UNK-01).
     """

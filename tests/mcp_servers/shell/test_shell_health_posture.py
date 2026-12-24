@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from mcp_servers.shell import shell_server, shell_service_static_helpers
+from mcp_servers.shell import shell_resource_limits, shell_security_checks, shell_server
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_OK,
     CAPABILITY_STATE_UNAVAILABLE,
@@ -196,15 +196,13 @@ class TestPrerequisiteReadiness:
         checks = {check["id"]: check for check in body["security"]["checks"]}
 
         assert (
-            checks[shell_service_static_helpers.CHECK_ID_SANDBOX_CONTRACT][
-                "reason_code"
-            ]
+            checks[shell_security_checks.CHECK_ID_SANDBOX_CONTRACT]["reason_code"]
             == REASON_OK
         )
         for check_id in (
-            shell_service_static_helpers.CHECK_ID_SANDBOX_OPTION_SUPPORT,
-            shell_service_static_helpers.CHECK_ID_SANDBOX_VERSION_POLICY,
-            shell_service_static_helpers.CHECK_ID_SANDBOX_CAPABILITY_SUPPORT,
+            shell_security_checks.CHECK_ID_SANDBOX_OPTION_SUPPORT,
+            shell_security_checks.CHECK_ID_SANDBOX_VERSION_POLICY,
+            shell_security_checks.CHECK_ID_SANDBOX_CAPABILITY_SUPPORT,
         ):
             assert checks[check_id]["reason_code"] == REASON_NOT_APPLICABLE
 
@@ -214,9 +212,7 @@ class TestPrerequisiteReadiness:
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A binary the lookup cannot resolve is a failed prerequisite."""
-        monkeypatch.setattr(
-            shell_service_static_helpers.shutil, "which", lambda cmd: None
-        )
+        monkeypatch.setattr(shell_security_checks.shutil, "which", lambda cmd: None)
         body = _observed_body(client, monkeypatch)
 
         entry = _capability_entry(body, "executable_resolution")
@@ -271,7 +267,7 @@ class TestPrerequisiteReadiness:
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A non-positive limit constant is a failed prerequisite."""
-        monkeypatch.setattr(shell_service_static_helpers, "_MIN_CPU_LIMIT_SEC", 0)
+        monkeypatch.setattr(shell_resource_limits, "_MIN_CPU_LIMIT_SEC", 0)
         body = _observed_body(client, monkeypatch)
         entry = _capability_entry(body, "resource_limits")
 
@@ -560,7 +556,7 @@ class TestStartupFailureVersusRuntimeDegradation:
         observation reaches the health body only as the capability state its rule decided.
         """
         cfg = shell_server._cfg
-        observed = shell_service_static_helpers.validate_shell_security(
+        observed = shell_security_checks.validate_shell_security(
             cfg.shell_sandbox_backend,
             cfg.command_allowlist,
             contract_entries=shell_server._COMMAND_ARG_CONTRACT.keys(),
@@ -573,7 +569,7 @@ class TestStartupFailureVersusRuntimeDegradation:
         posture = shell_server._build_security_posture()
         monkeypatch.setattr(shell_server, "_security_posture", posture)
         checks = {check.check_id: check for check in posture.checks}
-        option_id = shell_service_static_helpers.CHECK_ID_SANDBOX_OPTION_SUPPORT
+        option_id = shell_security_checks.CHECK_ID_SANDBOX_OPTION_SUPPORT
 
         assert checks[option_id].status is SecurityCheckStatus.FAILED
         assert checks[option_id].reason_code == REASON_SANDBOX_OPTION_UNSUPPORTED

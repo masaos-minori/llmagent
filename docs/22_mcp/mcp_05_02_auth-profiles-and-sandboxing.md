@@ -48,7 +48,7 @@ Every limit below is set by the owning server; values are owned by the server co
 | `none` | No isolation | No | Rejected by shell-mcp itself: `init_sandbox()` raises `RuntimeError` and the `server.sandbox_backend` posture check reports `failed`, so shell-mcp refuses to bind and Agent startup aborts, regardless of environment |
 
 - The code default and the checked-in `config/shell_mcp_server.toml` value are both `"firejail"`, which prepends `["firejail", "--private", "--net=none", "--noroot", "--"]` to `argv`. With `"none"` only `RLIMIT_*` resource limits would apply.
-- An empty or unrecognized backend value is also rejected as unsupported by the same posture check. `init_sandbox()` is in `scripts/mcp_servers/shell/shell_service_static_helpers.py`.
+- An empty or unrecognized backend value is also rejected as unsupported by the same posture check. `init_sandbox()` is in `scripts/mcp_servers/shell/shell_security_checks.py`.
 
 Installing firejail: `sudo apt-get install firejail` (Debian/Ubuntu) or `apk add firejail` (Alpine). Verify: `firejail --version`.
 

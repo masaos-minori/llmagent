@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 import pytest
 from mcp_servers.shell import shell_outcome_mapping as mapping
-from mcp_servers.shell import shell_service_static_helpers, subprocess_runner
+from mcp_servers.shell import shell_resource_limits, subprocess_runner
 from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE
 from mcp_servers.shell.shell_models import (
     ShellKillStep,
@@ -79,7 +79,7 @@ def _lifted_task_limit() -> AbstractContextManager[object]:
         if hard == resource.RLIM_INFINITY
         else min(_LIFTED_TASK_LIMIT, hard)
     )
-    return patch.object(shell_service_static_helpers, "_MAX_SUBPROCESS_COUNT", value)
+    return patch.object(shell_resource_limits, "_MAX_SUBPROCESS_COUNT", value)
 
 
 def _open_fd_count() -> int:

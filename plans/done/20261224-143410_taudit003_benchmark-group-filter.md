@@ -81,6 +81,28 @@ Corrections recorded during verification (Step 2, superseding the Issue's citati
   `tools/check_test_taxonomy.py` reads markers from the AST (`TAXONOMY_MARKERS` at `:77`, the attribute
   read at `:180`) rather than from a pytest selection, so no filter change reaches it.
 
+Corrections recorded during the 2026-12-24 re-verification at HEAD `3ed3f89d0` (supersede
+the counts above wherever they are used as criteria):
+- The collected total moved from 20762 to 20785 (tests added after `69fb93ecf`); the
+  `-m benchmark` selection is still exactly 45, both documented filters' deselection counts
+  are unchanged (161 and 206), and their delta is still exactly 45. Re-recorded at HEAD
+  `3ed3f89d0`: `-m benchmark` → `45/20785 (20740 deselected)`; old filter →
+  `20624/20785 (161 deselected)`; new filter → `20579/20785 (206 deselected)`;
+  `-m characterization` → `682/20785 (20103 deselected)` (the 682 count unchanged).
+- UNK-04 is resolved by `876b3a668` (build: migrate the project to Python 3.14):
+  `.python-version` now carries `3.14`, all 17 previously failing `tests/deploy/` tests
+  pass, and `uv run tox -e cov -- tests/mcp_servers/mdq -q` completes (`cov: OK`, 86.02 s).
+  `AC-8` and the Phase 5 gate steps expect a clean full gate.
+- The name loop in `tests/tools/test_run_tests_isolated.py` spans `:254-259` (the Design
+  citation `:253-257` was off by one); the three marker names sit at `:255-257`, so the
+  target row's `:250-257` evidence range still covers them.
+- Every line citation re-verified at HEAD `3ed3f89d0`: the only commit since `69fb93ecf`
+  touching any target path is `876b3a668`, and it shifted none of them — `pyproject.toml:60`
+  and `:154`, `.github/workflows/ci.yml:90` and `:95`, `tox.ini:26`, `.gitignore:252`,
+  `rules/toolchain.md:98`, `:105-106`, `:120`, `:138` (the section 7 code fence), `:139`,
+  `:152-153`, the three tool constants and their citation lines, the seven `skills/` quotes,
+  and the three test citations all match.
+
 ## Problem
 The module exists to publish p50/p95/p99 measurements for the MDQ search, grep, index, refresh, and rebuild
 operations, and `docs/22_mcp/mcp_04_04_mdq.md` states the need plainly: "Performance — unmeasured: no
@@ -171,8 +193,8 @@ does not happen.
   '!plans/**' --glob '!implementations/**' --glob '!issues/**'` reports no match, so rule text and gate
   machinery moved in the same commit.
 - `AC-2` (`REQ-001`, `REQ-002`): `uv run pytest tests/ -m "not integration and not production_paths_allowed
-  and not repo_scan and not benchmark" --collect-only -q` reports `20556/20762 tests collected (206
-  deselected)` against the HEAD baseline `20601/20762 (161 deselected)`, a difference of exactly the 45
+  and not repo_scan and not benchmark" --collect-only -q` reports `20579/20785 tests collected (206
+  deselected)` against the HEAD baseline `20624/20785 (161 deselected)`, a difference of exactly the 45
   tests `uv run pytest tests/ -m benchmark --collect-only -q` selects.
 - `AC-3` (`REQ-001`, `REQ-007`): the benchmark-excluded filtered run finishes faster than the HEAD run that
   kept the group (baseline `313.36 s`; the measured excluded run was `226.61 s`), and the change summary
@@ -191,8 +213,9 @@ does not happen.
   tests/tools/test_select_cycle_tests.py tests/tools/test_run_validation_gates.py -q` passes (HEAD baseline:
   192 passed in 24.09 s) with the new marker name asserted, and `uv run python tools/check_test_taxonomy.py`
   still reports no findings (HEAD baseline: no findings).
-- `AC-8` (`all`): `uv run python tools/run_validation_gates.py --full` adds no failure beyond the 17
-  pre-existing `tests/deploy/` failures recorded in Unknowns, and no `scripts/` file appears in the diff, so
+- `AC-8` (`all`): `uv run python tools/run_validation_gates.py --full` adds no failure — the 17
+  `tests/deploy/` failures recorded in Unknowns pass at HEAD `3ed3f89d0` (UNK-04 resolved by
+  `876b3a668`) — and no `scripts/` file appears in the diff, so
   `--cov` and `diff-cover` stay skipped (`rules/toolchain.md` section 7).
 
 ## Tests
@@ -205,9 +228,10 @@ does not happen.
   both recorded with their summary lines and duration rows.
 - `REQ-005` — the measuring mode: `uv run pytest tests/mcp_servers/mdq/test_mdq_benchmark.py -m benchmark -p
   no:randomly` redirected to a file outside the repository; the run is asserted to contain measured rows.
-- `REQ-002` — the coverage environment: `uv run tox -e cov -- tests/mcp_servers/mdq -q`, with the fallback
-  `uv run pytest tests/mcp_servers/mdq -n logical --cov=scripts --cov-report= -m "<new filter>"` because
-  `tox -e cov` fails on this host at HEAD for the reason recorded in Unknowns.
+- `REQ-002` — the coverage environment: `uv run tox -e cov -- tests/mcp_servers/mdq -q` — with the direct
+  pytest fallback `uv run pytest tests/mcp_servers/mdq -n logical --cov=scripts --cov-report= -m "<new filter>"`
+  kept as a precaution; `tox -e cov` failed at the plan-time HEAD for the UNK-04 environment reason, but
+  `876b3a668` resolved it and the `tox` run now completes at HEAD `3ed3f89d0` (`cov: OK`).
 - `REQ-003`, `REQ-006` — the tools that store the constants: `uv run pytest tests/tools/test_run_tests_isolated.py
   tests/tools/test_select_cycle_tests.py tests/tools/test_run_validation_gates.py -q`.
 - `REQ-008` — regression guard: the six `skills/` files' short-form targeted commands, the CI step, and the
@@ -241,7 +265,7 @@ different filter (`-m "not repo_scan"`) and stays as recorded history.
   mode that measures, so excluding it there would remove the only place the group currently measures.
 - `-m characterization tests/` (the characterization-only command in `rules/toolchain.md` section 6) also
   selects the 45 benchmark tests today (`uv run pytest tests/ -m characterization --collect-only -q` →
-  `682/20762`), but it is a serial run, so those tests do measure there; changing it is out of scope.
+  `682/20785`), but it is a serial run, so those tests do measure there; changing it is out of scope.
 - The benchmark module keeps both its markers and needs no edit: it is not in the CI matrix decision, and its
   docstring already states the prescribed mode and the xdist limitation.
 
@@ -251,7 +275,7 @@ different filter (`-m "not repo_scan"`) and stays as recorded history.
 | UNK-01 | Needs confirmation: exclude the `benchmark` group from the documented filters, or document that it belongs inside them. The Issue asks for one of the two; no owner decision record exists in the repository. | No ADR, governance record, or `rules/` sentence states where the benchmark group is meant to run. | Proceed with the recommended option — exclude it and add the on-demand step — and record it in Design. Reasons: the marker's own declaration at `pyproject.toml:154` says the group runs outside xdist; under `-n logical` the plugin disables itself (PytestBenchmarkWarning, as emitted in the module-alone run) and the group produces no report while costing 86.75 s and 45 tests of the filtered run; the one mode that measures already costs 352.79 s, so it belongs in a deliberate step rather than in every run. If the owner instead chooses inclusion, `REQ-001` to `REQ-004` are dropped, `REQ-005`'s note records the inclusion and its reason, and this Plan shrinks to a documentation change. | False |
 | UNK-02 | Needs confirmation: should CI keep collecting the 45 tests that measure nothing under `-n logical`, or run them serially in a dedicated job? | No CI job or artifact captures the benchmark output today; the module's docstring records only that CI "shows no report at all". | Proceed with the recommended option — leave `.github/workflows/ci.yml` unchanged and record in the `rules/toolchain.md` note that CI and `--full --ci-parity` still collect the group and that those rows measure nothing. CI is documented to run every test (`rules/toolchain.md:152-153`, `.github/workflows/ci.yml:90`), a dedicated measurement job is named in the Issue's Out-of-Scope, and the CI-parity adaptation already mirrors CI's unfiltered selection (`tools/_validation_gate_toolchain.py:196-201`). If the owner wants a measurement job, it is a separate Issue for the CI workflow. | False |
 | UNK-03 | Needs confirmation: where the measurement output should be recorded durably, given a passing test's captured output is not surfaced. | No run artifact directory exists in the repository, and `.benchmarks/` is gitignored at `:252`, so nothing durable is written today. | Proceed with the recommended option — capture the step's output to a file outside the repository with `mktemp -d`, following the existing redirect rule for full-suite runs at `rules/toolchain.md:105-106`, and record the observed p50/p95/p99 rows in the Plan or Issue evidence that needs them. Committing a benchmark artifact would age into a stale claim; `--benchmark-save` baselines already live in the gitignored `.benchmarks/` per `skills/python-implementation/workflow.md`. If the owner wants a durable table, the place for it is `docs/22_mcp/mcp_04_04_mdq.md`'s "Measured scale" section, which is a documentation task of its own. | False |
-| UNK-04 | 17 tests already fail at HEAD `69fb93ecf` and `uv run tox -e cov` fails on this host, all for the same environment cause: `aab8774d2` added `.python-version` containing `3.13` while the host has only 3.14 (`uv python find`), so every `uv run` that resolves the project pin fails with `error: No interpreter found for Python 3.13 in search path or managed installations`. The failing set is `tests/deploy/test_setup_services_eventbus.py` (7), `tests/deploy/test_setup_services_llm_gate.py` (6), `tests/deploy/test_load_env_gate.py` (4); each spawns a script through the minimal environment at `tests/deploy/test_setup_services_eventbus.py:146-147`, which carries only `PATH` and `HOME`, so `UV_PYTHON=3.14` cannot reach the child. `tools/known_test_failures_baseline.txt` holds no entries. | No issue in `issues/` names the `.python-version` mismatch, and `AGENTS.md` states Python 3.14 as the project's runtime while `pyproject.toml` sets `requires-python = ">=3.13"` with `python_version = "3.13"`. | Report to the owner as a follow-up finding outside this Plan's scope, with the two possible fixes named: install 3.13 (`uv python install 3.13`) or align the pin with the 3.14 runtime this repository documents. `AC-3` and `AC-8` are phrased as "no new failure beyond these 17", and the `tox -e cov` verification has a documented fallback in Tests. | False |
+| UNK-04 | Resolved at HEAD `3ed3f89d0` by `876b3a668` (build: migrate the project to Python 3.14). The original unknown: 17 tests failed at HEAD `69fb93ecf` and `uv run tox -e cov` failed on this host, all for one environment cause — aab8774d2 added `.python-version` containing 3.13 while the host has only 3.14, so every `uv run` resolving the project pin failed; the failing set was `tests/deploy/test_setup_services_eventbus.py` (7), `tests/deploy/test_setup_services_llm_gate.py` (6), `tests/deploy/test_load_env_gate.py` (4), each spawning through the minimal environment at `tests/deploy/test_setup_services_eventbus.py:146-147`, which carries PATH, HOME, and the DEPLOY_* entries but not UV_PYTHON. | Resolution evidence recorded 2026-12-24 at HEAD `3ed3f89d0`: `.python-version` now carries 3.14; all three deploy files pass (29 tests, one session); `uv run tox -e cov -- tests/mcp_servers/mdq -q` completes (`cov: OK`, 86.02 s). | Closed — the follow-up finding this row asked the owner for no longer exists; `AC-8` and the Phase 5 gate steps now expect a clean full gate, and the `tox -e cov` verification needs no fallback. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -331,7 +355,7 @@ Path B analyses (all measured at HEAD `69fb93ecf`).
   lines would shift further. Both become section citations so the drift cannot recur; `select_cycle_tests.py`
   already cites the section (`:24`, `:62`) and needs no citation change.
 - Test-alignment rule. `tests/tools/test_run_tests_isolated.py` pins the constant twice: `MARKER` is read from
-  the module at `:29`, and the name loop at `:253-257` asserts the three marker names appear in the single
+  the module at `:29`, and the name loop at `:254-259` asserts the three marker names appear in the single
   `-m` argument. Adding `not benchmark` to that list is what turns the pin from "the shape is right" into "the
   exclusion is right". `tests/tools/test_select_cycle_tests.py` pins only the value (`_FILTER` at `:23`,
   asserted at `:149`), so it needs no edit, and `tests/tools/test_run_validation_gates.py`'s CI-parity tests
@@ -390,11 +414,12 @@ Path B analyses (all measured at HEAD `69fb93ecf`).
    - [ ] Confirm the untouched-file guard (`REQ-008`; `rules/toolchain.md`): `.github/workflows/ci.yml`,
      `pyproject.toml`, and the benchmark module are absent from the diff, and the four short-form targeted
      commands in the skill files that use them stay byte-identical.
-   - [ ] Run `uv run python tools/run_validation_gates.py --full` and confirm no failure beyond the 17
-     pre-existing `tests/deploy/` failures recorded in Unknowns (all Requirements; `rules/toolchain.md`).
+   - [ ] Run `uv run python tools/run_validation_gates.py --full` and confirm no failure — the 17
+     `tests/deploy/` failures recorded in Unknowns pass at HEAD `3ed3f89d0` (UNK-04 resolved by
+     `876b3a668`) (all Requirements; `rules/toolchain.md`).
    - [ ] Check deployment impact: `deploy.sh`, `scripts/`, and `config/` are untouched by this Plan, so nothing
-     is rsynced and no service restart is needed; the 17 `tests/deploy/` failures are the environment finding
-     in Unknowns, not this Plan's change (all Requirements).
+     is rsynced and no service restart is needed; the `tests/deploy/` suite passes at HEAD `3ed3f89d0`, so
+     those files are not this Plan's concern either (all Requirements).
 
 ### Release units
 N/A: no release unit
@@ -402,13 +427,13 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `rules/toolchain.md` | Canonical filter text: selection counts before and after, plus the new note and step | `uv run pytest tests/ -m benchmark --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; the same with `and not benchmark` | `45/20762 (20717 deselected)` unchanged; `20601/20762 (161 deselected)` becomes `20556/20762 (206 deselected)` | `45/20762 (20717 deselected)`; `20601/20762 (161 deselected)`; `20556/20762 (206 deselected)` (HEAD `69fb93ecf`) |
+| `rules/toolchain.md` | Canonical filter text: selection counts before and after, plus the new note and step | `uv run pytest tests/ -m benchmark --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; the same with `and not benchmark` | `45/20785 (20740 deselected)` unchanged; `20624/20785 (161 deselected)` becomes `20579/20785 (206 deselected)` | re-recorded at HEAD `3ed3f89d0`: `45/20785 (20740 deselected)`; `20624/20785 (161 deselected)`; `20579/20785 (206 deselected)` (plan-time HEAD `69fb93ecf`: `45/20762 (20717 deselected)`; `20601/20762 (161 deselected)`; `20556/20762 (206 deselected)`) |
 | `rules/toolchain.md` | Measuring mode of the new step | `uv run pytest tests/mcp_servers/mdq/test_mdq_benchmark.py -m benchmark -p no:randomly` redirected to a file outside the repository | every reported row carries percentile values, no row reports `not measured` | `45 passed, 1 warning in 352.79s`, all rows measured (`/tmp/opencode/bench_head.txt`) |
 | `rules/toolchain.md`, `tools/` | Cost of the documented run, kept versus excluded | `uv run pytest tests/ -n logical -m "<filter>" --durations=40` for both filter strings in one session | the excluded run is faster and reports 45 fewer passing tests | kept: `17 failed, 20583 passed, 1 skipped, 52 warnings in 313.36s`, 8 benchmark duration rows summing 71.72 s; excluded: `17 failed, 20538 passed, 1 skipped, 52 warnings in 226.61s`, 0 benchmark rows |
 | `tox.ini` | Coverage environment selection | `uv run tox -e cov -- tests/mcp_servers/mdq -q`, with the fallback `uv run pytest tests/mcp_servers/mdq -n logical --cov=scripts --cov-report= -m "<new filter>"` | the `cov` run selects the mdq set without the benchmark group | `uv run tox -e cov` fails at HEAD with `error: No interpreter found for Python 3.13` (UNK-04); the module alone under xdist is `45 passed, 5 warnings in 109.51s` |
 | `tools/_validation_gate_toolchain.py`, `tools/run_tests_isolated.py`, `tools/select_cycle_tests.py` | Constant pins and gate selection | `uv run pytest tests/tools/test_run_tests_isolated.py tests/tools/test_select_cycle_tests.py tests/tools/test_run_validation_gates.py -q` | 192 or more tests pass with `not benchmark` asserted; CI-parity tests still show the whole `-m` pair removed | 192 passed in 24.09 s |
 | `skills/` six files | Quote drift and skill gates | `rg -c -F 'and not benchmark' skills/`; `uv run python tools/check_skill_size.py`; `uv run python tools/check_skills_references.py` | seven quotes updated across six files; both gates report no finding | six files with seven occurrences of the pre-change string |
-| whole suite | Full gate mode once at the end of the Plan's diff | `uv run python tools/run_validation_gates.py --full` | no failure beyond the 17 pre-existing `tests/deploy/` failures; `--cov` and `diff-cover` skipped (no `scripts/` change) | HEAD filtered run: `17 failed, 20583 passed, 1 skipped, 52 warnings in 313.36s`; `uv run python tools/check_test_taxonomy.py` → no findings |
+| whole suite | Full gate mode once at the end of the Plan's diff | `uv run python tools/run_validation_gates.py --full` | no failure (UNK-04 resolved by `876b3a668`; the 17 `tests/deploy/` failures pass at HEAD `3ed3f89d0`); `--cov` and `diff-cover` skipped (no `scripts/` change) | HEAD filtered run at plan time: `17 failed, 20583 passed, 1 skipped, 52 warnings in 313.36s` (HEAD `69fb93ecf`); `uv run python tools/check_test_taxonomy.py` → no findings |
 
 ## Risks
 - **Risk**: the wall-time saving is measured on a loaded host (the Issue's earlier figures spread from 239.53 s
@@ -430,17 +455,21 @@ N/A: no release unit
   change lands. → **Mitigation**: Phase 1 re-verifies every citation at the then-current HEAD; the overlap is
   judged compatible in Assumptions, and if both Plans collide on the same note the implementation stops and
   reports before editing.
-- **Risk**: `tox -e cov` is part of the Plan's own verification but is red at HEAD for the environment reason in
-  `UNK-04`, so its result cannot confirm the filter change. → **Mitigation**: the Tests section names the
-  equivalent direct pytest command as the fallback, and the change summary records which command produced the
-  evidence rather than reporting a `tox` pass that did not happen.
+- **Risk**: `tox -e cov` was red at the plan-time HEAD for the environment reason in
+  `UNK-04`, so its result could not confirm the filter change. → **Mitigation (resolved)**: `876b3a668`
+  fixed the environment; `uv run tox -e cov` completes at HEAD `3ed3f89d0` (`cov: OK`), so the `tox`
+  evidence is now direct, and the change summary still records which command produced the evidence.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: Baseline and decision capture | Pending | — | — | |
+| 2 | Phase 2: Canonical rule text | In Progress | — | — |  |
+| 3 | Phase 3: Coverage environment and gate machinery | In Progress | — | — |  |
+| 4 | Phase 4: Skill quotes | In Progress | — | — |  |
+| 5 | Phase 5: Test alignment and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -450,7 +479,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-175643_01_rules_toolchain.md.md | 1,2,4,5 | Procedure | Pending | — | — |
+| implementations/20261224-175643_02_tox.ini.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_03_tools__validation_gate_toolchain.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-175643_04_tools_run_tests_isolated.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-175643_05_tools_select_cycle_tests.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-175643_06_skills_python-test-and-fix_workflow.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_07_skills_python-test-and-fix_workflow-edge.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_08_skills_python-implementation_workflow.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_09_skills_python-debug-root-cause_workflow.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_10_skills_git-commit-and-sync_workflow.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_11_skills_code-implementation_workflow-edge.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -459,7 +498,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-143410
-- **Evidence revision**: 69fb93ecfb87388869680018c38778ef25974141
+- **Evidence revision**: 3ed3f89d0aee41b82a7b53eb352a4586a6543635
 - **Related target files**: `rules/toolchain.md`, `tox.ini`, `tools/_validation_gate_toolchain.py`, `tools/run_tests_isolated.py`, `tools/select_cycle_tests.py`, `skills/python-test-and-fix/workflow.md`, `skills/python-test-and-fix/workflow-edge.md`, `skills/python-implementation/workflow.md`, `skills/python-debug-root-cause/workflow.md`, `skills/git-commit-and-sync/workflow.md`, `skills/code-implementation/workflow-edge.md`, `tests/tools/test_run_tests_isolated.py`
 
 ### Requirement Traceability
@@ -483,3 +522,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Required Changes (second bullet); Documentation Impact | `skills/code-implementation/workflow-edge.md` | 4 | AC-6 | rg -c -F 'and not benchmark' skills/ | Explicit in issue |
 | REQ-006 | Required Changes (fourth bullet); Testing Expectations (fifth bullet) | `tests/tools/test_run_tests_isolated.py` | 3, 5 | AC-7 | `tests/tools/test_run_tests_isolated.py` | Explicit in issue |
 | REQ-008 | Out of Scope; Target Files or Areas (last bullet) | N/A: verification only, no file row | 5 | AC-5 | git diff shows .github/workflows/ci.yml, pyproject.toml, tests/mcp_servers/mdq/test_mdq_benchmark.py absent | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-175643 -->

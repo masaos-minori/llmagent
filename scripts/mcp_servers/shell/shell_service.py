@@ -42,11 +42,8 @@ from mcp_servers.shell.shell_outcome_mapping import (
     map_process_result,
 )
 
-from .shell_service_static_helpers import (
-    identity_child_vars,
-    init_sandbox,
-    validate_execution_identity,
-)
+from .shell_identity import identity_child_vars, validate_execution_identity
+from .shell_security_checks import init_sandbox
 from .subprocess_runner import SubprocessRunner
 
 # Standard library logger; the log path is owned by `shell_server.py`.

@@ -915,7 +915,7 @@ class TestCheckApprovalShellRunPreviewDenial:
         previous = dispatch.audit_client()
         dispatch.configure_audit_client(fixture.client)
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+            "mcp_servers.shell.shell_security_checks.shutil.which",
             return_value="/usr/bin/firejail",
         ):
             try:

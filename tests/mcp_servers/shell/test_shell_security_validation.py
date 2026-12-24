@@ -1,6 +1,6 @@
 """tests/mcp_servers/shell/test_shell_security_validation.py
 
-Tests for scripts/mcp_servers/shell/shell_service_static_helpers.py: init_sandbox() refuses every
+Tests for scripts/mcp_servers/shell/shell_security_checks.py: init_sandbox() refuses every
 backend it cannot prove safe, and validate_shell_security() reports the same rules as posture checks.
 The contract checks are asserted here as startup posture failures, and the present and absent
 binary pins keep the fail-closed startup behavior.
@@ -16,11 +16,11 @@ from unittest.mock import patch
 
 import pytest
 from mcp_servers.shell import shell_sandbox_contract as contract
-from mcp_servers.shell import shell_service_static_helpers as startup
+from mcp_servers.shell import shell_security_checks as startup
+from mcp_servers.shell.shell_env import resolve_executable
 from mcp_servers.shell.shell_models import ShellAuthorizationError
-from mcp_servers.shell.shell_service_static_helpers import (
+from mcp_servers.shell.shell_security_checks import (
     init_sandbox,
-    resolve_executable,
     validate_shell_security,
 )
 from shared.protocols.shell import ShellPolicy
@@ -66,7 +66,7 @@ UNOBSERVED_CONTRACT_CHECK_IDS = (
     "server.sandbox_version_policy",
     "server.capability_support",
 )
-_WHICH_TARGET = "mcp_servers.shell.shell_service_static_helpers.shutil.which"
+_WHICH_TARGET = "mcp_servers.shell.shell_security_checks.shutil.which"
 
 
 @pytest.fixture(autouse=True)
@@ -269,7 +269,7 @@ class TestResourceLimitsCheck:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(
-            "mcp_servers.shell.shell_service_static_helpers._MAX_SUBPROCESS_COUNT",
+            "mcp_servers.shell.shell_resource_limits._MAX_SUBPROCESS_COUNT",
             0,
         )
         results = _results("firejail")
@@ -374,7 +374,7 @@ class TestExecutionIdentityCheck:
     def test_resolvable_non_root_identity_passes(self) -> None:
         entry = SimpleNamespace(pw_uid=1001, pw_gid=1001)
         with patch(
-            "mcp_servers.shell.shell_service_static_helpers.pwd.getpwnam",
+            "mcp_servers.shell.shell_identity.pwd.getpwnam",
             return_value=entry,
         ):
             results = _results("firejail", execution_user="www-data")

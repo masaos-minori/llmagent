@@ -79,11 +79,11 @@ from mcp_servers.shell.shell_models import (
     build_shell_policy,
 )
 from mcp_servers.shell.shell_outcome_mapping import CODE_OUTCOME
+from mcp_servers.shell.shell_security_checks import validate_shell_security
 from mcp_servers.shell.shell_service import (
     ShellService,
     build_service,
 )
-from mcp_servers.shell.shell_service_static_helpers import validate_shell_security
 
 SERVER_NAME = "shell-mcp"
 logger = Logger(__name__, server_log_path(SERVER_NAME))

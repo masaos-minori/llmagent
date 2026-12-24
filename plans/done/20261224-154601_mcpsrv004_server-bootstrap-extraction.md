@@ -6,7 +6,7 @@ Low
 
 ## Scope
 - **In-Scope**:
-  - Add a `_bootstrap_services` helper (and a small bundle type) in `scripts/mcp_servers/server.py` owning bootstrap steps 1-9 (loopback check through preview-capability metadata), with the 9 lazy imports moving into it unchanged (see `Design` decision 1).
+  - Add a `_bootstrap_services` helper (and a small bundle type) in `scripts/mcp_servers/server.py` owning bootstrap steps 2-9 (config isolation through preview-capability metadata; the loopback check stays in `run_http` per `Assumptions`), with the 8 non-uvicorn lazy imports moving into it unchanged (the uvicorn import destination is settled under `Design` decision 2).
   - Move `_LoopbackVerifyingServer` (verified nested at line 442) to module level.
   - Reduce `run_http` to the ordered call list: bootstrap → uvicorn config → server run with the verifying server, keeping the `server.run()` SystemExit/KeyboardInterrupt handling and the `sys.exit(1)` follow-up verbatim.
 - **Out-of-Scope**:
@@ -26,7 +26,7 @@ Low
 - Issue's Problem claim "Testing requires subprocess starts because the bootstrap is not separable" is wrong: every startup test calls `run_http()` directly — `tests/mcp_servers/test_posture_gate_start_path.py:72,84,110,129,157` (monkeypatched module attributes), `tests/mcp_servers/test_config_isolation_fail_closed.py:59,88,112` (direct `pytest.raises` on `run_http()`), and `tests/integration/test_production_security_regression.py:134` (direct `_WildcardBoundServer().run_http()`); no test starts a subprocess for these paths (`Corrected against repository evidence`, `checked in Step 2`).
 - The three refusal paths the Issue's UQ2 asks about are therefore already directly pinned: non-loopback host — `test_production_security_regression.py:134` (`ValueError`, `match="non-loopback address"`); falsy own config — `test_config_isolation_fail_closed.py:60` (`ConfigIsolationError`, `match="Config Isolation: own_config_file is falsy"`); empty server key — `test_config_isolation_fail_closed.py:112` (`match="declares no server_key"`); plus the missing-file path at `:88` (`ConfigMissingError`) (`Confirmed by repository evidence`, `checked in Step 2`). This resolves UQ2: a new direct test would duplicate existing pins, so per the Issue's own condition it is skipped.
 - `tests/mcp_servers/test_mcp_server_base.py:557-570` (`TestStartupOverride`) drives the real nested class through `run_http()` by stubbing `uvicorn.Server.run`/`main_loop`/`capture_signals` — it never imports the nested class by name, so moving it to module level breaks no code; the class docstring at `:559` and `tests/mcp_servers/lifespan_fixtures.py:5` call it "a local class inside run_http()", which becomes stale prose only (not a pin) (`Confirmed by repository evidence`, `checked in Step 2`).
-- `scripts/mcp_servers/server.py` is 519 lines / 23518 B; the helper re-shuffles existing body lines and adds a small bundle type (~30 lines), staying far under the 32768 B module-size gate (`Confirmed by repository evidence`, `checked in Step 2`).
+- `scripts/mcp_servers/server.py` is 519 lines / 23516 B (plan-time 23518 B; commit `b1936bee2` applied the Python 3.14 `except` format at line 169, removing two parentheses — outside every cited range); the helper re-shuffles existing body lines and adds a small bundle type (~30 lines), staying far under the 32768 B module-size gate (`Confirmed by repository evidence`, `checked in Step 2`; size re-verified at the evidence-revision HEAD).
 - No dataclass or NamedTuple exists in `server.py` or `health_response.py` today (verified by grep): the bundle type's shape is an open choice, resolved in `Assumptions` (resolves UQ1).
 
 ## Problem
@@ -38,13 +38,13 @@ Low priority / opportunistic: no behavior defect today (`N/A: no observed defect
 ## Implementation Intent
 - Extract the ordered bootstrap into `_bootstrap_services(...)` returning a small bundle of the built services (store handle, control config, audit client, dispatch configuration are configured through the module-level `configure_*` seams); the exact bundle fields are settled in the implementation procedure (see `Assumptions` for the UQ1 resolution).
 - Move `_LoopbackVerifyingServer` to module level unchanged (body, docstring, and the single construction site).
-- Keep the lazy imports lazy: they move into `_bootstrap_services` (and the uvicorn import stays in `run_http` where `uvicorn.Config` is built), never to module level.
+- Keep the lazy imports lazy: the 8 config/store-touching imports move into `_bootstrap_services` and stay lazy. The uvicorn import is the one exception, forced by AC-1: the module-level `_LoopbackVerifyingServer` resolves its `uvicorn.Server` base when its class statement executes, so `import uvicorn` moves to module level and the local import in `run_http` is removed as redundant (rationale and measurements in `Design` decision 2).
 - `run_http` becomes the ordered call list documented in its docstring: check host → bootstrap → start uvicorn with the verifying server; the `server.run()` SystemExit logging-and-reraise, the `KeyboardInterrupt` path, and the `if not server.started: sys.exit(1)` follow-up stay verbatim in `run_http`.
 - Keep the docstring's 10-step list and per-step requirement citations verbatim (the citations move with the steps' semantics, but the Issue's AC-2 pins the list inside `run_http`'s docstring as the operator-facing contract).
 
 ## Requirements
 - `REQ-001`: Add the bootstrap helper and the bundle type in `scripts/mcp_servers/server.py`; move `_LoopbackVerifyingServer` to module level; reduce `run_http` to the ordered call list (loopback check, bootstrap, uvicorn startup).
-- `REQ-002`: Behavior preservation: the 10-step order, each step's semantics, the fail-fast `SystemExit` propagation (gate exits uncaught before any socket or store opens), the error messages, the exit codes, the docstring's step list and requirement citations, and the lazy-import deferral MUST NOT change; no test file is edited.
+- `REQ-002`: Behavior preservation: the 10-step order, each step's semantics, the fail-fast `SystemExit` propagation (gate exits uncaught before any socket or store opens), the error messages, the exit codes, the docstring's step list and requirement citations, and the lazy-import deferral MUST NOT change (the uvicorn import is the one recorded exception, forced by AC-1's module-level class — see `Design` decision 2); no test file is edited.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -92,14 +92,14 @@ N/A: internal refactor; the Issue records no `docs/` change. The 10-step docstri
 | `scripts/mcp_servers/server.py` | Modify | Medium — `MCPServer.run_http` is the startup path of every MCP server built on this base, but the change is order-preserving line movement; the startup sequence is locked by the 152-test suite plus the wildcard-bind integration pin, and the fail-fast contract by the posture-gate and config-isolation tests | N/A: Path A skipped the historical analysis | N/A: Path A skipped the historical analysis | not applicable (rsynced) |
 
 ## Design
-1. **Helper and bundle**: `_bootstrap_services(self, own_data_or_loader_state)` (exact signature settled in the implementation procedure) owns bootstrap steps 1-9 in order: config isolation and own-config load, server-key check, posture gate, dedup validation and store open, control-plane configuration, reconciliation-policy configuration and reconciler registration, audit-client build and binding, retry-policy metadata, preview-capability metadata. It returns the bundle (frozen dataclass per `Assumptions`). The 9 lazy imports move into the helper unchanged; the `uvicorn` import stays in `run_http` (used only for `uvicorn.Config` there).
-2. **Module-level verifying server**: `_LoopbackVerifyingServer(uvicorn.Server)` moves out verbatim (body and docstring unchanged) to module level; its single construction site at the uvicorn step stays in `run_http`. The `uvicorn` module-level reference for the base class requires the lazy-import constraint to be respected — the class body only needs `uvicorn.Server` at class-definition time, so the class moves to module level and its base-class reference is resolved at import time the same way the module already resolves `uvicorn` lazily inside `run_http`; if a module-level `import uvicorn` would widen import cost, the fallback (recorded, not defaulted) is keeping the class where the base is available — settle in the implementation procedure per the Issue's "lazy imports stay lazy" constraint.
+1. **Helper and bundle**: `_bootstrap_services(self, own_data_or_loader_state)` (exact signature settled in the implementation procedure) owns bootstrap steps 2-9 in order: config isolation and own-config load, server-key check, posture gate, dedup validation and store open, control-plane configuration, reconciliation-policy configuration and reconciler registration, audit-client build and binding, retry-policy metadata, preview-capability metadata. It returns the bundle (frozen dataclass per `Assumptions`). The 8 non-uvicorn lazy imports move into the helper unchanged; the `uvicorn` import destination is settled under decision 2 (it is used only for `uvicorn.Config` in `run_http`).
+2. **Module-level verifying server**: `_LoopbackVerifyingServer(uvicorn.Server)` moves out verbatim (body and docstring unchanged) to module level; its single construction site at the uvicorn step stays in `run_http`. The base-class reference resolves when the module-level class statement executes, so AC-1's module-level placement forces a module-level `import uvicorn`; the recorded fallback (keeping the class nested where the base is available) contradicts AC-1 and is rejected. Measured cost: `uvicorn` is absent from `server.py`'s import graph today (`-X importtime` scan), and the measured marginal import is ~26 ms once per process — net-zero for production consumers, which import `uvicorn` at `run_http` anyway; the local `import uvicorn` in `run_http` is then removed as redundant (ruff F811 flags the redefinition). The 8 config/store-touching lazy imports keep their deferral inside the helper. Settled in the implementation procedure.
 3. **run_http end-shape**: `run_http` = docstring (verbatim 10-step list) → loopback host check → `_bootstrap_services(...)` → `uvicorn.Config` → `_LoopbackVerifyingServer(config=config)` → `try: server.run()` with the existing SystemExit logging-and-reraise, KeyboardInterrupt path, and `if not server.started: sys.exit(1)` — all verbatim.
 4. **Predictable fallout check** (recorded per `skills/issue-to-plan/workflow-edge.md` Step 3): module size — 23518 B plus roughly 30 lines of net additions, far under the 32768 B gate, no split row; skill size — not affected (no instruction file changes); pinned counts — no test imports the nested class by name and no AST shape pin targets `run_http` (verified in `Background`); two test docstrings go stale (recorded in `Assumptions`, not pins); tool inventory — not affected (no `tools/*.py` added or removed); generated blocks — not affected (no generated-reference domain changed).
 
 ## Implementation steps
 1. **Phase 1: Extract the bootstrap**
-   - [ ] Add the bundle type and `_bootstrap_services` to `scripts/mcp_servers/server.py` per `Design` decisions 1-2, moving steps 1-9 and the 9 lazy imports verbatim; keep the step comments and their requirement citations intact (`REQ-001`; `scripts/mcp_servers/server.py`)
+   - [ ] Add the bundle type and `_bootstrap_services` to `scripts/mcp_servers/server.py` per `Design` decisions 1-2, moving steps 2-9 and the 8 non-uvicorn lazy imports verbatim; keep the step comments and their requirement citations intact (`REQ-001`; `scripts/mcp_servers/server.py`)
    - [ ] Move `_LoopbackVerifyingServer` to module level and reduce `run_http` to the ordered call list per `Design` decision 3, keeping the docstring's 10-step list verbatim and the `server.run()` exception handling verbatim (`REQ-001`, `REQ-002`; `scripts/mcp_servers/server.py`)
    - [ ] Run the startup lock suite, the wildcard pin, mypy, and ruff; stop and report if the extraction changes any observable startup behavior (Issue AI Implementation Instruction) (`REQ-002`; `scripts/mcp_servers/server.py`)
 2. **Phase 2: Validation and gates**
@@ -128,7 +128,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the bundle and `_bootstrap_services`; move the class to module level; reduce `run_http` to the ordered call list; run the startup lock suite, wildcard pin, mypy, ruff | Pending | — | — | |
+| 1 | Add the bundle and `_bootstrap_services`; move the class to module level; reduce `run_http` to the ordered call list; run the startup lock suite, wildcard pin, mypy, ruff | In Progress | — | — |  |
 | 2 | Run the full validation gates and the diff-cover sequence; verify AC-1/AC-2/AC-3 | Pending | — | — | |
 
 ### Blocker Log
@@ -139,7 +139,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-000158_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,7 +148,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-154601
-- **Evidence revision**: d33c7f0b6a8e0e0ad14345a438bc5cb79431ec4d — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 3ed3f89d0aee41b82a7b53eb352a4586a6543635
 - **Related target files**: `scripts/mcp_servers/server.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -159,3 +159,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes: add the bootstrap helper and the bundle type, move the nested class to module level, reduce run_http to the ordered call list | `scripts/mcp_servers/server.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/test_mcp_server_base.py`, `tests/mcp_servers/test_posture_gate_start_path.py`, `tests/mcp_servers/test_posture_gate_characterization.py`, `tests/mcp_servers/test_config_isolation_fail_closed.py`, `tests/mcp_servers/test_config_isolation_import.py`, `tests/integration/test_production_security_regression.py` | Explicit in issue |
 | REQ-002 | Issue Constraints: behavior-preserving — 10-step order, fail-fast SystemExit, lazy imports, error messages, exit codes, docstring citations unchanged | `scripts/mcp_servers/server.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/test_mcp_server_base.py`, `tests/mcp_servers/test_posture_gate_start_path.py`, `tests/mcp_servers/test_posture_gate_characterization.py`, `tests/mcp_servers/test_config_isolation_fail_closed.py`, `tests/mcp_servers/test_config_isolation_import.py`, `tests/integration/test_production_security_regression.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-000158 -->
