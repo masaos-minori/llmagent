@@ -30,13 +30,13 @@ Accepted
 
 ## Summary
 
-The Agent, each MCP server, the RAG ingestion processes, and the EventBus own their own configuration files and read only the files they are permitted to read (see Decision).
+The Agent, each MCP server, the RAG ingestion processes, the EventBus, and the Audit Writer own their own configuration files and read only the files they are permitted to read (see Decision).
 
 ## Context
 
 ### Problem
 
-When multiple processes (Agent, MCP servers, crawler, ingester, chunk_splitter, eventbus) read the same configuration file, configuration ownership becomes unclear, and excessive Secret exposure and configuration interdependence arise. In addition, creating a new shared configuration file complicates distributed configuration management and makes the impact scope of a configuration change impossible to grasp.
+When multiple processes (Agent, MCP servers, crawler, ingester, chunk_splitter, eventbus, Audit Writer) read the same configuration file, configuration ownership becomes unclear, and excessive Secret exposure and configuration interdependence arise. In addition, creating a new shared configuration file complicates distributed configuration management and makes the impact scope of a configuration change impossible to grasp.
 
 ### Constraints
 
@@ -75,6 +75,7 @@ When multiple processes (Agent, MCP servers, crawler, ingester, chunk_splitter, 
 14. The impact scope and restart targets of a configuration change are determined per owning process.
 15. Configuration is not implicitly loaded at module import time.
 16. Each MCP server validates its own security configuration at its own startup and publishes the result as a security posture on `GET /health`. The Agent reads that posture and does not read server configuration files.
+17. The Audit Writer reads only `config/audit_writer.toml`; the operator can override the path through `AUDIT_WRITER_CONFIG_PATH` (see Exceptions).
 
 ### Per-Process Required Files and Keys
 
@@ -95,7 +96,7 @@ File isolation and key validation are separate. File isolation: every process in
 ### Scope
 
 - **Target components**: `ConfigLoader`, `MCPServer`, `Orchestrator`
-- **Target processes**: the Agent process, each MCP server process, the crawler process, the ingester process, the chunk_splitter process, the eventbus process
+- **Target processes**: the Agent process, each MCP server process, the crawler process, the ingester process, the chunk_splitter process, the eventbus process, the Audit Writer processes
 - **Target data**: configuration files, environment variables, Secrets
 - **Target Environment Profile**: production (the only supported execution mode; ADR-004 applies one failure-handling policy to every environment)
 - **Target APIs or processing paths**: `ConfigLoader.restrict_to()`, `ConfigLoader.load()`, `MCPServer.run_http()`
