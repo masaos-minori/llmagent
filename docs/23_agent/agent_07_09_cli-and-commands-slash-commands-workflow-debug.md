@@ -33,8 +33,6 @@ Documents the purpose and side effects of slash commands in the Debug and Compac
 
 ### Debug Category
 
-A group of commands related to debug log verbosity.
-
 | Command | Form | Effect |
 |---|---|---|
 | `/debug` | `/debug` | Prints the usage line naming the `verbose` and `normal` subcommands; changes nothing |
@@ -48,11 +46,6 @@ Diagnostics expose aggregate state only. They never expose individual Episodic M
 `/compact` forces immediate compression of the conversation history through `HistoryManager.force_compress()` (see `agent_04_02_state-and-persistence-history-compression.md`). It reports "Nothing to compact" when the history is too short. Session export is not a separate slash command; it is the `export` action of `/session`.
 
 RAG search is not provided as a slash command — it is automatically called by the LLM as the `rag_run_pipeline` tool during normal conversation (via MCP). There is no dedicated slash command for direct user invocation.
-
-## Responsibility Boundary
-
-- **Debug**: Debug log verbosity
-- **Compact**: History compression
 
 ## Known Limitations
 

@@ -36,13 +36,13 @@ Documents the `AgentConfig` structure, configuration file ownership, the classif
 
 | File | Responsibility | Hot-Reloadable |
 |---|---|---|
-| `config/agent.toml` | Agent process settings | Mostly possible; `use_memory_layer`/`memory_embed_enabled` are startup-only; `diagnostics.*` is not applied by `/reload` and requires a restart (`/reload` reports it as `[STARTUP-ONLY]`) |
+| `config/agent.toml` | Agent process settings | Mostly possible (exceptions: Settings Requiring Restart) |
 | `config/*_mcp_server.toml` | MCP server specific settings | Requires restart (on add/remove/rename) |
 
 ### Settings Requiring Restart
 
-- Changes to MCP server URL, authentication tokens, startup modes, commands, or environment variables.
-- `diagnostics.*` — `DiagnosticStore` keeps the settings it was constructed with.
+- Changes to MCP server URL, authentication tokens, startup modes, commands, or environment variables, and to allowlists/denylists.
+- `diagnostics.*` — `DiagnosticStore` keeps the settings it was constructed with (`/reload` reports it as `[STARTUP-ONLY]`).
 - `use_memory_layer` — Enabling/disabling the memory subsystem (startup only).
 - `memory_embed_enabled` — Enabling/disabling embedding generation and KNN search (startup only).
 - `shutdown_deadline_seconds`, `shutdown_settle_seconds`, `shutdown_termination_confirm_seconds`, `shutdown_force_exit_on_second_sigint` — Read into `AgentConfig` at startup; no reload path re-arms a live shutdown budget.
@@ -73,7 +73,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `CapacityMonitor` reads the current thresholds on each refresh and re-measures when they changed.
 
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
-`ConfigReloadRequest.masked_fields`.
+`ConfigReloadRequest.masked_fields`, so it is reported as applied.
 
 - Startup-only: the entries `startup_only_for` returns — `context_char_limit`,
   `context_compress_turns`, `context_token_limit`, `llm_context_window_tokens`,
@@ -91,15 +91,10 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
 
 Check the `[OK]` / `[RESTART]` / `[STARTUP-ONLY]` categories reported after `/reload`; their meaning is defined in [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md).
 
-### Security-Related Settings
-
-Changes to MCP server `auth_token`, `control_auth_token`, and to allowlists/denylists require a restart.
-
 ## Responsibility Boundary
 
-- **Configuration Files**: `config/agent.toml` is the canonical source.
 - **Field-level Mapping**: `agent/services/config_reload.py` is the canonical per-field classification.
-- **Per-Key Reference**: this document owns the per-key reference. The code default is owned by the dataclass that declares it and the deployed value by `config/agent.toml`; the reference restates neither.
+- **Per-Key Reference**: this document owns the per-key reference.
 
 ## Per-Key Reference (config/agent.toml)
 
@@ -122,8 +117,6 @@ Reading rules:
     because `DiagnosticStore` keeps its construction-time settings.
   - `[RESTART]` - key is not a `CONFIG_FIELD_REGISTRY` entry, so `/reload` reports nothing for it and
     the running object keeps the value read at build time.
-- `masked_fields` is not a registry entry; it reaches the tool section through
-  `ConfigReloadRequest.masked_fields`, so it is reported as applied.
 - A key read by another process is scoped to that process's own configuration file. The RAG Pipeline MCP
   process reads the database paths, the SQLite extension path, and the two SQLite timeouts from
   `config/rag_pipeline_mcp_server.toml`; the rows below describe the Agent process.
@@ -139,7 +132,7 @@ The default declared by the dataclass that owns a key is the single source of th
 key is absent from `config/agent.toml`. A value written in the file MUST equal that default: the file and
 the code cannot disagree, and a difference is accepted only as an explicit, commented operational override
 recorded in the file itself. Stating a value that equals the default records the deployed posture without
-creating a second source, so this reference holds the code default and never the deployed value. Auditing
+creating a second source. Auditing
 the policy means comparing each key the file states with the Code default column below.
 
 ### Database and retention
@@ -291,7 +284,7 @@ the policy means comparing each key the file states with the Code default column
 | `shutdown_settle_seconds` | ResourceShutdownCoordinator | float | seconds | `10.0` | [RESTART] |
 | `shutdown_termination_confirm_seconds` | ProcessTerminator (injected by `scripts/agent/factory.py`) | float | seconds | `2.0` | [RESTART] |
 | `shutdown_force_exit_on_second_sigint` | SignalHandler | boolean | n/a | `False` | [RESTART] |
-ROWS: 81
+
 ## Keywords
 
 - configuration loading

@@ -40,16 +40,16 @@ Documents design decisions for approval flows, risk classification, and plan mod
 
 ### Risk Classification Design Decisions
 
-`classify_risk(cfg, tool_name, args, registry)` determines base risk with the following priority:
+`classify_risk(cfg, tool_name, args, registry)` (`agent/tool_policy.py`) determines base risk with the following priority:
 
 1. The registered tool's declared `agent_safety_tier`, mapped through `_TIER_TO_RISK` (see the Tier-Risk Mapping table)
-2. A tool absent from the registry, and a call without a registry, resolves to `high` (Fail-safe): with no declaration there is nothing to consult, and risk is never inferred from a tool name
+2. A tool absent from the registry, and a call without a registry, resolves to `high` (**Fail-safe**): with no declaration there is nothing to consult, and risk is never inferred from a tool name
 
-**Evaluation order**: the base risk is the declared tier mapping above, evaluated in `classify_risk()` (`agent/tool_policy.py`). **A base of `RiskLevel.NONE` returns before Special Risk Overrides and Risk Escalation** — a tier-derived `none` (see the Tier-Risk Mapping table) is never raised by a protected path or a special-case flag. The declared tier is the single risk source (ADR-003).
+**A base of `RiskLevel.NONE` returns before Special Risk Overrides and Risk Escalation** — a tier-derived `none` is never raised by a protected path or a special-case flag. The declared tier is the single risk source (ADR-003).
 
 **Vocabulary**: the *safety tier* (`READ_ONLY`/`WRITE_SAFE`/`WRITE_DANGEROUS`/`ADMIN`, the `agent_safety_tier` each tool declares) and the *approval risk* (`none`/`medium`/`high`, `RiskLevel`) are distinct. Only the approval risk decides whether a prompt is shown; the tier maps to it through `_TIER_TO_RISK` (for example, `write_file` declares `WRITE_SAFE` and resolves to `none`, `delete_file` declares `WRITE_DANGEROUS` and resolves to `medium`).
 
-**Design judgment**: each tool's tier is declared by its producer and validated against the closed tier value set at registration, so an untiered or mis-typed tool never reaches classification. A tool absent from the registry entirely is classified `high` (**Fail-safe**).
+**Design judgment**: each tool's tier is declared by its producer and validated against the closed tier value set at registration, so an untiered or mis-typed tool never reaches classification.
 
 #### Tier-Risk Mapping
 
@@ -128,16 +128,9 @@ Rejected tools receive `"Tool execution denied by user."` as their execution res
 
 - **Canonical Source**: `agent/tool_policy.py`
 
-## Key Constraints
-
-- Fail-closed: GitHub repository allowlist, `gitops_push_blocked`, a failed HIGH-risk preview
-- Fail-safe: a tool absent from the registry is classified `high` at classification time and rejected in plan mode
-- Base risk `none` skips the override and escalation checks and returns `none` immediately
-
 ## Known Limitations
 
-- The dry-run preview is built by executing the tool with `dry_run=True` **before** the user approves. `_decide_approval` builds the preview through `_build_preview_with_dry_run` in `scripts/agent/tool_approval.py`, then emits the prompt and reads the decision. A tool with declared dry-run capability therefore runs once before approval; its server must treat `dry_run=True` as a hard no-op (no write/delete/network/database side effect).
-- The `preview_capability="dry_run"` declaration is a per-tool contract: each declaring tool's server must guarantee zero write/delete/network/database side effects under `dry_run=True`, verified during the approval subsystem's tool audit. A tool that cannot guarantee a no-op must declare `preview_capability="none"` and takes the static text-only preview instead.
+- The dry-run preview is built by executing the tool with `dry_run=True` **before** the user approves: `_decide_approval` builds it through `_build_preview_with_dry_run` in `scripts/agent/tool_approval.py`, then emits the prompt and reads the decision. `preview_capability="dry_run"` is therefore a per-tool contract: each declaring tool's server must treat `dry_run=True` as a hard no-op (zero write/delete/network/database side effects), verified during the approval subsystem's tool audit. A tool that cannot guarantee a no-op must declare `preview_capability="none"` and takes the static text-only preview instead.
 - GitHub write tools declare dry-run preview capability, but this path is dormant today: `approval_github_allowed_repos` is empty, so `check_allowed_repo` (in `scripts/agent/tool_policy.py`) fails closed at preflight and denies every GitHub write tool before the dry-run preview runs.
 
 ## Keywords

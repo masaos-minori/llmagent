@@ -80,7 +80,7 @@ User input (line)
 
 ### Implementation note: Always goes through the workflow engine
 
-A workflow definition load failure makes `Orchestrator` construction fail, so `handle_turn()` always has a definition. Steps ②③④ are the once-per-turn entry step and run before the engine; step ⑤ is the `execute` stage callback (per-attempt, retried per the policy); `plan_fn` and `verify_fn` are placeholder callbacks that do no work; turn-end work belongs to the `_execute_turn` bracket. For stage composition, see [agent_03_03_turn-processing-flow-workflow-engine.md](agent_03_03_turn-processing-flow-workflow-engine.md).
+A workflow definition load failure makes `Orchestrator` construction fail, so `handle_turn()` always has a definition. For stage composition, see [agent_03_03_turn-processing-flow-workflow-engine.md](agent_03_03_turn-processing-flow-workflow-engine.md).
 
 ### Background Task Failure Threshold Notification
 
@@ -99,10 +99,9 @@ The session title generation task scheduled on the first turn manages consecutiv
 
 ### MDQ/RAG Mode Classification
 
-- `classify_and_inject_mode()` runs in the once-per-turn entry step (with memory injection), before the user message is added and before the engine runs.
 - If `ctx.cfg.mdq_rag_mode` is `"mdq"` or `"rag"` (default `"auto"`, read at startup from `agent.toml`; an agent restart applies a change), that setting is used as is and is not second-guessed by the keyword validation; otherwise keyword heuristics decide MDQ vs RAG.
 - Even if identified as MDQ mode, if an MCP server with the `search_docs` tool is unavailable, it falls back to RAG.
-- A hint string is added as a `"system"` role message with `_ephemeral: true` based on the classification result.
+- The classification result adds a hint string as a `"system"` role message with `_ephemeral: true`.
 
 ### System Prompt Sync
 
@@ -112,15 +111,12 @@ The session title generation task scheduled on the first turn manages consecutiv
 
 ### History Compression
 
-- Triggered every turn in step ④ (does nothing if below threshold).
-- Selects the oldest turns based on importance scores.
-- The most recent `history_protect_turns` pair of turns is protected from compression.
-- On success: displays a compression notification.
-- If LLM call fails while exceeding character limits: discards messages starting from the lowest importance.
+- Triggered every turn in step ④ (does nothing if below threshold); on success a compression notification is displayed.
+- Selection, turn protection, and LLM-failure fallback: [agent_04_02](agent_04_02_state-and-persistence-history-compression.md).
 
 ## Operational Notes
 
-- Partial content is separated from regular conversation history so as not to pollute subsequent LLM context.
+- Partial content is kept out of conversation history ([Partial Completion Model](agent_03_03_turn-processing-flow-workflow-engine.md#partial-completion-model)).
 
 ## Keywords
 

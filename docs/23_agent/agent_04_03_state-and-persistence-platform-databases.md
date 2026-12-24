@@ -52,7 +52,7 @@ Configuration sources, backup, and rotation are owned by [db_08](../41_db/db_08_
 
 ### Service Responsibility Boundaries
 
-Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_maintenance_service.py`) covers `session.sqlite` (stats, health, checkpoint, vacuum, purge, session recovery, and Episodic retention) and `RagMaintenanceService` (`agent/services/rag_maintenance_service.py`) covers `rag.sqlite` (RAG stats, FTS/vector rebuild, consistency, recovery). Both are thin wrappers over `db/maintenance.py`, which has no imports from `rag/`. Backup and rotation are owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md).
+Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_maintenance_service.py`) covers `session.sqlite` (stats, health, checkpoint, vacuum, purge, session recovery, and Episodic retention) and `RagMaintenanceService` (`agent/services/rag_maintenance_service.py`) covers `rag.sqlite` (RAG stats, FTS/vector rebuild, consistency, recovery). Both are thin wrappers over `db/maintenance.py`, which has no imports from `rag/`.
 
 Boundaries:
 
@@ -67,7 +67,7 @@ The file is shared physically, but the data has separate logical owners. `AgentS
 
 ## Workflow execution state and `tool_call_state`
 
-`StateStore` manages tasks, attempts, artifact references, stage-level idempotency, and the tool-call lifecycle in `workflow.sqlite`, through the operation modules under `agent/workflow/`. Task status, attempt leases, retries, and stale-attempt recovery are documented in [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md).
+`StateStore` manages tasks, attempts, artifact references, stage-level idempotency, and the tool-call lifecycle in `workflow.sqlite`, through the operation modules under `agent/workflow/`.
 
 At the Agent level, `tool_call_state` holds the lifecycle of each dispatched tool call (`pending` / `dispatch_starting` / `dispatched` / `response_received` / `completed` / `failed` / `interrupted` / `outcome_unknown` / `reconciliation_required`): stale rows of the current session's tasks (past `pending_timeout_minutes` in `config/agent.toml`, or at once when another, already ended task left them) are classified (`interrupted` for a call that never reached the wire, `outcome_unknown`, which is never replayed, for one already dispatched) and surfaced to the next LLM turn as a control message. After a completed turn, an offered row that was not replayed moves to `reconciliation_required`. `begin_stage_if_new` checks the `event_id` and starts an attempt atomically (check and insertion in a single transaction), so a stage is not started twice. The full column contract, migration path, and the replay decision table, including the distinction between the task-scoped `task_nonce` and the content-derived transport dedup key, are documented in [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md).
 

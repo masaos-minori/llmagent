@@ -34,19 +34,17 @@ The value of this document is navigation logic — human-curated guidance on whi
 
 ## Responsibility Boundary
 
-- **In scope**: Chapter structure overview, question-to-chapter navigation mapping, a pointer to the Canonical Source Precedence rule in [governance_01_documentation-policy.md](../00_governance/governance_01_documentation-policy.md#canonical-source-precedence), uncertainty items tracked per [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md).
+- **In scope**: Chapter structure overview, question-to-chapter navigation mapping, a pointer to the Canonical Source Precedence rule (see Design Intent), uncertainty items tracked per [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md).
 - **Out of scope**: Detailed file indexes, keyword lists duplicatable by code search, implementation diff memos ("confirmed at file X line Y").
 
 ## Key Constraints
 
-- When a fact is mechanically derivable from code, point to the source rather than transcribing it.
 - Unrecoverable design rationales must not be silently dropped; their disposition follows [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md).
 - Changes to the doc set directory structure must go through the governance process.
 
 ## Operational Notes
 
-- Recommended reading order for humans: Overview → Runtime Architecture → Turn Processing Flow → State/Persistence → LLM/Streaming → Tool Execution/Approval → CLI/Commands → Configuration → Data Layer → Operations/Observability → Memory → Reference API.
-- The canonical query routing table maps questions to chapters; use it to find the right chapter before searching code.
+- Use the Query Routing Table to find the right chapter before searching code.
 
 ## Navigation Guide
 
@@ -80,7 +78,7 @@ When schema/command references change, verify that `agent_07_*_cli-and-commands-
 
 ### Document Set Chapters
 
-Chapters 01-12 follow the recommended reading order above (01 overview, 02 runtime architecture, 03 turn flow, 04 state/persistence, 05 LLM/streaming, 06 tool execution/approval, 07 CLI/commands, 08 configuration, 09 data layer, 10 operations/observability, 11 memory, 12 reference API). Chapters 13 and 14 are generated reference indexes (13: top-level Agent package symbols, 14: subpackage symbols), and chapter 11 page 04 is generated too; each of them is derived from code and is not a design source. The per-chapter file list is not repeated here; use the directory listing.
+Recommended reading order: chapters 01-12 (01 overview, 02 runtime architecture, 03 turn flow, 04 state/persistence, 05 LLM/streaming, 06 tool execution/approval, 07 CLI/commands, 08 configuration, 09 data layer, 10 operations/observability, 11 memory, 12 reference API). Chapters 13 and 14 are generated reference indexes (13: top-level Agent package symbols, 14: subpackage symbols), and chapter 11 page 04 is generated too; each of them is derived from code and is not a design source. The per-chapter file list is not repeated here; use the directory listing.
 
 ## Keywords
 

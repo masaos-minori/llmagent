@@ -88,9 +88,9 @@ Every user turn runs as three workflow stages (plan/execute/verify) through the 
 
 **Sessions:** A SQLite session row is created each time REPL is executed. Messages are persisted per turn. Past conversations can be restored via `/session load <id>`.
 
-**SSE Streaming:** LLM responses are streamed token-by-token via Server-Sent Events. `LLMClient` handles reconnection (up to `sse_reconnect_max`), heartbeat timeouts, and partial completion processing.
+**SSE Streaming:** LLM responses are streamed token-by-token via Server-Sent Events; reconnection and partial completion handling are in [agent_05](agent_05_llm-and-streaming.md).
 
-**History Compression:** When `ctx.conv.history` exceeds `context_char_limit`, `HistoryManager.compress()` summarizes the oldest turns via LLM. The most recent `history_protect_turns` turns are always protected.
+**History Compression:** When history grows past its configured limit, the oldest turns are summarized by the LLM; see [agent_04_02](agent_04_02_state-and-persistence-history-compression.md).
 
 ### Slash Commands
 

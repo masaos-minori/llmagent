@@ -32,9 +32,7 @@ Documents the purpose and side effects of slash commands in the Session, MCP, an
 
 ### Session Category
 
-A group of commands for session management and history operations.
-
-`/clear [new]` resets the in-memory conversation history to the system prompt and zeroes the session statistics. It does not delete persisted messages: the saved session rows and Episodic Memory stay unchanged (`/clear` gives no user-level Episodic deletion semantics), so the cleared messages return when that session is loaded again with `/session load`. `/clear new` does the same and also starts a new DB session through the same atomic transition as `/session load`: it is refused while a turn is running, finalizes the previous session (Episodic Memory generation and diagnostics) before switching, and leaves the previous session intact when the switch fails. The previous session keeps its saved messages.
+`/clear [new]` resets the in-memory conversation history to the system prompt and zeroes the session statistics. It does not delete persisted messages: the saved session rows and Episodic Memory stay unchanged so the cleared messages return when that session is loaded again with `/session load`. `/clear new` does the same and also starts a new DB session through the same atomic transition as `/session load`: it is refused while a turn is running, finalizes the previous session (Episodic Memory generation and diagnostics) before switching, and leaves the previous session intact when the switch fails.
 
 `/session load <id>` is an atomic session transition. It requires that no turn is running (a request made while one is running is refused with an explicit reason), builds the restored history off to the side, finalizes the previous session (Episodic Memory generation and diagnostics) before switching, and then commits the session id, history, undo boundary, correlation id, and statistics together. If any step fails, the previous session is left exactly as it was. A failed finalization of the previous session warns through the command output when the entry point has a terminal port, and through the log otherwise, because that session's messages are already saved. The result reports four separate counts: messages fetched from the DB, tool rows synthesized for interrupted tool calls, rows dropped by validation, and messages restored into the in-memory conversation history.
 
@@ -56,7 +54,7 @@ A group of commands for session management and history operations.
 | Form | Effect |
 |---|---|
 | `/session list [n]` | Shows recent sessions with their message count (default 20); `n` accepts `1..200`, and a non-integer, `0`, a negative, or a value above `200` is a usage error |
-| `/session load <id>` | Resumes a session by id as an atomic transition (see Session Category); reports the fetched, synthesized, dropped, and restored message counts |
+| `/session load <id>` | Resumes a session by id (atomic transition described above) |
 | `/session rename <title>` | Sets the title of the current session |
 | `/session delete <id>` | Removes a session by id |
 | `/session stats` | Shows session database statistics |
@@ -73,7 +71,7 @@ A group of commands for session management and history operations.
 
 #### Long-running and off-loop subcommands
 
-The maintenance, export, and RAG subcommands — `/session stats`, `/session health`, `/session checkpoint`, `/session vacuum`, `/session purge`, `/session recover`, `/session retention`, `/session rag-consistency`, `/session rag-rebuild-fts`, `/session rag-prune-vec`, `/session rag-recover`, and `/session export` — open their own SQLite connection and run **outside the event loop** through `asyncio.to_thread` (maintenance and RAG subcommands run as jobs of `MaintenanceJobRunner`; `/session export` is offloaded directly by `_cmd_session`), so they may take seconds while the REPL stays responsive. A shutdown request does not interrupt an in-progress storage call: the call runs to completion, and process shutdown joins the worker thread until it finishes. This is the behavior the offload produces; a maintenance run is recorded as a job, so a `COOPERATIVE` job is interrupted at the next progress callback once its cancellation event is set, and a `NOT_CANCELABLE` operation is refused with a stated reason. The `is_async` contract that makes this dispatch safe is documented in [agent_07_03](agent_07_03_cli-and-commands-command-registry.md), and `tests/agent/commands/test_command_blocking_offload.py` guards both the loop responsiveness and the completion semantics.
+The maintenance, export, and RAG subcommands — `/session stats`, `/session health`, `/session checkpoint`, `/session vacuum`, `/session purge`, `/session recover`, `/session retention`, `/session rag-consistency`, `/session rag-rebuild-fts`, `/session rag-prune-vec`, `/session rag-recover`, and `/session export` — open their own SQLite connection and run **outside the event loop** through `asyncio.to_thread` (maintenance and RAG subcommands run as jobs of `MaintenanceJobRunner`; `/session export` is offloaded directly by `_cmd_session`), so they may take seconds while the REPL stays responsive. A shutdown request does not interrupt an in-progress storage call: the call runs to completion, and process shutdown joins the worker thread until it finishes. A maintenance run is recorded as a job, so a `COOPERATIVE` job is interrupted at the next progress callback once its cancellation event is set, and a `NOT_CANCELABLE` operation is refused with a stated reason. The `is_async` contract that makes this dispatch safe is documented in [agent_07_03](agent_07_03_cli-and-commands-command-registry.md), and `tests/agent/commands/test_command_blocking_offload.py` guards both the loop responsiveness and the completion semantics.
 
 #### Job records
 
@@ -85,7 +83,7 @@ Maintenance runs are recorded as jobs by `MaintenanceJobRegistry` (see [agent_04
 | `/jobs status <id>` | `/jobs status <id>` | Shows one recorded job: its operation, target store, recorded approval level and cancelability, state, progress, and outcome |
 | `/jobs cancel <id>` | `/jobs cancel <id>` | Requests the interruption of a declared-cancellable job; the run reaches `cancelled` at its next progress callback, so the request is reported as pending until then |
 
-The values come from the job record, not from the command: the approval level is a property of the operation decided at registration, and a `not_cancelable` job states the reason the registry recorded for the refusal instead of appearing to hang. A job id that is not in the registry is reported as unknown, and a `cancel` request for a job already in a terminal state is refused. Cancellation semantics and the verified results are covered with the job framework itself in the maintenance sections.
+The values come from the job record, not from the command: the approval level is a property of the operation decided at registration, and a `not_cancelable` job states the reason the registry recorded for the refusal instead of appearing to hang. A job id that is not in the registry is reported as unknown, and a `cancel` request for a job already in a terminal state is refused.
 
 ### Session and Memory Separation
 
@@ -101,8 +99,6 @@ The output of `/mcp status` includes a list of servers, a list of servers in DEG
 
 ### Config / Stats Category
 
-A group of commands for displaying and monitoring configuration files.
-
 | Command | Form | Effect |
 |---|---|---|
 | `/config` | `/config` | Shows the current configuration and the configuration file paths; changes nothing |
@@ -110,12 +106,6 @@ A group of commands for displaying and monitoring configuration files.
 | `/reload` | `/reload` | Reloads `config/agent.toml`, applies the runtime-configurable parameters, and updates `ctx.cfg` to synchronize with services; it also reloads Repository Context as an atomic snapshot (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)) |
 
 None of these commands takes a subcommand or argument.
-
-## Responsibility Boundary
-
-- **Session**: Lifecycle management of sessions and history
-- **MCP**: Health and tool list of MCP servers
-- **Config/Stats**: Displaying configuration and metrics
 
 ## Keywords
 

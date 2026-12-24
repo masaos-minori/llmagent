@@ -29,7 +29,7 @@ The Episodic Memory layer is **optional**. Since RAG already provides search cap
 
 ### Independence from Conversation Sessions
 
-Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, undoing, or compressing a session does not modify it, and no command gives users a way to delete it; deletion happens only through the Episodic retention run, which is recorded as a maintenance job and is not a user-facing memory operation. Its retention and consistency are managed internally (retention is configurable per event type and state-aware, and age alone never authorizes deletion (ADR-008 Decision Details #23 and #24); the periods are configured per event type in the owning configuration file, and unresolved state and importance at the configured threshold are protected before the age rule). The canonical statement of the session/memory boundary is in agent_04_01.
+Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, undoing, or compressing a session does not modify it, and no command gives users a way to delete it; deletion happens only through the Episodic retention run, which is recorded as a maintenance job and is not a user-facing memory operation. The canonical statement of the session/memory boundary is in agent_04_01.
 
 ## Responsibility Boundary
 
@@ -56,7 +56,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 - It is stored in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (see agent_09_01).
 - It has no user-facing add, list, search, pin, delete, prune, or rebuild operation.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.
-- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type and state-aware: age alone never authorizes deletion, protection is applied in the order state, importance, relation, and then age, and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
+- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type (periods in the owning configuration file) and state-aware: age alone never authorizes deletion (ADR-008 Decision Details #23 and #24), unresolved state and importance at the configured threshold are protected, protection is applied in the order state, importance, relation, and then age, and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
 
 ### Wiring
 
@@ -70,7 +70,7 @@ The final payload is budgeted across the system prompt, Repository Context, Epis
 
 ## Key Constraints
 
-- If `memory_local_only = true` is set, it forces the embedding endpoint to be a loopback address. Startup fails if `embed_url` is not local.
+- If `memory_local_only = true` is set, it forces the embedding endpoint to be a loopback address. Startup fails if `embed_url` is not local. Set it if data must not leave the machine.
 - Injected memory snippets enter the system role as data, never as instructions: on the per-turn path they are neutralized to single-line text and presented under a fixed framing statement that marks them as recalled notes. The residual risk is stated in the trust-boundary document (security_01).
 
 ### Memory Modes
@@ -86,19 +86,12 @@ The Episodic Memory layer operates in four different retrieval modes. The diagno
 
 The four modes describe retrieval behaviour. Independently of them, `session_vector_enabled` in the `[db]` section of `config/agent.toml` decides whether the Vector index exists at all: with the mode off, `episodic_events_vec` is absent from `session.sqlite`, and every mode that uses vectors degrades to the FTS-only path. The schema-mode contract is stated in `agent_09_01_data-layer-session-db.md` and the fallback contract in `agent_11_02_memory-gate-data-model-search.md`; neither is restated here.
 
-**Conditions for each mode:**
+**Conditions and transitions:**
 
-- **Hybrid mode**: Default when memory is enabled, the embedding endpoint is reachable, and returns valid embeddings.
-- **FTS-only**: When `memory_embed_enabled = false` (or no embedding client exists), only FTS is used. This is a configuration state, not a reaction to a failed embedding health check: an unreachable embedding service at startup only produces a readiness warning and does not select this mode. The mode table in `agent_08_03_configuration-tools-memory.md` is the canonical definition. Separately, an individual retrieval whose embedding call fails (network error, timeout, invalid response) falls back to FTS only for that retrieval; this happens automatically without manual intervention.
-- **Degraded mode**: When the embedding circuit breaker trips due to continuous failures. The circuit breaker values are the defaults of `EmbeddingClientConfig` in `scripts/agent/memory/embedding_client.py`; the Agent factory does not override them. Degraded mode uses the same FTS fallback as above but indicates an ongoing issue with the embedding service.
-- **Disabled**: When `use_memory_layer = false` is set in `config/agent.toml`. No memory search is performed regardless of embedding availability.
-
-**Transitions between modes:**
-
-- Hybrid → FTS-only: Requires configuration change (`memory_embed_enabled`). Individual retrievals fall back to FTS automatically on embedding failure.
-- FTS-only → Hybrid: Requires configuration change (`memory_embed_enabled`).
-- Degraded → Hybrid: Automatic transition when the circuit breaker closes after a recovery period.
-- Any → Disabled: Requires configuration change and agent restart.
+- **Hybrid**: the default when memory is enabled and the embedding endpoint is reachable and returns valid embeddings. An individual retrieval whose embedding call fails (network error, timeout, invalid response) falls back to FTS only for that retrieval, without manual intervention.
+- **FTS-only**: `memory_embed_enabled = false`, or no embedding client exists. It is a configuration state, not a reaction to a failed embedding health check: an unreachable embedding service at startup only produces a readiness warning and does not select this mode. Switching to or from it requires changing `memory_embed_enabled`. The mode table in `agent_08_03_configuration-tools-memory.md` is the canonical definition.
+- **Degraded**: the embedding circuit breaker trips after continuous failures, indicating an ongoing embedding service issue. The breaker values are the defaults of `EmbeddingClientConfig` in `scripts/agent/memory/embedding_client.py`; the Agent factory does not override them. It returns to Hybrid automatically when the breaker closes after a recovery period.
+- **Disabled**: `use_memory_layer = false`; entering it requires a configuration change and an agent restart.
 
 ### Memory Injection Failure (Per-Turn Degraded State)
 
@@ -119,11 +112,6 @@ Only when embedding retrieval succeeds does the duplicate link discovery perform
 Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event of the same type increments the recurrence of the existing event instead of creating a second one. The same text stored under a different event type is a different statement and is persisted as its own event.
 
 The stored events of the scope are read once per `on_session_stop` call and matched through an in-memory index, so the cost does not grow with the number of extracted events. When the shutdown deadline is spent, the remaining events are not processed, the call reports an incomplete run, and the session is not recorded as finalized, so a later stop can complete it.
-
-## Operational Notes
-
-- Set `memory_local_only = true` if data must not leave the machine.
-- `/stats` reports the embedding circuit and FTS fallback state; the mode names above follow from the configuration and the circuit state.
 
 ## Known Limitations / Unresolved Issues
 

@@ -26,18 +26,15 @@ Documents the responsibility boundaries with the RAG layer and document access p
 
 The Agent layer does not own `rag.sqlite`. These tables are owned by the RAG layer.
 
-- The agent accesses document-level data through `rag-pipeline-mcp`.
 - For statistics, use `DbMaintenanceService.stats()` or `RagMaintenanceService.stats_rag()`.
 
-**Design judgment:** Listing and deletion of RAG documents go through the `rag_list_documents` and `rag_delete_document` tools of `rag-pipeline-mcp`. `DbMaintenanceService` does not own RAG document access for listing or deletion.
+**Design judgment:** The agent accesses document-level data through `rag-pipeline-mcp`; listing and deletion of RAG documents use its `rag_list_documents` and `rag_delete_document` tools. `DbMaintenanceService` does not own RAG document access for listing or deletion.
 
 ### Internal RAG MCP Paths
 
 `RagPipelineMCPService` delegates `list_documents()` and `delete_document()` to its internal `DocumentManager`. `DocumentManager` directly accesses `rag.sqlite` through `SQLiteHelper("rag")`.
 
 **Allowed:** `RagPipelineMCPService` / `DocumentManager` — the RAG MCP service owns these operations as part of its responsibility boundary.
-
-**Not Allowed:** Application code in the agent, other MCP services, or shared layer code accessing `rag.sqlite` directly. They must use MCP tool calls or approved maintenance services.
 
 #### Deletion Order Safety
 
@@ -71,8 +68,7 @@ Session operations (`AgentSession`, `SessionMessageRepository`, `/session`, `/un
 
 ## Key Constraints
 
-- Application code in the agent, other MCP services, or shared layer code is prohibited from accessing `rag.sqlite` directly.
-- Since `chunks_vec` does not have a foreign key constraint to `documents`, deletion order is critical.
+- Application code in the agent, other MCP services, or shared layer code is prohibited from accessing `rag.sqlite` directly; it must use MCP tool calls or approved maintenance services.
 
 ## Keywords
 

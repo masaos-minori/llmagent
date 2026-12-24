@@ -25,7 +25,7 @@ Documenting the responsibilities of `LLMClient` and `RobustSSEParser`, the SSE s
 
 ### Hot-Reloadable Settings
 
-`apply_config(**kwargs)` updates the following parameters without regenerating the instance: `temperature`, `max_tokens`, `retry_base_delay`, `sse_heartbeat_timeout`, `sse_malformed_retry`, `sse_reconnect_max`, `stream_retry_on_heartbeat_timeout`, and `stream_retry_on_malformed_chunk`. Fields passed as `None` remain unchanged.
+`apply_config(**kwargs)` updates the following parameters without regenerating the instance: `temperature`, `max_tokens`, `retry_base_delay`, `sse_heartbeat_timeout`, `sse_malformed_retry`, `sse_reconnect_max`, `stream_retry_on_heartbeat_timeout`, and `stream_retry_on_malformed_chunk`. Fields passed as `None` remain unchanged. These are what `/reload` can change. Compression uses `llm_compress_temperature` and `llm_compress_max_tokens` of `LLMConfig`, which are passed in at `factory.py` and are not hot-reloadable.
 
 ### Request Payload
 
@@ -34,20 +34,6 @@ The streaming request dictionary (`messages`, `tools`, `temperature`, `max_token
 ### Streaming Design Intent
 
 `LLMClient.stream()` delegates to `LlmReconnectHandler.stream()`, which calls `LlmSseStreamHandler.stream_once()` once per connection attempt. Each attempt POSTs with `stream=True`, bounds every read by `sse_heartbeat_timeout`, feeds bytes to `RobustSSEParser`, forwards text deltas to `on_token()`, accumulates function-call deltas, reports usage through `on_usage()`, and ends on the `[DONE]` marker. SSE chunk parsing is decoupled into `LlmSseHelpers` (`shared/llm_sse_helpers.py`); the parser is in `shared/sse_parser.py`.
-
-### Partial Completion Persistence Rules
-
-The exact case/action mapping for partial-completion persistence is implemented in
-`scripts/agent/llm_turn_runner.py`'s transport error handling.
-
-### LLMTransportError Kind Categories
-
-The full set of `LLMTransportError.kind` categories is defined by `LLMErrorKind` in
-`scripts/shared/llm_exceptions.py`.
-
-### Runtime Parameter Reload Boundary
-
-Temperature and max tokens are reloadable through `/reload`; heartbeat timeout and reconnect max through `/reload` (the full reloadable set is the `apply_config` list above). Compression uses `llm_compress_temperature` and `llm_compress_max_tokens` of `LLMConfig`, which are passed in at `factory.py` and are not hot-reloadable.
 
 ## Responsibility Boundary
 
@@ -78,7 +64,7 @@ Parser behavior:
 
 ### Partial Completion Isolation
 
-Partially completed responses are not added to the conversation history; they are saved only to `session_diagnostics`.
+Partially completed responses are not added to the conversation history; they are saved only to `session_diagnostics` (case/action mapping: transport error handling in `scripts/agent/llm_turn_runner.py`).
 
 ### Retryable vs Fatal Semantics
 
@@ -90,7 +76,7 @@ If the LLM endpoint returns a chunk containing a `usage` field, data is extracte
 
 ## Operational Notes
 
-- `LLMTransportError` distinguishes pre-stream from in-stream failures (`phase`) and carries `retryable` and `partial_text`, which drive the reconnect decision.
+- `LLMTransportError` distinguishes pre-stream from in-stream failures (`phase`) and carries `retryable` and `partial_text`, which drive the reconnect decision. The full set of kinds is `LLMErrorKind` in `scripts/shared/llm_exceptions.py`.
 - `PREMATURE_EOF` is raised if the SSE stream is exhausted with neither `[DONE]` nor a `finish_reason`. JSON decode failures raise `MALFORMED_SSE_FRAME`. `UTF8_PARTIAL_DECODE_ERROR` is defined in `LLMErrorKind` but nothing raises it.
 
 ## Keywords

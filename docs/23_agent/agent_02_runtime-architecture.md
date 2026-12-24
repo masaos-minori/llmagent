@@ -24,16 +24,10 @@ Describes the primary runtime components, their dependencies, and responsibility
 
 ### Component Responsibilities
 
-- **Component Responsibilities**: see Runtime Extension Points, Lifecycle and Shutdown below (one entry per component).
 - **Owned State**: AgentREPL owns the input loop and UI state; AgentContext owns shared mutable state and component references; each service owns its own runtime state.
 - **Allowed Dependency Direction**: AgentREPL depends on StartupOrchestrator, AgentContext, CLIView, Orchestrator; Orchestrator depends on LlmTurnExecutor; AgentContext depends on LLMClient, ToolExecutor, HistoryManager, ServerLifecycleRouter; no circular dependencies among services.
 - **Reason for Process Separation**: Decoupling StartupOrchestrator from AgentREPL allows complexity during startup (service checks, MCP server startup) to be separated from REPL's responsibility, so the REPL focuses solely on UI concerns; decoupling Orchestrator from LlmTurnExecutor separates turn-level coordination from LLM streaming and tool loop execution.
 - **Design Boundaries Requiring Joint Review**: Architecture decisions affecting multiple subsystems require joint review; cross-component state transitions require coordinated testing when any component's contract changes.
-
-### Responsibility Boundary Supplement
-
-- `AgentContext` and `Orchestrator` details → see the AgentContext and Orchestrator entries under Runtime Extension Points, Lifecycle and Shutdown below.
-- Lifecycle implementation → see Lifecycle Implementation below.
 
 ## Key Constraints
 
@@ -69,14 +63,6 @@ Standardizing all write/delete/API-write operations through the gateway is the t
 
 ## Runtime Extension Points, Lifecycle and Shutdown
 
-### Purpose
-
-Describes runtime extension points, lifecycle phases, and shutdown policies, clarifying component operation duration and interdependencies.
-
-### Design Intent
-
-`AgentREPL` is responsible only for the UI loop, command dispatching, and output display, containing no business logic. By delegating all startup sequences to `StartupOrchestrator`, the REPL functions purely as an I/O layer.
-
 ### Responsibility Boundary
 
 #### Component Responsibilities
@@ -85,19 +71,18 @@ Describes runtime extension points, lifecycle phases, and shutdown policies, cla
 
 - Manages the input/dispatch loop: reads lines → commands or LLM turns.
 - Manages graceful shutdown.
-- Contains no business logic. Responsible only for UI loop, command dispatch, and output display.
+- Contains no business logic. Responsible only for UI loop, command dispatch, and output display; all startup sequences are delegated to `StartupOrchestrator`, so the REPL functions purely as an I/O layer.
 
 ##### StartupOrchestrator (`agent/startup.py`)
 
 - Encapsulates all startup orchestration processes extracted from `AgentREPL`.
-- Decouples startup complexity so that `AgentREPL` remains focused on UI concerns.
 
 ##### Orchestrator (`agent/orchestrator.py`)
 
 - Handles end-to-end processing of a single user turn.
 - Manages the flow: memory injection → user message addition → history compression → LLM turn.
 - Delegates LLM streaming and the tool loop to the single `LlmTurnExecutor` instance it constructs and injects; each turn's loop body runs in a fresh per-turn runner created by that executor and not retained afterwards.
-- Issues audit log events (`turn_start`, `turn_end`). The `_execute_turn` bracket emits exactly one `turn_end` on every exit path (success, soft LLM error, workflow halt, escaping exception, cancellation); `AuditEventEmitter` is the single emitter of both lifecycle events.
+- Issues the `turn_start` / `turn_end` audit events from its `_execute_turn` bracket ([agent_10_02](agent_10_02_operations-and-observability-audit-and-otel.md)).
 
 ##### AgentContext (`agent/context.py`)
 
@@ -112,8 +97,7 @@ The hub for shared mutable state and component references. All services are inje
 
 ##### ToolExecutor (`shared/tool_executor.py`)
 
-- MCP routing.
-- MCP call dispatch only; parallel/serial scheduling is decided by the scheduler (see Key Constraints).
+- MCP routing and call dispatch only (scheduling: see Key Constraints).
 - Resolves tool name → server key.
 - Tracks health status per server.
 
@@ -156,21 +140,19 @@ An optional subsystem enabled when `use_memory_layer=True`, accessed via `ctx.se
 
 Graceful shutdown is controlled via flags. On a signal, the `shutdown_requested` flag and the shared shutdown event are set. At the prompt this ends the loop immediately (`TestSignalDuringPromptEndsLoop`); during a turn the in-flight dispatch is cancelled and the wait for that cancellation is bounded by the remaining time of the shared shutdown budget, falling back to `_GRACEFUL_TIMEOUT_S` when no budget is attached to the loop (`TestMidTurnSignalIsBounded`).
 
-The bound keeps a slow or non-cooperative turn from hanging the loop indefinitely, rather than performing a direct system exit. Handlers do not block; the loop stops waiting for the cancelled dispatch once the bound elapses.
+The bound keeps a slow or non-cooperative turn from hanging the loop indefinitely, rather than performing a direct system exit; handlers do not block.
 
-The shutdown sequence settles the in-flight writers and closes the write gate first, then persists the session snapshot, then runs the WAL checkpoint and backup, then terminates the MCP lifecycles and closes the remaining resources. Every step is independent and protected — one failing does not block the others — and each step records one outcome in the shutdown report.
+The ordered shutdown steps are in [agent_10_01](agent_10_01_operations-and-observability-startup-and-health.md#resource-cleanup-on-shutdown).
 
 #### Startup Validation Pipeline
 
-Service checks accumulate results in `StartupValidationResult`, and startup is aborted if even one `FATAL` error occurs. MCP subprocesses are rolled back if an exception occurs after they have been started.
+Service checks accumulate results in `StartupValidationResult`; FATAL handling and rollback of started MCP subprocesses are in [agent_10_01](agent_10_01_operations-and-observability-startup-and-health.md).
 
 #### Lifecycle Implementation
 
 `LifecycleManagerProtocol` (structural subtyping) is the lifecycle contract. The production implementation is `_ServerLifecycleRouter` in `agent/lifecycle_router.py` (constructed by `agent/factory.py`); HTTP subprocess startup, health polling, restart, and termination are delegated to `agent/http_lifecycle.py`.
 
-Each managed HTTP subprocess is owned by exactly one `ManagedProcessRecord` (`agent/http_lifecycle_process_record.py`): process handle, pid, pgid, lifecycle state, last termination outcome, and a failed-start flag. The lifecycle manager holds the stderr log handle, and the log manager holds its path. A record is released only when the exit is confirmed; shutdown and restart follow per-server outcomes — an unconfirmed server keeps its record, is re-terminated by the next shutdown pass, and refuses restart until its exit is confirmed. See [Process Ownership](../22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md) for the full state semantics and the manual-cleanup path. The record holds the internal stderr log path, while the public snapshot exposes a logical identifier for the same file, so a status surface never prints the absolute log location. The pid stays displayed in normal output because the manual-cleanup path needs it; the pgid appears only in the error-log line that carries the manual action, not in the displayed row. Raw detail is available only through the existing `/debug verbose` log-level opt-in (`agent/commands/cmd_debug.py`).
-
-Once shutdown has started, `ensure_ready` and `restart` raise typed suppression errors (`EnsureSuppressedError`, `RestartSuppressedError`), and `start_http_subprocess` raises `StartSuppressedError` instead of returning silently.
+Each managed HTTP subprocess is owned by exactly one `ManagedProcessRecord` (`agent/http_lifecycle_process_record.py`); the lifecycle manager holds the stderr log handle, and the log manager holds its path. Record release, unconfirmed-exit handling, manual cleanup, and shutdown-time refusal of starts and restarts are defined in [Process Ownership](../22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md). The record holds the internal stderr log path, while the public snapshot exposes a logical identifier for the same file, so a status surface never prints the absolute log location. The pid stays displayed in normal output because the manual-cleanup path needs it; the pgid appears only in the error-log line that carries the manual action, not in the displayed row. Raw detail is available only through the existing `/debug verbose` log-level opt-in (`agent/commands/cmd_debug.py`).
 
 A failed HTTP subprocess start is recorded in router state per server key. While the cooldown window after that failure is open, `ensure_ready` raises `ServerCooldownError` reporting the remaining cooldown, and a manual `restart` is ignored until the window elapses; a successful start clears the recorded failure. Rejections are surfaced in operations: [agent_10_05](agent_10_05_operations-and-observability-monitoring.md) Troubleshooting.
 

@@ -54,13 +54,13 @@ An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolu
 
 > **Repository and branch filtering:** Retrieval applies two hard filters by exact comparison, `repository` and `branch`. An empty value matches only events that also carry an empty value, so an event of another repository or branch is excluded, not deprioritized. The current session's own events are excluded as well; an event with no session is kept.
 
-On write, exact dedup compares the normalized content hash and the event type of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is bounded by the configured `memory_dedup_threshold` L2 distance (shipped 0.3, provisional until calibrated), described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
+On write, exact dedup compares the normalized content hash and the event type of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is bounded by the configured `memory_dedup_threshold` L2 distance, described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
 
 Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no JSONL) is defined in [agent_09_01](agent_09_01_data-layer-session-db.md).
 
 ### MemorySnippet (Injected into LLM Context)
 
-A `MemorySnippet` carries the formatted text and its score, and no other field. The score follows the mode that produced the hit (Key Constraints): the RRF merge rank in hybrid mode, the rescored FTS5 BM25 rank in FTS-only mode.
+A `MemorySnippet` carries the formatted text and its score, and no other field. The score is the ordering value of the mode that produced the hit (Key Constraints).
 
 ## Search Strategies
 
@@ -70,11 +70,11 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Index:** `episodic_events_fts` indexes `content`, `summary`, and `entities`; `event_id` is unindexed
 - **Query terms:** A retrieval builds its terms scoped to `content` and `summary` only; a term matching only the `entities` column does not match
 - **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
-- **Fallback:** The FTS-only path, used when embeddings are disabled or not supplied or when the Vector capability is absent (Key Constraints); it needs no embedding API and no `vec0` load
+- **Fallback:** The FTS-only path (Key Constraints) needs no embedding API and no `vec0` load
 
 ### KNN (K-Nearest Neighbors)
 
-- **Engine:** sqlite-vec extension using L2 distance
+- **Engine:** sqlite-vec extension using L2/Euclidean distance (explicit `distance_metric=L2` in the `vec0` DDL)
 - **Index:** Dense embedding vectors in `episodic_events_vec`, vector-enabled mode only
 - **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint; the hit score is the negated L2 distance and the embeddings are not normalized, so ranking is magnitude-sensitive
 
@@ -89,7 +89,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 ## Disabled Behavior
 
 - `use_memory_layer=False` → `ctx.services.memory` is `None`, skipping all memory operations.
-- `EmbeddingClient.enabled=False` → `fetch()` returns a `DISABLED` error, falling back to FTS5 search.
+- `EmbeddingClient.enabled=False` → `fetch()` immediately returns `EmbeddingResult(success=False, error_kind=DISABLED)` without making an HTTP call, and search falls back to FTS5.
 
 ## Keywords
 

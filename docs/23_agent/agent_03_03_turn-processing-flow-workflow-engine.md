@@ -20,13 +20,9 @@ related:
 
 ## Purpose
 
-To document the partial completion model, workflow engine integration, and state changes occurring during each agent turn. This includes the design decision for mandatory workflow execution, how human approval relates to the workflow (tool-level only), and the persistence characteristics of turn states.
+To document the partial completion model, workflow engine integration, and state changes occurring during each agent turn. This includes mandatory workflow execution (rationale, alternatives, tradeoffs, and invariants: [ADR-001](../10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md)), how human approval relates to the workflow (tool-level only), and the persistence characteristics of turn states.
 
 ## Design Intent
-
-### Mandatory Workflow Execution
-
-See [ADR-001](../10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md) for rationale, alternatives, tradeoffs, and invariants.
 
 ### Workflow State Semantics
 
@@ -90,8 +86,8 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 
 - A successful turn produces exactly one `completed` write.
 - Cancellation is recorded `halted` on purpose: no `cancelled` status exists, and `halted` is already
-  the terminal, non-resumable state described in [Resuming Existing Tasks](#resuming-existing-tasks)
-  and in `## Operational Notes`. The adapter makes exactly two status writes, both `halted`: a cancellation at any point after the task row exists, and a turn-entry preparation failure.
+  the terminal, non-resumable state described in [Resuming Existing Tasks](#resuming-existing-tasks), so the
+  resume guard needs no new case. The adapter makes exactly two status writes, both `halted`: a cancellation at any point after the task row exists, and a turn-entry preparation failure.
 - Status write failure: a write by the workflow engine is not guarded. The storage fault propagates out of the turn, and no second write
   rescues it. Both adapter writes, for a cancellation and for a turn-entry preparation failure, are best-effort: a failure is logged at error level
   with the task id, and the cancellation or the routed halt still propagates (Explicit in code —
@@ -111,13 +107,14 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 > Turn-entry preparation — clearing the previous turn's ephemeral messages, injecting memory,
 > classifying the turn mode, appending the user message, and compressing history — runs once per
 > turn before the engine runs. It is not a stage and is not re-run when the `execute` stage is
-> retried. A preparation failure marks the task `halted` and the turn returns `error_kind`
+> retried. It is not retried itself and is not bounded by `execute.timeout_sec`; memory search and
+> history compression keep their own timeouts. A preparation failure marks the task `halted` and the turn returns `error_kind`
 > `workflow_halted` (see "Task Status Transitions"), while a cancellation propagates to the
 > caller instead.
 
 ### Turn-End and Teardown Ownership
 
-The engine's `verify` stage runs because the definition validator requires all three stage ids (`_REQUIRED_STAGES` in `workflow_loader.py`), and today it performs no verification work of its own. Turn-end work and workflow teardown belong to the Orchestrator's `_execute_turn` bracket, not to the adapter:
+The engine's `verify` stage runs only because the definition validator requires all three stage ids (`_REQUIRED_STAGES` in `workflow_loader.py`). Turn-end work and workflow teardown belong to the Orchestrator's `_execute_turn` bracket, not to the adapter:
 
 - `turn_end` is emitted by the bracket on every exit path, not by the `verify` stage.
 - The bracket deactivates the workflow; the `finally` of `execute_turn` does not.
@@ -128,8 +125,7 @@ The engine's `verify` stage runs because the definition validator requires all t
 All `plan`/`execute`/`verify` stages go through the same retry loop function. Stages where `retryable` is `false` (default: `plan` and `verify`) are executed once and raise an exception immediately upon failure. For stages where `retryable` is `true` (default: `execute`), retry behavior is determined by the retry policy:
 
 - `max_attempts`: Maximum number of attempts
-- Backoff strategy is currently implemented as "fixed" only: the retry wait is the same delay on every attempt
-- `retry_wait_sec`: Delay between retries
+- `retry_wait_sec`: Delay between retries, the same on every attempt (see Known Limitations)
 - `retry_on`: the list of failure kinds that are eligible for retry, drawn from `exception`,
   `timeout`, and `llm_failure`. An empty list means "retry nothing": every failure is terminal. A failure whose kind is not in
   `retry_on` is terminal at once — no retry wait and no further attempt.
@@ -141,15 +137,11 @@ All `plan`/`execute`/`verify` stages go through the same retry loop function. St
 - Attempt-row kinds (`timeout` / `exception` / `llm_failure`) are distinct from the outward turn
   kinds (`workflow_halted` / `workflow_timeout` / the LLM error kind).
 
-> A retry of the `execute` stage re-runs only LLM/tool execution. Turn-entry preparation runs once
-> per turn before the engine runs; it is not re-run on a retry, is not retried itself, and is not
-> bounded by `execute.timeout_sec`. Memory search and history compression keep their own timeouts.
-
 ### Workflow Loader Validation Rules
 
 When loading workflow definitions from `config/workflows/*.json`:
 
-- `name`, `version`, `stages`, and `retry_policy` are all required keys; a definition missing any of them stops loading with a workflow load error that names the field. `stages` must be a non-empty list of uniquely identified stages, which must include `plan`, `execute`, and `verify`; each stage must be a JSON object and declares `timeout_sec` and `retryable`, with `timeout_sec` an integer of at least 1 and `retryable` a boolean (not a string, number, or null). The empty-stages invariant is owned by the model; the loader enforces the non-empty-list requirement at the config path
+- `name`, `version`, `stages`, and `retry_policy` are all required keys; a definition missing any of them stops loading with a workflow load error that names the field. `stages` must be a non-empty list of uniquely identified stages, which must include `plan`, `execute`, and `verify`; each stage declares `timeout_sec` and `retryable`, with `timeout_sec` an integer of at least 1 and `retryable` a boolean (not a string, number, or null). The empty-stages invariant is owned by the model; the loader enforces the non-empty-list requirement at the config path
 - `retry_policy.max_attempts` and `retry_policy.retry_wait_sec` must both be integers, not booleans, floats, or strings, with `max_attempts` at least 1 and `retry_wait_sec` at least 0
 - Each stage must be an object and `retry_policy` must itself be an object; a stage or `retry_policy` of any other JSON type stops loading with a workflow load error that names the field
 - A value that fails this validation stops loading with a workflow load error that names the field and the offending value, so every caller observes the same error type, including the startup preflight `check_workflow_definition`, which reports the refusal as a `RuntimeError` whose `__cause__` is the workflow load error
@@ -174,29 +166,20 @@ During `Orchestrator.__init__()`, `StateStore.recover_stale_attempts()` is calle
 
 Timestamp contract: workflow timestamps are written as `YYYY-MM-DDTHH:MM:SSZ` by the shared clock and parsed only by `scripts/shared/json_utils.parse_iso_utc`, which rejects naive input; recovery never uses host-local time.
 
-Manual recovery for rows left `running` due to an unparseable `started_at` or `lease_expires_at`: identify the owning process from `owner_id` (`hostname-pid-random`), confirm the process is gone, then correct the row via manual SQL against the workflow database. There is no automated takeover for these rows. Lease-less rows do not exist: the sole production writer always supplies a lease, and a database whose shape lacks the lease columns is refused by the startup fingerprint gate and recreated, not manually repaired.
+Manual recovery for rows left `running` due to an unparseable `started_at` or `lease_expires_at`: identify the owning process from `owner_id` (`hostname-pid-random`), confirm the process is gone, then correct the row via manual SQL against the workflow database. There is no automated takeover for these rows. Lease-less rows do not exist (see above), and a database whose shape lacks the lease columns is refused by the startup fingerprint gate and recreated, not manually repaired.
 
 ## Operational Notes
 
-- The `halted` state is a terminal state reached when a retryable stage exhausts `max_attempts`, a
-  stage deadline expires, or a failure is side-effect-flagged; automatic resumption is not performed.
-  Any other failure whose kind is not in `retry_policy.retry_on` leaves the task `failed`.
+- Automatic resumption of a `halted` task is not performed; which exits leave `halted` or `failed` is in [Task Status Transitions](#task-status-transitions).
 - A retry never follows an attempted non-READ tool call: every non-READ operation (including
   unclassified `UNKNOWN` tools) sets the per-attempt side-effect flag before execution, and a failure
   after the flag is set is made terminal rather than retried. This conservative rule may be relaxed
   later by an owner decision; until then it is the shipped behavior.
-- An LLM-level stage failure is persisted on the attempt row with kind `llm_failure`, leaves the task
-  `failed` — written exactly once, by the engine — and surfaces outward as the LLM error kind on the
-  typed turn result.
-- `halted` is also the recorded outcome of a cancelled turn. The adapter records it because the engine
-  does not observe cancellation, and it uses the same terminal state so the resume guard needs no new
-  case.
-- A persisted task status is written by one owner per outcome; see [Task Status Transitions](#task-status-transitions).
 
 ## Known Limitations
 
 - Only "fixed" backoff strategy is implemented for retries.
-- A cancelled turn leaves its in-flight attempt open until the next process start, when startup recovery closes it after the attempt's lease expires. Once that attempt is failed and no live attempt remains, the same pass reconciles the parent task from `running` to `failed`; `halted` or `completed` tasks are not reconciled.
+- A cancelled turn leaves its in-flight attempt open until the next process start, when [Startup Recovery](#startup-recovery) closes it after the attempt's lease expires.
 
 ---
 
@@ -211,14 +194,13 @@ Per-turn state changes follow the step order in [agent_03_01](agent_03_01_turn-p
 | `ctx.conv.history` | Each LLM/tool round (addition) | Yes — saved to SQLite per message | Also subject to compression by HistoryManager |
 | `ctx.turn.current_turn_id` | At TurnStart (UUID4) / TurnEnd (None) | No — in-memory only | Used for correlation within a turn |
 | `ctx.turn.attempt_side_effect` | Set before a non-READ tool call executes; cleared at each `execute`-stage attempt start | No — in-memory only | Makes a failure after an attempted side effect terminal instead of retried |
-| `ctx.stats.stat_turns` | After each user message addition | No — in-memory (reported via stats command) | Resets on session restart |
-| `ctx.stats.stat_partial_completions` | On LLM stream interruption | No — in-memory; partial content is stored in `session_diagnostics` | Resets on session restart |
+| `ctx.stats.stat_turns` | After each user message addition | No — in-memory (reported via stats command) | |
+| `ctx.stats.stat_partial_completions` | On LLM stream interruption | No — in-memory; partial content is stored in `session_diagnostics` | |
 | `session.title` | First turn (asynchronous background task) | Yes — SQLite `sessions.title` | Non-blocking; falls back to truncating first input if LLM fails |
 
 All `RuntimeStats` fields are per-session counters and are reset at every session
 transition (`/clear new`, `/session load`) by `RuntimeStats.reset_session()` in
-`scripts/agent/context.py`, so the "Resets on session restart" claims above hold
-for every `ctx.stats` row. The counters owned by `LLMClient` and `HistoryManager`
+`scripts/agent/context.py`; this covers every `ctx.stats` row above. The counters owned by `LLMClient` and `HistoryManager`
 (`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`,
 `fallback_truncate_count`) are process-lifetime: they survive transitions and are
 labeled as such in the persisted summary via the `counter_scopes` key

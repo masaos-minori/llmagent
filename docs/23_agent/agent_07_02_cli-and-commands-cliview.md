@@ -42,7 +42,6 @@ Token output stops the spinner first, so streaming tokens always interrupt the s
 
 ## Responsibility Boundary
 
-- **Presentation Layer Only**: Does not hold state management or business logic.
 - **No Input Policy**: `CLIView` does not read stdin, own multiline continuation, or hold input state; stdin ownership and Ctrl-C state live in the input controller (see the REPL input/output document).
 - **One Writer Interface**: `OutputPort` is the single interface of the writer surface. `CLIView` and the command registry share one `CliOutputPort` instance (`CLIView.port`); the view keeps only the writers that are injected as callbacks or called through it, and the spinner's own terminal-control writes bypass the port.
 

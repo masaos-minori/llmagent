@@ -23,25 +23,15 @@ related:
 
 ## Workflow Startup Verification
 
-The agent unconditionally verifies the existence of workflow definition files before initializing the orchestrator. There are no settings to disable or degrade this check.
+The agent unconditionally verifies the existence of workflow definition files before initializing the orchestrator.
 
 **Expected Path:** `config/workflows/default.json`
 
-### Severity Mapping
-
-The FATAL / WARNING / OK semantics and the per-check severity rules (`tool_definitions`, `mcp_tool_discovery`, `mcp_auth`) are defined once in [Severity Mapping for Startup Verification](agent_10_01_operations-and-observability-startup-and-health.md#severity-mapping-for-startup-verification) in the startup and health document.
-
-### SIGINT/SIGTERM Interruption During Startup Sequence
-
-See [SIGINT/SIGTERM Interruption During Startup](agent_10_01_operations-and-observability-startup-and-health.md#sigintsigterm-interruption-during-startup) in the startup and health document.
-
-### Resource Cleanup on Shutdown
-
-See [Resource Cleanup on Shutdown](agent_10_01_operations-and-observability-startup-and-health.md#resource-cleanup-on-shutdown) in the startup and health document.
+Related startup and shutdown behavior is in the startup and health document: [severity mapping](agent_10_01_operations-and-observability-startup-and-health.md#severity-mapping-for-startup-verification), [SIGINT/SIGTERM interruption during startup](agent_10_01_operations-and-observability-startup-and-health.md#sigintsigterm-interruption-during-startup), and [resource cleanup on shutdown](agent_10_01_operations-and-observability-startup-and-health.md#resource-cleanup-on-shutdown).
 
 ## Workflow Deployment Runbook
 
-Workflows are **mandatory** deployment artifacts; there are no settings, environment variables, or deployment flags to disable or bypass them.
+Workflows are **mandatory** deployment artifacts; there are no settings, environment variables, or deployment flags to disable, degrade, or bypass them.
 
 ### Quick Verification Commands
 
@@ -101,13 +91,11 @@ sqlite3 <workflow_db_path> ".tables"
 
 ## MCP Server Reloading Semantics
 
-MCP server definitions (transport, url, startup_mode, call_timeout_sec, startup_timeout_sec, tool_names, auth_token, role, cmd, env) are snapshots at the time of restart. `/reload` detects changes in `[mcp_servers.*]` and reports them as requiring a restart, but never applies them to running processes.
+MCP server definitions (transport, url, startup_mode, call_timeout_sec, startup_timeout_sec, tool_names, auth_token, role, cmd, env) are snapshots at the time of restart. `/reload` detects changes in `[mcp_servers.*]` and reports them as requiring a restart, but never applies them to running processes; they are applied only during a full agent restart.
 
 `/mcp` / `/mcp status` always reflects the currently running (pre-restart) server settings and does not reflect pending `/reload` changes.
 
 There is no background health polling or automatic restart loop for MCP servers. If a server fails in subprocess mode, `ensure_ready()` will only attempt a restart with the *current* startup configuration during the next tool dispatch — because this is a health-driven recovery and not a configuration reload, pending changes to MCP server definitions are not applied.
-
-Changed MCP server definitions are only applied during a full agent restart.
 
 ## Production Security Regression Suite
 
@@ -142,13 +130,13 @@ times out.
 ## `/context` Interpretation
 
 - **Remaining:** Distance to `context_char_limit` → trigger for compression.
-- **Token count / Token estimate:** `Token count` is shown when the LLM has reported `usage`; it is the input token count accumulated since the statistics were last reset, not the size of the next request. Otherwise `Token estimate` uses category-aware estimation (ratios in `shared/token_estimation.py`).
+- **Token count / Token estimate:** `Token count` is shown when the LLM has reported `usage`; it is the input token count accumulated since the statistics were last reset, not the size of the next request. Otherwise `Token estimate` uses category-aware estimation (ratios have a single source, `shared/token_estimation.py`).
 - **Token limit:** Set to `disabled` if `context_token_limit` is not configured.
 - **Memory layer:** `/context` prints no memory line; use `/stats`.
 
 **Implementation Notes:**
 - `/context` does not call `/tokenize`; the exact tokenizer count is used only by the history-compression and pre-send budget decisions.
-- The estimation ratios have a single source, `shared/token_estimation.py`; `agent/services/context_view.py` defines no local ratio constants.
+- `agent/services/context_view.py` defines no local ratio constants.
 
 ## `/stats` Interpretation
 

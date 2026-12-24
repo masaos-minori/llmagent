@@ -40,18 +40,14 @@ If any guard is triggered, subsequent checks are skipped and the loop terminates
 
 The turn loop has two independent retry mechanisms at different granularities:
 
-| Layer | Config field | Scope | Relationship to other layers |
-|---|---|---|---|
-| ToolLoopGuard retry suppression | `tool_error_retry_max` | Per-turn, per-(tool, args) pair within a single LLM turn's tool loop | Independent from WorkflowEngine retry; prevents same (tool, args) from being retried within one turn |
-| WorkflowEngine stage-level retry | `retry_policy.max_attempts` of the workflow definition | Stage-level within one turn's workflow run; re-runs a retryable stage (`execute` by default) after a failed attempt | Independent from ToolLoopGuard; operates at the workflow level |
+| Layer | Config field | Scope |
+|---|---|---|
+| ToolLoopGuard retry suppression | `tool_error_retry_max` | Per-turn, per-(tool, args) pair within a single LLM turn's tool loop |
+| WorkflowEngine stage-level retry | `retry_policy.max_attempts` of the workflow definition | Stage-level within one turn's workflow run; re-runs a retryable stage (`execute` by default) after a failed attempt |
 
 **Key distinction**: These mechanisms do not compose. A ToolLoopGuard retry block does not reduce the WorkflowEngine retry budget; they operate at orthogonal levels of the stack.
 
 No retry spans turns: a turn whose workflow run ends incomplete is not resumed automatically, and a `halted` task is not resumed without explicit user action (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md#resuming-existing-tasks)). Resubmitting a request starts a new turn.
-
-### Isolation of Incomplete Outputs
-
-If a transport error occurs during LLM streaming resulting in a partial completion, that output is isolated from the regular conversation history. This prevents polluting subsequent LLM context. Partial content is stored in the `session_diagnostics` table and can be inspected via the `/stats` command.
 
 ## Responsibility Boundary
 
@@ -96,8 +92,7 @@ Messages constructed by the LLM client's streaming aggregation logic consist onl
 
 ### Handling Incomplete Outputs
 
-- When a transport error occurs, if `partial_text` is not empty, it is persisted to `session_diagnostics` with an `[INCOMPLETE: {kind}]` prefix.
-- It is NOT added to `ctx.conv.history`.
+- A transport error during LLM streaming can leave a partial completion. A non-empty `partial_text` is persisted to `session_diagnostics` with an `[INCOMPLETE: {kind}]` prefix (inspect it via `/stats`) and is NOT added to `ctx.conv.history`, so it cannot pollute subsequent LLM context.
 - After each turn, the REPL compares `stat_partial_completions`; if it has increased, a warning is issued.
 
 ### Consecutive Tool Errors
@@ -131,10 +126,6 @@ separate fields, so the loop reads them as fields and not from the message text:
 - The recorded outcome and the failed-call set share one canonical `(tool, args)` key, so the outcome
   override applies to the same pair as the counter in Consecutive Tool Errors above, which stays the
   `is_error`-based counter.
-
-## Operational Notes
-
-- Guard-trigger fallback, incomplete-output inspection via `/stats`, and the opt-in thresholds are described in Final Answer Fallback on Guard Trigger, Isolation of Incomplete Outputs, and Known Limitations.
 
 ## Known Limitations
 

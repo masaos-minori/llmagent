@@ -28,19 +28,11 @@ Documents responsibility separation for safety controls, design decisions for `T
 
 ### Summary of Safety Controls
 
-| Control | Behavior |
-|---|---|
-| `allowed_tools` (`cfg.tool`) | Whitelist; its effect for each `tool_policy_mode`, including the empty-list case, is stated in [agent_08_03](agent_08_03_configuration-tools-memory.md) (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`) |
-| `allowed_root` (`cfg.approval`) | Path jail; required (an empty or absent value fails config load) |
-| `approval_github_allowed_repos` (`cfg.approval`) | GitHub write allowlist; if empty, all are rejected (**Fail-closed**) |
-
-The remaining controls (`plan_blocked_tools`, `approval_protected_paths`, `approval_high_risk_branches`, `gitops_push_blocked`) are described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md).
+`allowed_tools` (`cfg.tool`) is the tool whitelist; its effect for each `tool_policy_mode`, including the empty-list case, is stated in [agent_08_03](agent_08_03_configuration-tools-memory.md) (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`). The remaining controls (`allowed_root` and `approval_github_allowed_repos` in `cfg.approval`, `plan_blocked_tools`, `approval_protected_paths`, `approval_high_risk_branches`, `gitops_push_blocked`) are described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md).
 
 ### ToolLoopGuard Design Decisions
 
-Controls the internal tool loop within `LlmTurnExecutor`. The guards (deduplication, cycle detection, retry limit, consecutive errors, empty result repeat, progress stagnation, unavailable repeat), their thresholds (config fields: [agent_08](agent_08_03_configuration-tools-memory.md)), and the distinction from `WorkflowEngine` stage-level retry are canonical in [agent_03_02](agent_03_02_turn-processing-flow-llm-tool-loop.md). Every guard terminates the loop when triggered; `tool_empty_result_max_repeats=0` disables the empty-result guard.
-
-**Design judgment**: Guard hints are stored for offline diagnostics only. They are **not injected** into `ctx.conv.history`.
+Controls the internal tool loop within `LlmTurnExecutor`. The guards (deduplication, cycle detection, retry limit, consecutive errors, empty result repeat, progress stagnation, unavailable repeat), their termination behavior and hints (stored for diagnostics, not injected into history), and the distinction from `WorkflowEngine` stage-level retry are canonical in [agent_03_02](agent_03_02_turn-processing-flow-llm-tool-loop.md); their threshold config fields are in [agent_08_03](agent_08_03_configuration-tools-memory.md).
 
 ### Concurrency Limits
 
@@ -58,13 +50,7 @@ The Orchestrator never falls back directly to unapproved execution if it cannot 
 
 ## Key Constraints
 
-- Fail-closed: `approval_github_allowed_repos=[]`, `allowed_tools=[]` under `explicit_allowlist` (denies every tool at runtime, also after reload), workflow creation failure
-- Fail-safe: a tool whose producer declares no `agent_safety_tier` is rejected when it is registered by the strict builder; at classification time a tool absent from the registry is `high`
-- ToolLoopGuard guard hints are not injected into history
-
-## Known Limitations
-
-See Known Limitations in [agent_06_02_tool-execution-and-approval-approval.md](agent_06_02_tool-execution-and-approval-approval.md) (the dry-run path for GitHub tools is currently dormant).
+- Fail-safe: a tool whose producer declares no `agent_safety_tier` is rejected when it is registered by the strict builder
 
 ## Keywords
 

@@ -64,20 +64,20 @@ A `session.sqlite` file that does not match the current schema is archived and r
 
 ### Role of `session_diagnostics`
 
-- Stores diagnostic events (LLM transfer errors, guard hints, partial completions). It is separate from `messages` and is NOT referenced by `fetch_messages()`.
-- `save()` consumes the injected, validated `DiagnosticsConfig` snapshot and performs no `agent.toml` read per operation. It unconditionally applies `_filter_sensitive_fields()` before insertion, independent of encryption: filtering stays active even when no encryption key is set.
-- Encryption is by policy, not a caller flag: a record is Fernet-encrypted when a key is configured, otherwise the redacted content is stored as plaintext and secret-checked. A `_filter_sensitive_fields()` error fails the write closed with `RuntimeError`; the original content is never persisted. `fetch()` classifies each row by its stored `storage_format` and never returns ciphertext as ordinary `content`: an `encrypted` row is decrypted when the key still validates, and a row that cannot be decrypted (for example after key rotation) is marked `decrypt_failed` with `content=None` and a warning is logged.
+- Stores diagnostic events (LLM transfer errors, guard hints, partial completions). It is NOT referenced by `fetch_messages()`.
+- `save()` consumes the injected, validated `DiagnosticsConfig` snapshot and performs no `agent.toml` read per operation.
+- Encryption is by policy, not a caller flag. `fetch()` classifies each row by its stored `storage_format` and never returns ciphertext as ordinary `content`.
 
-**Design judgment:** Diagnostic rows are operator-facing auxiliary data, not conversation history. A failed decryption must not block reading the remaining rows, so `fetch()` reports the failure distinctly via `storage_format=decrypt_failed` with `content=None` rather than surfacing ciphertext. Rotating `encryption_key` makes older encrypted rows unreadable; keep the previous key until those rows pass `retention_days`.
+**Design judgment:** Diagnostic rows are operator-facing auxiliary data, not conversation history. A failed decryption must not block reading the remaining rows, so `fetch()` reports it as `decrypt_failed` instead. Rotating `encryption_key` makes older encrypted rows unreadable; keep the previous key until those rows pass `retention_days`.
 
-**Storage posture:** `session_diagnostics` stores redacted plaintext by default. Fernet encryption is enabled only when `encryption_key` is supplied through deployed out-of-band configuration, and the shipped configuration leaves it empty. Each row records its `storage_format`: `encrypted` (key configured, content Fernet-encrypted), `plaintext` (no key; redacted by the fail-closed filter), or `decrypt_failed` (an `encrypted` row whose key no longer validates, surfaced with `content=None`). The active defense layers are:
+**Storage posture:** `session_diagnostics` stores redacted plaintext by default. Fernet encryption is enabled only when `encryption_key` is supplied through deployed out-of-band configuration; the shipped configuration leaves it empty, and the key is never committed to the repository. Each row records its `storage_format`: `encrypted` (key configured, content Fernet-encrypted; decrypted on read while the key still validates), `plaintext` (no key; redacted by the fail-closed filter and secret-checked), or `decrypt_failed` (an `encrypted` row whose key no longer validates, for example after key rotation; surfaced with `content=None` and a logged warning). The active defense layers are:
 
-- Unconditional `_filter_sensitive_fields()` redaction in `save()`, independent of encryption.
+- Unconditional `_filter_sensitive_fields()` redaction in `save()` before insertion, independent of encryption: filtering stays active even when no encryption key is set.
 - Fail-closed redaction: a `_filter_sensitive_fields()` error raises `RuntimeError` and refuses the write; the original content is never persisted.
-- Fail-closed secret detection: when no encryption key is set and redaction succeeded, the shared detector `detects_secrets()` from `agent/secrets_masker.py` (the same pattern set the masker applies, see `agent_10_01_operations-and-observability-startup-and-health.md`) matches the redacted content and raises `RuntimeError` and refuses the write.
+- Fail-closed secret detection: when no encryption key is set and redaction succeeded, the shared detector `detects_secrets()` from `agent/secrets_masker.py` (the same pattern set the masker applies, see `agent_10_01_operations-and-observability-startup-and-health.md`) matches the redacted content, raises `RuntimeError`, and refuses the write.
 - Lazy purge of rows older than `retention_days` on each `save()`; `retention_days` is validated at config load, and 0 or less disables the purge.
 
-Residual risk: pattern detection is best-effort. The Fernet key is supplied only through deployed out-of-band configuration and is never committed to the repository.
+Residual risk: pattern detection is best-effort.
 
 A section named in a stored `session_summary` row's `partial_sections` is absent rather than zero, whether the read group was skipped by the deadline or its read failed.
 

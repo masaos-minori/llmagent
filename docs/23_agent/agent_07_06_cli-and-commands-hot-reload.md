@@ -34,8 +34,8 @@ Documents the scope of the reload subcommand and the classification of configura
 
 The reload subcommand reads the base configuration files, builds a candidate through the same parser
 startup uses, prepares every change the candidate names, and commits them through a staged transaction.
-Settings that cannot take effect in the running process — startup-only fields and MCP server
-definitions — are recorded as pending restart instead of being applied.
+Settings that cannot take effect in the running process are recorded as pending restart instead of
+being applied.
 
 ### Change Classification
 
@@ -88,19 +88,7 @@ The source list, limits, and reload behavior are set by the `repository_context_
 
 ## Responsibility Boundary
 
-- **Hot-reloadable**: the `CONFIG_FIELD_REGISTRY` entries marked hot-reloadable — LLM endpoint and
-  generation settings, tool policy and allow lists, approval path lists, memory retrieval settings,
-  Repository Context settings.
-- **Requires restart**: MCP server definitions, and `tokenize_url`, which the registry does not carry.
-- **Startup-only**: the registry entries read only at process startup — `context_char_limit`,
-  `context_compress_turns`, `context_token_limit`, `llm_context_window_tokens`,
-  `llm_response_reserve_tokens`, `llm_safety_margin_tokens`, `use_memory_layer`, `memory_embed_enabled`,
-  `memory_embed_dim`, `memory_max_content_chars`, `memory_max_events_per_session`,
-  `approval_medium_preview_fallback`, `gitops_push_blocked`.
-
-## Operational Notes
-
-- For full classification of each field, see [Configuration: Hot-Reloadable Scope](agent_08_01_configuration-loading-agent-config.md#hot-reloadable-scope).
+The fields in each category are listed in [Configuration: Hot-Reloadable Scope](agent_08_01_configuration-loading-agent-config.md#hot-reloadable-scope).
 
 ## Keywords
 

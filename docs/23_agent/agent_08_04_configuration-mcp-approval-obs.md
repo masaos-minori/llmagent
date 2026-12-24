@@ -124,17 +124,6 @@ OpenTelemetry and structured logging are configured in `config/agent.toml`. An e
 - **Validation**: agent/services/config_validators.py
 - **Schema**: McpServerConfig / ApprovalConfig / ObservabilityConfig / DiagnosticsConfig in agent/config_dataclasses.py
 
-## Key Constraints
-
-- A config naming a removed per-tool map (`tool_safety_tiers`, `approval_risk_rules`, `approval_resource_keys`, `approval_dry_run_tools`) is rejected at load as an unknown key (see Risk Rules and Safety Tiers).
-- `allowed_tools=[]` is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is not a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
-- `approval_github_allowed_repos=[]` means "deny all".
-- `cfg.diagnostics.*` changes take effect only after a restart; `/reload` reports them as `[STARTUP-ONLY]` pending changes.
-
-## Known Limitations
-
-Not applicable.
-
 ## Keywords
 
 - MCPConfig

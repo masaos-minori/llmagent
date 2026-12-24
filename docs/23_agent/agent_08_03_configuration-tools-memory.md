@@ -29,7 +29,7 @@ Documents the structure and constraints of tool and memory configurations.
 - A startup tool-definition mismatch or detected routing drift always aborts startup; there is no strict toggle. A key that is not part of the schema is rejected as an unknown key by the production config validator.
 - `plan_blocked_tools` is an operational exception denylist on top of the plan-mode tier rule: a tool is blocked in plan mode unless it declares the `READ_ONLY` safety tier, and the list blocks the tools it names regardless of their declared tier.
 - `masked_fields` replaces configured argument keys with `"***"` anywhere in the argument tree, at any depth (recursing through nested dicts and lists), before the values reach any sink: audit events, logger writes, the REPL tool-call line, the plan-mode blocked notice, and the approval preview. The default names are `content`, `old_text`, and `new_text`; an explicit `masked_fields` replaces the default. In addition to key-based replacement, string values under any other key are scrubbed for content-pattern secrets (the shapes are listed in [agent_10_01](agent_10_01_operations-and-observability-startup-and-health.md), Secret Masking), applied at every depth and idempotently; the shared masker `agent/secrets_masker.py` is the single source of these patterns. Dry-run output and error text pass the same masker before truncation ([agent_06_02](agent_06_02_tool-execution-and-approval-approval.md)) (Explicit in code — `scripts/agent/tool_result_formatter.py::mask_args`, `scripts/agent/tool_approval.py`).
-- `allowed_tools` is the session tool whitelist; an empty value is valid and does not deny (base visibility applies) under `discovered`, and denies every tool at runtime (including after a config reload) under `explicit_allowlist`; the production validator does not reject it at load.
+- `allowed_tools` is the session tool whitelist; an empty value is valid and does not deny (base visibility applies) under `discovered`, and denies every tool at runtime (including after a config reload) under `explicit_allowlist`; the production validator does not reject it at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
 
 #### Execution Control and Context Bloat
 
@@ -64,7 +64,7 @@ Determined by the combination of `use_memory_layer`, `memory_embed_enabled`, and
 
 #### Embedding, Retention and Limits
 
-- `memory_embed_url` is the embedding endpoint, owned by the Memory section, and must be non-empty when `memory_embed_enabled=True` (`MemoryConfig` validation).
+- `memory_embed_url` is the embedding endpoint, owned by the Memory section, and must be non-empty when `memory_embed_enabled=True` (a `MemoryConfig` validation on the Memory section, not a cross-section read).
 - `memory_local_only` rejects a non-loopback `memory_embed_url` at startup; the rejection itself is enforced by the runtime check in `scripts/agent/memory/embedding_client.py`.
 - `memory_embed_enabled` enables embedding and KNN for memory search (startup-only).
 - The keys of the retired dual memory model are not supported configuration (ADR-008). `memory_retention_days` and `memory_max_pinned` are defined nowhere in the current configuration and are historical record tracked under SHARED-003. `memory_max_inject_semantic` was removed from `MemoryConfig` and from `config/agent.toml`: a deployed file still carrying it is rejected as an unknown key by `ProductionConfigValidator` in `agent/production_config_validator.py`, which names the key with the generic unknown-key message. `memory_min_importance` and `agent_memory_max_startup_snippets` were removed the same way.
@@ -73,19 +73,13 @@ Determined by the combination of `use_memory_layer`, `memory_embed_enabled`, and
 - `memory_embed_dim` is the Memory-side embedding dimension key: `MemoryConfig` carries it, the section builder reads it, and the startup check compares it with the store constant, so a deployment that configures a different value is stopped at startup.
 - The RAG-side embedding dimension is not a config key: it is a fixed code-level constant (`scripts/shared/vector_validation.py::get_embedding_dims()`) used identically by `MemoryStore` and the RAG pipeline, and it is the value the comparison above reads.
 
-Injection counts, FTS candidate limit, RRF constant, recency window and the deduplication threshold are plain parameters defined by `MemoryConfig`. The deduplication threshold (`memory_dedup_threshold`, default 0.3) is an L2 distance and the only source of the `duplicate_of` link bound, applied by `_canonical_neighbor_ids` in `scripts/agent/memory/ingestion.py`; the value is provisional until calibrated on real event pairs, a condition of production enablement.
+The deduplication threshold (`memory_dedup_threshold`) is the only source of the `duplicate_of` link bound; its unit, default, and calibration status are in the [per-key reference](agent_08_01_configuration-loading-agent-config.md#memory).
 
 ## Responsibility Boundary
 
 - **Canonical Source**: `Tool`/`Memory` sections in `config/agent.toml`.
 - **Validation**: `agent/services/config_validators.py`.
 - **Schema**: `ToolConfig` / `MemoryConfig` in `agent/config_dataclasses.py`.
-
-## Key Constraints
-
-- Any reachable server schema mismatch or detected routing drift causes startup failure (see Tool Configuration).
-- `allowed_tools=[]` is valid; its effect per mode is stated under Tool Configuration (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
-- `memory_embed_enabled=True` requires `memory.memory_embed_url` to be non-empty; the requirement is a `MemoryConfig` validation on the Memory section, not a cross-section read.
 
 ## Keywords
 

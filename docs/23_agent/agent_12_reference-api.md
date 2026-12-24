@@ -28,29 +28,19 @@ related:
 
 A concise per-module API reference including roles, primary public APIs, callers, callees, relevant configurations, and failure behavior. For full method signatures, refer to the respective chapters linked below.
 
-> **Scope of this chapter:** Function signatures, parameter types, return values, error conditions.
-> For component context, data flow, and runtime behavior → see [agent_02 Runtime Architecture](agent_02_runtime-architecture.md).
-
-## Design Intent
-
-The API reference focuses on "what the API is" and "how it works." "Why this API was designed this way" is within the scope of design documentation.
-
 ## Responsibility Boundary
 
 - **Owned by this file:** Function signatures, parameter types, return values, error conditions.
-- **Not owned by this file:** Component context, data flow, runtime behavior.
+- **Not owned by this file:** Component context, data flow, runtime behavior (see [agent_02 Runtime Architecture](agent_02_runtime-architecture.md)), and design rationale (design documents).
 
 ## Key Constraints
 
-- Detailed API references exist only in the Canonical Source defined by the Canonical Source Precedence rule in [governance_01_documentation-policy.md](../00_governance/governance_01_documentation-policy.md#canonical-source-precedence).
-- Duplication of API/type/method details in other chapters is prohibited (Canonical Source Precedence).
+- Detailed API references exist only in the Canonical Source defined by the Canonical Source Precedence rule in [governance_01_documentation-policy.md](../00_governance/governance_01_documentation-policy.md#canonical-source-precedence); duplicating API/type/method details in other chapters is prohibited.
 - Incomplete implementation changes must be tracked per [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md).
 
 ## Operational Notes
 
 - Calls from the REPL loop driver are always in `await` format.
-- Different fallback behaviors exist for different error types upon failure.
-- The memory layer is optional and designed to be safely guarded when `ctx.services.memory is None`.
 - The generated class and function index is split: top-level `scripts/agent/` symbols are listed in `agent_13_reference-api-generated.md`, `scripts/agent/` subpackage symbols in `agent_14_reference-api-subpackages-generated.md`.
 
 ## Known Limitations
@@ -214,7 +204,7 @@ Full details: [agent_08_01_configuration-loading-agent-config.md](agent_08_01_co
 - **On Failure:** Errors are logged. REPL continues without memory (graceful degradation). An internal error of the memory service during startup (a programming error rather than a network or database failure) is logged as an error with a traceback and shown as an internal-error warning; startup still continues without memory.
 
 **Activation:** If `use_memory_layer` enabled, `ctx.services.memory` becomes active.
-Always null-check before accessing memory services.
+The layer is optional: always null-check `ctx.services.memory` before accessing memory services.
 
 ---
 

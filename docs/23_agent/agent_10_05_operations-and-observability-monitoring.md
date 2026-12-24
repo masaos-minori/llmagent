@@ -32,10 +32,6 @@ related:
 | Dedup Protection Degraded (MCP dedup store) | Dispatcher WARNING-level log on any of: dedup store unavailable or open refused by start-state classification (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch` — the last means the server's `[dedup]` values drifted from the installed store's identity fingerprint and are corrected in the server config, never in the store file), dedup acquisition failure, `reconciliation_required` classifications (expired lease needs audited reconciliation), attempt-cap `outcome_unknown` degradation, terminal `replay_unavailable` refusals, lease conflicts (`DedupLeaseConflict`, reported as `dedup_state="lease_conflict"`, never re-dispatched), lease renewal failure, and dedup store write failure (warning-only). The tool-audit payload records the taken branch in `dedup_state` (`store_error`, `in_progress`, `reconciliation_required`, `outcome_unknown`, `replay_unavailable`, `lease_conflict`) and the execution snapshot's `dedup` component (`gen=<generation>;schema=<fingerprint>` or `absent`); refused calls report `error_type="dedup_store_error"`, `dedup_in_progress`, or `dedup_unreplayable` depending on the branch. | See the Replay Decision Table in [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md) for the retry-class-dependent degradation behavior, and the Store Lifecycle Matrix in [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) for the `mcp_dedup.sqlite` disposable-cache classification. |
 | Dedup Store Capacity Status (MCP dedup store) | Each wired server's `GET /health` `details.dedup` block reports per-metric `status` (`ok`, `warning`, `fail`) for row count, row growth, and WAL size against the optional `[dedup]` threshold keys `max_dedup_rows`, `max_dedup_growth_per_hour`, `max_dedup_wal_mb`; absent keys report no status, and an unavailable store reports no `dedup` key. `legal_hold_states` and `held_past_retention` report held-state rows past the retention as held rows, not as retained-at-large. | Check the configured thresholds and `retention_days`. Terminal rows past the retention are swept at most once per process on first use; unresolved states are not swept — their lifecycle belongs to `reconcile_execution()` and the eligibility matrix in [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). No automatic action, alert, or escalation is introduced. |
 
-The `Dedup Protection Degraded` row above stays a list of log conditions; its numeric criteria are
-the configured `[dedup]` threshold keys named in the capacity row. Status is reported only: a
-computed `ok`/`warning`/`fail` never gates store or dispatcher behaviour (owner decision `D-6`).
-
 For the formal partial completion model, see [agent_03 Partial-Completion Model](agent_03_03_turn-processing-flow-workflow-engine.md).
 
 **Implementation Notes:**
@@ -89,7 +85,7 @@ normalized to that unit before it is classified; a value is never compared acros
 | Frequent `Sudachi tokenize error` | `sudachidict-core` is not installed | Run `uv sync` (`sudachipy` and `sudachidict-core` are declared in `pyproject.toml`; see `docs/90_deployment/deployment_01_deployment.md`) |
 | `llama-server` fails to start | Path or permission issue with model files | Check `ls -lh <model directory>` |
 | Extremely high latency | RAM exhausted due to multiple models loaded | Adjust `--threads` and keep the total within the available CPU cores |
-| Server shows UNAVAILABLE in `/mcp` | Health registry marks server as unavailable | There is no background watchdog; a crashed subprocess-mode server is retried only on the next tool dispatch (`ensure_ready()`), so check the agent logs for lifecycle start/restart messages and cooldown rejections. Note that changing the server *definition* (URL, auth, transport, etc.) requires a full agent restart — `/reload` does not apply MCP configuration changes. |
+| Server shows UNAVAILABLE in `/mcp` | Health registry marks server as unavailable | There is no background watchdog; a crashed subprocess-mode server is retried only on the next tool dispatch (`ensure_ready()`), so check the agent logs for lifecycle start/restart messages and cooldown rejections. Server definition changes are not applied by `/reload` (see [MCP Server Reloading Semantics](agent_10_04_operations-and-observability-validation-and-troubleshooting.md#mcp-server-reloading-semantics)). |
 
 ## Runtime Diagnostics (Session End Summary)
 
@@ -128,11 +124,7 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 - Session-finalization warnings go to the active output sink when the transition entry point supplies one (`CLIView` for `/clear new` and `/session load`), and fall back to the `agent.session_persister` logger otherwise.
 - `counter_scopes` lists the five process-lifetime keys (`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`, `fallback_truncate_count`): their owners are `LLMClient` and `HistoryManager`, and they carry across sessions instead of resetting with the per-session counters.
 - Rows persisted before `counter_scopes` existed keep their carried-over values: they are not migrated or retroactively corrected.
-- The `[diagnostics]` settings (`encryption_key`, `retention_days`,
-  `sensitive_fields`) are read once at startup: `DiagnosticStore` keeps the
-  snapshot it was constructed with, so edits to `config/agent.toml` take effect
-  only after a restart. `/reload` reports such a change as a
-  `[STARTUP-ONLY]` pending change; until the restart, a newly added `encryption_key` is not used.
+- `[diagnostics]` settings take effect only after a restart (see [agent_08_01](agent_08_01_configuration-loading-agent-config.md)); until then, a newly added `encryption_key` is not used.
 
 ## Keywords
 
