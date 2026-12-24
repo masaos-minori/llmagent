@@ -106,7 +106,7 @@ N/A: no release unit
 |---|---|---|---|---|---|
 | 1 | Remove the methods and update tests | Completed | — | 20261224-163711 |  |
 | 2 | Update the document | Completed | — | 20261224-163711 |  |
-| 3 | Verify and hand off deployment | Pending | — | — |  |
+| 3 | Verify and hand off deployment | Completed | — | 20261224-171401 | Validation passed; CI run 51540528695 on 7355dcf73 passed; deployment handed off to the user, not performed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
