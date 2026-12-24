@@ -160,7 +160,7 @@ Every MCP tool passes through these layers consistently from invocation to audit
 ① Schema Definition        Each server's `tools.py::TOOL_LIST` — Names and input schemas exposed to LLM
 ② Runtime Dispatch        `mdq_server.py`'s `_DISPATCH_TABLE`, `web_search/formatters.py`'s `_WEB_DISPATCH`, or `service.get_dispatch_table()`
 ③ Registry Registration    `shared/tool_constants.py`'s frozenset → `shared/tool_registry.py` (for drift detection); routing relies solely on `RuntimeToolRegistry` in `shared/runtime_tool_registry.py`
-④ Side-effect Detection     Only execution path `agent/tool_runner.py::_execute_with_dag()` delegates to `agent/tool_scheduler.py::build_execution_groups()` and references `RuntimeToolRegistry`-registered `is_write` (PreparedToolCall.spec) to determine parallel/serial execution (unregistered tools are rejected in the preparation phase via fail-closed)
+④ Side-effect Detection     Only execution path `agent/tool_runner.py::_execute_with_dag()` delegates to `agent/tool_scheduler.py::build_execution_groups()` and determines parallel/serial execution from each `PreparedToolCall.spec` (`is_write`, `requires_serial`, `resource_scopes`, built from `RuntimeToolRegistry`) and the batch setting `serial_tool_calls` (unregistered tools are rejected in the preparation phase via fail-closed)
 ⑤ Risk Classification & Approval `agent/tool_policy.py::classify_operation_type()` / `classify_risk()` — Priority: the tool's producer-declared `agent_safety_tier` mapped through `_TIER_TO_RISK`, then argument-dependent escalation (canonical order: `agent_06_02_tool-execution-and-approval-approval.md`); operation-type classification (`RuntimeToolRegistry` first for UNKNOWN and READ, then `tool_constants.py` frozensets to sub-classify side effects)
 ⑥ Audit Logging           `agent/tool_audit.py` — Records `classify_operation_type()` result as `operation_type`
 ```
@@ -176,8 +176,6 @@ Every MCP tool passes through these layers consistently from invocation to audit
 | `ToolSpec.requires_serial` (individual tools. e.g., MDQ's `index_paths`/`refresh_index`, shell's `shell_run`) | Forms a solo serial phase as an in-place barrier |
 | Overlapping `resource_scopes` (where at least one is `is_write=True`; unscoped writes use synthetic `"global:write"` scope, with one exception: a store-kind write that declares no scope keys uses its `<kind>:<server_key>` store identity instead, so two calls to the same store conflict by identity rather than through the synthetic scope; a `github_repo:` scope overlaps with a finer GitHub scope of the same repository) | Grouped as connected components in the conflict graph and serialized within the group |
 | `ctx.cfg.tool.serial_tool_calls=True` → `force_serial=True` (batch-level input) | Bypasses all the above and forces individual serial phases for each call in order |
-
-Parallel/serial determination relies solely on `PreparedToolCall.spec.is_write`.
 
 ---
 

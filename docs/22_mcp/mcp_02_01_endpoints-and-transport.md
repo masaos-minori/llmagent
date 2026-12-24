@@ -26,7 +26,7 @@ related:
 
 The `/health` response varies by server (see [Server-specific health](./mcp_02_02_startup-modes-and-health.md)).
 
-No server defines a route beyond these three, and none has an operation-specific execution route — every tool runs through the single `POST /v1/call_tool` path below.
+No server defines another route, and none has an operation-specific execution route — every tool runs through the single `POST /v1/call_tool` path below. The [call-state control paths](#call-state-control-endpoints) are served by middleware, not as routes.
 
 ---
 

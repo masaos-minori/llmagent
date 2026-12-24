@@ -27,11 +27,11 @@ related:
 
 Each server's `TOOL_LIST` includes a per-tool boolean field `config_dependent`, marking tools whose availability depends on configuration. The producer declares it and it is carried to `RuntimeTool` unchanged, never derived from `status`. It is `true` for every tool of `git`, `github`, `cicd`, `shell`, and `mdq`, and for `browser_fetch` of `web_search`; it is `false` for the file servers and `rag_pipeline` tools.
 
-The value is carried, not inferred: the fetch layer rejects an entry that omits the field, or declares a value that is not an actual boolean, with a warning that the discovery service escalates to FATAL for a required server. A `capabilities` list that holds a non-string element is rejected the same way. A server with no declared required capability in the tool catalog is read through the `ready` flag of its health body (the legacy fallback): the readiness path fails open when the catalog is unreadable, while tool discovery stays the fail-closed point, and the shipped catalog declares the capability for every server. The diagnostics row reads the explicit `RuntimeTool` field, so a truthy string such as `"true"` never becomes `True`.
+The value is carried, not inferred: the fetch layer rejects an entry that omits the field, or declares a value that is not an actual boolean, with a warning that the discovery service escalates to FATAL for a required server. A `capabilities` list that holds a non-string element is rejected the same way. A server with no declared required capability in the tool catalog, or whose health body carries no capability block, is read through the body's `ready` flag (the legacy fallback): the readiness path fails open when the catalog is unreadable, while tool discovery stays the fail-closed point, and the shipped catalog declares the capability for every server. The diagnostics row reads the explicit `RuntimeTool` field, so a truthy string such as `"true"` never becomes `True`.
 
 ## 2. `enabled` / `disabled_reason` (runtime, request-time-computed)
 
-Added to each tool dict in the live `/v1/tools` response body, computed per-request from the owning server's current config state (`_cfg`). Invariant: `enabled=True` <-> `disabled_reason == ""`; `enabled=False` <-> `disabled_reason` is a non-empty standard string (enumerated in section 3). `_dedupe_and_build()` in `mcp_tool_discovery_registry.py` carries both into `RuntimeToolRegistry`.
+Added to each tool dict in the live `/v1/tools` response body, computed per-request from the owning server's current config state (`_cfg`). Invariant: `enabled=True` <-> `disabled_reason == ""`; `enabled=False` <-> `disabled_reason` is a non-empty standard string (enumerated in section 3). Discovery (`mcp_tool_discovery_registry.py`) carries `enabled` into `RuntimeTool.enabled_for_llm`; `disabled_reason` remains only in `RuntimeTool.raw_definition` (see Field Mapping).
 
 ## 3. Standard `disabled_reason` values
 
@@ -84,7 +84,7 @@ All MCP servers' `list_tools()` handlers accept `include_disabled` and pass it t
 
 ## Field Mapping: /v1/tools ↔ RuntimeTool
 
-`enabled` maps to `RuntimeTool.enabled_for_llm` (both indicate LLM visibility; values should match). `disabled_reason` is **not** a first-class `RuntimeTool` field: the reason a tool is disabled is determined by the source of truth (config, health status, etc.) rather than carried forward.
+`enabled` maps to `RuntimeTool.enabled_for_llm` (both indicate LLM visibility; values should match). `disabled_reason` is **not** a first-class `RuntimeTool` field: it survives only in `raw_definition`, which `RuntimeToolRegistry.diagnostics()` reads.
 
 `config_dependent` **is** a first-class `RuntimeTool` field (section 1). `capabilities` carries the capability names the entry declared, which is what makes a tool dependent on a capability.
 

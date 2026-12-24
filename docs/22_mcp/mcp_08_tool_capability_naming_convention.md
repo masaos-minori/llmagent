@@ -118,9 +118,9 @@ Each entry of the capability block carries one of three states, a closed vocabul
 
 ## Status
 
-This naming convention is optional for servers that do not declare capabilities. The GitHub server is
-the production server that declares it: `github.operations` as its required capability and
-`github.api` as an optional one, degraded when the GitHub token is not configured.
+This naming convention is optional for servers that do not declare capabilities. The shell, mdq, and github
+servers declare capabilities (see above). github declares `github.operations` as its required
+capability and `github.api` as an optional one, degraded when the GitHub token is not configured.
 
 ## Keywords
 

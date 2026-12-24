@@ -49,7 +49,7 @@ Each MCP server validates its own security settings when its process starts and 
 | `allowed_repo_paths` | git-mcp | `server.repo_allowlist_resolvable` | `failed` when a configured root does not resolve inside the allowlist; `not_applicable` when the allowlist is empty |
 | `repo_allowlist` | cicd-mcp | `server.repo_allowlist` | `failed` when empty |
 | `workflow_allowlist` | cicd-mcp | `server.workflow_allowlist` | `failed` when empty |
-| `workflow_allowlist` | cicd-mcp | `server.workflow_pattern_valid` | `failed` when a configured pattern contains a path separator; `not_applicable` when the allowlist is empty |
+| `workflow_allowlist` | cicd-mcp | `server.workflow_pattern_valid` | `failed` when a configured pattern contains a path separator, percent-encoding, or a wildcard; `not_applicable` when the allowlist is empty |
 | `path_denylist` | github-mcp | `server.path_denylist` | `not_applicable` when empty (fail-open setting; never `failed`) |
 | `protected_branches` | github-mcp | `server.protected_branches` | `failed` with `REASON_CONFIG_INVALID` when empty (Explicit in code — scripts/mcp_servers/github/github_service_security.py); in practice an empty value is rejected earlier at config load and the server does not start (`github_models_config.py`) |
 | `allowed_repos` | github-mcp | `server.repo_allowlist` | `failed` when empty (Explicit in code — `_get_repo` and `_assert_allowed_repo` in scripts/mcp_servers/github/github_service_security.py) |

@@ -132,7 +132,7 @@ Codes git-mcp reports, with the condition each names:
 | `non_fast_forward` | the `git_pull` apply is refused because HEAD is not an ancestor of the authorized remote's fetched ref, decided from `git merge-base --is-ancestor` exit status |
 | `denied` | the generic code for a policy rejection with no more specific code, currently `git_commit` when nothing is staged |
 
-`timeout` is a member of the git subset that this package does not report: a `git_pull`/`git_push` deadline that fires is recorded as the write outcome `outcome_unknown` rather than a code. `git_checkout` also rejects a branch mismatch from `format_checkout()` under `postcondition_mismatch`. A config-load refusal is not one of these codes: it is `ConfigFieldTypeError`, which names the field path and the rule, not the value.
+`timeout` is a member of the git subset that this package does not report: a `git_pull`/`git_push` deadline that fires is recorded as a write outcome rather than a code (see `pull_timeout` / `push_timeout` above). `git_checkout` also rejects a branch mismatch from `format_checkout()` under `postcondition_mismatch`. A config-load refusal is not one of these codes: it is `ConfigFieldTypeError`, which names the field path and the rule, not the value.
 
 ### Postcondition verification: implemented
 
