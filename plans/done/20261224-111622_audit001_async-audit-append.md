@@ -73,7 +73,7 @@ Add one awaitable append entry and move every turn-path append that still runs o
 
 ## Requirements
 - `REQ-001`: The turn_start, turn_end, tool_approval, stage_completed, and session-title fallback appends run on the append worker and the loop keeps running meanwhile.
-- `REQ-002`: A cancellation during an append still lets the record be written, and a failure after cancellation is reported.
+- `REQ-002`: A cancellation during an append still lets the record be written and the turn-end view callback run, and a failure after cancellation is reported.
 - `REQ-003`: The threading-boundary document covers the approval, turn, and title appends and the cancellation rule.
 
 ## Implementation Target Files
@@ -102,7 +102,7 @@ Add one awaitable append entry and move every turn-path append that still runs o
 
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`): The contract test shows each of the five events appended on the `audit-append` worker while another task progresses.
-- `AC-2` (`REQ-002`): A test cancels a waiting caller while an earlier append holds the worker, and both records arrive.
+- `AC-2` (`REQ-002`): A test cancels a waiting caller while an earlier append holds the worker: both records arrive, and a cancelled turn_end still runs the callback.
 - `AC-3` (`REQ-003`): db_04 states the covered paths and the rule.
 
 ## Tests
@@ -138,7 +138,9 @@ db_04 only; db_10 states nothing about the loop.
 | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
-`append_event_async` submits `_append_core` to `append_executor()` and awaits it through `asyncio.shield`, so a cancellation never drops a queued record; when the caller is cancelled, a later append failure is logged and counted by a done callback. `audit_approval` and `audit_stage_completed` become async in place (no sync production caller remains). Whole sync audit functions are never submitted to `append_executor()`: they submit to that single worker and wait, which deadlocks. `append_event` stays for worker-thread and non-loop callers.
+`append_event_async` submits `_append_core` to `append_executor()` and awaits it through `asyncio.shield`, so a cancellation never drops a queued record; when the caller is cancelled, a later append failure is logged and counted by a done callback. `audit_approval` and `audit_stage_completed` become async in place (no sync production caller remains). Whole sync audit functions are never submitted to `append_executor()`: they submit to that single worker and wait, which deadlocks. `append_event` stays for worker-thread and non-loop callers. `emit_turn_end` still runs the turn-end view callback when it is cancelled during the append, then re-raises. The new await after the answer is saved is a cancellation point: a cancel there rolls the turn back like any other cancel, and the stage_completed record is still written.
+
+Amended 2026-12-24 by adversarial verification before procedure generation.
 
 ## Implementation steps
 1. **Phase 1: Code, tests, and documents**
@@ -165,7 +167,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | Pending | — | — | |
+| 1 | Code, tests, and documents | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -175,7 +177,15 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-112107_01_scripts_agent_tool_audit.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_02_scripts_agent_audit_event_emitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_03_scripts_agent_tool_approval.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_04_scripts_agent_workflow_engine_adapter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_05_scripts_agent_commands_session_title.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_08_tests_agent_test_tool_approval_preflight.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_09_tests_agent_test_audit_log_format.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_12_tests_agent_workflow_test_session_diagnostics_wiring.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-112107_13_docs_41_db_db_04_api_and_operations-module-boundaries-and-helper.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -206,3 +216,5 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | REQ-001 | Required Changes | `tests/agent/workflow/test_adapter_guards.py` | 1 | AC-1 | `tests/agent/workflow/test_adapter_guards.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes | `tests/agent/workflow/test_session_diagnostics_wiring.py` | 1 | AC-1 | `tests/agent/workflow/test_session_diagnostics_wiring.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | 1 | AC-3 | targeted tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-112107 -->

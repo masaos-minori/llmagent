@@ -111,7 +111,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | Pending | — | — | |
+| 1 | Code, tests, and documents | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,7 +121,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-112113_01_scripts_agent_services_mcp_status.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +141,5 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 | REQ-002 | Required Changes | `scripts/agent/services/mcp_status.py` | 1 | AC-1, AC-2 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes | `tests/agent/services/test_agent_mcp_status.py` | 1 | AC-1, AC-2 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `tests/agent/services/test_agent_mcp_status.py` | 1 | AC-1, AC-2 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-112113 -->

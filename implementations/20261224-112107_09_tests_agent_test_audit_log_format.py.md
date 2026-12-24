@@ -1,0 +1,72 @@
+## Goal
+- Modify: await `audit_approval`.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- One target file: `tests/agent/test_audit_log_format.py`.
+
+## Assumptions
+- direct calls (checked while the Plan was verified).
+
+## Design decisions
+- Follow the Design section of the Plan.
+
+## Alternatives considered
+N/A: settled in the Plan.
+
+## Implementation
+### Target file
+`tests/agent/test_audit_log_format.py`
+### Procedure
+- Modify: await `audit_approval`.
+### Method
+- Direct edit of the file.
+### Details
+- `REQ-001`: The turn_start, turn_end, tool_approval, stage_completed, and session-title fallback appends run on the append worker and the loop keeps running meanwhile.
+
+## Compatibility considerations
+N/A: see the Plan's Risks section.
+
+## Security considerations
+N/A: see the Plan's Risks section.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- Targeted tests of the changed module, then the repository validation gates.
+
+## Completion criteria
+- The contract test shows each of the five events appended on the `audit-append` worker while another task progresses.
+
+## Out of Scope
+- Every other file.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Add or update tests per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-001`
+- **Source issue**: issues/20261224-104317_audit001_async-audit-append.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261224-111622_audit001_async-audit-append.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261224-112107
+- **Related target files**: `tests/agent/test_audit_log_format.py`
