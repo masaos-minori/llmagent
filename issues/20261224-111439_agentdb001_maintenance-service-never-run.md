@@ -108,9 +108,14 @@ None.
   `run_retention` at `scripts/agent/commands/db_session_ops.py:117`. A configured policy is enough to
   pin the method.
 - Resolved during verification: `recover_session` can be pinned through real files instead of patching
-  `scripts/db/recovery.py`. A byte-truncated database whose header is intact opens and fails
-  `integrity_check`, which is the CORRUPTION shape `tests/integration/conftest.py` already produces for
-  its integration fixtures, so the restore path is reachable in a unit-scope test.
+  `scripts/db/recovery.py`. The damage has to reach the main database file: `recover_corruption()`
+  classifies the file through `PRAGMA integrity_check` (`scripts/db/recovery.py:41-57`), so truncating a
+  file whose rows still sit in its `-wal` sidecar passes that check, while checkpointing first
+  (`PRAGMA wal_checkpoint(TRUNCATE)`) and then zeroing one page answers `database disk image is malformed`
+  and takes the restore path. `tests/integration/conftest.py:167-190` builds the same byte-truncated shape
+  for its integration fixtures. A successful restore replaces the live path and leaves the corrupt original
+  beside it as `{stem}_corrupt_{ts}` in the database's own directory (`scripts/db/recovery_restore.py:25-43`),
+  not under the configured `archive_dir`.
 
 ## AI Implementation Instruction
 Construct the real service; do not patch it. Use temporary database paths and the typed config
