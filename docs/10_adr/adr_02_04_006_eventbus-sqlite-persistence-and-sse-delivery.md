@@ -241,7 +241,7 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 - **Persistence**: SQLite file system
 - **Transaction Boundary**: per Event
 - **Recovery Source**: SQLite (canonical store)
-- **Durable promotion record**: the `dlq_outbox` table (`scripts/eventbus/schema.sql`) records each Event promoted to the DLQ with its request time, `status` (`pending`, `done`, or `failed`), attempt count, and next attempt time; it is the outbox the background loop consumes to generate deadletter files. `done` rows are kept as the generation record.
+- **Durable promotion record**: the `dlq_outbox` table (`scripts/eventbus/schema.sql`) records each Event promoted to the DLQ with its request time, `status` (`pending`, `done`, or `failed`), attempt count, and next attempt time; it is the outbox the background loop consumes to generate deadletter files. A `done` row is the generation record and is deleted only with its Event's purge unit (Decision Detail 19).
 - **Deletion Rule**: DLQ promotion marks the `events` row (`dlq_at`) and writes a deadletter file (Explicit in code — `scripts/eventbus/dlq.py` `promote_single()`). Events are deleted only by the state-aware retention purge of Decision Details 18 to 20, as one unit with their dependent delivery and outbox rows; ADR-008 refers to this ADR for the EventBus retention rule
 
 ## Verification
