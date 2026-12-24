@@ -32,6 +32,12 @@ request timeout per append.
   intent/exec/round-record run under `run_store_call`, and the transport-failure
   diagnostics write offloads via `run_in_executor(append_executor(), ...)`.
 
+Adversarial verification (2026-12-24):
+- A fourth group is missing from the Issue: `audit_stage_completed` runs synchronously on the loop in `WorkflowEngineAdapter._run_execute_stage`.
+- Offloading a whole `audit_approval` call to `append_executor()`, which the Issue offers as an option, deadlocks: the call submits to the same single worker and waits.
+- A plain `run_in_executor` await can cancel a queued job, so a cancelled turn could lose a record that the synchronous call always wrote.
+- `audit_workflow_start` is already off the loop (it runs inside `run_store_call`).
+
 ## Problem
 Three turn-path audit groups still run the blocking `append_event` (a `.result()` wait on
 the append worker, `scripts/agent/tool_audit.py:260`) directly on the event loop (line

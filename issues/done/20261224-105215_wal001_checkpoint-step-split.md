@@ -25,6 +25,11 @@ database connection never leaves the worker thread.
   error kinds (`_interrupted_error`, `wal_checkpoint_no_progress`,
   `wal_checkpoint_truncate`) — the result contract consumed by `checkpoint_sync` callers.
 
+Adversarial verification (2026-12-24):
+- Confirmed C(18).
+- The suite asserts no `wal_checkpoint_truncate` result, so retry exhaustion is uncovered.
+- A consolidated stop/deadline check would merge three different error messages; it is left out.
+
 ## Problem
 Tracing the worst path (PASSIVE fails, TRUNCATE retries, backoff interrupted by stop or
 deadline) requires holding three interleaved try blocks and eight exit sites in mind. A new

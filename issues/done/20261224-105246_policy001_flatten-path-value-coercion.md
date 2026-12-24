@@ -23,6 +23,11 @@ Behavior-preserving, including the exact error messages.
 - The two raise sites carry distinct messages (`list element {item!r} is not a string` and
   `value {val!r} is neither a string nor a list of strings`), which existing tests pin.
 
+Adversarial verification (2026-12-24):
+- The Issue says existing tests pin both messages; none does.
+- The Issue's line numbers are stale: the function is near line 307 and its callers near lines 474, 648, and 656.
+- A helper returning a list would raise before yielding earlier elements; a generator keeps the order.
+
 ## Problem
 The fail-closed contract — two distinct raise sites plus the skip semantics for `None` and
 empty strings — is spread across a deeply nested loop body. Auditing "which inputs raise"

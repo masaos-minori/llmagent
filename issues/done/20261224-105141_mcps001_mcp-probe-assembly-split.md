@@ -25,6 +25,10 @@ change.
 - The logic itself is correct and flat; the decision count comes from assembly volume, not
   branching logic. Existing coverage: `tests/agent/services/test_agent_mcp_status.py`.
 
+Adversarial verification (2026-12-24):
+- Confirmed D(22).
+- The Issue's two helpers alone leave the method at C(13) (prototype measurement), so its B acceptance criterion needs two more helpers.
+
 ## Problem
 Any change to one field's derivation requires re-reading the whole 113-line method: snapshot
 None handling, interpretation gating, merge conditions, logging, and the 28-field literal
