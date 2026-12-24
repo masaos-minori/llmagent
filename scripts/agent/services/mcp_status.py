@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
     from agent.context import AgentContext
     from agent.services.config_pending_state import McpChangeKind, PendingMcpRecord
+    from agent.services.models import ProcessInfoSnapshot
 
 # Tier priority for determining the highest-risk tier across a server's tool set.
 _TIER_PRIORITY: dict[McpTier, int] = {
@@ -124,6 +125,79 @@ class _HttpHealthStatus:
     probe_result: McpHealthProbeResult
 
 
+@dataclasses.dataclass(frozen=True)
+class _LifecycleFields:
+    """Row fields read from a process snapshot."""
+
+    managed: bool
+    pid: int | None
+    pgid: int | None
+    running: bool | None
+    last_exit_code: int | None
+    last_shutdown_result: str
+
+
+def _lifecycle_fields(snapshot: ProcessInfoSnapshot | None) -> _LifecycleFields:
+    """Return the snapshot's row fields; an unmanaged server has no snapshot."""
+    if snapshot is None:
+        return _LifecycleFields(False, None, None, None, None, "")
+    return _LifecycleFields(
+        True,
+        snapshot.pid,
+        snapshot.pgid,
+        snapshot.running,
+        snapshot.last_exit_code,
+        snapshot.termination_outcome or "",
+    )
+
+
+def _interpretation_fields(
+    interp: HealthInterpretation | None, body: object
+) -> tuple[str, list[str], list[str]]:
+    """Return (self-reported status, dependency summary, details summary).
+
+    The row's interpretation-derived fields are copied only for a non-empty
+    dict body, which keeps today's values (mcpcallref010).
+    """
+    if interp is None or not body or not isinstance(body, dict):
+        return "", [], []
+    return (
+        interp.self_reported_status,
+        interp.dependency_summary,
+        interp.details_summary,
+    )
+
+
+def _server_tier(ctx: AgentContext, key: str) -> McpTier:
+    """Return the tier derived from the server's registered tools."""
+    registry = ctx.services_required.runtime_tools
+    return _tier_for_server(
+        [
+            str(t.agent_safety_tier)
+            for t in (registry.all_tools() if registry is not None else [])
+            if t.server_key == key
+        ]
+    )
+
+
+def _log_probe_findings(
+    key: str, dependencies: list[str], parse_failure_reason: str | None
+) -> None:
+    """Log dependency failures and parse failures of one probed server."""
+    if dependencies:
+        logger.warning(
+            "MCP server '%s' has dependency failures: %s",
+            key,
+            ", ".join(dependencies),
+        )
+    if parse_failure_reason:
+        logger.warning(
+            "MCP server '%s' health parse failure: %s",
+            key,
+            parse_failure_reason,
+        )
+
+
 class McpStatusService:
     """Probe all configured MCP servers and collect their health statuses."""
 
@@ -178,13 +252,7 @@ class McpStatusService:
         request; the client's own timeout applies when it is not supplied.
         """
         auth = bool(cfg.auth_token)
-        _reg = ctx.services_required.runtime_tools
-        _server_tool_tiers = [
-            str(t.agent_safety_tier)
-            for t in (_reg.all_tools() if _reg is not None else [])
-            if t.server_key == key
-        ]
-        tier = _tier_for_server(_server_tool_tiers)
+        tier = _server_tier(ctx, key)
         http_status = await self._get_http_status_with_interpretation(
             probe, cfg.url, cfg.auth_headers(), timeout_sec=timeout_sec
         )
@@ -194,32 +262,20 @@ class McpStatusService:
         op_action_http = http_status.operator_action_required
         parse_failure_reason = http_status.parse_failure_reason
         probe_result = http_status.probe_result
-        # The row's interpretation-derived fields are copied only for a non-empty
-        # dict body, which keeps today's values (mcpcallref010).
-        self_reported_status = ""
-        dep_summary: list[str] = []
-        detail_summary: list[str] = []
         interp = http_status.interpretation
-        if (
-            interp is not None
-            and probe_result.body
-            and isinstance(probe_result.body, dict)
-        ):
-            self_reported_status = interp.self_reported_status
-            dep_summary = interp.dependency_summary
-            detail_summary = interp.details_summary
+        self_reported_status, dep_summary, detail_summary = _interpretation_fields(
+            interp, probe_result.body
+        )
         health = _resolve_health_state(ctx, key).value.upper()
         lifecycle = ctx.services_required.lifecycle
         lifecycle_state = lifecycle.get_transport_state(key).value
         snapshot = lifecycle.get_process_info(key)
+        process = _lifecycle_fields(snapshot)
         # A retained record (exit not confirmed) names a live process: the row
         # shows its outcome and asks for operator action (REQ-009, AC-1).
         unconfirmed_state = lifecycle_state in (
             LifecycleState.EXIT_UNCONFIRMED.value,
             LifecycleState.SIGNAL_NOT_DELIVERED.value,
-        )
-        termination_outcome = (
-            snapshot.termination_outcome if snapshot is not None else None
         )
         restart_recommended = (
             lifecycle_state == LifecycleState.FAILED.value or unconfirmed_state
@@ -229,19 +285,7 @@ class McpStatusService:
         raw_body = probe_result.body if probe_result else {}
         # The row reports the derivation's code, never a composed reason (REQ-006, AC-5, AC-7).
         health_reason = _display_reason(raw_body)
-        # Log dependency failures and parse failures
-        if dep_summary:
-            logger.warning(
-                "MCP server '%s' has dependency failures: %s",
-                key,
-                ", ".join(dep_summary),
-            )
-        if parse_failure_reason:
-            logger.warning(
-                "MCP server '%s' health parse failure: %s",
-                key,
-                parse_failure_reason,
-            )
+        _log_probe_findings(key, dep_summary, parse_failure_reason)
         result = McpProbeResult(
             key=key,
             transport=cfg.transport,
@@ -256,15 +300,15 @@ class McpStatusService:
             # itself is not mutated.
             endpoint=redact_url(cfg.url) if cfg.transport == TransportType.HTTP else "",
             sandbox_backend=sandbox_backend,
-            managed=snapshot is not None,
-            pid=snapshot.pid if snapshot else None,
-            pgid=snapshot.pgid if snapshot else None,
-            running=snapshot.running if snapshot else None,
-            last_exit_code=snapshot.last_exit_code if snapshot else None,
+            managed=process.managed,
+            pid=process.pid,
+            pgid=process.pgid,
+            running=process.running,
+            last_exit_code=process.last_exit_code,
             lifecycle_state=lifecycle_state,
             restart_recommended=restart_recommended,
             operator_action_required=operator_action_required,
-            last_shutdown_result=termination_outcome or "",
+            last_shutdown_result=process.last_shutdown_result,
             health_reason=health_reason,
             reachable=reachable,
             body=raw_body,

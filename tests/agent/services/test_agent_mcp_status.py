@@ -18,6 +18,8 @@ from agent.services.mcp_status import (
     TIER_LABELS,
     McpPendingRow,
     McpStatusService,
+    _interpretation_fields,
+    _lifecycle_fields,
     _tier_for_server,
 )
 from agent.services.models import McpProbeResult
@@ -653,3 +655,31 @@ class TestPendingRows:
 
         assert rows[0].change == "removed"
         assert ctx.method_calls == []
+
+
+class TestRowFieldHelpers:
+    def test_unmanaged_server_has_no_process_fields(self) -> None:
+        fields = _lifecycle_fields(None)
+
+        assert dataclasses.astuple(fields) == (False, None, None, None, None, "")
+
+    def test_managed_server_copies_the_snapshot(self) -> None:
+        snapshot = SimpleNamespace(
+            pid=1, pgid=2, running=True, last_exit_code=0, termination_outcome=None
+        )
+
+        fields = _lifecycle_fields(snapshot)
+
+        assert dataclasses.astuple(fields) == (True, 1, 2, True, 0, "")
+
+    @pytest.mark.parametrize("body", [None, {}, "text"])
+    def test_interpretation_is_ignored_without_a_dict_body(self, body: object) -> None:
+        interp = SimpleNamespace(
+            self_reported_status="ok",
+            dependency_summary=["d"],
+            details_summary=["x"],
+        )
+
+        assert _interpretation_fields(interp, body) == ("", [], [])
+        assert _interpretation_fields(None, {"a": 1}) == ("", [], [])
+        assert _interpretation_fields(interp, {"a": 1}) == ("ok", ["d"], ["x"])
