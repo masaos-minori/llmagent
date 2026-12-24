@@ -19,7 +19,16 @@ attempts:
 `test_tasks_rejects_out_of_vocabulary_insert` (line 719), `test_tasks_rejects_out_of_vocabulary_update`
 (line 724), `test_attempts_rejects_out_of_vocabulary_insert` (line 734), and
 `test_attempts_rejects_out_of_vocabulary_update` (line 739), which insert and update values outside
-the `tasks.status` and `attempts.status` CHECK vocabularies.
+the `tasks.status` and `attempts.status` CHECK vocabularies. Re-measured at HEAD `beb917f28`
+(2026-12-24): the `rg -c` counts (13/3/2/1), the `retention.py:38` comment, every schema line
+citation below (`schema.sql:55,71,80`; `ddl.py:68,90`; `mcp_dedup_schema.py:56`), and the four
+`test_create_schema.py` pins (`:719,724,734,739`) all hold. Two Step 2 corrections: the episodic
+vocabulary constants are defined in `scripts/shared/episodic_values.py:33,41,46` and merely
+substituted at `scripts/db/schema_sql.py:208-210` (the same block also renders
+`RESOLUTION_STATE_DEFAULT` into the `resolution_state` column default at `:129,211`); and the
+idempotency `state` vocabulary named in the Problem is `tool_call_state.state`, already pinned by
+DDL/Python vocabulary equality (`test_create_schema.py:777
+test_tool_call_state_check_equals_python_vocabulary`) but not by any violation attempt.
 
 ## Problem
 The other constraints are never violated by a test, so nothing proves SQLite enforces them in this
@@ -34,12 +43,21 @@ range guards (`event_type`, `resolution_state`, `recurrence >= 1`, the `importan
 vocabulary; `scripts/eventbus/schema.sql`'s `dlq_outbox.status` (line 55), `retention_participants.status`
 (line 71), and
 `retention_state.id = 1`; `scripts/audit_store/ddl.py`'s two `id = 1` singleton guards (lines 68 and
-90); and `scripts/shared/mcp_dedup_schema.py`'s `dedup_call_state.status` vocabulary (line 56). The
-eventbus test directory holds 9 `sqlite3.IntegrityError` references across three modules
-(`test_eventbus_crash_ack.py:232`, `:240`, `test_eventbus_requeue_edge_cases.py:443`, `:448`, `:517`,
-`:524`, `test_eventbus_concurrent.py:289`, `:298`, `:333`) and `tests/audit_store/test_ddl.py` holds 3
-attempt pins (lines 66, 98, 106); every one of them is an injected error or a unique-key,
-foreign-key, or NOT NULL violation, not a CHECK violation.
+90); and `scripts/shared/mcp_dedup_schema.py`'s `dedup_call_state.status` vocabulary (line 56). Step 2 locates
+each shape in its store and builder: `documents.lang` and the three `chunks` guards are in the RAG
+template built by `build_rag_schema_sql` (`schema_sql.py:34,50-52,186`), not the session builder; the
+episodic vocabulary and range guards are the session template (`:128-147`); `attempts.owner_id`
+(`:243`) and `tool_call_state.state` (`:277`) are in `_WORKFLOW_SCHEMA`, built by
+`build_workflow_schema_sql` (`:214,289`). The
+eventbus test directory holds 7 `sqlite3.IntegrityError` references across three modules at HEAD
+`beb917f28` (`test_eventbus_crash_ack.py:237`, `:245`,
+`test_eventbus_requeue_edge_cases.py:448`, `:453`, `:529`, `test_eventbus_concurrent.py:298`,
+`:333`; the original measurement at `1ccb5881b` counted 9 at `:232,:240`, `:443,:448,:517,:524`, and
+`:289,:298,:333` — two references have been consolidated or removed since, and the rest shifted) and
+`tests/audit_store/test_ddl.py` holds 3
+attempt pins (lines 66, 98, 106: an `audit_retention_anchors` primary-key duplicate, an
+`audit_events.event_id` duplicate, and a NOT NULL refusal); every one of them is an injected error or
+a unique-key, foreign-key, or NOT NULL violation, not a CHECK violation.
 
 ## Reason for Change
 A CHECK clause is the last line of defense when a Python-side validator is bypassed by a direct
