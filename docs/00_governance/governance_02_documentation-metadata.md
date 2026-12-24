@@ -69,7 +69,7 @@ Classification). Optional unless explicitly required for that document. When
 omitted, `unclassified` describes only the front-matter state; the document
 still has a conceptual class under the Documentation Policy.
 
-- Allowed values: `Governance`, `Guide`, `Specification`, `Reference`, `Operations`, `Note`, `Known Issues`
+- Allowed values: `Governance`, `Guide`, `Reference`, `Operations`, `Note`, `Known Issues`
 - Example:
 ```yaml
 class: Reference

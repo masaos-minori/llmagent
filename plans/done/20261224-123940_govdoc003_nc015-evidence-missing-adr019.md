@@ -102,8 +102,8 @@ N/A: no release unit — the single edit validates alone; no checker couples it 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the NC-015 Evidence line (add ADR-019) | Pending | — | — | |
-| 2 | Run grep check, NC-inventory and workitem-structure gates, validation gates | Pending | — | — | |
+| 1 | Edit the NC-015 Evidence line (add ADR-019) | Completed | — | 20261224-131556 |  |
+| 2 | Run grep check, NC-inventory and workitem-structure gates, validation gates | Completed | 20261224-131556 | 20261224-131556 | grep/inventory/workitem/gates all pass; recorded in procedure 20261224-125922_01 rows; procedure archived to implementations/done/ |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -113,7 +113,7 @@ N/A: no release unit — the single edit validates alone; no checker couples it 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-125922_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -131,3 +131,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes (add ADR-019 to the NC-015 dated-record list); verified at `governance_03:304`; ADR-019 dated record re-verified | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-1, AC-2, AC-3 | `tools/check_needs_confirmation_inventory.py`, `tools/check_workitem_structure.py`, `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-125922 -->

@@ -143,7 +143,7 @@ The documentation update IS the Plan's target: `docs/00_governance/governance_02
 
 **deploy.sh Impact**: `docs/` is rsynced wholesale (`deploy/deploy.sh:211-212`) and `schemas/` is copied directory-wise (`deploy/deploy.sh:180-182`, `cp -r` of the whole directory), so both rows are `not applicable (rsynced)` — no `cp` line changes. No deploy step is required because neither `scripts/` nor `config/` changes.
 
-**Pre-existing finding (out of scope)**: at Plan time `check_docs_structure.py` exits 1 on `adr_02_05_008_db-sqlite-store-separation.md` (69396 B > the 68254 B owner-accepted ceiling in `tools/_docs_size_exceptions.py:34`). The file was 68249 B at the Source Issue's creation (`b690c5d16`); the overrun arrived with upstream `700304617`. This Plan's verification compares the finding set, not only the exit code, so the pre-existing finding cannot mask a regression (see Risks).
+**Pre-existing finding (out of scope)**: at Plan time `check_docs_structure.py` exits 1 on `adr_02_05_008_db-sqlite-store-separation.md` (69396 B > the 68254 B owner-accepted ceiling in `tools/_docs_size_exceptions.py:34`; re-verified at procedure time as 69772 B after upstream ADR-review edits — the same single finding). The file was 68249 B at the Source Issue's creation (`b690c5d16`); the overrun arrived with upstream `700304617`. This Plan's verification compares the finding set, not only the exit code, so the pre-existing finding cannot mask a regression (see Risks).
 
 ## Implementation steps
 1. **Phase 1: Documentation alignment**
@@ -161,7 +161,7 @@ N/A: no release unit — each phase validates alone: no checker couples the `gov
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `docs/00_governance/governance_02_documentation-metadata.md`, `schemas/doc_front_matter.json` | Structural check (CI parity) | `uv run python tools/check_docs_structure.py "docs/**/*.md" --schema schemas/doc_front_matter.json` | Exit 1 with exactly one finding: the pre-existing `adr_02_05_008` size-ceiling finding; no class/enum finding | 1 finding (`adr_02_05_008` size 69396 > 68254 ceiling), rc=1, recorded 20261224 |
+| `docs/00_governance/governance_02_documentation-metadata.md`, `schemas/doc_front_matter.json` | Structural check (CI parity) | `uv run python tools/check_docs_structure.py "docs/**/*.md" --schema schemas/doc_front_matter.json` | Exit 1 with exactly one finding: the pre-existing `adr_02_05_008` size-ceiling finding; no class/enum finding | 1 finding (`adr_02_05_008` size exceeds the 68254 ceiling; 69396 B at Plan time, re-verified 69772 B after upstream ADR-review edits — same single finding), rc=1, recorded 20261224 |
 | `tests/tools/test_front_matter_schema.py`, `tests/tools/test_check_metadata_field_policy.py`, `tests/tools/test_check_docs_structure.py` | Unit (existing tests, no new tests) | `uv run pytest tests/tools/test_front_matter_schema.py tests/tools/test_check_metadata_field_policy.py tests/tools/test_check_docs_structure.py -q` | All tests pass | 114 passed, recorded 20261224 |
 | Whole repository | Validation gates | `uv run python tools/run_validation_gates.py` | All gates Pass | Not run at plan time (no source change yet); run in Phase 3 |
 
@@ -175,9 +175,9 @@ N/A: no release unit — each phase validates alone: no checker couples the `gov
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `docs/00_governance/governance_02_documentation-metadata.md` allowed-values line (remove `Specification`) | Pending | — | — | |
-| 2 | Edit `schemas/doc_front_matter.json` `class` enum (remove `Specification`) | Pending | — | — | |
-| 3 | Run schema-compliance check, existing tests, and validation gates | Pending | — | — | |
+| 1 | Edit `docs/00_governance/governance_02_documentation-metadata.md` allowed-values line (remove `Specification`) | Completed | — | 20261224-134204 |  |
+| 2 | Edit `schemas/doc_front_matter.json` `class` enum (remove `Specification`) | Completed | — | 20261224-134204 |  |
+| 3 | Run schema-compliance check, existing tests, and validation gates | Completed | 20261224-131556 | 20261224-131556 | schema-compliance finding set = baseline; targeted trio 114 passed; validation gates all Pass; end-of-batch full suite run per plan-batch exception (attribution in procedure rows; owner approved) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -187,7 +187,8 @@ N/A: no release unit — each phase validates alone: no checker couples the `gov
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-124834_01_docs_00_governance_governance_02_documentation-metadata.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-124834_02_schemas_doc_front_matter.json.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -207,3 +208,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (remove `Specification` from `governance_02`); verified at `governance_02:72` | `docs/00_governance/governance_02_documentation-metadata.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes (remove `Specification` from the schema enum); verified at `schemas/doc_front_matter.json:50` | `schemas/doc_front_matter.json` | 2 | AC-1, AC-2 | `tests/tools/test_front_matter_schema.py`, `tests/tools/test_check_metadata_field_policy.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria and Testing Expectations (schema check, existing tests) | N/A: verification only, no file row | 3 | AC-2, AC-3 | `tools/check_docs_structure.py`, `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-124834 -->
