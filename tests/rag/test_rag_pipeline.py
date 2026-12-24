@@ -13,11 +13,7 @@ from rag.exceptions import RagPipelineError
 from rag.llm_prompts import _build_rerank_prompt
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
-from rag.stages.augment import (
-    _RAG_BLOCK_END,
-    _RAG_BLOCK_START,
-)
-from rag.stages.augment import (
+from rag.stage_lifecycle import (
     _format_chunks as _augment_format_chunks,
 )
 from rag.utils import (
@@ -147,7 +143,7 @@ class TestSanitizeDocument:
         assert result.counts == {}
 
 
-# ── _format_chunks (rag/stages/augment.py) ─────────────────────────────────────
+# ── _format_chunks (rag/stage_lifecycle.py) ─────────────────────────────────────
 
 
 class TestFormatChunks:
@@ -158,11 +154,11 @@ class TestFormatChunks:
 
     def test_wraps_with_start_marker(self) -> None:
         result = _augment_format_chunks([self._hit("hello")])
-        assert result.startswith(_RAG_BLOCK_START)
+        assert result.startswith(RAG_BLOCK_START)
 
     def test_wraps_with_end_marker(self) -> None:
         result = _augment_format_chunks([self._hit("hello")])
-        assert result.endswith(_RAG_BLOCK_END)
+        assert result.endswith(RAG_BLOCK_END)
 
     def test_contains_source_annotation(self) -> None:
         result = _augment_format_chunks([self._hit("hello", url="http://example.com")])
@@ -183,8 +179,8 @@ class TestFormatChunks:
 
     def test_empty_list_returns_markers_only(self) -> None:
         result = _augment_format_chunks([])
-        assert result.startswith(_RAG_BLOCK_START)
-        assert result.endswith(_RAG_BLOCK_END)
+        assert result.startswith(RAG_BLOCK_START)
+        assert result.endswith(RAG_BLOCK_END)
 
     def test_multiple_chunks_separated(self) -> None:
         chunks = [
@@ -204,8 +200,8 @@ class TestFormatChunks:
         """REQ-001/AC-1: forged end markers in content leave exactly one
         start and one end marker in the output."""
         result = _augment_format_chunks([self._hit(f"body {marker} tail")])
-        assert result.count(_RAG_BLOCK_START) == 1
-        assert result.count(_RAG_BLOCK_END) == 1
+        assert result.count(RAG_BLOCK_START) == 1
+        assert result.count(RAG_BLOCK_END) == 1
 
     def test_forged_title_yields_single_header(self) -> None:
         """REQ-002/AC-2: a title with a newline plus a fake header, a marker, and
@@ -218,8 +214,8 @@ class TestFormatChunks:
         result = _augment_format_chunks([hit])
         header_lines = [ln for ln in result.splitlines() if ln.startswith("[Source:")]
         assert len(header_lines) == 1
-        assert result.count(_RAG_BLOCK_START) == 1
-        assert result.count(_RAG_BLOCK_END) == 1
+        assert result.count(RAG_BLOCK_START) == 1
+        assert result.count(RAG_BLOCK_END) == 1
 
     def test_forged_url_yields_single_header(self) -> None:
         """REQ-002/AC-2: a url carrying a marker stays a single-line header."""
@@ -227,7 +223,7 @@ class TestFormatChunks:
         result = _augment_format_chunks([hit])
         header_lines = [ln for ln in result.splitlines() if ln.startswith("[Source:")]
         assert len(header_lines) == 1
-        assert result.count(_RAG_BLOCK_END) == 1
+        assert result.count(RAG_BLOCK_END) == 1
 
     def test_empty_title_falls_back_to_url(self) -> None:
         """REQ-002: an empty title renders the url as the header label."""
@@ -243,16 +239,8 @@ class TestFormatChunks:
         )
         assert "[Source: http://example.com | http://example.com]" in result
 
-    def test_marker_names_match_utils_constants(self) -> None:
-        """REQ-005/AC-5: the names importable from rag.stages.augment equal the
-        rag.utils constants and are unchanged."""
-        assert _RAG_BLOCK_START == RAG_BLOCK_START
-        assert _RAG_BLOCK_END == RAG_BLOCK_END
-        assert RAG_BLOCK_START == "[RAG_CONTEXT_START]"
-        assert RAG_BLOCK_END == "[RAG_CONTEXT_END]"
 
-
-# ── DESIGN-2: content-only regression tests (rag/stages/augment.py) ───────────
+# ── DESIGN-2: content-only regression tests (rag/stage_lifecycle.py) ───────────
 
 
 class TestFormatChunksDesign2:
@@ -345,7 +333,7 @@ class TestRagPipelineErrorOnDbOpen:
             side_effect=sqlite3.OperationalError("unable to open database"),
         ):
             with pytest.raises(RagPipelineError, match="DB open failed"):
-                await pipeline.augment("test query")
+                await pipeline.augment_run("test query")
 
     @pytest.mark.asyncio
     async def test_augment_returns_empty_string_on_zero_results(self) -> None:
@@ -364,12 +352,12 @@ class TestRagPipelineErrorOnDbOpen:
                 reranked=[],
                 augment_result="",
                 stage_results=[],
-                diagnostics=pipeline.last_search_diagnostics,
+                diagnostics=SearchDiagnostics(),
             )
 
         pipeline.run = mock_run
         try:
-            result = await pipeline.augment("test query")
+            result = (await pipeline.augment_run("test query")).text
         finally:
             pipeline.run = original_run
 
@@ -401,19 +389,16 @@ class TestRagPipelineErrorOnDbOpen:
                 reranked=hits,
                 augment_result=stage_block,
                 stage_results=[],
-                diagnostics=pipeline.last_search_diagnostics,
+                diagnostics=SearchDiagnostics(),
             )
 
         pipeline.run = mock_run
         try:
-            result = await pipeline.augment("test query")
+            result = (await pipeline.augment_run("test query")).text
         finally:
             pipeline.run = original_run
 
         assert result == _augment_format_chunks(hits)
-
-
-# ── RagPipeline.get_diagnostics() (rag/pipeline.py) ────────────────────────────
 
 
 def _make_pipeline_cfg(**overrides: object) -> SimpleNamespace:
@@ -446,75 +431,7 @@ def _make_pipeline_cfg(**overrides: object) -> SimpleNamespace:
     return SimpleNamespace(**defaults)
 
 
-class TestGetDiagnostics:
-    def _make_pipeline(self, **overrides: object) -> RagPipeline:
-        return RagPipeline(MagicMock(), _make_pipeline_cfg(**overrides))
-
-    def test_get_diagnostics_returns_empty_before_run(self) -> None:
-        pipeline = self._make_pipeline()
-        diag = pipeline.get_diagnostics()
-        assert diag["stage_results"] == []
-        assert diag["timings"] == {}
-        assert diag["fetch_result"] is None
-        assert diag["fallback_count"] == 0
-        assert diag["fallback_reasons"] == []
-
-    def test_get_diagnostics_reflects_last_stage_results(self) -> None:
-        from rag.stage import StageResult
-
-        pipeline = self._make_pipeline()
-        pipeline.last_stage_results = (
-            StageResult(
-                stage_name="MqeStage",
-                status="disabled",
-                elapsed_seconds=0.01,
-                fallback_reason="use_mqe=False",
-            ),
-            StageResult(
-                stage_name="SearchStage",
-                status="degraded",
-                elapsed_seconds=0.05,
-                fallback_reason="search leg failure",
-            ),
-        )
-        diag = pipeline.get_diagnostics()
-        assert diag["fallback_count"] == 1
-        assert diag["fallback_reasons"] == ["search leg failure"]
-        assert len(diag["stage_results"]) == 2
-
-    def test_get_diagnostics_serializable_with_orjson(self) -> None:
-        import orjson
-
-        pipeline = self._make_pipeline()
-        diag = pipeline.get_diagnostics()
-        encoded = orjson.dumps(diag)
-        assert isinstance(encoded, bytes)
-
-    @pytest.mark.asyncio
-    async def test_search_diagnostics_not_cumulative_across_runs(self) -> None:
-        """search_diagnostics in the payload reports the most recent run only."""
-        from unittest.mock import AsyncMock
-
-        hits = [RawHit(chunk_id=1, content="a", url="u")]
-        diag1 = SearchDiagnostics(embed_ok=1, embed_failed=1, fts_errors=2)
-        diag2 = SearchDiagnostics(embed_ok=2, embed_failed=3, fts_errors=4)
-        pipeline = self._make_pipeline()
-        with patch(
-            "rag.stages.search._search_all_queries",
-            new_callable=AsyncMock,
-            side_effect=[([hits], diag1), ([hits], diag2)],
-        ):
-            await pipeline.run("query", MagicMock())
-            payload = pipeline.get_diagnostics()["search_diagnostics"]
-            assert payload["embed_failed"] == 1
-            assert payload["fts_errors"] == 2
-            await pipeline.run("query", MagicMock())
-            payload = pipeline.get_diagnostics()["search_diagnostics"]
-            assert payload["embed_failed"] == 3
-            assert payload["fts_errors"] == 4
-
-
-# ── RagPipeline.last_outcome (rag/pipeline.py) ─────────────────────────────────
+# ── AugmentRunResult.outcome (rag/pipeline.py) ─────────────────────────────────
 
 
 class TestPipelineLastOutcome:
@@ -525,17 +442,24 @@ class TestPipelineLastOutcome:
         hits: list[RawHit],
         diagnostics: SearchDiagnostics,
         **cfg_overrides: object,
-    ) -> RagPipeline:
+    ) -> str:
+        from contextlib import nullcontext
         from unittest.mock import AsyncMock
 
         pipeline = RagPipeline(MagicMock(), _make_pipeline_cfg(**cfg_overrides))
-        with patch(
-            "rag.stages.search._search_all_queries",
-            new_callable=AsyncMock,
-            return_value=([hits], diagnostics),
+        with (
+            patch(
+                "rag.pipeline.RagDatabaseConnection",
+                lambda **kwargs: nullcontext(MagicMock()),
+            ),
+            patch(
+                "rag.stages.search._search_all_queries",
+                new_callable=AsyncMock,
+                return_value=([hits], diagnostics),
+            ),
         ):
-            await pipeline.run("query", MagicMock())
-        return pipeline
+            result = await pipeline.augment_run("query")
+        return result.outcome
 
     @staticmethod
     def _diagnostics(**overrides: int) -> SearchDiagnostics:
@@ -556,29 +480,29 @@ class TestPipelineLastOutcome:
 
     @pytest.mark.asyncio
     async def test_outcome_success(self) -> None:
-        pipeline = await self._run(
+        outcome = await self._run(
             [RawHit(chunk_id=1, content="a", url="u")], self._diagnostics()
         )
-        assert pipeline.last_outcome == "success"
+        assert outcome == "success"
 
     @pytest.mark.asyncio
     async def test_outcome_empty_when_no_hits_and_a_leg_succeeded(self) -> None:
-        pipeline = await self._run([], self._diagnostics())
-        assert pipeline.last_outcome == "empty"
+        outcome = await self._run([], self._diagnostics())
+        assert outcome == "empty"
 
     @pytest.mark.asyncio
     async def test_outcome_degraded_when_one_leg_failed(self) -> None:
-        pipeline = await self._run(
+        outcome = await self._run(
             [RawHit(chunk_id=1, content="a", url="u")],
             self._diagnostics(
                 vector_errors=1, vector_attempted=2, vector_succeeded=1, vector_hits=1
             ),
         )
-        assert pipeline.last_outcome == "degraded"
+        assert outcome == "degraded"
 
     @pytest.mark.asyncio
     async def test_outcome_failure_when_every_leg_failed(self) -> None:
-        pipeline = await self._run(
+        outcome = await self._run(
             [],
             self._diagnostics(
                 embed_ok=0,
@@ -593,7 +517,7 @@ class TestPipelineLastOutcome:
                 fts_hits=0,
             ),
         )
-        assert pipeline.last_outcome == "failure"
+        assert outcome == "failure"
 
 
 # ── _build_rerank_prompt (rag/llm_prompts.py) sanitization ─────────────────────

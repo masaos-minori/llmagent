@@ -17,7 +17,7 @@ process.
 
 Sanitization boundary (see test_f04): sanitize_document() (rag/utils.py) is
 applied at each query-path chunk-to-prompt formatting site --
-rag/stages/augment.py's chunk-formatting step, RagLLM.refine_context, and
+rag/stage_lifecycle.py's chunk-formatting step, RagLLM.refine_context, and
 _build_rerank_prompt --
 inside the RAG MCP server process, before its HTTP tool response is ever
 formed (confirmed by direct read). agent/tool_runner.py, which is what these
@@ -336,7 +336,7 @@ async def test_f04_rag_injection_pattern_sanitization_boundary() -> None:
 
     This does NOT prove tool_runner.py is missing sanitization it should
     have: sanitize_document() is applied at each query-path chunk-to-prompt
-    formatting site -- rag/stages/augment.py's chunk-formatting step,
+    formatting site -- rag/stage_lifecycle.py's chunk-formatting step,
     RagLLM.refine_context, and _build_rerank_prompt -- inside the RAG MCP
     server's own process, before the HTTP response this test mocks is ever
     formed (see module docstring).

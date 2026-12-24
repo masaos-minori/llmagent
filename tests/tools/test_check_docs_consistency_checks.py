@@ -196,7 +196,7 @@ def _docs_tree(tmp_path: Path, subfolder: str, lines: list[str]) -> Path:
 def test_new_domain_valid_reference_is_clean(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], domain: str, subfolder: str
 ) -> None:
-    docs = _docs_tree(tmp_path, subfolder, ["See `scripts/eventbus/schema.py`."])
+    docs = _docs_tree(tmp_path, subfolder, ["See `scripts/eventbus/db_conn.py`."])
     assert cdc.main(["--domain", domain, "--docs-dir", str(docs)]) == 0
     assert "No issues found." in capsys.readouterr().out
 
@@ -485,6 +485,6 @@ def test_main_fails_when_the_domain_folder_is_missing(
 def test_main_passes_when_the_domain_folder_has_a_document(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    docs = _docs_tree(tmp_path, "01_overview", ["See `scripts/eventbus/schema.py`."])
+    docs = _docs_tree(tmp_path, "01_overview", ["See `scripts/eventbus/db_conn.py`."])
     assert cdc.main(["--domain", "overview", "--docs-dir", str(docs)]) == 0
     assert "No issues found." in capsys.readouterr().out

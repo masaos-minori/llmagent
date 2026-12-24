@@ -1,4 +1,4 @@
-"""Pragma regression tests for scripts/eventbus/schema.py::_apply_eventbus_pragmas.
+"""Pragma regression tests for scripts/eventbus/db_conn.py::_apply_eventbus_pragmas.
 
 Verifies the four pragmas the EventBus layer sets on its SQLite connections.
 """
@@ -25,7 +25,7 @@ class TestApplyEventbusPragmas:
     def test_apply_eventbus_pragmas_sets_all_four_pragmas(
         self, tmp_conn: sqlite3.Connection
     ) -> None:
-        from eventbus.schema import _apply_eventbus_pragmas
+        from eventbus.db_conn import _apply_eventbus_pragmas
 
         _apply_eventbus_pragmas(tmp_conn, busy_timeout_ms=9999)
         journal_mode = tmp_conn.execute("PRAGMA journal_mode").fetchone()[0]

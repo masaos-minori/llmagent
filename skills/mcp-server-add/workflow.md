@@ -51,7 +51,7 @@ fix-and-recheck attempts per row; if a row still fails after 3 attempts, stop an
 
 | Check | On failure |
 |---|---|
-| `<prefix>_server.py` subclasses `MCPServer` (`scripts/mcp_servers/server.py`) and overrides `dispatch()` | Add the missing base class and override |
+| `<prefix>_server.py` subclasses `MCPServer` (`scripts/mcp_servers/server.py`) | Add the missing base class |
 | The `MCPServer` subclass declares `own_config_file = "<name>_mcp_server.toml"` | Add the declaration (`run_http()` then restricts `ConfigLoader` to it) |
 | It also declares `server_name`, `server_version`, `http_port`, `app_module`, and `mcp_tools` as the closest existing server does (`scripts/mcp_servers/web_search/web_search_server.py`) | Add the missing attributes; `http_port` MUST equal the assigned port (`SKILL.md` Prerequisites), because it is the port the server binds |
 | `GET /v1/tools` returns `server_key` plus every tool with the schema-2.0 fields (`mcp_03_05`) | Add the missing fields; a tool absent or invalid there is not routable |

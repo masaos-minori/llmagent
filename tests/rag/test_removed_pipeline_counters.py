@@ -99,11 +99,3 @@ def test_stage_lifecycle_has_no_cumulative_search_counters() -> None:
     )
     assert not hasattr(lifecycle, "stat_search_embed_failed")
     assert not hasattr(lifecycle, "stat_search_fts_errors")
-
-
-def test_get_diagnostics_payload_has_no_cumulative_keys() -> None:
-    """REQ-006: the get_diagnostics payload carries no cumulative counter keys."""
-    payload = _make_pipeline().get_diagnostics()
-    for name in _GUARDED_NAMES:
-        assert name not in payload
-        assert name not in payload["search_diagnostics"]

@@ -363,7 +363,6 @@ _REQUIRED_CONFIG_KEYS = frozenset(
     )
 )
 
-_OPTIONAL_CONFIG_KEYS = _KNOWN_CONFIG_KEYS - _REQUIRED_CONFIG_KEYS
 
 _CONFIG_KEY_TYPES: dict[str, type] = {
     "port": int,

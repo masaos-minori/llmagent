@@ -186,27 +186,17 @@ async def _dispatch_web_tool(
     return await dispatch_web_tool(name, args, context=context)
 
 
-def _classify_dispatch_error(output: str, error_type: str | None) -> str:
-    """Classify a non-raised DispatchResult error.
-
-    Prefer the structured ``error_type`` from DispatchResult; fall back to
-    string-prefix matching for backward compatibility with callers that do not
-    provide an error_type.
+def _classify_dispatch_error(error_type: str | None) -> str:
+    """Classify a non-raised DispatchResult error from its structured ``error_type``.
 
     Every value this returns is a member of the shared `ERROR_CODES` registry
     (`scripts/audit_store/events.py`), the closed vocabulary the audit record carries as
     `error_code` (REQ-006). The classification is a lookup against that registry, so this
     module no longer owns a copy of the set.
     """
-    if error_type is not None:
-        return error_type if error_type in ERROR_CODES else "unexpected_error"
-    if output.startswith("Validation error: "):
-        return "validation_error"
-    if output.startswith("Unknown tool: "):
-        return "unknown_tool"
-    if output == "Tool name must be a non-empty string":
-        return "invalid_tool_name"
-    return "dispatch_error"
+    if error_type is None:
+        return "dispatch_error"
+    return error_type if error_type in ERROR_CODES else "unexpected_error"
 
 
 def _classify_upstream_error(exc: WebSearchUpstreamError) -> str:
@@ -378,7 +368,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         outcome = r.outcome
         latency_ms = (time.perf_counter() - t0) * 1000
         if outcome == "error":
-            error_code = _classify_dispatch_error(r.output, r.error_type)
+            error_code = _classify_dispatch_error(r.error_type)
         return _to_call_tool_response(r)
     except ExecutionContextError as e:
         # A malformed context (e.g. a non-boolean `dry_run`) is a validation
@@ -397,9 +387,8 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         # dispatch_tool()'s `except ValueError` catch, so it is handled here
         # (unlike BrowserValidationError, a ValueError subclass that
         # dispatch_tool() always converts into an is_error=True
-        # DispatchResult first — surfaced via _classify_dispatch_error's
-        # "Validation error: " prefix match instead, same as search_web's
-        # own ValueError handling).
+        # DispatchResult first, whose error_type _classify_dispatch_error
+        # reports, same as search_web's own ValueError handling).
         outcome = "error"
         error_code = "authorization_error"
         latency_ms = (time.perf_counter() - t0) * 1000
@@ -438,15 +427,6 @@ class WebSearchMCPServer(MCPServer):
     own_config_file = WEB_SEARCH_OWN_CONFIG_FILE
     app_module = "mcp_servers.web_search.web_search_server:app"
     mcp_tools = TOOL_LIST
-
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Route a web search tool call to the appropriate handler."""
-        return await _dispatch_web_tool(name, args, context=context)
 
 
 def _enforce_posture_gate() -> None:

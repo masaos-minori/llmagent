@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class DispatchResult:
-    """Typed result from MCPServer.dispatch() and dispatch_tool.
+    """Typed result from dispatch_tool and the server dispatch helpers.
 
     Error classification taxonomy (when is_error=True):
     - ``validation_error``: input validation failure (ValueError from handler)

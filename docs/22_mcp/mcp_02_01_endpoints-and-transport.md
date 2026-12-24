@@ -32,7 +32,7 @@ To document the shared MCP protocol. It covers HTTP formats, common types, authe
 
 All servers expose these endpoints. The `/health` response varies by server (see [Server-specific health](./mcp_02_02_startup-modes-and-health.md)).
 
-Beyond these three, each server retains only non-execution diagnostics. The file-read server additionally exposes `GET /list_allowed_directories`, a diagnostic that returns resolved allowlist paths; it is retained as a sensitive diagnostic whose final disposition awaits a maintainer decision. No operation-specific execution route remains on any server — every tool runs through the single `POST /v1/call_tool` path below.
+No server defines a route beyond these three, and none has an operation-specific execution route — every tool runs through the single `POST /v1/call_tool` path below.
 
 ---
 

@@ -10,10 +10,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from rag.enums import RefinerStageName
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
-from rag.stage import PipelineRunResult
 from shared.types import MergedHit, RawHit
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -192,37 +190,6 @@ class TestRagQualityRegression:
         assert chunk_ids == [3, 1, 2]
         assert all(h.rrf_score > 0.0 for h in result.merged)
 
-    async def test_diagnostics_fusion_mode(self) -> None:
-        """Diagnostics correctly report fusion_mode for RRF and dedup_only modes."""
-        fixed_hits = [
-            RawHit(chunk_id=1, content="alpha", url="http://a/", title="A"),
-            RawHit(chunk_id=2, content="beta", url="http://b/", title="B"),
-        ]
-        diag = SearchDiagnostics(embed_ok=1, embed_failed=0)
-        mock_db = MagicMock()
-
-        # RRF mode diagnostics
-        rrf_cfg = _make_rag_cfg(use_rrf=True, use_rerank=False)
-        with patch(
-            "rag.stages.search._search_all_queries",
-            AsyncMock(return_value=([fixed_hits], diag)),
-        ):
-            pipeline_rrf = _make_pipeline(rrf_cfg)
-            await pipeline_rrf.run("query", db=mock_db)
-
-        assert pipeline_rrf.get_diagnostics()["fusion_mode"] == "rrf"
-
-        # Dedup-only mode diagnostics
-        no_rrf_cfg = _make_rag_cfg(use_rrf=False, use_rerank=False)
-        with patch(
-            "rag.stages.search._search_all_queries",
-            AsyncMock(return_value=([fixed_hits], diag)),
-        ):
-            pipeline_no_rrf = _make_pipeline(no_rrf_cfg)
-            await pipeline_no_rrf.run("query", db=mock_db)
-
-        assert pipeline_no_rrf.get_diagnostics()["fusion_mode"] == "dedup_only"
-
     async def test_diagnostics_fts_error_counts(self) -> None:
         """Diagnostics correctly report FTS error counts when FTS fails."""
         fixed_hits = [
@@ -239,132 +206,6 @@ class TestRagQualityRegression:
             result = await _make_pipeline(cfg).run("query", db=mock_db)
 
         assert result.diagnostics.fts_errors == 2
-
-    async def test_diagnostics_refiner_returned_empty(self) -> None:
-        """Diagnostics correctly report refiner_returned_empty when refiner returns empty output."""
-
-        fixed_hits = [
-            RawHit(chunk_id=1, content="alpha", url="http://a/", title="A"),
-        ]
-        diag = SearchDiagnostics(embed_ok=1, embed_failed=0)
-        mock_db = MagicMock()
-
-        with patch(
-            "rag.stages.search._search_all_queries",
-            AsyncMock(return_value=([fixed_hits], diag)),
-        ):
-            cfg = _make_rag_cfg(use_rrf=True, use_refiner=True, use_rerank=False)
-            pipeline = _make_pipeline(cfg)
-
-            async def mock_run(*args, **kwargs):
-                pipeline.last_stage_results = [
-                    dict(
-                        stage_name=RefinerStageName.REFINER.value,
-                        status="degraded",
-                        elapsed_seconds=1.0,
-                        fallback_reason="refiner_returned_empty",
-                    )
-                ]
-                return PipelineRunResult(
-                    queries=["query"],
-                    search_results=[fixed_hits],
-                    merged=[],
-                    reranked=[],
-                    augment_result="",
-                    stage_results=pipeline.last_stage_results,
-                    diagnostics=SearchDiagnostics(),
-                )
-
-            with patch.object(pipeline, "run", mock_run):
-                await pipeline.run("query", db=mock_db)
-
-        diag = pipeline.get_diagnostics()
-        assert diag["refiner_returned_empty"] == 1
-        assert diag["refiner_fallback_count"] == 1
-
-    async def test_diagnostics_refiner_exception(self) -> None:
-        """Diagnostics correctly report refiner_exception_count when refiner raises an exception."""
-
-        fixed_hits = [
-            RawHit(chunk_id=1, content="alpha", url="http://a/", title="A"),
-        ]
-        diag = SearchDiagnostics(embed_ok=1, embed_failed=0)
-        mock_db = MagicMock()
-
-        with patch(
-            "rag.stages.search._search_all_queries",
-            AsyncMock(return_value=([fixed_hits], diag)),
-        ):
-            cfg = _make_rag_cfg(use_rrf=True, use_refiner=True, use_rerank=False)
-            pipeline = _make_pipeline(cfg)
-
-            async def mock_run(*args, **kwargs):
-                pipeline.last_stage_results = [
-                    dict(
-                        stage_name=RefinerStageName.REFINER.value,
-                        status="degraded",
-                        elapsed_seconds=1.0,
-                        fallback_reason="refiner_exception: connection error",
-                    )
-                ]
-                return PipelineRunResult(
-                    queries=["query"],
-                    search_results=[fixed_hits],
-                    merged=[],
-                    reranked=[],
-                    augment_result="",
-                    stage_results=pipeline.last_stage_results,
-                    diagnostics=SearchDiagnostics(),
-                )
-
-            with patch.object(pipeline, "run", mock_run):
-                await pipeline.run("query", db=mock_db)
-
-        diag = pipeline.get_diagnostics()
-        assert diag["refiner_exception_count"] == 1
-        assert diag["refiner_fallback_count"] == 1
-
-    async def test_diagnostics_refiner_no_retry(self) -> None:
-        """Refiner failures are not retried — one failure produces one fallback."""
-
-        fixed_hits = [
-            RawHit(chunk_id=1, content="alpha", url="http://a/", title="A"),
-        ]
-        diag = SearchDiagnostics(embed_ok=1, embed_failed=0)
-        mock_db = MagicMock()
-
-        with patch(
-            "rag.stages.search._search_all_queries",
-            AsyncMock(return_value=([fixed_hits], diag)),
-        ):
-            cfg = _make_rag_cfg(use_rrf=True, use_refiner=True, use_rerank=False)
-            pipeline = _make_pipeline(cfg)
-
-            async def mock_run(*args, **kwargs):
-                pipeline.last_stage_results = [
-                    dict(
-                        stage_name=RefinerStageName.REFINER.value,
-                        status="degraded",
-                        elapsed_seconds=1.0,
-                        fallback_reason="refiner_exception: connection error",
-                    )
-                ]
-                return PipelineRunResult(
-                    queries=["query"],
-                    search_results=[fixed_hits],
-                    merged=[],
-                    reranked=[],
-                    augment_result="",
-                    stage_results=pipeline.last_stage_results,
-                    diagnostics=SearchDiagnostics(),
-                )
-
-            with patch.object(pipeline, "run", mock_run):
-                await pipeline.run("query", db=mock_db)
-
-        diag = pipeline.get_diagnostics()
-        assert diag["refiner_fallback_count"] == 1
-        assert diag["refiner_exception_count"] == 1
 
     async def test_rrf_score_values_with_known_hits(self) -> None:
         """Hit in both lists has strictly higher RRF score than hit in one list."""

@@ -577,13 +577,10 @@ class TestExecuteWithDag:
             )
         )
 
-        with patch("rag.llm_client.summarize_tool_result") as mock_summarize:
-            result = await execute_one_tool_call(
-                ctx, _pc("shell_run", {}), guard=ToolLoopGuard(ctx)
-            )
-            assert mock_summarize.call_count == 0
-            llm_text = result.llm_text
-            assert len(llm_text) <= 100 + len("\n... (truncated)")
+        result = await execute_one_tool_call(
+            ctx, _pc("shell_run", {}), guard=ToolLoopGuard(ctx)
+        )
+        assert len(result.llm_text) <= 100 + len("\n... (truncated)")
 
     @pytest.mark.asyncio
     async def test_short_output_passes_through_unchanged(self) -> None:
@@ -619,29 +616,6 @@ class TestExecuteWithDag:
 
         assert result.is_error
         assert result.llm_text == long_error_text[:10] + "\n... (truncated)"
-
-    @pytest.mark.asyncio
-    async def test_summarize_tool_result_never_called_even_when_enabled(self) -> None:
-        """The summarize path was removed; these config keys no longer exist."""
-        cfg = _cfg(
-            tool_result_max_llm_chars=4000,
-        )
-        ctx = _make_ctx(cfg)
-        text_over_old_threshold = "y" * 100
-        ctx.services_required.tools.execute = AsyncMock(
-            return_value=ToolCallResult(
-                output=text_over_old_threshold,
-                is_error=False,
-                request_id="req-1",
-                server_key="",
-            )
-        )
-
-        result = await execute_one_tool_call(
-            ctx, _pc("read_text_file", {}), guard=ToolLoopGuard(ctx)
-        )
-
-        assert result.llm_text == text_over_old_threshold
 
 
 class TestExecuteOneToolCallRecordsOnGuard:

@@ -96,10 +96,10 @@ This problem applied only to a process that delegated over HTTP. No production p
 ### Scope
 
 - **Target components**: `RagPipeline`, `AugmentRefiner`, `AugmentStage`, and the removed HTTP augment and remote call components
-- **Target processes**: any process that constructs `RagPipeline` with a non-empty `rag_query_service_url`. The rag-pipeline MCP server always constructs it with an empty `rag_query_service_url`, so it never delegates; no other production caller of the HTTP mode exists (Explicit in code — `RagPipeline` is constructed only in the rag-pipeline MCP service). The Agent REPL does not call `RagPipeline` directly, and the ingester does not use `augment()`.
+- **Target processes**: any process that constructs `RagPipeline` with a non-empty `rag_query_service_url`. The rag-pipeline MCP server always constructs it with an empty `rag_query_service_url`, so it never delegates; no other production caller of the HTTP mode exists (Explicit in code — `RagPipeline` is constructed only in the rag-pipeline MCP service). The Agent REPL does not call `RagPipeline` directly, and the ingester does not use `augment_run()`.
 - **Target data**: `rag.sqlite`
 - **Target Environment Profile**: production (the only supported execution mode; ADR-004 applies one failure-handling policy to every environment)
-- **Target APIs or processing paths**: `RagPipeline.augment()`, `AugmentStage.run()`, and the removed remote call path
+- **Target APIs or processing paths**: `RagPipeline.augment_run()`, `AugmentStage.run()`, and the removed remote call path
 
 ### Out of Scope
 
@@ -191,7 +191,7 @@ The `INV-01` to `INV-10` statements below are verbatim statements of the withdra
 
 ### Fail-Fast Conditions
 
-- When the `rag.sqlite` connection could not be opened in the in-process mode, `RagPipeline.augment()` raised `RagPipelineError` and no further fallback existed (Explicit in code — `scripts/rag/pipeline.py`)
+- When the `rag.sqlite` connection could not be opened in the in-process mode, `RagPipeline.augment_run()` raised `RagPipelineError` and no further fallback existed (Explicit in code — `scripts/rag/pipeline.py`)
 
 ### Fail-Open or Degraded Conditions
 
@@ -247,7 +247,7 @@ The gaps below describe the withdrawn design and are not current review obligati
 
 ## Implementation Notes
 
-- Withdrawn: the remote delegation code (the HTTP augment stage, the remote call function, and the result source and HTTP result kind diagnostics) and the fallback identity gate were removed. `RagPipeline.augment()` now runs the in-process pipeline only, and the rag_pipeline MCP server is the only access path to RAG. The corpus identity contract introduced by the RAGCORPUS001 amendment was also removed under Option B: the single-row `rag_corpus_meta` table, the identity reader module, the rag_pipeline MCP `corpus_identity` wire field, and the `SearchDiagnostics.corpus_generation` field are no longer part of this design.
+- Withdrawn: the remote delegation code (the HTTP augment stage, the remote call function, and the result source and HTTP result kind diagnostics) and the fallback identity gate were removed. `RagPipeline.augment_run()` now runs the in-process pipeline only, and the rag_pipeline MCP server is the only access path to RAG. The corpus identity contract introduced by the RAGCORPUS001 amendment was also removed under Option B: the single-row `rag_corpus_meta` table, the identity reader module, the rag_pipeline MCP `corpus_identity` wire field, and the `SearchDiagnostics.corpus_generation` field are no longer part of this design.
 
 See Implementation References for the current file/symbol list.
 
@@ -305,8 +305,8 @@ This ADR's former `Accepted` status used the task-level approval decision define
 
 ## Implementation References
 
-- `scripts/rag/pipeline.py` — `RagPipeline.augment()` (in-process pipeline only after the withdrawal)
-- `scripts/rag/stages/augment.py` — `AugmentStage.run()`, `_format_chunks()`
+- `scripts/rag/pipeline.py` — `RagPipeline.augment_run()` (in-process pipeline only after the withdrawal)
+- `scripts/rag/stage_lifecycle.py` — `AugmentStage.run()`, `_format_chunks()`
 
 ## Completion Checklist
 

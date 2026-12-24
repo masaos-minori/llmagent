@@ -7,8 +7,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+from mcp_servers.cicd.cicd_models import TriggerWorkflowRequest
 from mcp_servers.models import CallToolRequest
 from mcp_servers.request_contract import StrictRequestModel
+from mcp_servers.shell.shell_models import ShellRunRequest, normalize_vector
 from mcp_servers.tool_validators import (
     _MODEL_VALIDATORS,
     _VALIDATORS,
@@ -163,40 +165,17 @@ class TestGitPushValidator:
         )
 
 
-class TestTriggerWorkflowValidator:
-    def test_blank_repo_raises(self) -> None:
-        with pytest.raises(ValueError, match="repo must not be blank"):
-            validate_tool_args(
-                "trigger_workflow", {"repo": "", "workflow_id": "ci.yml"}
-            )
+class TestModelRejectsInvalidInput:
+    """Shell argv and workflow inputs are validated by their request models."""
 
-    def test_blank_workflow_id_raises(self) -> None:
-        with pytest.raises(ValueError, match="workflow_id must not be blank"):
-            validate_tool_args(
-                "trigger_workflow", {"repo": "myorg/myrepo", "workflow_id": ""}
-            )
+    @pytest.mark.parametrize("argv", ["echo hello", [], [""]])
+    def test_shell_argv_rejected(self, argv: object) -> None:
+        with pytest.raises(ValueError):
+            normalize_vector(ShellRunRequest(argv=argv).argv)
 
-    def test_valid_args_pass(self) -> None:
-        validate_tool_args(
-            "trigger_workflow", {"repo": "myorg/myrepo", "workflow_id": "ci.yml"}
-        )
-
-
-class TestShellRunValidator:
-    def test_empty_token_raises(self) -> None:
-        with pytest.raises(ValueError, match="argv must be a list of non-empty tokens"):
-            validate_tool_args("shell_run", {"argv": [""]})
-
-    def test_empty_vector_raises(self) -> None:
-        with pytest.raises(ValueError, match="argv must be a non-empty list of tokens"):
-            validate_tool_args("shell_run", {"argv": []})
-
-    def test_non_vector_form_raises(self) -> None:
-        with pytest.raises(ValueError, match="argv must be a non-empty list of tokens"):
-            validate_tool_args("shell_run", {"argv": "echo hello"})
-
-    def test_valid_vector_passes(self) -> None:
-        validate_tool_args("shell_run", {"argv": ["echo", "hello"]})
+    def test_blank_workflow_rejected(self) -> None:
+        with pytest.raises(ValueError):
+            TriggerWorkflowRequest(repo="myorg/myrepo", workflow="")
 
 
 class TestHandwrittenValidatorRunsBeforeModel:

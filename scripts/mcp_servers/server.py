@@ -26,12 +26,11 @@ from shared.security.startup_flow import mark_posture_gate_run, posture_gate_has
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from starlette.requests import Request
 
-from mcp_servers.dispatch import DispatchResult
 from mcp_servers.execution_context import (
     ExecutionContext,
     build_execution_context,
 )
-from mcp_servers.models import McpTool, ToolArgs
+from mcp_servers.models import McpTool
 
 # REQ-004 (mcproute001): the shared request-boundary check rejects a keyless
 # side-effecting /v1/call_tool before dispatch. The canonical side-effect tool set in
@@ -251,8 +250,8 @@ class MCPServer:
     """Base class for MCP servers.
 
     Subclasses declare server_name, server_version, server_key, http_host, http_port,
-    app_module, and mcp_tools as class attributes, and override dispatch(),
-    which takes an optional execution context.
+    app_module, and mcp_tools as class attributes. Tool calls are handled by each
+    server module's own `/v1/call_tool` route, not by this class.
 
     run_http() starts the HTTP server via uvicorn after an ordered bootstrap: loopback
     check, config isolation and own-config load, posture gate, dedup store, control
@@ -272,19 +271,6 @@ class MCPServer:
     mcp_tools: list[
         McpTool
     ] = []  # tool definitions; every server overrides with its TOOL_LIST
-
-    async def dispatch(
-        self,
-        name: str,
-        args: ToolArgs,
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Handle a tools/call request. Subclasses must override this.
-
-        `context` is the per-call execution context built from the request; a
-        programmatic caller may pass None and the dispatcher resolves its own.
-        """
-        raise NotImplementedError(f"{type(self).__name__}.dispatch is not implemented")
 
     def _enforce_startup_posture_gate(self) -> None:
         """Refuse to start when the server module's security posture is not validated.

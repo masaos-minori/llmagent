@@ -5,18 +5,15 @@ Shared retry-once-with-delay helper for startup.py refactor.
 Consolidates duplicated retry logic from _start_servers/_start_http_subprocess_once
 and _verify_mcp_health into a single parameterized function.
 
-A first-attempt failure is logged as a masked warning before the retry delay.
+The caller logs its own first failure before calling the helper.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
 
 from agent.shared.exceptions import StartupInterrupted
-
-T = TypeVar("T")
 
 
 async def retry_once_with_delay[T](
@@ -25,32 +22,21 @@ async def retry_once_with_delay[T](
     shutdown_event: asyncio.Event | None,
     interrupt_msg: str,
     *,
-    skip_first_attempt: bool = False,
     fatal_prefix: str,
 ) -> T:
-    """Execute *fn* once; if it raises, wait *delay* seconds and retry once.
+    """Wait *delay* seconds, then call *fn* once; the caller has already failed once.
 
-    On second failure, re-raises an instance of the original exception type
+    If that call fails, re-raises an instance of the original exception type
     (preserving its type) via constructor-safe reconstruction: a stored payload
     when available, else the fatal-prefixed, secret-masked message, else the
     original type with its args preserved without invoking the constructor.
 
     Always races against *shutdown_event*; raises StartupInterrupted if shutdown
-    fires during the retry delay.
-
-    With *skip_first_attempt* set, skip the leading immediate call and make
-    exactly one attempt after the delay. StartupInterrupted is raised without
-    calling *fn* when shutdown is already set or fires during the delay.
+    fires during the delay, or is already set, without calling *fn*.
     """
     from shared.logger import AGENT_LOG_PATH, Logger
 
     logger = Logger(__name__, AGENT_LOG_PATH)
-
-    if not skip_first_attempt:
-        try:
-            return await fn()
-        except Exception as first_err:  # noqa: BLE001 — first attempt failure triggers retry logic below
-            logger.warning(_mask_secrets(f"First attempt failed: {first_err}"))
 
     # Interruptible sleep before retry
     if shutdown_event is not None and shutdown_event.is_set():

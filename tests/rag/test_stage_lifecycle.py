@@ -23,8 +23,7 @@ from rag.llm_client import RagLLM
 from rag.models_data import RagConfigImpl
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext, PipelineRunResult
-from rag.stage_lifecycle import RagPipelineStageLifecycle
-from rag.stages.mqe import MqeStage
+from rag.stage_lifecycle import MqeStage, RagPipelineStageLifecycle
 
 
 @pytest.fixture

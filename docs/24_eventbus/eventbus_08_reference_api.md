@@ -61,7 +61,6 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/auth.py` | `Role` | `class Role` | Roles a bearer token can grant: publisher, consumer, operator, monitoring, admin. |
 |  | `Principal` | `class Principal` | Authenticated identity carrying roles, consumer grants, and token fingerprint. |
 |  | `AuthzGeneration` | `class AuthzGeneration` | Immutable authorization generation snapshot. |
-|  | `unauthorized_response` | `def unauthorized_response(detail) -> JSONResponse` | Return a standardized HTTP 401 Unauthorized response. |
 |  | `SharedConsumerTokenError` | `class SharedConsumerTokenError` | The shared consumer_token cannot be bound to one of several consumers. |
 |  | `build_and_publish_generation` | `def build_and_publish_generation(config) -> None` | Build the principals map and publish it as a new AuthzGeneration. |
 |  | `publish_generation` | `def publish_generation(new_generation) -> None` | Atomically publish a fully built AuthzGeneration. |
@@ -73,7 +72,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `effective_topics` | `def effective_topics(principal, consumer_id, requested) -> list[str]` | Return the requested topics, or the consumer's granted topics when none. |
 |  | `require_consumer_identity` | `async def require_consumer_identity(request, consumer_id, topics, principal) -> Principal` | FastAPI dependency: verify caller is authorized for consumer_id and topics. |
 |  | `attach_request_id_middleware` | `def attach_request_id_middleware(app) -> None` | Register X-Request-Id middleware on a FastAPI app. |
-| `scripts/eventbus/authz_ttl.py` | `sweep_expired_authorizations` | `def sweep_expired_authorizations(app, clock) -> AuthzGeneration \| None` | Run one expiry cycle; return the published removal generation, or None. |
+| `scripts/eventbus/authz_ttl.py` | `sweep_expired_authorizations` | `def sweep_expired_authorizations(clock) -> AuthzGeneration \| None` | Run one expiry cycle; return the published removal generation, or None. |
 |  | `authz_sweep_loop` | `async def authz_sweep_loop(app, clock) -> None` | Periodically sweep expired authorization grants (mirrors _dlq_loop). |
 | `scripts/eventbus/broker.py` | `ConsumerAlreadyConnectedError` | `class ConsumerAlreadyConnectedError` | Raised when a second connection attempts the same non-empty consumer_id. |
 |  | `SubscriberLimitReachedError` | `class SubscriberLimitReachedError` | Raised when a new subscriber would exceed `subscriber_count`. |
@@ -87,8 +86,6 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `set_shutdown_flag` | `def set_shutdown_flag() -> None` | Mark shutdown as begun. |
 |  | `is_shutting_down` | `def is_shutting_down() -> bool` | Return True once shutdown has begun. |
 |  | `clear_shutdown_flag` | `def clear_shutdown_flag() -> None` | Reset the shutdown flag at the start of a fresh app lifecycle. |
-|  | `bump_active_db_user` | `def bump_active_db_user() -> None` | Increment the count of live DB users (called by run_with_db_lock()). |
-|  | `release_active_db_user` | `def release_active_db_user() -> None` | Decrement the count of live DB users after the locked critical section. |
 |  | `open_db` | `def open_db(db_path) -> sqlite3.Connection` | Return a shared SQLite connection for the Event Bus. |
 |  | `check_db` | `def check_db(conn) -> bool` | Return True if the DB connection is usable. |
 | `scripts/eventbus/db_tools.py` | `read_db_path` | `def read_db_path() -> Path` | Return the database path from the EventBus configuration file's ``db_path``. |
@@ -147,7 +144,6 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `get_broker` | `def get_broker(request) -> EventBroker` | Return the app state broker or raise RuntimeError. |
 |  | `app_get_db` | `def app_get_db(app) -> Any` | Return app.state.db or raise RuntimeError. |
 |  | `app_get_config` | `def app_get_config(app) -> Any` | Return app.state.config or raise RuntimeError. |
-|  | `app_get_broker` | `def app_get_broker(app) -> EventBroker` | Return app.state.broker or raise RuntimeError. |
 |  | `EventBusDrainingError` | `class EventBusDrainingError` | The EventBus is shutting down and accepts no new database work. |
 |  | `run_with_db_lock` | `async def run_with_db_lock(func) -> Any` | Execute a function inside get_db_lock() via asyncio.to_thread. |
 | `scripts/eventbus/subscribe_route.py` | `resolve_subscribe_identity` | `async def resolve_subscribe_identity(request, consumer_id, topic, principal) -> Principal` | Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`. |

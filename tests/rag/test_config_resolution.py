@@ -27,7 +27,6 @@ from rag.config_resolution import (
     resolve_rag_config,
 )
 from rag.models_data import RagConfigImpl
-from rag.pipeline import RagPipeline
 from shared.config_validator import RagConfigValidator
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
@@ -124,34 +123,6 @@ def test_object_with_dict_uses_defaults_for_missing_fields(mock_validator):
     assert isinstance(result, RagConfigImpl)
     assert result.use_mqe is True
     assert result.top_k_search == 5  # default
-
-
-def test_module_cfg_fallback_when_no_loader_and_no_exception(mock_validator):
-    """When config_loader is None and no exception, ConfigLoader loads full config."""
-    result = resolve_rag_config(None, module_cfg={"use_mqe": True})
-    assert isinstance(result, RagConfigImpl)
-    # module_cfg is NOT used here; ConfigLoader loads the real config
-    assert result.use_mqe is False  # from system config, not module_cfg
-
-
-def test_module_cfg_used_as_fallback_when_config_loader_raises(mock_validator):
-    """When config_loader raises, module_cfg is used as fallback."""
-    with patch(
-        "rag.config_resolution.ConfigLoader", side_effect=ValueError("no config")
-    ):
-        result = resolve_rag_config(None, module_cfg={"use_mqe": True})
-    assert isinstance(result, RagConfigImpl)
-    assert result.use_mqe is True
-
-
-def test_config_loader_fallback_on_file_not_found(mock_validator):
-    """When config_loader raises FileNotFoundError, empty dict is used."""
-    with patch(
-        "rag.config_resolution.ConfigLoader", side_effect=FileNotFoundError("no config")
-    ):
-        result = resolve_rag_config(None)
-    assert isinstance(result, RagConfigImpl)
-    assert result.use_mqe is False  # default
 
 
 def test_validation_error_raises(mock_validator):
@@ -402,30 +373,6 @@ def test_vec_path_not_required_when_use_search_false():
     """REQ-005/AC-4: use_search=False without any vec path still resolves."""
     result = resolve_rag_config({"use_search": False})
     assert isinstance(result, RagConfigImpl)
-
-
-def test_module_cfg_layers_below_cfg_and_fills_missing(mock_validator):
-    """REQ-003/AC-3: module_cfg fills missing keys; a cfg key beats the same module_cfg key."""
-    adapter = _adapter_cfg(top_k_search=55)
-    module_cfg = {
-        "rag_db_path": "/x",
-        "sqlite_timeout": 9,
-        "mqe_n_queries": 7,
-        "top_k_search": 111,
-    }
-    result = resolve_rag_config(adapter, module_cfg=module_cfg)
-    assert result.rag_db_path == "/x"
-    assert result.sqlite_timeout == 9
-    assert result.mqe_n_queries == 7
-    assert result.top_k_search == 55
-
-
-def test_service_shape_resolves_module_cfg_db_path():
-    """REQ-005/AC-5: a service-shaped RagPipeline gets its db path from module_cfg."""
-    adapter = _adapter_cfg()
-    module_cfg = {"rag_db_path": "/x", "sqlite_timeout": 9, "mqe_n_queries": 7}
-    pipeline = RagPipeline(MagicMock(), adapter, module_cfg=module_cfg)
-    assert pipeline._rag_db_path == "/x"
 
 
 def _load_toml(name: str) -> dict[str, Any]:

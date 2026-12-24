@@ -124,28 +124,3 @@ def _validate_git_push(args: dict[str, object]) -> None:
     repo_path = args.get("repo_path", "")
     _assert_absolute_path(repo_path, "git_push")
     _assert_non_blank_str(args.get("remote", "origin"), "git_push", "remote")
-
-
-@register_validator("trigger_workflow")
-def _validate_trigger_workflow(args: dict[str, object]) -> None:
-    """Validate trigger_workflow arguments: repo and workflow_id must be non-blank."""
-    _assert_non_blank_str(args.get("repo", ""), "trigger_workflow", "repo")
-    _assert_non_blank_str(
-        args.get("workflow_id", ""), "trigger_workflow", "workflow_id"
-    )
-
-
-@register_validator("shell_run")
-def _validate_shell_run(args: dict[str, object]) -> None:
-    """Validate shell_run arguments: `argv` is the only input form and must be non-empty.
-
-    The shape rules (oversized vector, control characters, unsupported token form) are decided
-    by `normalize_vector` in the Shell model layer, which this leaf registry does not import, so
-    this validator only enforces the input form before the model layer normalizes it.
-    """
-    argv = args.get("argv")
-    if not isinstance(argv, list) or not argv:
-        raise ValueError("shell_run: argv must be a non-empty list of tokens")
-    for token in argv:
-        if not isinstance(token, str) or not token:
-            raise ValueError("shell_run: argv must be a list of non-empty tokens")

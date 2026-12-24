@@ -257,7 +257,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `summarize_dependencies` | `def summarize_dependencies(deps) -> list[str]` | Summarise dependency statuses, returning only failed required ones. |
 |  | `summarize_details` | `def summarize_details(details) -> list[str]` | Summarise detail entries, truncating large payloads. |
 | `scripts/agent/shared/models.py` | `ApprovalGrant` | `class ApprovalGrant` | Proof that the approval gate authorized one specific prepared call. |
-| `scripts/agent/shared/retry_helper.py` | `retry_once_with_delay` | `async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg, *, skip_first_attempt, fatal_prefix) -> T` | Execute *fn* once; if it raises, wait *delay* seconds and retry once. |
+| `scripts/agent/shared/retry_helper.py` | `retry_once_with_delay` | `async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg, *, fatal_prefix) -> T` | Wait *delay* seconds, then call *fn* once; the caller has already failed once. |
 |  | `interruptible_sleep` | `async def interruptible_sleep(shutdown_event, delay) -> bool` | Sleep for `delay` seconds, racing against *shutdown_event*. |
 | `scripts/agent/workflow/attempt_ops.py` | `get_owner_id` | `def get_owner_id() -> str` | Return this process's owner identity: hostname-pid-random. |
 |  | `lease_expires_from` | `def lease_expires_from(started_at, lease_duration_sec) -> str` | Derive the lease deadline from a production timestamp plus a duration. |

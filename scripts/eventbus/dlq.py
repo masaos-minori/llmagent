@@ -72,10 +72,10 @@ class DlqEventRecord:
 
 def _build_dlq_record(
     row: sqlite3.Row,
-    now: str,
+    dlq_at: str,
     consumer_delivery_failure_count: int | None = None,
 ) -> DlqEventRecord:
-    """Construct a DlqEventRecord from a SQLite row and current timestamp."""
+    """Construct a DlqEventRecord from a SQLite row and its DLQ timestamp."""
     return DlqEventRecord(
         seq=row["seq"],
         event_id=row["event_id"],
@@ -83,7 +83,7 @@ def _build_dlq_record(
         payload=orjson.loads(row["payload"]),
         producer=row["producer"],
         published_at=row["published_at"],
-        dlq_at=now,
+        dlq_at=dlq_at,
         consumer_delivery_failure_count=consumer_delivery_failure_count,
     )
 
@@ -246,16 +246,7 @@ def reconcile_missing_dlq_files(
         failure_count = (
             int(consumer_row[0]) if consumer_row and consumer_row[0] else None
         )
-        record = DlqEventRecord(
-            seq=row["seq"],
-            event_id=event_id,
-            topic=row["topic"],
-            payload=orjson.loads(row["payload"]),
-            producer=row["producer"],
-            published_at=row["published_at"],
-            dlq_at=row["dlq_at"],
-            consumer_delivery_failure_count=failure_count,
-        )
+        record = _build_dlq_record(row, row["dlq_at"], failure_count)
         try:
             _atomic_write(deadletter_dir, event_id, record)
         except OSError:
@@ -408,16 +399,7 @@ def _rebuild_event_record(
         (event_id,),
     ).fetchone()
     failure_count = int(consumer_row[0]) if consumer_row and consumer_row[0] else None
-    return DlqEventRecord(
-        seq=row["seq"],
-        event_id=row["event_id"],
-        topic=row["topic"],
-        payload=orjson.loads(row["payload"]),
-        producer=row["producer"],
-        published_at=row["published_at"],
-        dlq_at=row["dlq_at"],
-        consumer_delivery_failure_count=failure_count,
-    )
+    return _build_dlq_record(row, row["dlq_at"], failure_count)
 
 
 async def _register_failed_attempt(

@@ -1,19 +1,20 @@
 """tests/rag/test_pipeline_outcomes.py
 
-Per-run pipeline outcome derivation (RagPipeline.last_outcome).
+Per-run pipeline outcome derivation (AugmentRunResult.outcome).
 
 Covers:
 - empty / degraded / failure / success outcomes (REQ-001)
 - combined degradation retaining both stage reasons (REQ-002)
 - disabled stages excluded from the degradation count (REQ-002)
 - a failed stage skipping the later stages (REQ-002)
-- DB-open failure producing the failure outcome (REQ-001)
+- DB-open failure raising RagPipelineError (REQ-001)
 - the all-legs-failed condition evaluated on its own (REQ-001)
 """
 
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -21,6 +22,7 @@ import pytest
 from rag.exceptions import RagExpansionError, RagPipelineError, RagRerankError
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline, derive_outcome
+from rag.stage import AugmentRunResult
 from shared.types import RawHit
 
 
@@ -82,22 +84,31 @@ async def _run(
     pipeline: RagPipeline,
     search_results: list[list[RawHit]],
     diagnostics: SearchDiagnostics,
-) -> object:
-    """Run the pipeline with the search stage's repository call stubbed."""
-    with patch(
-        "rag.stages.search._search_all_queries",
-        new_callable=AsyncMock,
-        return_value=(search_results, diagnostics),
+) -> AugmentRunResult:
+    """Run augment_run() with the DB and the search repository call stubbed."""
+    with (
+        patch("rag.pipeline.RagDatabaseConnection", _fake_db),
+        patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            return_value=(search_results, diagnostics),
+        ),
     ):
-        return await pipeline.run("query", MagicMock())
+        return await pipeline.augment_run("query")
 
 
-def _statuses(pipeline: RagPipeline) -> dict[str, str]:
-    return {r["stage_name"]: r["status"] for r in pipeline.last_stage_results}
+def _statuses(result: AugmentRunResult) -> dict[str, str]:
+    return {r["stage_name"]: r["status"] for r in result.stage_results}
 
 
-def _reasons(pipeline: RagPipeline) -> dict[str, str | None]:
-    return {r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results}
+def _reasons(result: AugmentRunResult) -> dict[str, str | None]:
+    return {r["stage_name"]: r["fallback_reason"] for r in result.stage_results}
+
+
+@contextmanager
+def _fake_db(*args: object, **kwargs: object):
+    """Stand in for RagDatabaseConnection so augment_run() needs no database."""
+    yield MagicMock()
 
 
 class TestPipelineOutcomes:
@@ -105,16 +116,16 @@ class TestPipelineOutcomes:
     async def test_zero_hits_with_succeeded_leg_is_empty(self) -> None:
         """No results with a succeeded leg derives the empty outcome."""
         pipeline = _make_pipeline(_make_cfg())
-        await _run(pipeline, [[]], _diagnostics())
-        assert pipeline.last_outcome == "empty"
-        assert _statuses(pipeline)["SearchStage"] == "success"
+        result = await _run(pipeline, [[]], _diagnostics())
+        assert result.outcome == "empty"
+        assert _statuses(result)["SearchStage"] == "success"
 
     @pytest.mark.asyncio
     async def test_one_leg_failed_with_results_is_degraded(self) -> None:
         """A failed leg with usable results derives the degraded outcome."""
         hits = [[RawHit(chunk_id=1, content="a", url="u")]]
         pipeline = _make_pipeline(_make_cfg())
-        await _run(
+        result = await _run(
             pipeline,
             hits,
             _diagnostics(
@@ -124,13 +135,13 @@ class TestPipelineOutcomes:
                 vector_hits=1,
             ),
         )
-        assert pipeline.last_outcome == "degraded"
+        assert result.outcome == "degraded"
 
     @pytest.mark.asyncio
     async def test_every_leg_failed_is_failure(self) -> None:
         """Every attempted leg failed derives the failure outcome."""
         pipeline = _make_pipeline(_make_cfg())
-        await _run(
+        result = await _run(
             pipeline,
             [],
             _diagnostics(
@@ -146,8 +157,8 @@ class TestPipelineOutcomes:
                 fts_hits=0,
             ),
         )
-        assert pipeline.last_outcome == "failure"
-        assert _statuses(pipeline)["SearchStage"] == "failure"
+        assert result.outcome == "failure"
+        assert _statuses(result)["SearchStage"] == "failure"
 
     def test_all_legs_failed_without_stage_record_is_failure(self) -> None:
         """The leg condition derives failure independently of the recorded statuses.
@@ -176,10 +187,10 @@ class TestPipelineOutcomes:
     async def test_all_success_is_success(self) -> None:
         """A clean run with results derives the success outcome."""
         pipeline = _make_pipeline(_make_cfg())
-        await _run(
+        result = await _run(
             pipeline, [[RawHit(chunk_id=1, content="a", url="u")]], _diagnostics()
         )
-        assert pipeline.last_outcome == "success"
+        assert result.outcome == "success"
 
     @pytest.mark.asyncio
     async def test_combined_degradation_retains_both_reasons(self) -> None:
@@ -190,21 +201,24 @@ class TestPipelineOutcomes:
             side_effect=RagRerankError("rerank failed")
         )
         pipeline = _make_pipeline(_make_cfg(use_mqe=True, use_rerank=True), llm)
-        await _run(
+        result = await _run(
             pipeline,
             [[RawHit(chunk_id=1, content="a", url="u")]],
             _diagnostics(),
         )
 
-        statuses = _statuses(pipeline)
+        statuses = _statuses(result)
         assert statuses["MqeStage"] == "degraded"
         assert statuses["RerankStage"] == "degraded"
-        assert _reasons(pipeline)["MqeStage"] == "mqe_exception"
-        assert _reasons(pipeline)["RerankStage"] == "rerank_exception"
-        diag = pipeline.get_diagnostics()
-        assert diag["fallback_count"] == 2
-        assert diag["fallback_reasons"] == ["mqe_exception", "rerank_exception"]
-        assert pipeline.last_outcome == "degraded"
+        assert _reasons(result)["MqeStage"] == "mqe_exception"
+        assert _reasons(result)["RerankStage"] == "rerank_exception"
+        reasons = [
+            r["fallback_reason"]
+            for r in result.stage_results
+            if r["status"] == "degraded"
+        ]
+        assert reasons == ["mqe_exception", "rerank_exception"]
+        assert result.outcome == "degraded"
 
     @pytest.mark.asyncio
     async def test_disabled_stages_are_not_counted_as_degraded(self) -> None:
@@ -212,20 +226,23 @@ class TestPipelineOutcomes:
         pipeline = _make_pipeline(
             _make_cfg(use_mqe=False, use_rerank=False, use_rrf=False)
         )
-        await _run(
+        result = await _run(
             pipeline,
             [[RawHit(chunk_id=1, content="a", url="u")]],
             _diagnostics(),
         )
 
-        statuses = _statuses(pipeline)
+        statuses = _statuses(result)
         assert statuses["MqeStage"] == "disabled"
         assert statuses["RerankStage"] == "disabled"
         assert statuses["FusionStage"] == "disabled"
-        diag = pipeline.get_diagnostics()
-        assert diag["fallback_count"] == 0
-        assert diag["fallback_reasons"] == []
-        assert pipeline.last_outcome == "success"
+        reasons = [
+            r["fallback_reason"]
+            for r in result.stage_results
+            if r["status"] == "degraded"
+        ]
+        assert reasons == []
+        assert result.outcome == "success"
 
     @pytest.mark.asyncio
     async def test_failed_stage_skips_remaining_stages(self) -> None:
@@ -233,26 +250,25 @@ class TestPipelineOutcomes:
         llm = MagicMock()
         llm.expand_queries = AsyncMock(side_effect=RuntimeError("boom"))
         pipeline = _make_pipeline(_make_cfg(use_mqe=True), llm)
-        await _run(
+        result = await _run(
             pipeline,
             [[RawHit(chunk_id=1, content="a", url="u")]],
             _diagnostics(),
         )
 
-        statuses = _statuses(pipeline)
+        statuses = _statuses(result)
         assert statuses["MqeStage"] == "failure"
         skipped = [name for name, status in statuses.items() if status == "skipped"]
         assert skipped == ["SearchStage", "FusionStage", "RerankStage", "AugmentStage"]
-        assert pipeline.last_outcome == "failure"
+        assert result.outcome == "failure"
 
     @pytest.mark.asyncio
     async def test_db_open_failure_is_failure_outcome(self) -> None:
-        """DB open failure raises RagPipelineError and records the failure outcome."""
+        """DB open failure raises RagPipelineError."""
         pipeline = _make_pipeline(_make_cfg())
         with patch(
             "rag.db_connection.SQLiteHelper",
             side_effect=sqlite3.OperationalError("unable to open database"),
         ):
             with pytest.raises(RagPipelineError, match="DB open failed"):
-                await pipeline.augment("query")
-        assert pipeline.last_outcome == "failure"
+                await pipeline.augment_run("query")

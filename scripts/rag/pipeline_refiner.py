@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from collections.abc import Callable
 
 import httpx
 from shared.types import MergedHit, RankedHit, RawHit
@@ -33,7 +32,6 @@ class RefineResult:
 
 async def refine_reranked_chunks(
     llm: RagLLM,
-    on_status: Callable[[str], None],
     reranked: list[RawHit | MergedHit | RankedHit],
     query: str,
     *,
@@ -81,7 +79,6 @@ async def refine_reranked_chunks(
 
     Args:
         llm: The RagLLM instance used for refinement.
-        on_status: Callback for UI status updates (e.g. ``"refining context..."``).
         reranked: List of hit objects from the fusion/rerank stage.
         query: The original user query (used in the refiner prompt).
         max_tokens: Maximum tokens in the refined output; supplied by the caller
@@ -100,7 +97,6 @@ async def refine_reranked_chunks(
         augment: Complete fallback chain including raw-chunk formatting.
     """
     try:
-        on_status("refining context...")
         refined = await llm.refine_context(
             reranked,
             query,

@@ -6,9 +6,8 @@ RagLLM class and module-level LLM functions for the RAG pipeline.
 Provides:
   RagLLM              — LLM-based query expansion (MQE) and cross-encoder reranking
   get_embedding       — convert text to a float embedding vector
-  summarize_tool_result — shorten long tool output for LLM context
 
-Import from here:  from rag.llm_client import RagLLM, get_embedding, summarize_tool_result
+Import from here:  from rag.llm_client import RagLLM, get_embedding
 """
 
 from __future__ import annotations
@@ -18,16 +17,11 @@ from typing import Any, cast
 
 import httpx
 import orjson
-from shared.config_loader import ConfigLoader
-from shared.json_utils import (
-    dumps as _json_dumps,
-)
 from shared.json_utils import (
     extract_llm_content,
     parse_http_json,
     parse_http_json_value,
 )
-from shared.llm_client import build_embed_url, build_llm_url
 from shared.types import (
     LLMMessage,
     RagConfig,
@@ -48,10 +42,6 @@ from rag.llm_prompts import (
     _REFINER_TEMPERATURE,
     _RERANK_MAX_TOKENS,
     _RERANK_TEMPERATURE,
-    _SUMMARIZE_INPUT_MAX_CHARS,
-    _SUMMARIZE_MAX_TOKENS,
-    _SUMMARIZE_PROMPT_TEMPLATE,
-    _SUMMARIZE_TEMPERATURE,
     MqeParseError,
     _apply_rerank_scores,
     _build_rerank_prompt,
@@ -61,36 +51,6 @@ from rag.llm_prompts import (
 from rag.utils import chunk_label, format_chunk_content
 
 logger = logging.getLogger(__name__)
-
-# Module-level cached llm_url; loaded once and reused across calls.
-_llm_url_cache: str | None = None
-_embed_url_cache: str | None = None
-
-
-def _get_cached_llm_url() -> str:
-    """Return the cached llm_url, loading from config on first call."""
-    global _llm_url_cache
-    if _llm_url_cache is None:
-        try:
-            cfg = ConfigLoader().load_all()
-            _llm_url_cache = build_llm_url(cfg.get("llm_url", ""))
-        except FileNotFoundError, ValueError:
-            _llm_url_cache = ""
-    assert _llm_url_cache is not None
-    return _llm_url_cache
-
-
-def _get_cached_embed_url() -> str:
-    """Return the cached embed_url, loading from config on first call."""
-    global _embed_url_cache
-    if _embed_url_cache is None:
-        try:
-            cfg = ConfigLoader().load_all()
-            _embed_url_cache = build_embed_url(cfg.get("embed_url", ""))
-        except FileNotFoundError, ValueError:
-            _embed_url_cache = ""
-    assert _embed_url_cache is not None
-    return _embed_url_cache
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -217,29 +177,6 @@ class RagLLM:
         reranked: list[Any] = result
         return reranked
 
-    async def summarize_tool_result(
-        self,
-        text: str,
-        tool_name: str,
-        args: dict[str, object],
-    ) -> str:
-        """Summarize a long tool result via LLM (3-5 sentences).
-
-        Raises on any HTTP or parse failure — callers decide how to handle.
-        """
-        text_preview = text[:_SUMMARIZE_INPUT_MAX_CHARS]
-        args_str = _json_dumps(args)[:200]
-        prompt = _SUMMARIZE_PROMPT_TEMPLATE.format(
-            tool_name=tool_name,
-            args_str=args_str,
-            text_preview=text_preview,
-        )
-        return await self._call_llm(
-            [{"role": "user", "content": prompt}],
-            _SUMMARIZE_TEMPERATURE,
-            _SUMMARIZE_MAX_TOKENS,
-        )
-
     async def refine_context(
         self,
         chunks: list[RagHit],
@@ -312,26 +249,8 @@ async def get_embedding(
     return embedding
 
 
-async def summarize_tool_result(
-    text: str,
-    tool_name: str,
-    args: dict[str, object],
-    client: httpx.AsyncClient,
-    llm_url: str | None = None,
-) -> str:
-    """Tool result summarization. Delegates to RagLLM.
-
-    llm_url: if None, uses cached config value (loaded once per process).
-    Raises on LLM call failure.
-    """
-    if llm_url is None:
-        llm_url = _get_cached_llm_url()
-    return await RagLLM(client, llm_url).summarize_tool_result(text, tool_name, args)
-
-
 __all__ = [
     "RagHit",
     "RagLLM",
     "get_embedding",
-    "summarize_tool_result",
 ]

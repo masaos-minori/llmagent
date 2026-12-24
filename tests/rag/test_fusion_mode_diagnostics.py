@@ -1,5 +1,5 @@
 """tests/test_fusion_mode_diagnostics.py
-Verifies fusion_mode in get_diagnostics() and FusionStage logger.info.
+Verifies the FusionStage logger.info line.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ import logging
 
 import pytest
 from rag.stage import PipelineContext
-from rag.stages.fusion import FusionStage
+from rag.stage_lifecycle import FusionStage
 
 
 def _make_pipeline(use_rrf: bool):
@@ -46,25 +46,11 @@ def _make_pipeline(use_rrf: bool):
     return RagPipeline(MagicMock(), cfg)
 
 
-def test_fusion_mode_rrf():
-    """use_rrf=True -> get_diagnostics()['fusion_mode'] == 'rrf'."""
-    pipeline = _make_pipeline(use_rrf=True)
-    diag = pipeline.get_diagnostics()
-    assert diag["fusion_mode"] == "rrf"
-
-
-def test_fusion_mode_dedup_only():
-    """use_rrf=False -> get_diagnostics()['fusion_mode'] == 'dedup_only'."""
-    pipeline = _make_pipeline(use_rrf=False)
-    diag = pipeline.get_diagnostics()
-    assert diag["fusion_mode"] == "dedup_only"
-
-
 @pytest.mark.asyncio
 async def test_fusion_stage_logs_info_on_dedup(caplog):
     """FusionStage.run() with use_rrf=False logs INFO about dedup mode."""
     stage = FusionStage(rrf_k=60, use_rrf=False)
     ctx = PipelineContext(query="test", search_results=[[]])
-    with caplog.at_level(logging.INFO, logger="rag.stages.fusion"):
+    with caplog.at_level(logging.INFO, logger="rag.stage_lifecycle"):
         await stage.run(ctx)
     assert any("dedup-only mode" in r.message for r in caplog.records)

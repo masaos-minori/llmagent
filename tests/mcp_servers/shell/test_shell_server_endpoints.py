@@ -4,7 +4,7 @@ Characterization tests for scripts/mcp_servers/shell/shell_server.py's FastAPI w
   - GET  /v1/tools
   - POST /v1/call_tool (success and unknown-tool paths, and the audit record's
     session_id/request_id field order)
-  - ShellMCPServer.dispatch()
+  - _dispatch_shell_tool()
 
 These tests lock the current, observed behavior of the thin FastAPI wiring layer before
 refactoring. They monkeypatch the module-level `_service` singleton so no real subprocess
@@ -504,16 +504,15 @@ class TestErrorEnvelope:
         assert record["error_code"] == denial.code
 
 
-class TestShellMCPServerDispatch:
+class TestDispatchShellToolRouting:
     @pytest.mark.asyncio
     async def test_dispatch_routes_through_service_table(
         self, fake_service: _FakeService
     ) -> None:
         handler = AsyncMock(return_value="dispatched")
         fake_service._dispatch_table["shell_run"] = handler
-        server = shell_server.ShellMCPServer()
         # shell_run is side-effecting: the programmatic path needs a keyed context.
-        result = await server.dispatch(
+        result = await shell_server._dispatch_shell_tool(
             "shell_run",
             {"argv": ["git", "log"]},
             context=ExecutionContext.for_programmatic_call(
@@ -561,7 +560,7 @@ class TestShellMCPServerDispatch:
             "mcp_servers.shell.subprocess_runner.asyncio.create_subprocess_exec",
             side_effect=RuntimeError("a preview must not create a process"),
         ):
-            result = await shell_server.ShellMCPServer().dispatch(
+            result = await shell_server._dispatch_shell_tool(
                 "shell_run",
                 args,
                 context=ExecutionContext.for_programmatic_call("shell_run", args, key),

@@ -254,12 +254,7 @@ def summarize_details(details: list[dict[str, object]]) -> list[str]:
         status = d.get("status") or "unknown"
         extra = d.get("data") or d.get("details") or ""
         if extra:
-            if isinstance(extra, str):
-                extra_str = _truncate(extra, _MAX_DETAIL_SUMMARY_LEN)
-            else:
-                extra_str = _truncate(
-                    str(extra)[:_MAX_DETAIL_SUMMARY_LEN], _MAX_DETAIL_SUMMARY_LEN
-                )
+            extra_str = _truncate(str(extra), _MAX_DETAIL_SUMMARY_LEN)
             summaries.append(f"{component} ({status}): {extra_str}")
         else:
             summaries.append(f"{component}: {status}")

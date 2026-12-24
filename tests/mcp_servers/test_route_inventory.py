@@ -23,10 +23,9 @@ from tests.mcp_servers._route_inventory import (
 from tests.mcp_servers._server_inventory import server_modules
 
 # (module, approved non-execution GET set) for every MCP app, from the shared server
-# inventory. Every app approves the two standard diagnostics; the read app additionally
-# retains /list_allowed_directories (AC-4 disposition).
+# inventory. Every app approves the two standard diagnostics only.
 _READ_APP = "mcp_servers.file.read_server"
-_READ_APPROVED = {"/health", "/v1/tools", "/list_allowed_directories"}
+_READ_APPROVED = {"/health", "/v1/tools"}
 _APPS: Sequence[tuple[str, set[str]]] = [
     (
         module,

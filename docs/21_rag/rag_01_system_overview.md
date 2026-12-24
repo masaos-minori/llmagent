@@ -54,7 +54,7 @@ Provides document retrieval augmentation for LLM agents by crawling web pages an
 
 - **Component Responsibilities**:
   - Ingestion: Admin/Operator initiates crawling via `crawler.py`; `WebCrawler` performs BFS crawl of same-origin URLs producing `{yyyymmddhhmmss}-{slug}-{hash8}.json` artifacts; `ChunkSplitter` splits crawled content using language-aware strategies (JA: Sudachi / EN: sentence / code: blank-line); `RagIngester` generates embeddings via embed-llm and upserts into SQLite; processed chunks are moved to `rag-src/registered/`.
-  - Query: the Agent calls the `rag_run_pipeline` MCP tool; `RagPipelineMCPService` calls `RagPipeline.augment(query)`; RagPipeline executes the MQE → Search → Fusion → Rerank → Augment stages, followed by the optional Refiner; KNN + BM25 search operates over `rag.sqlite`.
+  - Query: the Agent calls the `rag_run_pipeline` MCP tool; `RagPipelineMCPService` calls `RagPipeline.augment_run(query)`; RagPipeline executes the MQE → Search → Fusion → Rerank → Augment stages, followed by the optional Refiner; KNN + BM25 search operates over `rag.sqlite`.
 - **Owned State**: `crawler.py` owns crawled JSON artifacts; `chunk_splitter.py` owns chunked JSON artifacts; `rag-src/registered/` owns the post-ingestion staging area (see Retention of `registered/` below). RagPipeline owns the query execution lifecycle; SQLite (`rag.sqlite`) owns the vector store layer.
 - **Allowed Dependency Direction**: Ingestion: Admin → crawler.py → chunk_splitter.py → ingester.py → rag-src/registered/. Query: Agent → MCP → RagPipeline → KNN + BM25 → SQLite. No circular dependencies among pipeline stages.
 - **Process Separation**: Each ingestion stage (`crawler.py`, `chunk_splitter.py`, `ingester.py`) is a separate script with its own `main()` entry point and its own configuration file, and the stages hand off work through files (crawled JSON, chunked JSON, `rag-src/registered/`) rather than in-process calls, so each stage can be run, re-run or restarted on its own. In the Query Pipeline, the MCP server operates independently of the agent lifecycle; each stage can be updated or restarted without affecting the entire system.
@@ -118,7 +118,7 @@ Stages: MQE → Search → Fusion → Rerank → Augment, followed by the option
 - **Rerank**: Cross-Encoder reranking — re-scores fused results using a Cross-Encoder model for higher precision.
 - **Augment**: Context formatting — formats retrieved chunks into a prompt-ready block with URL/title metadata and sanitizes injection patterns.
 
-**Entrypoint:** `RagPipeline.augment(query) -> str`
+**Entrypoint:** `RagPipeline.augment_run(query) -> AugmentRunResult`
 **Caller:** `RagPipelineMCPService.run_pipeline()` (`scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`), reached by the Agent through the `rag_run_pipeline` MCP tool
 
 ### Semantic Cache
@@ -173,7 +173,7 @@ Chunk-size, chunk-overlap, crawl-depth, and max-pages bounds exist to keep chunk
 
 - **rag-pipeline MCP server (`rag_pipeline_server.py`)**: HTTP routing and request/response formatting; translates `RagPipelineServiceError` into error responses.
 - **`RagPipelineMCPService` (`rag_pipeline_service.py`)**: pipeline orchestration, lifecycle (start/stop), result formatting for MCP tool responses, and the tool-name dispatch.
-- **`RagPipeline` (`scripts/rag/pipeline.py`)**: core search logic and stage execution, the `augment()` chain (search → refiner → raw chunks), and diagnostics collection.
+- **`RagPipeline` (`scripts/rag/pipeline.py`)**: core search logic and stage execution, and the `augment_run()` chain (search → refiner → raw chunks).
 
 The interaction flow is: MCP client → HTTP routing → service orchestration → pipeline execution. For details see `docs/21_rag/rag_03_01_query_pipeline-overview.md`.
 

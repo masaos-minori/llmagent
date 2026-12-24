@@ -11,10 +11,12 @@ import httpx
 import pytest
 from rag.models_data import RagConfigImpl
 from rag.stage import PipelineContext
-from rag.stage_lifecycle import RagPipelineStageLifecycle
-from rag.stages.augment import AugmentStage
-from rag.stages.fusion import FusionStage
-from rag.stages.mqe import MqeStage
+from rag.stage_lifecycle import (
+    AugmentStage,
+    FusionStage,
+    MqeStage,
+    RagPipelineStageLifecycle,
+)
 from rag.stages.rerank import RerankStage
 from rag.stages.search import SearchStage
 
@@ -97,7 +99,7 @@ def _make_lifecycle(cfg: RagConfigImpl) -> RagPipelineStageLifecycle:
 
 
 # ---------------------------------------------------------------------------
-# MqeStage (rag/stages/mqe.py)
+# MqeStage (rag/stage_lifecycle.py)
 # ---------------------------------------------------------------------------
 
 
@@ -244,7 +246,7 @@ class TestSearchStage:
 
 
 # ---------------------------------------------------------------------------
-# FusionStage (rag/stages/fusion.py)
+# FusionStage (rag/stage_lifecycle.py)
 # ---------------------------------------------------------------------------
 
 
@@ -349,7 +351,7 @@ class TestRerankStage:
 
 
 # ---------------------------------------------------------------------------
-# AugmentStage (rag/stages/augment.py)
+# AugmentStage (rag/stage_lifecycle.py)
 # ---------------------------------------------------------------------------
 
 
@@ -427,14 +429,14 @@ class TestAugmentStage:
 
 
 # ---------------------------------------------------------------------------
-# RagPipeline.last_timings (rag/pipeline.py)
+# RagPipeline.run() timings (rag/pipeline.py)
 # ---------------------------------------------------------------------------
 
 
-class TestRagPipelineLastTimings:
+class TestRagPipelineTimings:
     @pytest.mark.asyncio
-    async def test_last_timings_populated_after_run(self) -> None:
-        """run() must populate last_timings with one float entry per stage."""
+    async def test_timings_populated_after_run(self) -> None:
+        """run() must report timings with one float entry per stage."""
         import httpx
         from rag.pipeline import RagPipeline
 
@@ -457,41 +459,12 @@ class TestRagPipelineLastTimings:
                 del inst.get_status
                 M.return_value = inst
 
-            await pipeline.run("test query", mock_db)
+            result = await pipeline.run("test query", mock_db)
 
-        assert len(pipeline.last_timings) == 5
-        for elapsed in pipeline.last_timings.values():
+        assert len(result.timings) == 5
+        for elapsed in result.timings.values():
             assert isinstance(elapsed, float)
             assert elapsed >= 0.0
-
-    @pytest.mark.asyncio
-    async def test_last_timings_reset_on_each_run(self) -> None:
-        """last_timings from a previous run must not leak into the next run."""
-        import httpx
-        from rag.pipeline import RagPipeline
-
-        http = MagicMock(spec=httpx.AsyncClient)
-        pipeline = RagPipeline(http, _make_rag_cfg())
-        pipeline.last_timings = {"stale_stage": 99.9}
-        mock_db = MagicMock()
-
-        noop = AsyncMock()
-        with (
-            patch("rag.stage_lifecycle.MqeStage") as MockMqe,
-            patch("rag.stage_lifecycle.SearchStage") as MockSearch,
-            patch("rag.stage_lifecycle.FusionStage") as MockFusion,
-            patch("rag.stage_lifecycle.RerankStage") as MockRerank,
-            patch("rag.stage_lifecycle.AugmentStage") as MockAugment,
-        ):
-            for M in (MockMqe, MockSearch, MockFusion, MockRerank, MockAugment):
-                inst = MagicMock()
-                inst.run = noop
-                del inst.get_status
-                M.return_value = inst
-
-            await pipeline.run("second query", mock_db)
-
-        assert "stale_stage" not in pipeline.last_timings
 
 
 # ---------------------------------------------------------------------------
@@ -540,7 +513,7 @@ class TestMqeFallbackIntegration:
     async def test_mqe_exception_uses_original_query(self) -> None:
         """When MQE raises an exception, ctx.queries should contain the original query."""
         from rag.exceptions import RagExpansionError
-        from rag.stages.mqe import MqeStage
+        from rag.stage_lifecycle import MqeStage
 
         cfg = _make_rag_cfg(use_mqe=True)
 
@@ -559,7 +532,7 @@ class TestMqeFallbackIntegration:
     async def test_mqe_exception_fallback_status_recorded(self) -> None:
         """When MQE raises an exception, StageResult should indicate fallback."""
         from rag.exceptions import RagExpansionError
-        from rag.stages.mqe import MqeStage
+        from rag.stage_lifecycle import MqeStage
 
         cfg = _make_rag_cfg(use_mqe=True)
 
@@ -579,7 +552,7 @@ class TestMqeFallbackIntegration:
     async def test_mqe_exception_search_still_runs(self) -> None:
         """When MQE raises an exception, SearchStage should still execute with the original query."""
         from rag.exceptions import RagExpansionError
-        from rag.stages.mqe import MqeStage
+        from rag.stage_lifecycle import MqeStage
         from rag.stages.search import SearchStage
 
         cfg = _make_rag_cfg(use_mqe=True, top_k_search=5)
@@ -639,7 +612,7 @@ class TestRerankFallbackIntegration:
     async def test_rerank_exception_augment_produces_output(self) -> None:
         """When rerank raises an exception, AugmentStage should produce valid output from fallback hits."""
         from rag.exceptions import RagRerankError
-        from rag.stages.augment import AugmentStage
+        from rag.stage_lifecycle import AugmentStage
         from rag.stages.rerank import RerankStage
 
         cfg = _make_rag_cfg(
@@ -677,7 +650,7 @@ class TestNormalPathUnaffected:
     @pytest.mark.asyncio
     async def test_normal_path_mqe_success(self) -> None:
         """The normal path without MQE exceptions should behave identically to before."""
-        from rag.stages.mqe import MqeStage
+        from rag.stage_lifecycle import MqeStage
 
         cfg = _make_rag_cfg(use_mqe=True)
 

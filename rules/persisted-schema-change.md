@@ -8,7 +8,7 @@ recipe below). Framework files are cited by path only; read them for current fac
 
 Framework files: `scripts/shared/schema_fingerprint.py` (shape fingerprint; `assert_matches` is
 the only mechanism that accepts or refuses a persisted database), `scripts/db/schema_sql.py` and
-`scripts/eventbus/schema.sql` (canonical DDL), `scripts/eventbus/schema.py::_init_schema` and
+`scripts/eventbus/schema.sql` (canonical DDL), `scripts/eventbus/db_conn.py::_init_schema` and
 `scripts/eventbus/db_conn.py::open_db` (startup apply path), and `scripts/eventbus/db_tools.py`
 (`ensure` CLI). Historical note: the migration runner and registry (`scripts/shared/db_migrations.py`,
 `scripts/db/migrations_workflow.py`, `scripts/eventbus/migrations.py`, `scripts/eventbus/migrate.py`)

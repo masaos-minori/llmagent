@@ -10,7 +10,6 @@ from enum import StrEnum
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -92,15 +91,6 @@ _PER_ROLE_TOKEN_FIELDS: tuple[tuple[str, Role], ...] = (
     ("operator_token", Role.OPERATOR),
     ("monitoring_token", Role.MONITORING),
 )
-
-
-def unauthorized_response(detail: str = "Unauthorized") -> JSONResponse:
-    """Return a standardized HTTP 401 Unauthorized response."""
-    return JSONResponse(
-        content={"error": "Unauthorized", "detail": detail},
-        status_code=401,
-        headers={"WWW-Authenticate": 'Bearer realm="eventbus"'},
-    )
 
 
 def _derive_token_fingerprint(token: str) -> str:

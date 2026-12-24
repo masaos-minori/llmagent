@@ -60,11 +60,9 @@ class TestStageObservability:
         cfg = _make_cfg(use_mqe=False)
         pipeline = _make_pipeline(cfg)
         db = MagicMock()
-        await pipeline.run("test query", db)
-        statuses = {r["stage_name"]: r["status"] for r in pipeline.last_stage_results}
-        reasons = {
-            r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
-        }
+        result = await pipeline.run("test query", db)
+        statuses = {r["stage_name"]: r["status"] for r in result.stage_results}
+        reasons = {r["stage_name"]: r["fallback_reason"] for r in result.stage_results}
         assert statuses["MqeStage"] == "disabled"
         assert reasons["MqeStage"] == "use_mqe=False"
 
@@ -76,11 +74,9 @@ class TestStageObservability:
         pipeline._llm = MagicMock()
         pipeline._llm.expand_queries = AsyncMock(return_value=["test query"])
         db = MagicMock()
-        await pipeline.run("test query", db)
-        statuses = {r["stage_name"]: r["status"] for r in pipeline.last_stage_results}
-        reasons = {
-            r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
-        }
+        result = await pipeline.run("test query", db)
+        statuses = {r["stage_name"]: r["status"] for r in result.stage_results}
+        reasons = {r["stage_name"]: r["fallback_reason"] for r in result.stage_results}
         assert statuses["SearchStage"] == "success"
         assert reasons["SearchStage"] is None
 
@@ -90,26 +86,24 @@ class TestStageObservability:
         cfg = _make_cfg(use_rerank=False)
         pipeline = _make_pipeline(cfg)
         db = MagicMock()
-        await pipeline.run("test query", db)
-        statuses = {r["stage_name"]: r["status"] for r in pipeline.last_stage_results}
-        reasons = {
-            r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
-        }
+        result = await pipeline.run("test query", db)
+        statuses = {r["stage_name"]: r["status"] for r in result.stage_results}
+        reasons = {r["stage_name"]: r["fallback_reason"] for r in result.stage_results}
         assert statuses["RerankStage"] == "disabled"
         assert reasons["RerankStage"] == "use_rerank=False"
 
     @pytest.mark.asyncio
     async def test_all_stages_recorded_with_elapsed(self) -> None:
-        """Every pre-augment stage and AugmentStage appear in last_stage_results with non-negative elapsed."""
+        """Every pre-augment stage and AugmentStage appear in the stage results with non-negative elapsed."""
         cfg = _make_cfg(use_mqe=False, use_rrf=True, use_rerank=False)
         pipeline = _make_pipeline(cfg)
         db = MagicMock()
-        await pipeline.run("test query", db)
-        names = [r["stage_name"] for r in pipeline.last_stage_results]
+        result = await pipeline.run("test query", db)
+        names = [r["stage_name"] for r in result.stage_results]
         assert "MqeStage" in names
         assert "SearchStage" in names
         assert "FusionStage" in names
         assert "RerankStage" in names
         assert "AugmentStage" in names
-        for r in pipeline.last_stage_results:
+        for r in result.stage_results:
             assert r["elapsed_seconds"] >= 0.0

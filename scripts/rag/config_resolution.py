@@ -1,5 +1,5 @@
 """scripts/rag/config_resolution.py — Provides configuration resolution with priority ordering:
-CLI args > env vars > YAML config > defaults.
+caller values > built-in defaults.
 
 `_DEFAULTS_FOR_ALL` owns the rag-layer defaults this resolver applies, including
 `rrf_k`. The rag-pipeline MCP process supplies its own values through
@@ -7,11 +7,10 @@ CLI args > env vars > YAML config > defaults.
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from db.config import DEFAULT_SQLITE_BUSY_TIMEOUT_MS, DEFAULT_SQLITE_TIMEOUT
-from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 from shared.types import RagConfig
 
@@ -104,44 +103,11 @@ _DEFAULTS_FOR_ALL = {
 }
 
 
-def _load_raw_cfg(
-    cfg: RagConfig,
-    module_cfg: dict | None,
-    config_loader: Callable[[], dict[str, Any]] | None,
-) -> dict[str, Any]:
-    """Layer the raw config source into a new dict and return it.
-
-    For a dict or object ``cfg`` the passed ``module_cfg`` values are the base and
-    the caller's ``cfg`` values win; for ``None`` cfg delegates to
-    `_load_from_loader`. Never mutates the caller's dict, its ``__dict__``,
-    ``module_cfg``, or the loader's returned dict.
-    """
-    module = module_cfg or {}
+def _load_raw_cfg(cfg: RagConfig) -> dict[str, Any]:
+    """Return the caller's dict or object values as a new dict, never mutating it."""
     if isinstance(cfg, dict):
-        return {**module, **cfg}
-    if cfg is not None and hasattr(cfg, "__dict__"):
-        return {**module, **vars(cfg)}
-    return _load_from_loader(config_loader, module)
-
-
-def _load_from_loader(
-    config_loader: Callable[[], dict[str, Any]] | None,
-    module: dict[str, Any],
-) -> dict[str, Any]:
-    """Load raw config via ``config_loader``, falling back to ``module``.
-
-    Defaults to the config loader when none is passed; on a loader error yields an
-    empty dict, and an empty result falls back to a copy of ``module``.
-    """
-    if config_loader is None:
-        config_loader = lambda: ConfigLoader().load_all()  # noqa: E731 — closure capture requires lambda; cannot use def inside try block
-    try:
-        raw = config_loader()
-    except FileNotFoundError, ValueError:
-        raw = {}
-    if not raw:
-        raw = dict(module)
-    return raw
+        return dict(cfg)
+    return dict(vars(cfg))
 
 
 def _apply_defaults(raw: dict[str, Any]) -> dict[str, Any]:
@@ -186,28 +152,11 @@ def _require_search_fields(filtered_cfg: dict[str, Any]) -> None:
         )
 
 
-def resolve_rag_config(
-    cfg: RagConfig,
-    *,
-    module_cfg: dict | None = None,
-    config_loader: Callable[[], dict[str, Any]] | None = None,
-) -> RagConfigImpl:
-    """Resolve RAG configuration from multiple sources with priority ordering.
+def resolve_rag_config(cfg: RagConfig) -> RagConfigImpl:
+    """Resolve RAG configuration from the caller's values over the built-in defaults.
 
-    Priority order:
-      1. cfg if already a RagConfigImpl (returned directly)
-      2. cfg as dict (layered over module_cfg, then defaults)
-      3. cfg as object with __dict__ (layered over module_cfg, then defaults)
-      4. module_cfg passed explicitly (used for keys the caller omits)
-      5. config_loader() callable (defaults to ConfigLoader().load_all())
-
-    For a dict or object cfg the caller's values take precedence over module_cfg,
-    which takes precedence over the built-in defaults; resolution writes into a new
-    mapping and never mutates the caller's input. For a None cfg the config loader
-    runs first and module_cfg is only a fallback.
-
-    When config_loader raises FileNotFoundError or ValueError, returns empty dict
-    as fallback (same behavior as the removed _ModuleConfig.get()).
+    ``cfg`` is a ``RagConfigImpl`` (returned directly), a dict, or an object with
+    ``__dict__``. Resolution writes into a new mapping and never mutates the input.
 
     Returns a validated RagConfigImpl populated with defaults for any missing fields. The
     capacity keys are resolved with the same mechanism but are not DTO fields, so they are not
@@ -223,7 +172,7 @@ def resolve_rag_config(
     if isinstance(cfg, RagConfigImpl):
         return cfg
 
-    raw_cfg = _load_raw_cfg(cfg, module_cfg, config_loader)
+    raw_cfg = _load_raw_cfg(cfg)
     filtered_cfg = _apply_defaults(raw_cfg)
     validator = RagConfigValidator()
     # Validate the raw layered dict: _apply_defaults drops unknown keys, so a removed

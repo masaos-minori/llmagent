@@ -127,12 +127,12 @@ class TestTTLExpirySweep:
 
         clock, advance = injectable_clock(start=effective_at)
         # Not yet expired: the sweep publishes nothing.
-        assert sweep_expired_authorizations(gen_client.app, clock) is None
+        assert sweep_expired_authorizations(clock) is None
         assert current_generation() is granted
 
         advance(3601)
         with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-            new_gen = sweep_expired_authorizations(gen_client.app, clock)
+            new_gen = sweep_expired_authorizations(clock)
 
         assert new_gen is not None
         assert current_generation() is new_gen
@@ -165,7 +165,7 @@ class TestTTLExpirySweep:
         granted = _require_generation()
         clock, _ = injectable_clock(start=resp.json()["effective_at"])
         with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-            assert sweep_expired_authorizations(gen_client.app, clock) is None
+            assert sweep_expired_authorizations(clock) is None
         assert mock_log.call_count == 0
         assert current_generation() is granted
 
@@ -203,7 +203,7 @@ class TestTTLExpirySweep:
         granted = _require_generation()
         advance(3601)
         with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-            result = sweep_expired_authorizations(gen_client.app, clock)
+            result = sweep_expired_authorizations(clock)
 
         assert result is None
         assert mock_log.call_count == 0
@@ -241,7 +241,7 @@ class TestTTLExpirySweep:
         clock, advance = injectable_clock(start=granted.effective_at)
         advance(3601)
         with pytest.raises(ValueError, match="principal build failed"):
-            sweep_expired_authorizations(gen_client.app, clock)
+            sweep_expired_authorizations(clock)
 
         assert current_generation() is granted
         assert granted.generation == _require_generation().generation
@@ -315,7 +315,7 @@ class TestTTLExpiryIsNotDecommission:
         assert resp.status_code == 200
         clock, advance = injectable_clock(start=resp.json()["effective_at"])
         advance(3601)
-        expired = sweep_expired_authorizations(gen_client.app, clock)
+        expired = sweep_expired_authorizations(clock)
 
         # The expiry did run: the grant is gone from the in-force generation.
         assert expired is not None
@@ -411,7 +411,7 @@ class TestRestartBaselineAudit:
             assert granted.status_code == 200
             clock, advance = injectable_clock(start=granted.json()["effective_at"])
             advance(3601)
-            assert sweep_expired_authorizations(client.app, clock) is not None
+            assert sweep_expired_authorizations(clock) is not None
 
             grants = current_principals()[CONSUMER_TOKEN].consumer_grants
             assert baseline_pair not in grants
@@ -527,7 +527,7 @@ def test_sweep_audit_record_uses_internal_identifier(gen_client: TestClient) -> 
     clock, advance = injectable_clock(start=resp.json()["effective_at"])
     advance(3601)
     with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-        swept = sweep_expired_authorizations(gen_client.app, clock)
+        swept = sweep_expired_authorizations(clock)
 
     assert swept is not None
     assert swept.generation == granted.generation + 1
@@ -616,7 +616,7 @@ class TestAdminSweepRace:
         )
         advance(3601)
         with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-            result = sweep_expired_authorizations(gen_client.app, clock)
+            result = sweep_expired_authorizations(clock)
 
         assert result is None
         assert mock_log.call_count == 0
@@ -652,7 +652,7 @@ class TestAdminSweepRace:
         advance(3601)
 
         def _sweep_then_build(config: Any) -> Any:
-            removal = sweep_expired_authorizations(gen_client.app, clock)
+            removal = sweep_expired_authorizations(clock)
             assert removal is not None
             return auth_module._build_principal_map(config)
 
@@ -704,7 +704,7 @@ class TestMixedGenerationConsistency:
 
         clock, advance = injectable_clock(start=_require_generation().effective_at)
         advance(3601)
-        swept = sweep_expired_authorizations(gen_client.app, clock)
+        swept = sweep_expired_authorizations(clock)
         assert swept is not None
         snapshots.append(swept)
 
@@ -748,7 +748,7 @@ class TestServiceConfigStability:
         clock, advance = injectable_clock(start=granted.effective_at)
         advance(3601)
         with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
-            swept = sweep_expired_authorizations(gen_client.app, clock)
+            swept = sweep_expired_authorizations(clock)
         assert swept is not None
         assert mock_log.call_count == 1
 
@@ -814,7 +814,7 @@ class TestExpiredGrantUnderSweepFailure:
         clock, advance = injectable_clock(start=granted.effective_at)
         advance(3601)
         with pytest.raises(ValueError, match="principal build failed"):
-            sweep_expired_authorizations(gen_client.app, clock)
+            sweep_expired_authorizations(clock)
 
         assert current_generation() is granted
         ack = gen_client.post(
@@ -853,7 +853,7 @@ class TestExpiredGrantUnderSweepFailure:
         clock, advance = injectable_clock(start=granted.effective_at)
         advance(3601)
         with pytest.raises(ValueError, match="principal build failed"):
-            sweep_expired_authorizations(gen_client.app, clock)
+            sweep_expired_authorizations(clock)
         assert current_generation() is granted
 
         monkeypatch.undo()
@@ -861,7 +861,7 @@ class TestExpiredGrantUnderSweepFailure:
             patch("eventbus.authz_ttl.log_authorization_change") as mock_log,
             caplog.at_level("INFO"),
         ):
-            swept = sweep_expired_authorizations(gen_client.app, clock)
+            swept = sweep_expired_authorizations(clock)
 
         assert swept is not None
         assert current_generation() is swept

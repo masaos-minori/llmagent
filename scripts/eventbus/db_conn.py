@@ -1,25 +1,24 @@
-"""scripts/eventbus/db_conn.py — Connection layer: SQLite connection lifecycle, locking, pragma application."""
+"""scripts/eventbus/db_conn.py — Connection layer: SQLite connection lifecycle, locking, pragma application, and schema initialization."""
 
 from __future__ import annotations
 
 import logging
 import sqlite3
 import threading
+from pathlib import Path
+
+from shared.schema_fingerprint import assert_matches
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_BUSY_TIMEOUT_MS = 30_000
 
+# The canonical DDL, next to this module.
+_SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
+
 _db_lock = threading.Lock()
 
 _shutting_down = False
-_active_db_users = 0
-
-# Import schema functions — open_db depends on them
-from eventbus.schema import (  # noqa: PLC0415 — deferred import avoids a circular import with eventbus.schema
-    _apply_eventbus_pragmas,
-    _init_schema,
-)
 
 
 def get_db_lock() -> threading.Lock:
@@ -61,23 +60,35 @@ def clear_shutdown_flag() -> None:
     _shutting_down = False
 
 
-def bump_active_db_user() -> None:
-    """Increment the count of live DB users (called by run_with_db_lock()).
+def _apply_eventbus_pragmas(
+    conn: sqlite3.Connection,
+    *,
+    busy_timeout_ms: int = _DEFAULT_BUSY_TIMEOUT_MS,
+) -> None:
+    """Apply WAL/synchronous=NORMAL/busy_timeout/foreign_keys pragmas to a connection."""
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")  # nosec B608 — busy_timeout_ms is a configurable integer, not user input
+    conn.execute("PRAGMA foreign_keys=ON")
 
-    The counter is observability only; shutdown does not consult it.
+
+def _init_schema(conn: sqlite3.Connection) -> None:
+    """Initialize eventbus database schema, enforcing an exact fingerprint match.
+
+    A newly created database is created from schema.sql; an existing database is
+    accepted only when its whole schema matches the shared fingerprint of that
+    DDL. A mismatch raises before any write or DDL executes. Automatic migration
+    and version stamping are not supported, the operator
+    archives and recreates a mismatching database.
     """
-    global _active_db_users
-    _active_db_users += 1
-
-
-def release_active_db_user() -> None:
-    """Decrement the count of live DB users after the locked critical section.
-
-    The counter is observability only; shutdown does not consult it.
-    """
-    global _active_db_users
-    if _active_db_users > 0:
-        _active_db_users -= 1
+    sql = _SCHEMA_PATH.read_text()
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='events'"
+    )
+    if not cur.fetchone():
+        conn.executescript(sql)
+        return
+    assert_matches(conn, sql, label="eventbus.sqlite")
 
 
 def open_db(db_path: str) -> sqlite3.Connection:

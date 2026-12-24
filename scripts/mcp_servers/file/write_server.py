@@ -268,15 +268,6 @@ class FileWriteMCPServer(MCPServer):
     app_module = "mcp_servers.file.write_server:app"
     mcp_tools = TOOL_LIST
 
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Dispatch a tool invocation via the write-file service."""
-        return await _dispatch_write_tool(name, args, context=context)
-
 
 def _enforce_posture_gate() -> None:
     """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule is in

@@ -15,7 +15,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 import time
-from collections.abc import Callable
 
 from shared.types import RagConfig, RagHit
 
@@ -38,7 +37,7 @@ class RefinerRun:
 class AugmentRefiner:
     """Owns context refinement related state and behavior.
 
-    Constructor injection of config, status callback, and RagLLM.
+    Constructor injection of config and RagLLM.
     Follows same pattern as other stage modules being created.
     """
 
@@ -46,12 +45,10 @@ class AugmentRefiner:
         self,
         cfg: RagConfig,
         *,
-        on_status: Callable[[str], None] | None = None,
         llm: RagLLM | None = None,
     ) -> None:
         """Initialize with required dependencies."""
         self._cfg = cfg
-        self._on_status = on_status or (lambda _: None)
         self._llm = llm
 
     async def run_refiner(
@@ -69,7 +66,6 @@ class AugmentRefiner:
         t0 = time.perf_counter()
         refined = await refine_reranked_chunks(
             self._llm,
-            self._on_status,
             reranked,
             query,
             max_tokens=self._cfg.refiner_max_tokens,

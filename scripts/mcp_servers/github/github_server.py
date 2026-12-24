@@ -342,15 +342,6 @@ class GithubMCPServer(MCPServer):
     app_module = "mcp_servers.github.github_server:app"
     mcp_tools = TOOL_LIST
 
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Route a GitHub tool call to the appropriate handler."""
-        return await _dispatch_github_tool(name, args, context=context)
-
 
 def _enforce_posture_gate() -> None:
     """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule is in

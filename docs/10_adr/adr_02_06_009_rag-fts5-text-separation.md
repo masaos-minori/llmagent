@@ -82,7 +82,7 @@ Japanese BM25 search requires normalization by morphological analysis, but the c
 - **Target processes**: the rag-pipeline MCP server (`AugmentStage`, `RagRepository`), the chunk_splitter and ingester processes (`ChunkJapaneseMixin`), and the Agent process (`RagMaintenanceService` only)
 - **Target data**: the `chunks` table, the `chunks_fts` virtual table
 - **Target Environment Profile**: production (the only supported execution mode; ADR-004 applies one failure-handling policy to every environment)
-- **Target APIs or processing paths**: `AugmentStage.run()`, `_format_chunks()` (`scripts/rag/stages/augment.py`), `RagMaintenanceService.rebuild_fts()`
+- **Target APIs or processing paths**: `AugmentStage.run()`, `_format_chunks()` (`scripts/rag/stage_lifecycle.py`), `RagMaintenanceService.rebuild_fts()`
 
 ### Out of Scope
 
@@ -325,7 +325,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/rag/ingestion/chunk_japanese.py` — `ChunkJapaneseMixin._chunk_japanese()`, `ChunkJapaneseMixin._normalize_ja_sentence()`
 - `scripts/rag/ingestion/embedding.py` — `embed_and_store()` (embeds `content`)
 - `scripts/rag/ingestion/transaction_commit.py` — `TransactionManager._insert_chunks_batch()`
-- `scripts/rag/stages/augment.py` — `_format_chunks()`, `AugmentStage.run()`
+- `scripts/rag/stage_lifecycle.py` — `_format_chunks()`, `AugmentStage.run()`
 - `scripts/agent/services/rag_maintenance_service.py` — `RagMaintenanceService.rebuild_fts()`
 - `scripts/db/schema_sql.py` — `chunks_fts` and the `chunks_ai`, `chunks_au`, `chunks_ad` triggers
 - `tools/check_chunks_fts_invariant.py` — direct `chunks_fts` write detection

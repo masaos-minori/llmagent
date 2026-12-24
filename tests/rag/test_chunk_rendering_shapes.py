@@ -19,7 +19,7 @@ import orjson
 import pytest
 from rag.llm_client import RagLLM
 from rag.llm_prompts import _build_rerank_prompt
-from rag.stages.augment import _format_chunks
+from rag.stage_lifecycle import _format_chunks
 from shared.types import RankedHit
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

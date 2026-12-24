@@ -127,13 +127,6 @@ class TestMdqMCPServerConformance:
             f"MdqMCPServer.http_host should be '127.0.0.1', got '{MdqMCPServer.http_host}'"
         )
 
-    def test_dispatch_method_exists(self) -> None:
-        from mcp_servers.mdq.mdq_server import MdqMCPServer
-
-        server = MdqMCPServer()
-        assert hasattr(server, "dispatch"), "MdqMCPServer missing dispatch method"
-        assert callable(server.dispatch), "MdqMCPServer.dispatch is not callable"
-
 
 class TestMdqV1ToolsEndpoint:
     """Verify GET /v1/tools HTTP endpoint returns expected tool definitions."""

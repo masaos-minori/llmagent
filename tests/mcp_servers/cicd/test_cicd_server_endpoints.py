@@ -7,7 +7,7 @@ Characterization tests for scripts/mcp_servers/cicd/cicd_server.py's FastAPI wir
   - GET  /health (healthy path; the effective-credential and failed-probe degraded paths are
     covered by tests/mcp_servers/cicd/test_mcp_server_health_status.py and
     tests/mcp_servers/cicd/test_cicd_health_posture.py)
-  - CiCdMCPServer.dispatch()
+  - _dispatch_cicd_tool()
 
 These tests lock the current, observed behavior of the thin FastAPI wiring layer
 before refactoring (mirrors tests/mcp_servers/shell/test_shell_server_endpoints.py's
@@ -424,14 +424,15 @@ class TestHealthEndpoint:
         assert block["db_path"] == str(isolated_dedup)
 
 
-class TestCiCdMCPServerDispatch:
+class TestDispatchCicdToolRouting:
     @pytest.mark.asyncio
     async def test_dispatch_routes_through_service_table(
         self, fake_service: _FakeService
     ) -> None:
         handler = AsyncMock(return_value="dispatched")
         fake_service._dispatch_table["get_workflow_runs"] = handler
-        server = cicd_server.CiCdMCPServer()
-        result = await server.dispatch("get_workflow_runs", {"repo": "acme/widgets"})
+        result = await cicd_server._dispatch_cicd_tool(
+            "get_workflow_runs", {"repo": "acme/widgets"}
+        )
         assert result.output == "dispatched"
         assert result.is_error is False

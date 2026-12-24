@@ -8,9 +8,8 @@ and fails the assertion. This helper is reused by one parametrized case per app 
 fails CI uniformly (REQ-007, AC-5).
 
 The helper never imports a production server module; callers pass the built app and
-an app-declared set of approved non-execution GET paths so app-specific diagnostics
-(e.g. ``read_server.py``'s ``/list_allowed_directories``) do not leak into the shared
-assertion.
+an app-declared set of approved non-execution GET paths so any app-specific diagnostic
+does not leak into the shared assertion.
 """
 
 from __future__ import annotations

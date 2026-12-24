@@ -153,11 +153,6 @@ def app_get_config(app: Any) -> Any:
     return _require_state(app, "config")
 
 
-def app_get_broker(app: Any) -> EventBroker:
-    """Return app.state.broker or raise RuntimeError."""
-    return cast("EventBroker", _require_state(app, "broker"))
-
-
 # -- Common patterns ---------------------------------------------------------
 
 
@@ -168,10 +163,8 @@ class EventBusDrainingError(RuntimeError):
 async def run_with_db_lock(func: Any) -> Any:
     """Execute a function inside get_db_lock() via asyncio.to_thread."""
     from eventbus.db_conn import (  # noqa: PLC0415
-        bump_active_db_user,
         get_db_lock,
         is_shutting_down,
-        release_active_db_user,
     )
 
     def _locked() -> Any:
@@ -188,16 +181,14 @@ async def run_with_db_lock(func: Any) -> Any:
             if lock_wait > 0.001:
                 _db_lock_contention.inc()
             # A worker admitted before shutdown can reach the lock after the
-            # connection was closed; refuse before it touches SQL or the counter.
+            # connection was closed; refuse before it touches SQL.
             if is_shutting_down():
                 raise EventBusDrainingError(
                     "eventbus shutting down: refusing new DB work"
                 )
-            bump_active_db_user()
             try:
                 return func()
             finally:
-                release_active_db_user()
                 _db_query_duration.observe(time.monotonic() - acquired)
 
     # fail-fast: refuse new work once shutdown has begun so a thread

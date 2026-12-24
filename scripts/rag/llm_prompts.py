@@ -10,7 +10,6 @@ Provides:
   _MQE_MAX_TOKENS      — MQE max tokens constant
   _RERANK_TEMPERATURE  — rerank temperature constant
   _RERANK_MAX_TOKENS   — rerank max tokens constant
-  _SUMMARIZE_*         — summarization constants
   _REFINER_*           — context refiner constants
   _mqe_prompt          — build MQE rephrasing prompt
   _parse_mqe_response  — extract/validate JSON array from LLM output
@@ -63,20 +62,6 @@ _RERANK_MAX_TOKENS: int = 256
 
 # Per-item preview budget in the rerank prompt (REQ-005: declared name, same value).
 _RERANK_PREVIEW_CHARS: int = 300
-
-_SUMMARIZE_TEMPERATURE: float = 0.2
-_SUMMARIZE_MAX_TOKENS: int = 256
-
-# Maximum characters of tool result text sent to the summarization LLM.
-_SUMMARIZE_INPUT_MAX_CHARS: int = 8000
-
-_SUMMARIZE_PROMPT_TEMPLATE: str = (
-    "Summarize the following tool execution result in 3-5 sentences,"
-    " preserving all key facts, values, and important details.\n"
-    "Tool: {tool_name}\n"
-    "Args: {args_str}\n\n"
-    "Result:\n{text_preview}\n"
-)
 
 # Low temperature for precise, fact-preserving extraction.
 _REFINER_TEMPERATURE: float = 0.1
@@ -308,10 +293,6 @@ __all__ = [
     "_RERANK_TEMPERATURE",
     "_RERANK_MAX_TOKENS",
     "_RERANK_PREVIEW_CHARS",
-    "_SUMMARIZE_TEMPERATURE",
-    "_SUMMARIZE_MAX_TOKENS",
-    "_SUMMARIZE_INPUT_MAX_CHARS",
-    "_SUMMARIZE_PROMPT_TEMPLATE",
     "_REFINER_TEMPERATURE",
     "_REFINER_PROMPT_TEMPLATE",
     "_mqe_prompt",

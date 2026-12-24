@@ -27,9 +27,9 @@ related:
 
 ## 2. RagPipeline Class (`scripts/rag/pipeline.py`)
 
-`RagPipeline` is constructed from a flat `module_cfg` (the `RagConfig` Protocol) and exposes `augment()` and `run()`. See the source for the public attribute and method set.
+`RagPipeline` is constructed from a flat `RagConfig` object and exposes `augment_run()` and `run()`. See the source for the public attribute and method set.
 
-Configuration is resolved by `resolve_rag_config` into a fresh mapping that never mutates the caller's config. For a dict or object config the caller's values take precedence, then the explicitly passed `module_cfg`, then the built-in defaults. When no config object is passed, the config loader runs first and `module_cfg` is only a fallback. `rag_db_path` has no default and must be non-empty whenever `use_search` is enabled; construction fails together with any empty `llm_url` or `embed_url` when search is on.
+Configuration is resolved by `resolve_rag_config` into a fresh mapping that never mutates the caller's config. For a dict or object config the caller's values take precedence over the built-in defaults. `rag_db_path` has no default and must be non-empty whenever `use_search` is enabled; construction fails together with any empty `llm_url` or `embed_url` when search is on.
 
 ### Implementation Note
 

@@ -45,20 +45,6 @@ def _make_rag_cfg(**overrides) -> RagConfigImpl:
     return _RAG_CFG_BASE
 
 
-class TestRagPipelineGetCfg:
-    def test_get_cfg_error_path(self, monkeypatch) -> None:
-        """resolve_rag_config falls back to empty config when config_loader raises."""
-        import rag.pipeline as pipeline_mod
-
-        failing_loader = lambda: (_ for _ in ()).throw(ValueError("no file"))  # noqa: E731 — lambda required for zero-arg raising callable; generator expression used to avoid returning None
-        result = pipeline_mod.resolve_rag_config(None, config_loader=failing_loader)
-        assert isinstance(result, RagConfigImpl)
-        assert result.use_search is False
-        assert result.llm_url == ""
-        assert result.embed_url == ""
-        assert result.rag_db_path == ""
-
-
 class TestRagLlmExceptions:
     """Test new fail-fast exception types introduced in fail-fast refactor."""
 

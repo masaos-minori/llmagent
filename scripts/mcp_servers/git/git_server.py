@@ -49,7 +49,6 @@ from mcp_servers.dispatch import (
     dispatch_tool,
 )
 from mcp_servers.execution_context import (
-    ExecutionContext,
     ExecutionContextError,
 )
 from mcp_servers.git.errors import (
@@ -579,8 +578,6 @@ class GitMCPServer(MCPServer):
 
     Explicitly declares ``http_host = "127.0.0.1"`` to match other MCP server
     subclasses and prevent regressions if the base-class default changes.
-    Provides a ``dispatch()`` method override to maintain consistency with other
-    subclasses and prevent ``NotImplementedError`` when called programmatically.
     """
 
     server_name = SERVER_NAME
@@ -592,17 +589,6 @@ class GitMCPServer(MCPServer):
     own_config_file = GIT_OWN_CONFIG_FILE
     app_module = "mcp_servers.git.git_server:app"
     mcp_tools = TOOL_LIST
-
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Delegate a tool call to the git service's dispatch table."""
-        return await dispatch_tool(
-            _service.get_dispatch_table(), name, args, context=context
-        )
 
 
 def _enforce_posture_gate() -> None:

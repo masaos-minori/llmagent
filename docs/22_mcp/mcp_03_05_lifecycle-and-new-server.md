@@ -52,7 +52,7 @@ See [ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-author
 
 ### Manual Procedure
 
-Follow [mcp_06_12_new-mcp-server-addition-checklist.md](mcp_06_12_new-mcp-server-addition-checklist.md). The server subclasses `MCPServer` and overrides `dispatch()`, and its `GET /v1/tools` returns entries that satisfy the Tool Entry Contract. With `startup_mode = "subprocess"` the agent starts the server, so `deploy/setup_services.sh` needs no per-server step.
+Follow [mcp_06_12_new-mcp-server-addition-checklist.md](mcp_06_12_new-mcp-server-addition-checklist.md). The server subclasses `MCPServer` and serves `POST /v1/call_tool` through its own dispatch helper, and its `GET /v1/tools` returns entries that satisfy the Tool Entry Contract. With `startup_mode = "subprocess"` the agent starts the server, so `deploy/setup_services.sh` needs no per-server step.
 
 ## Keywords
 

@@ -59,11 +59,9 @@ def _make_cfg(**overrides: object) -> RagConfig:
 def _make_refiner(**kwargs: object) -> AugmentRefiner:
     """Create an AugmentRefiner with minimal dependencies."""
     cfg = kwargs.pop("cfg", _make_cfg())
-    on_status = kwargs.pop("on_status", lambda _: None)
     llm = kwargs.pop("llm", None)
     return AugmentRefiner(
         cfg=cfg,
-        on_status=on_status,
         llm=llm,
     )
 
@@ -72,18 +70,6 @@ def _make_refiner(**kwargs: object) -> AugmentRefiner:
 
 
 class TestAugmentRefinerConstructor:
-    def test_default_callbacks_are_noops(self) -> None:
-        """Default callbacks should be no-op lambdas."""
-        refiner = _make_refiner()
-        refiner._on_status("test")
-
-    def test_custom_on_status_callback(self) -> None:
-        """Custom on_status callback should be called."""
-        status_calls: list[str] = []
-        refiner = _make_refiner(on_status=status_calls.append)
-        refiner._on_status("hello")
-        assert status_calls == ["hello"]
-
     @pytest.mark.asyncio
     async def test_llm_required_for_refiner(self) -> None:
         """run_refiner should raise ValueError when llm is not injected."""

@@ -262,7 +262,7 @@ class ShellService:
         evidence are the values the mapping decided, so the handler adds no decision of its own.
         """
         req = ShellRunRequest(
-            argv=tuple(args["argv"]),
+            argv=args["argv"],
             timeout_sec=args.get("timeout_sec", 30),
             cwd=args.get("cwd"),
             env=args.get("env", {}),

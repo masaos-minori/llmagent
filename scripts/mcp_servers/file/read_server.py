@@ -7,7 +7,6 @@ Provides an HTTP API via FastAPI for reading files and directories.
 Security: Only paths under directories listed in allowed_dirs are accessible.
 
 Provided endpoints:
-  GET  /list_allowed_directories   Diagnostic; disposition pending maintainer decision (AC-4)
   GET  /health                     Health check
   GET  /v1/tools                   List available MCP tools
   POST /v1/call_tool               Dispatch an MCP tool call through the shared path
@@ -105,17 +104,6 @@ setup_exception_handlers(app)
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-@app.get("/list_allowed_directories")
-async def list_allowed_directories() -> dict[str, list[str]]:
-    """Return the list of allowed directories for file access.
-
-    NEEDS CONFIRMATION (AC-4): resolves and returns allowlist paths (path-disclosure
-    risk). Disposition (keep as diagnostic vs remove) is a maintainer decision, not
-    recorded here; the route is retained until the maintainer decides.
-    """
-    return {"allowed_dirs": [str(d.resolve()) for d in _service._allowed_dirs]}
-
-
 @app.get("/health")
 async def health() -> JSONResponse:
     """Return health check status."""
@@ -187,15 +175,6 @@ class FileReadMCPServer(MCPServer):
     own_config_file = FILE_READ_OWN_CONFIG_FILE
     app_module = "mcp_servers.file.read_server:app"
     mcp_tools = TOOL_LIST
-
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Dispatch a tool call to the appropriate handler."""
-        return await _dispatch_read_tool(name, args, context=context)
 
 
 def _enforce_posture_gate() -> None:

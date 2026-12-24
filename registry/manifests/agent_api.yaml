@@ -1806,8 +1806,9 @@ entries:
   kind: async function
   name: retry_once_with_delay
   signature: async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg,
-    *, skip_first_attempt, fatal_prefix) -> T
-  summary: Execute *fn* once; if it raises, wait *delay* seconds and retry once.
+    *, fatal_prefix) -> T
+  summary: Wait *delay* seconds, then call *fn* once; the caller has already failed
+    once.
 - file: scripts/agent/shared/retry_helper.py
   kind: async function
   name: interruptible_sleep

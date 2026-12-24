@@ -15,9 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext
-from rag.stages.augment import AugmentStage
-from rag.stages.fusion import FusionStage
-from rag.stages.mqe import MqeStage, _run_mqe
+from rag.stage_lifecycle import AugmentStage, FusionStage, MqeStage, _run_mqe
 from rag.stages.rerank import RerankStage, _rerank
 from rag.stages.search import SearchStage
 from shared.types import MergedHit, RawHit

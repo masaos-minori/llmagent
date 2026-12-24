@@ -56,7 +56,7 @@ def _removal_config(config: Any, expired_pairs: set[tuple[str, str]]) -> Any:
 
 
 def sweep_expired_authorizations(
-    app: Any, clock: Callable[[], float] = time.time
+    clock: Callable[[], float] = time.time,
 ) -> AuthzGeneration | None:
     """Run one expiry cycle; return the published removal generation, or None.
 
@@ -66,9 +66,9 @@ def sweep_expired_authorizations(
     generation bumped by a concurrent admin update loses the race: the cycle
     aborts (retry on the next interval) with no publish and no audit record. A
     failed principal build aborts it too — the previous generation stays in
-    force and nothing is published. `app` is kept for signature compatibility:
-    the sweep no longer assigns `app.state.config`, because the published
-    generation is the only authority for the authorization map.
+    force and nothing is published. The sweep does not assign `app.state.config`,
+    because the published generation is the only authority for the authorization
+    map.
     """
     gen = current_generation()
     if gen is None or not gen.expiries:
@@ -137,7 +137,7 @@ async def authz_sweep_loop(app: Any, clock: Callable[[], float] = time.time) -> 
         try:
             cfg = app_get_config(app)
             interval = cfg.authz_sweep_interval_seconds
-            sweep_expired_authorizations(app, clock)
+            sweep_expired_authorizations(clock)
             app.state.last_authz_sweep_result = "ok"
         except asyncio.CancelledError:
             raise

@@ -72,7 +72,6 @@ Using `use_rrf=False` triggers a fallback to deduplication only (all scores set 
 With `use_rrf=False`, a chunk seen in 3 queries scores the same as a chunk seen in only 1. Keep `use_rrf=True` (default) unless Embedding/FTS overhead must be minimized and search quality can be sacrificed.
 
 **Observability:**
-- `get_diagnostics()["fusion_mode"]` returns `"rrf"` or `"dedup_only"`.
 - The stage issues an INFO log in dedup-only mode (in the rag-pipeline server it is written to `rag-mcp.log`).
 - Startup: a WARNING that `use_rrf=false` degrades retrieval quality and is for diagnostics only (`RagConfigValidator.validate()`, logged in `RagPipeline.__init__`).
 

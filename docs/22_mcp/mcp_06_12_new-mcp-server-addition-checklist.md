@@ -13,7 +13,7 @@ related:
 
 When adding a new server:
 
-- [ ] Create `scripts/mcp_servers/<dir>/<prefix>_server.py` (inherit from `MCPServer` and override `dispatch()`)
+- [ ] Create `scripts/mcp_servers/<dir>/<prefix>_server.py` (inherit from `MCPServer` and route `POST /v1/call_tool` through a module-level dispatch helper)
   - Naming rule: a server lives in a package directory under `scripts/mcp_servers/`, and its entry module's file name ends in `_server.py` and defines the `MCPServer` subclass, because `scripts/mcp_launcher.py` discovers servers by that suffix. `<dir>` is the package directory and `<prefix>` the module name prefix; both are the server name when the directory holds one server (`<prefix>_server.py`, `<prefix>_tools.py`), and a directory that holds several servers (`file/`) names each server's modules by role.
 - [ ] Declare `own_config_file = "<key>_mcp_server.toml"` within the `MCPServer` subclass — `run_http()` will automatically call `ConfigLoader.restrict_to(own_config_file)`
 - [ ] Declare `server_key` (the key string, for example through a module-level constant) within the `MCPServer` subclass and name the config file `<key>_mcp_server.toml`; `tests/mcp_servers/test_server_key_declaration.py` fails a server whose key is empty or whose config file name does not match

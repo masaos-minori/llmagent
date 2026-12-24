@@ -568,22 +568,6 @@ class MdqMCPServer(MCPServer):
     mcp_tools = TOOL_LIST
     server_key = MDQ_SERVER_KEY
 
-    async def dispatch(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ExecutionContext | None = None,
-    ) -> DispatchResult:
-        """Route an MDQ tool call to the appropriate handler."""
-        r = await _dispatch_mdq_tool(name, args, context=context)
-        return DispatchResult(
-            output=r.output,
-            is_error=r.is_error,
-            dedup_state=r.dedup_state,
-            execution_mode=r.execution_mode,
-            side_effect_applied=r.side_effect_applied,
-        )
-
 
 # Attach the common Bearer authentication middleware. allowed_dirs path authorization
 # is applied afterwards, inside the service, and does not replace authentication.

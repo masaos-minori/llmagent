@@ -17,7 +17,6 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mcp_servers.audit import build_event
-from mcp_servers.dispatch import DispatchResult
 from mcp_servers.server import MCPServer, attach_auth_middleware
 from shared.config_loader import ConfigPermissionError
 
@@ -46,13 +45,6 @@ class _SimpleServer(MCPServer):
         {"name": "tool_b", "description": "Tool B"},
     ]
 
-    async def dispatch(
-        self, name: str, args: dict, context: object | None = None
-    ) -> DispatchResult:
-        if name == "tool_a":
-            return DispatchResult("result_a", False)
-        return DispatchResult(f"unknown: {name}", True)
-
 
 class _EmptyServer(MCPServer):
     server_name = "empty-mcp"
@@ -61,11 +53,6 @@ class _EmptyServer(MCPServer):
     http_port = 9998
     app_module = "empty:app"
     own_config_file = "empty_mcp_server.toml"
-
-    async def dispatch(
-        self, name: str, args: dict, context: object | None = None
-    ) -> DispatchResult:
-        return DispatchResult("noop", False)
 
 
 class _PublicBoundServer(MCPServer):
@@ -76,9 +63,6 @@ class _PublicBoundServer(MCPServer):
     http_port = 9997
     app_module = "public:app"
     mcp_tools = []
-
-    async def dispatch(self, name: str, args: dict) -> DispatchResult:
-        raise NotImplementedError
 
 
 class _LoopbackV6Server(MCPServer):
@@ -91,9 +75,6 @@ class _LoopbackV6Server(MCPServer):
     own_config_file = "loopback_v6_mcp_server.toml"
     mcp_tools = []
 
-    async def dispatch(self, name: str, args: dict) -> DispatchResult:
-        raise NotImplementedError
-
 
 class _WildcardServer(MCPServer):
     server_name = "wildcard-mcp"
@@ -104,9 +85,6 @@ class _WildcardServer(MCPServer):
     app_module = "wildcard:app"
     mcp_tools = []
 
-    async def dispatch(self, name: str, args: dict) -> DispatchResult:
-        raise NotImplementedError
-
 
 class _OtherPublicServer(MCPServer):
     server_name = "other-public-mcp"
@@ -116,9 +94,6 @@ class _OtherPublicServer(MCPServer):
     http_port = 9994
     app_module = "other_public:app"
     mcp_tools = []
-
-    async def dispatch(self, name: str, args: dict) -> DispatchResult:
-        raise NotImplementedError
 
 
 @pytest.mark.usefixtures("own_config")
@@ -146,9 +121,6 @@ class TestConfigIsolationValidation:
             app_module = "no_config:app"
             own_config_file = ""  # falsy — no config isolation
 
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                return DispatchResult("noop", False)
-
         monkeypatch.setattr(uvicorn.Server, "run", self._fake_run)
         with pytest.raises(ConfigIsolationError, match="Config Isolation"):
             _NoConfigServer().run_http()
@@ -169,9 +141,6 @@ class TestConfigIsolationValidation:
             http_port = 9992
             app_module = "with_config:app"
             own_config_file = "test_config.toml"  # truthy
-
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                return DispatchResult("noop", False)
 
         monkeypatch.setattr(uvicorn.Server, "run", self._fake_run)
         with patch("shared.config_loader.ConfigLoader.restrict_to") as mock_restrict:
@@ -441,30 +410,6 @@ def _make_request(headers: dict[str, str], state: dict[str, str] | None = None):
 
 
 class TestExecutionContextOnBaseServer:
-    async def test_base_dispatch_accepts_and_ignores_context(self) -> None:
-        from mcp_servers.execution_context import ExecutionContext
-
-        server = _EmptyServer()
-        ctx = ExecutionContext(
-            request_id="req-1",
-            session_id="sess-1",
-            idempotency_key="key-1",
-            execution_mode="applied",
-        )
-        assert await server.dispatch("noop", {}, ctx) == DispatchResult("noop", False)
-
-    async def test_base_dispatch_without_context_still_raises(self) -> None:
-        class _NoOverrideServer(MCPServer):
-            server_name = "no-override-mcp"
-            server_key = "test"
-            server_version = "1.0"
-            http_port = 9988
-            app_module = "no_override:app"
-            mcp_tools = []
-
-        with pytest.raises(NotImplementedError, match="dispatch is not implemented"):
-            await _NoOverrideServer().dispatch("tool_a", {})
-
     def test_extract_execution_context_from_headers_and_state(self) -> None:
         from mcp_servers.execution_context import configure_tool_preview_capabilities
         from mcp_servers.server import extract_execution_context
@@ -659,9 +604,6 @@ class TestStartupOverride:
             own_config_file = "failing_lifespan_mcp_server.toml"
             mcp_tools = []
 
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                raise NotImplementedError
-
         self._install_real_run_driver(monkeypatch, "127.0.0.1")
         self._patch_restrict_to(monkeypatch)
         monkeypatch.setattr(
@@ -699,9 +641,6 @@ class TestStartupOverride:
             own_config_file = "healthy_lifespan_mcp_server.toml"
             mcp_tools = []
 
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                raise NotImplementedError
-
         def _raises_system_exit(srv: object) -> None:
             raise SystemExit(3)
 
@@ -733,9 +672,6 @@ class TestStartupOverride:
             own_config_file = "healthy_lifespan_mcp_server.toml"
             mcp_tools = []
 
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                raise NotImplementedError
-
         create_calls: list[int] = []
         self._install_real_run_driver(monkeypatch, "127.0.0.1", create_calls)
         self._patch_restrict_to(monkeypatch)
@@ -760,9 +696,6 @@ class TestStartupOverride:
             app_module = "tests.mcp_servers.lifespan_fixtures:healthy_lifespan_app"
             own_config_file = "nonloopback_bind_mcp_server.toml"
             mcp_tools = []
-
-            async def dispatch(self, name: str, args: dict) -> DispatchResult:
-                raise NotImplementedError
 
         self._install_real_run_driver(monkeypatch, "192.168.1.100")
         self._patch_restrict_to(monkeypatch)

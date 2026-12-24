@@ -25,8 +25,7 @@ from urllib.parse import quote
 from shared.schema_fingerprint import assert_matches
 
 from eventbus.config import get_config_path
-from eventbus.db_conn import open_db
-from eventbus.schema import _SCHEMA_PATH
+from eventbus.db_conn import _SCHEMA_PATH, open_db
 
 logger = logging.getLogger(__name__)
 

@@ -195,9 +195,6 @@ rag/models_result.py	missing separator
 rag/pipeline.py	empty description
 rag/stage.py	missing separator
 rag/stages/__init__.py	missing separator
-rag/stages/augment.py	missing separator
-rag/stages/fusion.py	missing separator
-rag/stages/mqe.py	missing separator
 rag/stages/rerank.py	missing separator
 rag/stages/search.py	missing separator
 rag/utils.py	missing separator

@@ -26,8 +26,8 @@ from db.schema_sql import (
     build_workflow_schema_sql,
     canonical_ddl,
 )
+from eventbus.db_conn import _init_schema as eventbus_init_schema
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
-from eventbus.schema import _init_schema as eventbus_init_schema
 from shared.schema_fingerprint import (
     apply_ddl_in_memory,
     assert_matches,

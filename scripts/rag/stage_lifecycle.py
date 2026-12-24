@@ -1,6 +1,7 @@
 """scripts/rag/stage_lifecycle.py — Provides RagPipelineStageLifecycle class that encapsulates the entire
 stage execution loop including stage creation, execution, status tracking,
-and canonical stage-status recording.
+and canonical stage-status recording. The MQE, fusion, and augment stages are defined here; the
+search and rerank stages live in rag/stages/.
 """
 
 import logging
@@ -9,19 +10,131 @@ import time
 
 import httpx
 from db.helper import SQLiteHelper
+from shared.types import RagConfig, RagHit
 
 from rag.enums import StageStatus
+from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM
 from rag.models_data import RagConfigImpl, TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
+from rag.repository import RagScorer, _dedup_hits
 from rag.stage import PipelineContext, PipelineRunResult, PipelineStage, StageResult
-from rag.stages.augment import AugmentStage
-from rag.stages.fusion import FusionStage
-from rag.stages.mqe import MqeStage
 from rag.stages.rerank import RerankStage
 from rag.stages.search import SearchStage
+from rag.utils import (
+    RAG_BLOCK_END,
+    RAG_BLOCK_START,
+    chunk_label,
+    format_chunk_content,
+)
 
 logger = logging.getLogger(__name__)
+
+
+async def _run_mqe(
+    query: str, cfg: RagConfig, llm: RagLLM, context: str = ""
+) -> list[str]:
+    """Run MQE query expansion.
+
+    ``context`` is the request's history context; it is forwarded to the expansion
+    prompt, which prepends it only when non-empty.
+
+    Raises RagExpansionError on LLM failure.
+    Returns [query] when MQE is disabled.
+    """
+    if not cfg.use_mqe:
+        return [query]
+    queries: list[str] = await llm.expand_queries(query, context=context)
+    return queries
+
+
+class MqeStage(PipelineStage):
+    """Multi-query expansion stage that generates alternative queries via LLM."""
+
+    def __init__(self, cfg: RagConfig, llm: RagLLM) -> None:
+        """Initialize with RAG configuration and LLM client."""
+        self._cfg = cfg
+        self._llm = llm
+        self._reason: str | None = None
+
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
+        if not self._cfg.use_mqe:
+            return StageStatus.DISABLED, "use_mqe=False"
+        if self._reason:
+            return StageStatus.DEGRADED, self._reason
+        return StageStatus.SUCCESS, None
+
+    async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
+        """Execute multi-query expansion and store results in context."""
+        try:
+            ctx.queries = await _run_mqe(
+                ctx.query, self._cfg, self._llm, ctx.history_context
+            )
+        except RagExpansionError:
+            ctx.queries = [ctx.query]
+            self._reason = "mqe_exception"
+            logger.info("MQE failed, using original query as fallback")
+
+
+class FusionStage(PipelineStage):
+    """Reciprocal Rank Fusion (RRF) stage for merging search results from multiple queries."""
+
+    def __init__(self, *, rrf_k: int, use_rrf: bool = True) -> None:
+        """Initialize with RRF constant k and whether to apply RRF scoring."""
+        self._rrf_k = rrf_k
+        self._use_rrf = use_rrf
+
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
+        if not self._use_rrf:
+            return StageStatus.DISABLED, "use_rrf=False"
+        return StageStatus.SUCCESS, None
+
+    async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
+        """Merge search results using RRF or dedup-only mode based on configuration."""
+        if not self._use_rrf:
+            logger.info(
+                "FusionStage: dedup-only mode (use_rrf=False) — rank signal disabled, MQE provides no ranking benefit"
+            )
+            ctx.merged = _dedup_hits(ctx.search_results)
+            return
+        ctx.merged = RagScorer.rrf_merge(ctx.search_results, rrf_k=self._rrf_k)
+
+
+def _format_chunks(reranked: list[RagHit]) -> str:
+    """Format reranked hits with sanitization and boundary markers.
+
+    Title and url are sanitized to a single line so a crawled title cannot
+    start a new line that mimics a header or a boundary marker.
+    """
+    if not reranked:
+        return f"{RAG_BLOCK_START}\n\n{RAG_BLOCK_END}"
+    blocks = []
+    for c in reranked:
+        label, url = chunk_label(c.title or "", c.url or "")
+        blocks.append(f"[Source: {label} | {url}]\n{format_chunk_content(c.content)}")
+    content = "\n\n---\n\n".join(blocks)
+    return f"{RAG_BLOCK_START}\n{content}\n{RAG_BLOCK_END}"
+
+
+class AugmentStage(PipelineStage):
+    """Text augmentation stage that formats reranked chunks into RAG context blocks."""
+
+    def __init__(self) -> None:
+        """Initialize with the produced-block flag used by get_status."""
+        self._produced = False
+
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
+        if self._produced:
+            return StageStatus.SUCCESS, None
+        return StageStatus.DEGRADED, "no reranked results"
+
+    async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
+        """Format reranked chunks into a RAG context block and store in context."""
+        ctx.augment_result = _format_chunks(ctx.reranked)
+        self._produced = bool(ctx.reranked)
 
 
 class RagPipelineStageLifecycle:
@@ -133,8 +246,7 @@ class RagPipelineStageLifecycle:
             if status == StageStatus.FAILURE:
                 dependency_failed = stage.__class__.__name__
 
-        # Store for two-stage fetch callers: RagPipeline.run() copies this, get_diagnostics()
-        # exports it as fetch_result, and the rag-pipeline MCP service reads its hits.
+        # The rag-pipeline MCP service reads the fetch result's hits.
         fetch_result = TwoStageFetchResult(
             hits=ctx.reranked,
             min_score_applied=ctx.min_score_applied,

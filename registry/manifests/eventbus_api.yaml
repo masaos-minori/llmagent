@@ -84,11 +84,6 @@ entries:
   signature: class AuthzGeneration
   summary: Immutable authorization generation snapshot.
 - file: scripts/eventbus/auth.py
-  kind: function
-  name: unauthorized_response
-  signature: def unauthorized_response(detail) -> JSONResponse
-  summary: Return a standardized HTTP 401 Unauthorized response.
-- file: scripts/eventbus/auth.py
   kind: class
   name: SharedConsumerTokenError
   signature: class SharedConsumerTokenError
@@ -150,7 +145,7 @@ entries:
 - file: scripts/eventbus/authz_ttl.py
   kind: function
   name: sweep_expired_authorizations
-  signature: def sweep_expired_authorizations(app, clock) -> AuthzGeneration | None
+  signature: def sweep_expired_authorizations(clock) -> AuthzGeneration | None
   summary: Run one expiry cycle; return the published removal generation, or None.
 - file: scripts/eventbus/authz_ttl.py
   kind: async function
@@ -217,16 +212,6 @@ entries:
   name: clear_shutdown_flag
   signature: def clear_shutdown_flag() -> None
   summary: Reset the shutdown flag at the start of a fresh app lifecycle.
-- file: scripts/eventbus/db_conn.py
-  kind: function
-  name: bump_active_db_user
-  signature: def bump_active_db_user() -> None
-  summary: Increment the count of live DB users (called by run_with_db_lock()).
-- file: scripts/eventbus/db_conn.py
-  kind: function
-  name: release_active_db_user
-  signature: def release_active_db_user() -> None
-  summary: Decrement the count of live DB users after the locked critical section.
 - file: scripts/eventbus/db_conn.py
   kind: function
   name: open_db
@@ -528,11 +513,6 @@ entries:
   name: app_get_config
   signature: def app_get_config(app) -> Any
   summary: Return app.state.config or raise RuntimeError.
-- file: scripts/eventbus/route_helpers.py
-  kind: function
-  name: app_get_broker
-  signature: def app_get_broker(app) -> EventBroker
-  summary: Return app.state.broker or raise RuntimeError.
 - file: scripts/eventbus/route_helpers.py
   kind: class
   name: EventBusDrainingError

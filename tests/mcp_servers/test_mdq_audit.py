@@ -460,27 +460,6 @@ class TestConcurrentAuditIsolation:
         assert beta_calls[0]["details_json"]["result_count"] == "4"
 
 
-# ── MdqMCPServer.dispatch() ────────────────────────────────────────────────────
-
-
-class TestMdqMCPServerDispatch:
-    def test_dispatch_returns_plain_dispatch_result(
-        self, service: MdqService, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """MdqMCPServer.dispatch() must keep the MCPServer base class contract
-        (a plain DispatchResult), never leaking the mdq-local
-        MdqDispatchResult/metadata wrapper through the base-class interface."""
-        from mcp_servers.dispatch import DispatchResult
-        from mcp_servers.mdq.mdq_server import MdqMCPServer
-
-        monkeypatch.setattr(mdq_server_module, "_service", service)
-        server = MdqMCPServer()
-        result = asyncio.run(server.dispatch("stats", {}))
-        assert type(result) is DispatchResult
-        assert result.is_error is False
-        assert "Documents:" in result.output
-
-
 # ── redaction (AC-4): no raw value reaches a persisted record ───────────────────
 
 CUSTOMER_NAME = "Acme-Corp"

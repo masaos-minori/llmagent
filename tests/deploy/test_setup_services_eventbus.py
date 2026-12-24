@@ -335,7 +335,6 @@ def test_setup_services_accepts_real_health_payload(
     # run after this one.
     original_generation = auth.current_generation()
     monkeypatch.setattr(db_conn, "_shutting_down", db_conn._shutting_down)
-    monkeypatch.setattr(db_conn, "_active_db_users", db_conn._active_db_users)
     monkeypatch.setattr(auth, "_CURRENT_GENERATION", original_generation)
 
     app_dir = tmp_path / "app"

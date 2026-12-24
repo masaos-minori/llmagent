@@ -1,5 +1,5 @@
 """scripts/rag/db_connection.py — Provides RagDatabaseConnection context manager wrapping the SQLiteHelper
-open/close lifecycle currently inline in augment(), reducing pipeline.py
+open/close lifecycle used by augment_run(), reducing pipeline.py
 complexity and isolating database connection handling.
 """
 

@@ -9,7 +9,7 @@ FastAPI wiring:
   - GET  /health (healthy and degraded-by-missing-token paths)
   - _dispatch_github_tool(), including the applied-audit-failure conversion and
     the call-identity binding around the handler
-  - GithubMCPServer.dispatch()
+  - _dispatch_github_tool()
 
 These tests lock the current, observed behavior of the thin FastAPI wiring
 layer before refactoring (mirrors
@@ -645,7 +645,7 @@ class TestDispatchGithubToolAppliedAuditAndIdentity:
     async def test_programmatic_call_records_show_empty_identity(
         self, fake_service: _FakeService
     ) -> None:
-        """The programmatic override passes no request ids, so its records show `-`."""
+        """A programmatic call passes no request ids, so its records show `-`."""
         seen: list[tuple[str, str, str]] = []
 
         def record(args: dict) -> str:
@@ -655,8 +655,7 @@ class TestDispatchGithubToolAppliedAuditAndIdentity:
         fake_service._dispatch_table["github_create_branch"] = AsyncMock(
             side_effect=record
         )
-        server = github_server.GithubMCPServer()
-        result = await server.dispatch(
+        result = await github_server._dispatch_github_tool(
             "github_create_branch",
             {"owner": "acme", "repo": "widgets"},
             context=ExecutionContext.for_programmatic_call(
@@ -669,15 +668,14 @@ class TestDispatchGithubToolAppliedAuditAndIdentity:
         assert seen == [("", "", "key-prog")]
 
 
-class TestGithubMCPServerDispatch:
+class TestDispatchGithubToolRouting:
     @pytest.mark.asyncio
     async def test_dispatch_routes_through_service_table(
         self, fake_service: _FakeService
     ) -> None:
         handler = AsyncMock(return_value="dispatched")
         fake_service._dispatch_table["github_list_branches"] = handler
-        server = github_server.GithubMCPServer()
-        result = await server.dispatch(
+        result = await github_server._dispatch_github_tool(
             "github_list_branches", {"owner": "acme", "repo": "widgets"}
         )
         assert result.output == "dispatched"

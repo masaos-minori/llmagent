@@ -86,7 +86,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Owner**: the EventBus service (`scripts/eventbus/`)
 - **Config source**: `db_path` in `config/eventbus.toml` only; `agent.toml` carries no eventbus path
 - **Schema authority**: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it
-- **Connection owner**: `scripts/eventbus/db_conn.py` (`open_db()`; its PRAGMAs come from `scripts/eventbus/schema.py`); exception: `scripts/eventbus/db_tools.py` (read-only integrity check and backup-API copy)
+- **Connection owner**: `scripts/eventbus/db_conn.py` (`open_db()`, which also applies the PRAGMAs and initializes the schema); exception: `scripts/eventbus/db_tools.py` (read-only integrity check and backup-API copy)
 - **Lifecycle**: Created on first event bus use; persists until deleted
 - **Role**: authoritative system of record for the EventBus state defined by ADR-006 (events, delivery state, offsets, DLQ state, retention state)
 - **Status**: active database

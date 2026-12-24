@@ -6,7 +6,7 @@ FastAPI wiring:
   - GET  /v1/tools
   - POST /v1/call_tool (known and unknown tool)
   - POST /v1/call_tool audit record emission (mcp_tool_exec)
-  - RagPipelineMCPServer.dispatch()
+  - _dispatch_rag_tool()
 
 These tests lock the current, observed behavior of the thin FastAPI wiring layer before
 refactoring. They monkeypatch the module-level `_service` singleton so no real pipeline,
@@ -798,14 +798,13 @@ class TestCallToolOutcomeMapping:
         assert body["result"] == "RAG context block"
 
 
-class TestRagPipelineMCPServerDispatch:
+class TestDispatchRagToolRouting:
     @pytest.mark.asyncio
     async def test_dispatch_routes_through_service_table(
         self, fake_service: _FakeService
     ) -> None:
         handler = AsyncMock(return_value="dispatched")
         fake_service._dispatch_table["rag_run_pipeline"] = handler
-        instance = server.RagPipelineMCPServer()
-        result = await instance.dispatch("rag_run_pipeline", {"query": "hi"})
+        result = await server._dispatch_rag_tool("rag_run_pipeline", {"query": "hi"})
         assert result.output == "dispatched"
         assert result.is_error is False

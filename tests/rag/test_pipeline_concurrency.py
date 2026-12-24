@@ -77,7 +77,7 @@ async def _run_overlapping(
     ) -> tuple[list[list[RawHit]], SearchDiagnostics]:
         return [_HITS[queries[0]]], SearchDiagnostics()
 
-    async def refine(llm: Any, on_status: Any, reranked: Any, query: str, **kw: Any):
+    async def refine(llm: Any, reranked: Any, query: str, **kw: Any):
         if query == "A":
             a_in_refiner.set()
             await release_a.wait()
@@ -129,27 +129,10 @@ async def test_overlapping_requests_do_not_mix_results() -> None:
 
 
 @pytest.mark.asyncio
-async def test_last_snapshot_holds_a_finished_run() -> None:
-    pipeline = _make_pipeline()
-
-    result_a, result_b = await _run_overlapping(pipeline)
-
-    # The shared snapshot is the latest completed run, not request-scoped: it equals
-    # one of the two finished results.
-    assert pipeline.last_outcome in (result_a.outcome, result_b.outcome)
-    assert pipeline.last_stage_results in (
-        result_a.stage_results,
-        result_b.stage_results,
-    )
-
-
-@pytest.mark.asyncio
-async def test_disabled_search_returns_an_empty_result_and_keeps_the_snapshot() -> None:
+async def test_disabled_search_returns_an_empty_result() -> None:
     pipeline = _make_pipeline()
     pipeline._cfg.use_search = False
-    pipeline.last_outcome = PipelineOutcome.DEGRADED
 
     result = await pipeline.augment_run("A")
 
     assert result == AugmentRunResult()
-    assert pipeline.last_outcome is PipelineOutcome.DEGRADED

@@ -28,7 +28,7 @@ When adding a new tool to an **existing** MCP server:
 
 | Step | Action | Required? |
 |---|---|---|
-| 1 | Implement the `dispatch()` handler in the owner MCP server (`scripts/mcp_servers/<dir>/<prefix>_server.py`) | **[Required]** |
+| 1 | Add the tool to the dispatch helper of the owner MCP server (`scripts/mcp_servers/<dir>/<prefix>_server.py`) | **[Required]** |
 | 2 | Expose the tool via the `/v1/tools` endpoint with a `TOOL_LIST` entry that satisfies the Tool Entry Contract, including the declared policy fields such as `agent_safety_tier` | **[Required]** — sole routing basis and LLM-facing schema source; a missing or invalid entry leaves the tool out of `RuntimeToolRegistry`, so it is not routable |
 | 3 | Add the tool name to the corresponding `frozenset` in `shared/tool_constants.py` (e.g., add to `READ_TOOLS`, `WRITE_TOOLS`, or create a new `<SERVER>_TOOLS` frozenset and add it to `get_all_mcp_tool_names()`) | **[Required]** — static seed for drift detection and classification; not a routing input |
 | 4 | The static `ToolRegistry` is built from these frozensets upon import — manual editing of the registry is not required | (Automatic) |

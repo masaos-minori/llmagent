@@ -1,10 +1,9 @@
 """tests/rag/test_pipeline_refiner_fallback_counters.py
 
-Pipeline-level diagnostics for Refiner fallback counters.
+Pipeline-level behavior of the refiner record.
 
-These tests assert on get_diagnostics() counters NOT covered by
-test_pipeline_refiner_fallback.py (which asserts on RefineResult directly),
-and on the refiner record joining the pipeline stage collection.
+test_pipeline_refiner_fallback.py asserts on RefineResult directly; these tests
+assert on the refiner record joining the request's stage results.
 """
 
 from __future__ import annotations
@@ -17,8 +16,8 @@ import pytest
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
 from rag.pipeline_refiner import RefineResult
-from rag.stage import PipelineRunResult
-from rag.stages.augment import _format_chunks
+from rag.stage import AugmentRunResult
+from rag.stage_lifecycle import _format_chunks
 from shared.types import RawHit
 
 
@@ -61,12 +60,14 @@ def _make_pipeline(**overrides: object) -> RagPipeline:
 
 @contextmanager
 def _fake_db(*args: object, **kwargs: object):
-    """Stand in for RagDatabaseConnection so augment() reaches the refiner path."""
+    """Stand in for RagDatabaseConnection so augment_run() reaches the refiner path."""
     yield MagicMock()
 
 
-async def _augment_with_refiner(pipeline: RagPipeline, refined: RefineResult) -> str:
-    """Run the whole augment() path with the real refiner record."""
+async def _augment_with_refiner(
+    pipeline: RagPipeline, refined: RefineResult
+) -> AugmentRunResult:
+    """Run the whole augment_run() path with the real refiner record."""
     hits = [RawHit(chunk_id=1, content="a", url="u")]
     with (
         patch("rag.pipeline.RagDatabaseConnection", _fake_db),
@@ -81,164 +82,39 @@ async def _augment_with_refiner(pipeline: RagPipeline, refined: RefineResult) ->
             return_value=refined,
         ),
     ):
-        return await pipeline.augment("query")
-
-
-@pytest.mark.asyncio
-async def test_refiner_fallback_count_increments_on_empty_return() -> None:
-    """Pipeline-level: refiner_fallback_count == 1 when refiner returns empty."""
-    pipeline = _make_pipeline()
-
-    async def mock_run(*args, **kwargs):
-        pipeline.last_stage_results = [
-            {
-                "stage_name": "refiner",
-                "status": "degraded",
-                "elapsed_seconds": 1.0,
-                "fallback_reason": "refiner_returned_empty",
-            }
-        ]
-        return PipelineRunResult(
-            queries=["query"],
-            search_results=[],
-            merged=[],
-            reranked=[],
-            augment_result="",
-            stage_results=pipeline.last_stage_results,
-            diagnostics=SearchDiagnostics(),
-        )
-
-    with patch.object(pipeline, "run", mock_run):
-        await pipeline.run("query", MagicMock())
-
-    assert pipeline.get_diagnostics()["refiner_fallback_count"] == 1
-
-
-@pytest.mark.asyncio
-async def test_refiner_returned_empty_counter() -> None:
-    """Pipeline-level: refiner_returned_empty == 1 when refiner returns empty."""
-    pipeline = _make_pipeline()
-
-    async def mock_run(*args, **kwargs):
-        pipeline.last_stage_results = [
-            {
-                "stage_name": "refiner",
-                "status": "degraded",
-                "elapsed_seconds": 1.0,
-                "fallback_reason": "refiner_returned_empty",
-            }
-        ]
-        return PipelineRunResult(
-            queries=["query"],
-            search_results=[],
-            merged=[],
-            reranked=[],
-            augment_result="",
-            stage_results=pipeline.last_stage_results,
-            diagnostics=SearchDiagnostics(),
-        )
-
-    with patch.object(pipeline, "run", mock_run):
-        await pipeline.run("query", MagicMock())
-
-    assert pipeline.get_diagnostics()["refiner_returned_empty"] == 1
-
-
-@pytest.mark.asyncio
-async def test_refiner_exception_counter() -> None:
-    """Pipeline-level: refiner_exception_count == 1 when refiner raises exception."""
-    pipeline = _make_pipeline()
-
-    async def mock_run(*args, **kwargs):
-        pipeline.last_stage_results = [
-            {
-                "stage_name": "refiner",
-                "status": "degraded",
-                "elapsed_seconds": 1.0,
-                "fallback_reason": "refiner_exception: timeout",
-            }
-        ]
-        return PipelineRunResult(
-            queries=["query"],
-            search_results=[],
-            merged=[],
-            reranked=[],
-            augment_result="",
-            stage_results=pipeline.last_stage_results,
-            diagnostics=SearchDiagnostics(),
-        )
-
-    with patch.object(pipeline, "run", mock_run):
-        await pipeline.run("query", MagicMock())
-
-    assert pipeline.get_diagnostics()["refiner_exception_count"] == 1
-
-
-@pytest.mark.asyncio
-async def test_refiner_no_retry_on_failure() -> None:
-    """Pipeline-level: refiner_fallback_count == 1 (not 2) after single failure."""
-    pipeline = _make_pipeline()
-
-    async def mock_run(*args, **kwargs):
-        pipeline.last_stage_results = [
-            {
-                "stage_name": "refiner",
-                "status": "degraded",
-                "elapsed_seconds": 1.0,
-                "fallback_reason": "refiner_exception: timeout",
-            }
-        ]
-        return PipelineRunResult(
-            queries=["query"],
-            search_results=[],
-            merged=[],
-            reranked=[],
-            augment_result="",
-            stage_results=pipeline.last_stage_results,
-            diagnostics=SearchDiagnostics(),
-        )
-
-    with patch.object(pipeline, "run", mock_run):
-        await pipeline.run("query", MagicMock())
-
-    assert pipeline.get_diagnostics()["refiner_fallback_count"] == 1
+        return await pipeline.augment_run("query")
 
 
 @pytest.mark.asyncio
 async def test_refiner_success_record_merges_and_derives_outcome() -> None:
     """The refiner record joins the stage collection before the outcome is derived."""
     pipeline = _make_pipeline(use_refiner=True)
-    text = await _augment_with_refiner(
+    result = await _augment_with_refiner(
         pipeline, RefineResult(text="refined context", reason=None)
     )
 
-    assert text == "refined context"
-    records = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    assert result.text == "refined context"
+    records = [r for r in result.stage_results if r["stage_name"] == "refiner"]
     assert len(records) == 1
     assert records[0]["status"] == "success"
     assert records[0]["fallback_reason"] is None
-    assert pipeline.last_outcome == "success"
-    assert pipeline.get_diagnostics()["refiner_fallback_count"] == 0
+    assert result.outcome == "success"
 
 
 @pytest.mark.asyncio
 async def test_refiner_handover_record_merges_and_derives_degraded_outcome() -> None:
     """A refiner that hands over to raw chunks records degraded and is counted."""
     pipeline = _make_pipeline(use_refiner=True)
-    text = await _augment_with_refiner(
+    result = await _augment_with_refiner(
         pipeline, RefineResult(text=None, reason="refiner_returned_empty")
     )
 
-    assert text.startswith("[RAG_CONTEXT_START]")
-    records = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    assert result.text.startswith("[RAG_CONTEXT_START]")
+    records = [r for r in result.stage_results if r["stage_name"] == "refiner"]
     assert len(records) == 1
     assert records[0]["status"] == "degraded"
     assert records[0]["fallback_reason"] == "refiner_returned_empty"
-    assert pipeline.last_outcome == "degraded"
-    diag = pipeline.get_diagnostics()
-    assert diag["refiner_fallback_count"] == 1
-    assert diag["refiner_returned_empty"] == 1
-    assert diag["fallback_reasons"] == ["refiner_returned_empty"]
+    assert result.outcome == "degraded"
 
 
 @pytest.mark.asyncio
@@ -247,8 +123,8 @@ async def test_raw_chunk_fallback_matches_stage_block() -> None:
     AugmentStage produced for the same reranked hits, byte for byte.
 
     The stage loop runs for real (search and refiner are patched); the reranked
-    hits are captured through augment()'s debug_fn and re-formatted with
-    rag.stages.augment._format_chunks to build the expected value.
+    hits are captured through augment_run()'s debug_fn and re-formatted with
+    rag.stage_lifecycle._format_chunks to build the expected value.
     """
     pipeline = _make_pipeline(use_refiner=True)
     hits = [RawHit(chunk_id=1, content="parity body", url="u")]
@@ -271,7 +147,7 @@ async def test_raw_chunk_fallback_matches_stage_block() -> None:
             return_value=RefineResult(text=None, reason="refiner_returned_empty"),
         ),
     ):
-        text = await pipeline.augment("query", debug_fn=debug_fn)
+        text = (await pipeline.augment_run("query", debug_fn=debug_fn)).text
 
     assert text.startswith("[RAG_CONTEXT_START]")
     assert text == _format_chunks(captured_reranked)
@@ -279,7 +155,7 @@ async def test_raw_chunk_fallback_matches_stage_block() -> None:
 
 @pytest.mark.asyncio
 async def test_raw_chunk_block_is_per_request_fresh() -> None:
-    """REQ-005: two augment() calls on one long-lived pipeline never carry a
+    """REQ-005: two augment_run() calls on one long-lived pipeline never carry a
     stale block — the second call returns only the second request's content."""
     pipeline = _make_pipeline()
     hits_1 = [RawHit(chunk_id=1, content="first request body", url="u1")]
@@ -301,8 +177,8 @@ async def test_raw_chunk_block_is_per_request_fresh() -> None:
             ],
         ),
     ):
-        first = await pipeline.augment("q1", debug_fn=debug_fn)
-        second = await pipeline.augment("q2", debug_fn=debug_fn)
+        first = (await pipeline.augment_run("q1", debug_fn=debug_fn)).text
+        second = (await pipeline.augment_run("q2", debug_fn=debug_fn)).text
 
     assert "first request body" in first
     assert "second request body" in second
@@ -317,15 +193,15 @@ async def test_refiner_records_of_two_requests_are_independent() -> None:
     request's refiner record is its own (scripts/rag/augment.py).
     """
     pipeline = _make_pipeline(use_refiner=True)
-    await _augment_with_refiner(
+    first_result = await _augment_with_refiner(
         pipeline, RefineResult(text="first request refined", reason=None)
     )
-    held_records = pipeline.last_stage_results
+    held_records = first_result.stage_results
     held_refiner_records = [
         dict(record) for record in held_records if record["stage_name"] == "refiner"
     ]
 
-    await _augment_with_refiner(
+    second_result = await _augment_with_refiner(
         pipeline, RefineResult(text=None, reason="refiner_returned_empty")
     )
 
@@ -336,8 +212,8 @@ async def test_refiner_records_of_two_requests_are_independent() -> None:
     assert held_refiner_records == [
         dict(record) for record in held_records if record["stage_name"] == "refiner"
     ]
-    # The second request's snapshot has exactly one refiner record, its own.
-    second = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    # The second request's result has exactly one refiner record, its own.
+    second = [r for r in second_result.stage_results if r["stage_name"] == "refiner"]
     assert len(second) == 1
     assert second[0]["status"] == "degraded"
     assert second[0]["fallback_reason"] == "refiner_returned_empty"
@@ -348,8 +224,7 @@ async def test_refiner_records_of_two_requests_are_independent() -> None:
 async def test_refiner_exception_through_real_policy_layer_counts_once() -> None:
     """REQ-008/AC-4: with only the RagLLM transport mocked, the real policy layer
     converts httpx.RequestError into a refiner_exception record under the refiner
-    stage name and the diagnostics counter reaches 1 (scripts/rag/diagnostics.py
-    matches this reason prefix)."""
+    stage name."""
     pipeline = _make_pipeline(use_refiner=True)
     pipeline._llm.refine_context = AsyncMock(
         side_effect=httpx.RequestError("conn down")
@@ -363,12 +238,10 @@ async def test_refiner_exception_through_real_policy_layer_counts_once() -> None
             return_value=([hits], SearchDiagnostics()),
         ),
     ):
-        text = await pipeline.augment("query")
+        result = await pipeline.augment_run("query")
 
-    assert text.startswith("[RAG_CONTEXT_START]")  # raw-chunk fallback
-    records = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    assert result.text.startswith("[RAG_CONTEXT_START]")  # raw-chunk fallback
+    records = [r for r in result.stage_results if r["stage_name"] == "refiner"]
     assert len(records) == 1
     assert records[0]["status"] == "degraded"
     assert records[0]["fallback_reason"].startswith("refiner_exception:")
-    diag = pipeline.get_diagnostics()
-    assert diag["refiner_exception_count"] == 1
