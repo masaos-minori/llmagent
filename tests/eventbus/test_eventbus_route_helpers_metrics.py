@@ -76,7 +76,6 @@ def tmp_path_module(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    registered_before = set(REGISTRY._collector_to_names)
     from eventbus import app as eb_app
 
     cfg = EventBusConfig(
@@ -112,11 +111,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         loop.run_until_complete(_do_cleanup())
     finally:
         loop.close()
-
-    # Drop only what this test registered: unregistering module-level collectors
-    # would blank the counters that later tests on this worker read.
-    for collector in set(REGISTRY._collector_to_names) - registered_before:
-        REGISTRY.unregister(collector)
 
 
 class TestRunWithDbLockMetrics:
