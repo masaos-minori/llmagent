@@ -102,7 +102,10 @@ class CommandRegistry(
         self._out.write("")
         self._out.write("Slash commands:")
         for cmd in _COMMANDS:
-            self._out.write(f"  {cmd.name:<22} {cmd.help}")
+            label = cmd.name if cmd.subcommands else cmd.usage("")
+            self._out.write(f"  {label:<22} {cmd.help}")
+            for sub in cmd.subcommands:
+                self._out.write(f"    {cmd.usage(sub.name):<34} {sub.help}")
         self._out.write("")
         self._out.write("REPL control commands:")
         for name, text in REPL_RESERVED_COMMAND_HELP.items():
@@ -134,7 +137,10 @@ class CommandRegistry(
         ``asyncio.CancelledError``, ``KeyboardInterrupt``) keeps propagating.
         """
         try:
-            await self._invoke_handler(cmd, *args)
+            line_args = args[0] if args else ""
+            cmd.validate_args(line_args)
+            # A command without arguments has a parameterless handler.
+            await self._invoke_handler(cmd, *((line_args,) if cmd.prefix else ()))
         except Exception as exc:  # noqa: BLE001 — command-boundary error surface; never swallow BaseException
             self._emit_command_error(cmd, exc)
         return True
@@ -160,14 +166,21 @@ class CommandRegistry(
     async def dispatch(self, line: str) -> bool:
         """Dispatch a slash command; return True if matched, False otherwise.
 
-        Commands are looked up in _COMMANDS. Prefix commands use exact boundary
-        matching (line == name or line.startswith(name + " ")) to prevent
-        substring false-positives.
+        Commands are looked up in _COMMANDS with exact boundary matching
+        (line == name or line.startswith(name + " ")) to prevent substring
+        false-positives. A command that takes no arguments still matches when
+        arguments follow, so they are reported as a usage error.
         """
         if not isinstance(line, str):
             raise TypeError(f"dispatch() requires str, got {type(line).__name__}")
         if not line:
             return False
+        for cmd in _COMMANDS:
+            if line == cmd.name or line.startswith(cmd.name + " "):
+                args = line[len(cmd.name) :].strip()
+                return await self._run_matched_command(cmd, args)
+
+        return False
         for cmd in _COMMANDS:
             if cmd.prefix:
                 if line == cmd.name or line.startswith(cmd.name + " "):

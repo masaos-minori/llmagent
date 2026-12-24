@@ -5,8 +5,7 @@ All built-in slash commands are defined here and only here.
 
 Owns:
   _COMMANDS: list[CommandDef] — ordered list of all built-in slash commands.
-                                Exact-match commands are listed first;
-                                prefix commands follow.
+                                Commands without arguments are listed first.
 
 Does NOT own:
   CommandDef / SubcommandSpec / ArgSpec dataclasses — defined in agent.commands.command_defs.
@@ -26,9 +25,9 @@ from __future__ import annotations
 from agent.commands.command_defs import ArgSpec, CommandDef, SubcommandSpec
 
 # Single source of truth for all built-in slash commands.
-# Exact-match commands are listed first, followed by prefix commands.
+# Commands without arguments are listed first, followed by commands that take them.
 _COMMANDS: list[CommandDef] = [
-    # ── Exact-match sync ─────────────────────────────────────────────────────
+    # ── No arguments ─────────────────────────────────────────────────────
     CommandDef(
         name="/help",
         prefix=False,
@@ -79,7 +78,6 @@ _COMMANDS: list[CommandDef] = [
         handler="_cmd_reload",
         help="Reload config/agent.toml and apply runtime-configurable parameters",
     ),
-    # ── Exact-match async ────────────────────────────────────────────────────
     CommandDef(
         name="/compact",
         prefix=False,
@@ -87,13 +85,13 @@ _COMMANDS: list[CommandDef] = [
         handler="_cmd_compact",
         help="Force immediate compression of conversation history",
     ),
-    # ── Prefix sync ──────────────────────────────────────────────────────────
+    # ── With arguments ──────────────────────────────────────────────────────────
     CommandDef(
         name="/mcp",
         prefix=True,
         is_async=True,
         handler="_cmd_mcp",
-        help="[status|tools]  MCP server status, tool list, connectivity check",
+        help="MCP server status, tool list, connectivity check",
         subcommands=[
             SubcommandSpec("status", "MCP server status (default)"),
             SubcommandSpec("tools", "RuntimeToolRegistry diagnostics"),
@@ -104,13 +102,14 @@ _COMMANDS: list[CommandDef] = [
         prefix=True,
         is_async=True,
         handler="_cmd_session",
-        help="list [n] | load <id> | rename <title> | delete <id>"
-        " | export markdown|md|json [--output <file>] | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover",
+        help="Sessions and session/RAG DB maintenance",
         subcommands=[
             SubcommandSpec("list", "List sessions", (ArgSpec("n", default="20"),)),
             SubcommandSpec("load", "Resume a session", (ArgSpec("id", required=True),)),
             SubcommandSpec(
-                "rename", "Set the session title", (ArgSpec("title", required=True),)
+                "rename",
+                "Set the session title",
+                (ArgSpec("title", required=True, variadic=True),),
             ),
             SubcommandSpec(
                 "delete", "Delete a session", (ArgSpec("id", required=True),)
@@ -128,7 +127,13 @@ _COMMANDS: list[CommandDef] = [
             SubcommandSpec(
                 "checkpoint",
                 "Run a WAL checkpoint",
-                (ArgSpec("PASSIVE|FULL|RESTART|TRUNCATE"),),
+                (
+                    ArgSpec(
+                        "PASSIVE|FULL|RESTART|TRUNCATE",
+                        choices=("PASSIVE", "FULL", "RESTART", "TRUNCATE"),
+                        ignore_case=True,
+                    ),
+                ),
             ),
             SubcommandSpec("vacuum", "VACUUM the session DB"),
             SubcommandSpec(
@@ -137,7 +142,9 @@ _COMMANDS: list[CommandDef] = [
                 (ArgSpec("--max-sessions <n>"), ArgSpec("--max-age-days <n>")),
             ),
             SubcommandSpec(
-                "recover", "Integrity check and restore", (ArgSpec("backup_path"),)
+                "recover",
+                "Integrity check and restore",
+                (ArgSpec("backup_path", variadic=True),),
             ),
             SubcommandSpec("retention", "Run Episodic retention", ()),
             SubcommandSpec("rag-consistency", "RAG DB consistency check"),
@@ -146,7 +153,7 @@ _COMMANDS: list[CommandDef] = [
             SubcommandSpec(
                 "rag-recover",
                 "Integrity check and restore of the RAG DB",
-                (ArgSpec("backup_path"),),
+                (ArgSpec("backup_path", variadic=True),),
             ),
         ],
     ),
@@ -156,14 +163,14 @@ _COMMANDS: list[CommandDef] = [
         is_async=True,
         handler="_cmd_clear",
         help="Reset conversation history; 'new' also starts a new session",
-        args=(ArgSpec("new"),),
+        args=(ArgSpec("new", choices=("new",)),),
     ),
     CommandDef(
         name="/history",
         prefix=True,
         is_async=False,
         handler="_cmd_history",
-        help="[n]  Show the content of recent user/assistant messages (default: 5)",
+        help="Show the content of recent user/assistant messages (default: 5)",
         args=(ArgSpec("n", default="5"),),
     ),
     CommandDef(
@@ -171,7 +178,7 @@ _COMMANDS: list[CommandDef] = [
         prefix=True,
         is_async=False,
         handler="_cmd_jobs",
-        help="status <id> | cancel <id>",
+        help="Running maintenance jobs, or one job by id",
         subcommands=[
             SubcommandSpec(
                 "status", "Show one maintenance job", (ArgSpec("id", required=True),)
@@ -188,7 +195,7 @@ _COMMANDS: list[CommandDef] = [
         prefix=True,
         is_async=False,
         handler="_cmd_debug",
-        help="[verbose|normal]  Set the log level: verbose=DEBUG, normal=restore",
+        help="Set the log level: verbose=DEBUG, normal=restore",
         subcommands=[
             SubcommandSpec("verbose", "Debug loggers at DEBUG level"),
             SubcommandSpec("normal", "Debug loggers at INFO level"),

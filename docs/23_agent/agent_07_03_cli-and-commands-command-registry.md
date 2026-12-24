@@ -63,6 +63,8 @@ Add a `CommandDef(...)` entry to `command_defs_list.py` (with `SubcommandSpec`/`
 ## Key Constraints
 
 - A slash command that is not registered, including legacy commands such as `/db`, is rejected as an unknown command (`Unknown command: ... (type /help for commands)`); no compatibility alias is provided.
+- A command rejects arguments its `CommandDef` does not declare (extra arguments, unknown options, a value outside `ArgSpec.choices`) with `[usage]`, before the handler runs and without echoing the value.
+- `/help` is generated from the definitions: one line per command, plus one usage line per subcommand. A `help` string does not repeat subcommand or argument syntax.
 - `/debug` rejects an unknown subcommand explicitly (`Unknown subcommand: ...`) instead of ignoring it.
 
 ## Output Tags and Severities

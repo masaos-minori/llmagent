@@ -115,12 +115,13 @@ class TestRemovedRagVectorSubcommand:
         session = next(cmd for cmd in _COMMANDS if cmd.name == "/session")
         assert "rag-rebuild-vec" not in [spec.name for spec in session.subcommands]
 
-    def test_retired_vector_subcommand_is_not_in_the_help_text(self) -> None:
+    def test_retired_vector_subcommand_is_not_in_the_usage_lines(self) -> None:
         from agent.commands.command_defs_list import _COMMANDS
 
         session = next(cmd for cmd in _COMMANDS if cmd.name == "/session")
-        assert "rag-rebuild-vec" not in session.help
-        assert "rag-prune-vec" in session.help
+        usages = "\n".join(session.usages())
+        assert "rag-rebuild-vec" not in usages
+        assert "rag-prune-vec" in usages
 
 
 # Locks in REQ-004: the registry-only removed commands route to nothing —

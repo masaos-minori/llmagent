@@ -30,11 +30,11 @@ class TestIngestRagCommandsRemoved:
             "/export should not be registered as a standalone command"
         )
 
-    def test_session_help_mentions_export(self) -> None:
-        """Verify /session's CommandDef help text documents the export subcommand."""
+    def test_session_usage_mentions_export(self) -> None:
+        """Verify /session's CommandDef declares the export subcommand."""
         session_cmds = [c for c in _COMMANDS if c.name == "/session"]
         assert len(session_cmds) == 1, "/session should be registered"
-        assert "export" in session_cmds[0].help
+        assert "export" in [s.name for s in session_cmds[0].subcommands]
 
     def test_compact_still_registered(self) -> None:
         """Verify /compact is still in the built-in command registry."""

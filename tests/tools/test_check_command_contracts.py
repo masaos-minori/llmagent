@@ -42,7 +42,7 @@ _REGISTRY = [
         prefix=True,
         is_async=False,
         handler="_cmd_jobs",
-        help="status <id> | cancel <id>",
+        help="Running maintenance jobs, or one job by id",
         subcommands=[
             SubcommandSpec(
                 "status", "Show one maintenance job", (ArgSpec("id", required=True),)

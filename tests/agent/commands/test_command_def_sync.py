@@ -274,16 +274,64 @@ def test_job_registered_subcommands_equal_the_handler_valid_set() -> None:
     assert set(exc_info.value.valid) == {s.name for s in jobs.subcommands}
 
 
-def test_prefix_help_names_every_registered_subcommand() -> None:
-    """The one-line /help text of a command lists each of its subcommand names."""
-    stale: list[str] = []
-    for cmd in _COMMANDS:
-        stale.extend(
-            f"{cmd.name} {sub.name}"
-            for sub in cmd.subcommands
-            if sub.name not in cmd.help
-        )
-    assert not stale, f"/help text omits registered subcommands: {stale}"
+def test_help_output_lists_every_usage_line() -> None:
+    """/help is generated from the definitions, so every usage line appears in it."""
+    registry = _make_registry()
+    captured: list[str] = []
+    registry._out = MagicMock()
+    registry._out.write.side_effect = lambda s: captured.append(str(s))
+    registry._cmd_help()
+    full_output = "\n".join(captured)
+    missing = [u for cmd in _COMMANDS for u in cmd.usages() if u not in full_output]
+    assert not missing, f"Usage lines missing from /help output: {missing}"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "/config extra",
+        "/clear nwe",
+        "/clear new extra",
+        "/history 5 extra",
+        "/history --all",
+        "/mcp status extra",
+        "/jobs status 1 2",
+        "/session stats extra",
+        "/session --max-sessions 1",
+        "/session checkpoint BOGUS",
+        "/session purge --bogus 1",
+        "/session purge --max-sessions",
+    ],
+)
+async def test_dispatch_rejects_undeclared_arguments(line: str) -> None:
+    registry = _make_registry()
+    registry._out = MagicMock()
+    with patch.object(registry, "_invoke_handler", AsyncMock()) as invoke:
+        assert await registry.dispatch(line) is True
+    invoke.assert_not_awaited()
+    registry._out.write_validation_error.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "/clear",
+        "/clear new",
+        "/history 5",
+        "/session rename Bob's --draft title",
+        "/session checkpoint full",
+        "/session purge --max-sessions 3 --max-age-days 1",
+        '/session export json --output "a b.json"',
+        "/session recover /tmp/a b.sqlite",
+        "/jobs cancel 1",
+        "/session no-such-subcommand x",
+    ],
+)
+async def test_dispatch_passes_declared_arguments(line: str) -> None:
+    registry = _make_registry()
+    with patch.object(registry, "_invoke_handler", AsyncMock()) as invoke:
+        assert await registry.dispatch(line) is True
+    invoke.assert_awaited_once()
 
 
 def test_usage_lines_render_required_and_optional_arguments() -> None:
