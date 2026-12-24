@@ -12,6 +12,7 @@ Three DB documents still state a store count that the ADR-008 count-free rewrite
 - `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` line 34 says "the system-wide inventory count of seven stores is owned by db_08", but db_08 carries no such count, so the cross reference points at nothing (`rg -n -i "seven|inventory" docs/41_db/db_08_active_databases.md`).
 - `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` line 72 says "The rule for the six stores" (`rg -n -i "six stores" docs/41_db`).
 - db_08 has seven store sections today (`rg -c "^## .*\.sqlite" docs/41_db/db_08_active_databases.md`); the counts are correct now and become wrong when a store is added.
+- Adversarial verification (2026-12-24, issue-to-plan): `db_03` line 72 states the count twice ("The rule for the six stores" and "outside this six-store scope"); it is a scoped count (four platform databases plus the two stores outside that scope, audit excluded), so the replacement must keep the scope by name, not by number (Explicit in code of the document: `rg -n -i "six" docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`). The `four platform databases` wording in `agent_04_03` line 38 and `db_06`, `db_07` is an enumeration of a defined term, handled by the terminology issue.
 
 ## Problem
 Each repeated count is a maintenance hazard: adding or retiring a store requires finding every document that states the number, and db_01 already cites a count that does not exist where it says it lives.

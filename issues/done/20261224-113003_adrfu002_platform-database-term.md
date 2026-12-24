@@ -11,9 +11,11 @@ Medium
 - `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` Summary and the matrix header: `audit.sqlite` is "the fifth platform domain"; `DbConfig` has paths only for rag, session, and workflow.
 - The four-database wording is repeated in `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` line 34, `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` line 52, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` line 85, `docs/01_overview/overview_02_files.md` line 120, and `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` line 38 (`rg -n -i "four platform databases|platform database names"`).
 - The earlier plan left this as UNK-01 (`plans/done/20261224-100631_adrrev006_adr008-remove-store-count.md`): no owner statement.
+- Adversarial verification (2026-12-24, issue-to-plan): the conflict is partly refuted. `docs/41_db/db_08_active_databases.md` line 97 already states that `audit.sqlite` has no `DbConfig` path key, so the `platform database` scope covers only the four path-key stores, and ADR-008 uses the different term "platform domain" (five). The two terms are intentionally different (Explicit in code of the documents).
+- Confirmed residual defects: `docs/90_deployment/deployment_01_deployment.md` line 327 cites the heading "Stores Outside the Four Platform Domains", which does not exist (the ADR-008 heading is "Stores Outside the Platform Domains", `rg -n "^### Stores Outside" docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`); `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` line 170 and `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` line 38 say "the four domains" / "these four domains" although ADR-008 counts five platform domains.
 
 ## Problem
-Two documents define overlapping terms ("platform domain" and "platform database") with different memberships, so a reader cannot tell whether the audit store is a platform database.
+The terms "platform domain" (five, ADR-008) and "platform database" (four, db_08) are distinct by design, but three documents use "four domains" or cite a heading with "Four Platform Domains", which mixes them and leaves one broken heading citation.
 
 ## Reason for Change
 The ambiguity affects which stores the recovery policy comparison and the path-key statements cover. It is a non-critical documentation inconsistency, so no urgency beyond keeping the DB documents unambiguous.
