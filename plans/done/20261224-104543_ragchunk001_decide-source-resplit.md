@@ -113,7 +113,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | In Progress | — | — |  |
+| 1 | Code, tests, and documents | Completed | — | 20261224-110155 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,13 +123,13 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-105130_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_02_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_05_docs_21_rag_rag_05_02-execution-guide.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_06_docs_21_rag_rag_05_06-local-file-re-ingestion.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105130_07_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105130_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_02_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_05_docs_21_rag_rag_05_02-execution-guide.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_06_docs_21_rag_rag_05_06-local-file-re-ingestion.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105130_07_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

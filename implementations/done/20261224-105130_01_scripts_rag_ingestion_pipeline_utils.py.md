@@ -1,12 +1,12 @@
 ## Goal
-- Modify: have the skip check pass `registered/`.
+- Modify: let `validate_generation` take an optional directory for moved files.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/rag/ingestion/chunk_splitter.py`.
+- One target file: `scripts/rag/ingestion/pipeline_utils.py`.
 
 ## Assumptions
-- `_active_generation_id` and `FileRouter.route` (checked while the Plan was verified).
+- `def validate_generation` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,9 +16,9 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/rag/ingestion/chunk_splitter.py`
+`scripts/rag/ingestion/pipeline_utils.py`
 ### Procedure
-- Modify: have the skip check pass `registered/`.
+- Modify: let `validate_generation` take an optional directory for moved files.
 ### Method
 - Direct edit of the file.
 ### Details
@@ -49,9 +49,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-110153 | 20261224-110153 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-110153 | 20261224-110153 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-110153 | 20261224-110153 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-104543_ragchunk001_decide-source-resplit.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105130
-- **Related target files**: `scripts/rag/ingestion/chunk_splitter.py`
+- **Related target files**: `scripts/rag/ingestion/pipeline_utils.py`

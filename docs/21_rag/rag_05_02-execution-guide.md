@@ -36,7 +36,7 @@ uv run python scripts/rag/ingestion/crawler.py --url "https://example.com/" --la
 ## Step 2: Chunk Splitting
 
 ```bash
-# Split sources without a valid active generation in chunk/ (includes already ingested ones)
+# Split sources without a complete active generation (ingested ones in registered/ are skipped)
 uv run python scripts/rag/ingestion/chunk_splitter.py
 
 # Regenerate existing chunks
@@ -58,7 +58,7 @@ uv run python scripts/rag/ingestion/ingester.py --force
 ### `--force` Behavior
 
 - `crawler.py`: Not applicable (idempotent).
-- `chunk_splitter.py`: Re-chunks every source. A rebuild of identical content that is already the active generation writes nothing; otherwise the new generation becomes the active one.
+- `chunk_splitter.py`: Re-chunks every source; use it to regenerate `chunk/` for ingested sources, because a run without `--force` skips them. A rebuild of identical content that is already the active generation writes nothing; otherwise the new generation becomes the active one.
 - `ingester.py`: Deletes `chunks_vec` rows and then the `documents` row (rows in `chunks` are removed by `ON DELETE CASCADE`) for the target URL, then re-inserts them.
 
 ### RAG Consistency Check (`db/rag_consistency.py`)

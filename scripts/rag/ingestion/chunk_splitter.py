@@ -147,6 +147,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         cfg: dict = config or ConfigLoader().load("chunk_splitter.toml")
         rag_src_dir = Path(cfg["rag_src_dir"])
         self._chunk_dir: Path = rag_src_dir / "chunk"
+        self._registered_dir: Path = rag_src_dir / "registered"
         self._rag_src_dir: Path = rag_src_dir
         self._discarded_count = 0
         self._discarded_chars = 0
@@ -298,7 +299,9 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             logger.error("Source file does not exist: %s", src_path)
             return 0
         if not force:
-            generation_id = self._active_generation_id(src_path.stem)
+            generation_id = self._active_generation_id(
+                src_path.stem, moved_dir=self._registered_dir
+            )
             if generation_id is not None:
                 logger.info(
                     "skip %s (already chunked, generation %s)",
@@ -337,13 +340,17 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             )
         return written
 
-    def _active_generation_id(self, stem: str) -> str | None:
+    def _active_generation_id(
+        self, stem: str, *, moved_dir: Path | None = None
+    ) -> str | None:
         """Return the active generation id for *stem*, or None when the pointer is absent or validation fails."""
         generation_id = read_pointer(self._chunk_dir, stem)
         if generation_id is None:
             return None
         try:
-            validate_generation(self._chunk_dir, stem, generation_id)
+            validate_generation(
+                self._chunk_dir, stem, generation_id, moved_dir=moved_dir
+            )
         except ChunkFormatError as e:
             logger.warning("active generation of %s is not valid: %s", stem, e)
             return None

@@ -449,12 +449,21 @@ def _read_manifest(path: Path, generation_id: str) -> dict[str, Any]:
     return manifest
 
 
-def validate_generation(chunk_dir: Path, stem: str, generation_id: str) -> None:
+def validate_generation(
+    chunk_dir: Path,
+    stem: str,
+    generation_id: str,
+    *,
+    moved_dir: Path | None = None,
+) -> None:
     """Validate one complete generation; raise ChunkFormatError when it is not usable.
 
     Checks the manifest, the expected count, that every listed file exists with the
     recorded SHA-256, that each file passes the envelope-validated reader with the
     same generation id, and that chunk indices are exactly 0..n-1.
+
+    A listed file that is no longer in chunk_dir is read from moved_dir when one is
+    given (ingestion moves chunk files to registered/ and leaves the manifest).
     """
     manifest = _read_manifest(
         manifest_path(chunk_dir, stem, generation_id), generation_id
@@ -471,6 +480,8 @@ def validate_generation(chunk_dir: Path, stem: str, generation_id: str) -> None:
         if not isinstance(name, str) or Path(name).name != name:
             raise ChunkFormatError(f"manifest lists an invalid file name: {name!r}")
         path = chunk_dir / name
+        if moved_dir is not None and not path.exists():
+            path = moved_dir / name
         try:
             actual = hashlib.sha256(path.read_bytes()).hexdigest()
         except OSError as e:

@@ -49,11 +49,11 @@ Log messages during ingestion:
 
 If multiple files have changed, run the crawler specifying `--targets-file` to re-crawl all listed `file://` URLs.
 The crawler does not support `--force` and always writes the crawl payload; unchanged files are skipped at ingestion by the SHA-256 comparison in `DocumentManager`.
-To force re-running embeddings for already ingested URLs, run `chunk_splitter.py` and then `ingester.py --force` after crawling. `ingester.py` reads only `chunk/`, has no per-URL option, and applies `--force` to every URL that has files there.
+To force re-running embeddings for already ingested URLs, run `chunk_splitter.py --force` and then `ingester.py --force` after crawling. `ingester.py` reads only `chunk/`, has no per-URL option, and applies `--force` to every URL that has files there.
 
 ```bash
 uv run python scripts/rag/ingestion/crawler.py --targets-file /path/to/targets.toml
-uv run python scripts/rag/ingestion/chunk_splitter.py
+uv run python scripts/rag/ingestion/chunk_splitter.py --force
 uv run python scripts/rag/ingestion/ingester.py --force
 ```
 

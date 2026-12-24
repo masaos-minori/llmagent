@@ -121,7 +121,7 @@ Run `/session rag-rebuild-fts` to re-sync `chunks_fts` from the `chunks` table.
 `ingester.py` reads only `chunk/`, and successfully ingested files have been moved to `registered/`; with an empty `chunk/` it processes nothing and exits `1`. Regenerate the chunk files from the crawl JSON first:
 
 ```bash
-uv run python scripts/rag/ingestion/chunk_splitter.py
+uv run python scripts/rag/ingestion/chunk_splitter.py --force
 uv run python scripts/rag/ingestion/ingester.py --force
 ```
 

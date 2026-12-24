@@ -1,12 +1,12 @@
 ## Goal
-- Modify: add `--force` to the splitter step.
+- Modify: have the skip check pass `registered/`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `docs/21_rag/rag_05_07-rag-index-consistency-checks.md`.
+- One target file: `scripts/rag/ingestion/chunk_splitter.py`.
 
 ## Assumptions
-- Re-ingestion procedure (checked while the Plan was verified).
+- `_active_generation_id` and `FileRouter.route` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,14 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`docs/21_rag/rag_05_07-rag-index-consistency-checks.md`
+`scripts/rag/ingestion/chunk_splitter.py`
 ### Procedure
-- Modify: add `--force` to the splitter step.
+- Modify: have the skip check pass `registered/`.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-003`: The re-ingest procedures pass `--force` to the splitter.
+- `REQ-001`: A source whose active generation is complete across `chunk/` and `registered/` is skipped without a warning.
+- `REQ-002`: A missing or changed file causes a re-chunk, and `--force` re-chunks every source.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -37,7 +38,8 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- The documented re-ingest procedure produces chunk files and ingestion replaces the URL.
+- After ingestion, a second splitter run writes nothing and logs no `not valid` warning.
+- Deleting one registered file makes the next run re-chunk that source; `--force` re-chunks all, including ingested sources whose files are in `registered/`.
 
 ## Out of Scope
 - Every other file.
@@ -47,8 +49,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-110153 | 20261224-110153 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-110153 | 20261224-110153 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-110153 | 20261224-110153 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -62,10 +65,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`, `REQ-002`
 - **Source issue**: issues/20261224-095525_ragchunk001_decide-source-resplit.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104543_ragchunk001_decide-source-resplit.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105130
-- **Related target files**: `docs/21_rag/rag_05_07-rag-index-consistency-checks.md`
+- **Related target files**: `scripts/rag/ingestion/chunk_splitter.py`

@@ -2599,3 +2599,36 @@ class TestSkipPath:
         assert result.failed == 1
         assert result.skipped == 0
         assert list(result.failures) == [src]
+
+
+class TestSkipAfterIngestion:
+    """Ingestion moves chunk files to registered/; the source must stay skipped."""
+
+    def _ingested(self, tmp_path: Path) -> tuple[ChunkSplitter, Path, list[Path]]:
+        chunker = _make_io_splitter(tmp_path)
+        rag_src = tmp_path / "rag-src"
+        src = rag_src / "source.json"
+        src.write_bytes(orjson.dumps(_CRAWL_WITH_MULTI_PARAGRAPHS))
+        assert chunker.process_file(src, force=False) > 0
+        registered = rag_src / "registered"
+        registered.mkdir(exist_ok=True)
+        chunk_files = sorted((rag_src / "chunk").glob("*.json"))
+        return chunker, src, [p.rename(registered / p.name) for p in chunk_files]
+
+    def test_ingested_source_is_skipped(self, tmp_path: Path) -> None:
+        chunker, src, _ = self._ingested(tmp_path)
+
+        assert chunker.process_file(src, force=False) == 0
+
+    def test_missing_registered_file_rechunks(self, tmp_path: Path) -> None:
+        chunker, src, moved = self._ingested(tmp_path)
+        moved[0].unlink()
+
+        assert chunker.process_file(src, force=False) > 0
+
+    def test_force_writes_the_chunks_again(self, tmp_path: Path) -> None:
+        chunker, src, moved = self._ingested(tmp_path)
+
+        assert chunker.process_file(src, force=True) == len(moved)
+        chunk_dir = tmp_path / "rag-src" / "chunk"
+        assert all((chunk_dir / p.name).exists() for p in moved)
