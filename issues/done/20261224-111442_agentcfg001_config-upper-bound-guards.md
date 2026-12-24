@@ -17,7 +17,7 @@ the same module counts 33 call sites over 31 distinct guarded names). Four value
 an upper bound by other means (`llm_budget_warn_ratio` at line 90, `llm_temperature` against
 `LLM_TEMPERATURE_MAX` at line 104, `llm_response_reserve_tokens` against `LLM_RESPONSE_RESERVE_MAX`
 at line 165, `memory_max_content_chars` against `MEMORY_MAX_CONTENT_CHARS` at line 334; the first two
-constants are module-local, defined at lines 52 and 56). Re-measured at HEAD `4ab8bb2a6`
+constants are module-local, defined at lines 52 and 56). Re-measured at HEAD `449e93e0e`
 (2026-12-24): the three helpers, the 36-line count, and the `ast` pass (33 call sites) all confirm;
 the `ast` pass names 30 distinct constant guard names plus 3 dynamic call sites (two
 `memory_episodic_retention_periods` dict entries at lines 357/364 and
@@ -31,7 +31,7 @@ guarded as `context_char_limit`, `http_timeout`, `sse_reconnect_max`, and `max_t
 
 ## Problem
 At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value (re-verified at HEAD
-`4ab8bb2a6`; names below use the guard name arguments, i.e. TOML keys). The named values include
+`449e93e0e`; names below use the guard name arguments, i.e. TOML keys). The named values include
 `context_char_limit`, `llm_max_tokens`, `llm_retry_base_delay`, `sse_reconnect_max`,
 `llm_context_window_tokens`, `llm_safety_margin_tokens`, `tool_dedup_max_repeats`,
 `tool_cycle_detect_window`, `tool_error_max_consecutive`, `tool_error_retry_max`,

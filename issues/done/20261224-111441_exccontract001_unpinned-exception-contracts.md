@@ -14,7 +14,7 @@ docs name the unpinned ones as contracts: `docs/21_rag/rag_05_04-error-handling-
 places `MqeParseError` in the RAG-layer error hierarchy, and
 `docs/23_agent/agent_13_reference-api-generated.md:210-211` states `ApprovalPreviewError` is
 "Raised when dry-run preview execution fails" and `ApprovalPreviewBlockingError` is "Raised when
-dry-run preview returns an explicit error result". Re-measured at HEAD `e2f5f2765` (2026-12-24): all
+dry-run preview returns an explicit error result". Re-measured at HEAD `5fdd48322` (2026-12-24): all
 counts are unchanged (`pytest.raises` 0 for the four named types; zero textual tests/ matches for
 `MqeParseError` and both approval types; 3 for `TokenizationError`; siblings 7/4/2;
 `HistoryCompressionError` 10 text / 0 raises) and every line citation below is re-anchored to this

@@ -19,7 +19,7 @@ attempts:
 `test_tasks_rejects_out_of_vocabulary_insert` (line 719), `test_tasks_rejects_out_of_vocabulary_update`
 (line 724), `test_attempts_rejects_out_of_vocabulary_insert` (line 734), and
 `test_attempts_rejects_out_of_vocabulary_update` (line 739), which insert and update values outside
-the `tasks.status` and `attempts.status` CHECK vocabularies. Re-measured at HEAD `beb917f28`
+the `tasks.status` and `attempts.status` CHECK vocabularies. Re-measured at HEAD `ad82399b8`
 (2026-12-24): the `rg -c` counts (13/3/2/1), the `retention.py:38` comment, every schema line
 citation below (`schema.sql:55,71,80`; `ddl.py:68,90`; `mcp_dedup_schema.py:56`), and the four
 `test_create_schema.py` pins (`:719,724,734,739`) all hold. Two Step 2 corrections: the episodic
@@ -50,7 +50,7 @@ episodic vocabulary and range guards are the session template (`:128-147`); `att
 (`:243`) and `tool_call_state.state` (`:277`) are in `_WORKFLOW_SCHEMA`, built by
 `build_workflow_schema_sql` (`:214,289`). The
 eventbus test directory holds 7 `sqlite3.IntegrityError` references across three modules at HEAD
-`beb917f28` (`test_eventbus_crash_ack.py:237`, `:245`,
+`ad82399b8` (`test_eventbus_crash_ack.py:237`, `:245`,
 `test_eventbus_requeue_edge_cases.py:448`, `:453`, `:529`, `test_eventbus_concurrent.py:298`,
 `:333`; the original measurement at `1ccb5881b` counted 9 at `:232,:240`, `:443,:448,:517,:524`, and
 `:289,:298,:333` — two references have been consolidated or removed since, and the rest shifted) and

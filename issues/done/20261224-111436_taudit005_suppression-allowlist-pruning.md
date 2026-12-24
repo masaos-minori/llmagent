@@ -17,7 +17,7 @@ HEAD `1ccb5881b` the list holds 40 entries, every entry names a file that still 
 (`ls` over the parsed `DEFAULT_ALLOWLIST` reports none missing), and the exemptions hide 309
 suppressations: the tool reports "All checks passed" with the default allowlist and
 "309 issue(s) found" with an empty one (`uv run python tools/check_suppression_justification.py
---allowlist <empty file>`). Re-measured at HEAD `405b99a96` (2026-12-24): 40 entries, all naming
+--allowlist <empty file>`). Re-measured at HEAD `eeafa7a2a` (2026-12-24): 40 entries, all naming
 existing files, hiding 307 unjustified suppressions across 39 files; the entry
 `tests/agent/shared/test_mcp_health_interpretation.py` now covers zero suppressions.
 

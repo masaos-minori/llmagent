@@ -26,7 +26,7 @@ vocabulary is pinned by real violation attempts: `tests/db/test_create_schema.py
 `pytest.raises(sqlite3.IntegrityError)` attempts, including the four out-of-vocabulary pins at
 lines 719, 724, 734, 739 built by `TestWorkflowStatusCheckConstraints._fresh_conn` (`:688-692`,
 `sqlite3.connect(":memory:")` + `executescript(build_workflow_schema_sql())`). Re-measured at HEAD
-`beb917f28` (2026-12-24): the four `rg -c` counts, every schema line citation
+`ad82399b8` (2026-12-24): the four `rg -c` counts, every schema line citation
 (`schema.sql:55,71,80`; `ddl.py:68,90`; `mcp_dedup_schema.py:56`), and the four pin lines all hold.
 Two Step 2 corrections joined the record (see the Source issue Background/Problem): the episodic
 constants are defined in `scripts/shared/episodic_values.py:33,41,46` and only substituted at
@@ -301,8 +301,8 @@ N/A: no release unit
 | `tests/shared/test_mcp_dedup.py` | Unit + mutation | `uv run pytest tests/shared/test_mcp_dedup.py -q` | 2 new defs pass | pass within the 4138-run |
 | Constraint detector | Static search | `rg -c -F 'CHECK constraint failed' tests/` (message-free pins) and the six class-name detectors | 6 classes present | 0 matches for the message and for all six class names (2026-12-24) |
 | Fixture builder check | Diff review | `git diff` review per `AC-2` | no added `CREATE TABLE`; builders as Design item 1 | 4 DDL owners' `CHECK (` counts 13/3/2/1 unchanged |
-| Four test suites | Suite | `uv run pytest tests/db tests/eventbus tests/audit_store tests/shared -q` | 4156 passed (4138 + 18) | 4138 passed in 124.10s at HEAD `beb917f28` |
-| Full filtered | Suite | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` | all pass | pass at HEAD `beb917f28` |
+| Four test suites | Suite | `uv run pytest tests/db tests/eventbus tests/audit_store tests/shared -q` | 4156 passed (4138 + 18) | 4138 passed in 124.10s at HEAD `ad82399b8` |
+| Full filtered | Suite | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` | all pass | pass at HEAD `ad82399b8` |
 
 ## Risks
 - **Risk**: session `episodic_events` inserts also hit FK or NOT NULL constraints before the CHECK,
@@ -345,7 +345,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 2026-12-24
-- **Evidence revision**: beb917f28cf2eeade127112a565f636c3a713c54
+- **Evidence revision**: ad82399b87d1d64e9e8e236b0faf10a88d8838ba
 - **Related target files**: `tests/db/test_create_schema.py`, `tests/eventbus/test_eventbus_retention.py`, `tests/audit_store/test_ddl.py`, `tests/shared/test_mcp_dedup.py`
 
 ### Requirement Traceability

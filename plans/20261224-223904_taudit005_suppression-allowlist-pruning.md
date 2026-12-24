@@ -19,7 +19,7 @@ HEAD `1ccb5881b` the list holds 40 entries, every entry names a file that still 
 (`ls` over the parsed `DEFAULT_ALLOWLIST` reports none missing), and the exemptions hide 309
 suppressations: the tool reports "All checks passed" with the default allowlist and
 "309 issue(s) found" with an empty one (`uv run python tools/check_suppression_justification.py
---allowlist <empty file>`). Re-measured at HEAD `405b99a96` (2026-12-24): 40 entries, all naming
+--allowlist <empty file>`). Re-measured at HEAD `eeafa7a2a` (2026-12-24): 40 entries, all naming
 existing files, hiding 307 unjustified suppressions across 39 files; the entry
 `tests/agent/shared/test_mcp_health_interpretation.py` now covers zero suppressions.
 
@@ -40,7 +40,7 @@ deleted without the gate failing. Only entries whose suppressions turn out to be
 fixing the underlying issue should lead to a code change.
 
 ## Requirements
-- `REQ-001`: Record the entry-to-suppression mapping produced from the tool's own output: the Design section's bucket table is that record, measured at HEAD `405b99a96` (307 unjustified suppressions over 39 files; 40 entries; 1 entry covers zero).
+- `REQ-001`: Record the entry-to-suppression mapping produced from the tool's own output: the Design section's bucket table is that record, measured at HEAD `eeafa7a2a` (307 unjustified suppressions over 39 files; 40 entries; 1 entry covers zero).
 - `REQ-002`: Remove the zero-coverage entry `tests/agent/shared/test_mcp_health_interpretation.py` from `DEFAULT_ALLOWLIST`.
 - `REQ-003`: Add a truthful em-dash justification (the format the tool accepts, as already used at `scripts/agent/startup_component_init.py:92` and `scripts/mcp_servers/server.py:87`) to each of the 12 unjustified suppression sites: the three `# nosec B608` f-string `PRAGMA` statements in `scripts/db/helper.py` (lines 45, 49, 548); the seven `# noqa: PLC0415` deferred imports in `scripts/eventbus/ack_route.py` (86, 213), `scripts/eventbus/app.py` (267, 269), and `scripts/eventbus/route_helpers.py` (13, 170, 220); the `# noqa: F821` at `scripts/mcp_servers/github/github_server.py:65`; and the `# type: ignore[attr-defined]` at `scripts/rag/repository.py:58`, whose trailing comment "self._tkn is object; sudachipy loaded lazily" already states a reason but not in the accepted format. Each justification states the reason the site enforces, derived from the surrounding code at the implementation HEAD; no justification may be added without that reason (Issue Constraint).
 - `REQ-004`: Remove the six `scripts/` entries from `DEFAULT_ALLOWLIST` only after `REQ-003`'s justifications make the empty-allowlist run report no finding for those six files.
@@ -55,14 +55,14 @@ fixing the underlying issue should lead to a code change.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/check_suppression_justification.py` | Modify: delete 7 entries from `DEFAULT_ALLOWLIST` (6 `scripts/` plus 1 zero-coverage) and add a bucket rationale comment above the block. | The list holds 40 entries hiding 307 unjustified suppressions with no recorded reason (measured 2026-12-24 at HEAD `405b99a96`); 1 entry covers zero suppressions and 6 entries point at files whose 12 suppressions get justifications in this Plan | REQ-002, REQ-004, REQ-005; AC-1, AC-4, AC-5 | itself | `tests/tools/test_check_suppression_justification.py` | Verified |
+| `tools/check_suppression_justification.py` | Modify: delete 7 entries from `DEFAULT_ALLOWLIST` (6 `scripts/` plus 1 zero-coverage) and add a bucket rationale comment above the block. | The list holds 40 entries hiding 307 unjustified suppressions with no recorded reason (measured 2026-12-24 at HEAD `eeafa7a2a`); 1 entry covers zero suppressions and 6 entries point at files whose 12 suppressions get justifications in this Plan | REQ-002, REQ-004, REQ-005; AC-1, AC-4, AC-5 | itself | `tests/tools/test_check_suppression_justification.py` | Verified |
 | `scripts/db/helper.py` | Add em-dash justifications to the 3 `# nosec B608` PRAGMA sites. | Lines 45, 49, 548 report unjustified suppressions with an empty allowlist | REQ-003; AC-2 | `scripts/db/helper.py:45,49,548` | existing pins keep passing | Verified |
 | `scripts/eventbus/ack_route.py` | Add em-dash justifications to the 2 `# noqa: PLC0415` deferred imports. | Lines 86, 213 report unjustified suppressions with an empty allowlist | REQ-003; AC-2 | `scripts/eventbus/ack_route.py:86,213` | existing pins keep passing | Verified |
 | `scripts/eventbus/app.py` | Add em-dash justifications to the 2 `# noqa: PLC0415` deferred imports. | Lines 267, 269 report unjustified suppressions with an empty allowlist | REQ-003; AC-2 | `scripts/eventbus/app.py:267,269` | existing pins keep passing | Verified |
 | `scripts/eventbus/route_helpers.py` | Add em-dash justifications to the 3 `# noqa: PLC0415` deferred imports. | Lines 13, 170, 220 report unjustified suppressions with an empty allowlist | REQ-003; AC-2 | `scripts/eventbus/route_helpers.py:13,170,220` | existing pins keep passing | Verified |
 | `scripts/mcp_servers/github/github_server.py` | Add an em-dash justification to the 1 `# noqa: F821` site. | Line 65 reports an unjustified suppression with an empty allowlist | REQ-003; AC-2 | `scripts/mcp_servers/github/github_server.py:65` | existing pins keep passing | Verified |
 | `scripts/rag/repository.py` | Reformat the trailing comment at the `# type: ignore[attr-defined]` site into the accepted em-dash justification format. | Line 58 reports "missing em-dash justification" although a reason comment already exists | REQ-003; AC-2 | `scripts/rag/repository.py:58` | existing pins keep passing | Verified |
-| `rules/coding.md` | Extend the "Suppression governance" section with the allowlist rule: the two accepted-entry classes and the removal rule from `REQ-005`. | The section states "Suppressions without explanation are prohibited" with no statement of the allowlist mechanism that currently exempts 295 of them (`rules/coding.md:32-40` measured at HEAD `405b99a96`) | REQ-005; AC-5 | `rules/coding.md:32-40` | none (rules file) | Verified |
+| `rules/coding.md` | Extend the "Suppression governance" section with the allowlist rule: the two accepted-entry classes and the removal rule from `REQ-005`. | The section states "Suppressions without explanation are prohibited" with no statement of the allowlist mechanism that currently exempts 295 of them (`rules/coding.md:32-40` measured at HEAD `eeafa7a2a`) | REQ-005; AC-5 | `rules/coding.md:32-40` | none (rules file) | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -142,7 +142,7 @@ repository's suppression rules already live (`rules/coding.md:32-40`), not in a 
    listed file, relative-path acceptance); removing entries while keeping the mechanism is inside the
    already-pinned behavior. Alternative rejected: a length-pinning test (pins a number, not a behavior, and
    would have to change on every future prune).
-5. Entry-to-suppression mapping measured 2026-12-24 at HEAD `405b99a96` (the `REQ-001` record; counts are
+5. Entry-to-suppression mapping measured 2026-12-24 at HEAD `eeafa7a2a` (the `REQ-001` record; counts are
    unjustified suppressions per entry from the empty-allowlist run):
    - Bucket remove-zero (1 entry): `tests/agent/shared/test_mcp_health_interpretation.py` 0.
    - Bucket justify-then-remove (6 entries, 12 suppressions): `scripts/db/helper.py` 3; `scripts/eventbus/ack_route.py` 2; `scripts/eventbus/app.py` 2; `scripts/eventbus/route_helpers.py` 3; `scripts/mcp_servers/github/github_server.py` 1; `scripts/rag/repository.py` 1.
@@ -214,7 +214,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 2026-12-24
-- **Evidence revision**: 405b99a96255f3f3760c7b1db65a0168a77991f3
+- **Evidence revision**: eeafa7a2a04d2ed7e8c2472ddf250dcb313d2fbc
 - **Related target files**: `tools/check_suppression_justification.py`, `scripts/db/helper.py`, `scripts/eventbus/ack_route.py`, `scripts/eventbus/app.py`, `scripts/eventbus/route_helpers.py`, `scripts/mcp_servers/github/github_server.py`, `scripts/rag/repository.py`, `rules/coding.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -222,7 +222,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes bullet 1; empty-allowlist run at HEAD `405b99a96` | `tools/check_suppression_justification.py` | Phase 1 step 1 | AC-1 | Validation plan rows 1-2 | Confirmed by repository evidence |
+| REQ-001 | Required Changes bullet 1; empty-allowlist run at HEAD `eeafa7a2a` | `tools/check_suppression_justification.py` | Phase 1 step 1 | AC-1 | Validation plan rows 1-2 | Confirmed by repository evidence |
 | REQ-002 | Step 2 verification (zero-coverage entry) | `tools/check_suppression_justification.py` | Phase 2 step 3 | AC-1, AC-4 | Validation plan rows 1-2, 4 | Confirmed by repository evidence |
 | REQ-003 | Required Changes bullet 2; tool findings at `scripts/db/helper.py:45,49,548`, `scripts/eventbus/ack_route.py:86,213`, `scripts/eventbus/app.py:267,269`, `scripts/eventbus/route_helpers.py:13,170,220`, `scripts/mcp_servers/github/github_server.py:65`, `scripts/rag/repository.py:58` | `scripts/db/helper.py` | Phase 2 step 2 | AC-2, AC-6 | Validation plan row 3, 7 | Confirmed by repository evidence |
 | REQ-003 | same evidence | `scripts/eventbus/ack_route.py` | Phase 2 step 2 | AC-2, AC-6 | Validation plan row 3, 7 | Confirmed by repository evidence |

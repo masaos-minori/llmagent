@@ -26,7 +26,7 @@ other means (`llm_budget_warn_ratio` inline at line 86, `llm_temperature` agains
 `LLM_RESPONSE_RESERVE_MAX = 8192` at lines 56 and 165, `memory_max_content_chars` against the shared
 constant `MEMORY_MAX_CONTENT_CHARS` imported at line 39; the caps' numbers come from the plan
 amem007 recommendation, still marked "pending maintainer confirmation" at lines 54-55). Re-measured
-at HEAD `4ab8bb2a6` (2026-12-24): the three helpers, the 36-line `rg -c` count, and the `ast` pass
+at HEAD `449e93e0e` (2026-12-24): the three helpers, the 36-line `rg -c` count, and the `ast` pass
 (33 call sites) all confirm; the `ast` pass names 30 distinct constant guard names plus 3 dynamic
 call sites (`memory_episodic_retention_periods` dict entries at lines 357 and 364, and
 `memory_episodic_retention_batch_size` via a variable field path at line 391), and two Step 2
@@ -43,7 +43,7 @@ configured value differs from the store constant `QWEN3_EMBEDDING_DIMS = 1024`
 
 ## Problem
 At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value (re-verified at HEAD
-`4ab8bb2a6`). A mistyped value — a `memory_embed_dim` of 10_000_000, or an `llm_max_tokens` ten
+`449e93e0e`). A mistyped value — a `memory_embed_dim` of 10_000_000, or an `llm_max_tokens` ten
 times the provider's window — passes validation at startup and fails later at the provider, the
 vector store, or the process boundary. The startup path already proves a wrong dimension is worth
 stopping for (`scripts/agent/startup_validation.py:152`), so the guard layer is the layer that
@@ -165,7 +165,7 @@ regenerated, not hand-edited.
 
 ## Design
 Classification of all 33 guard call sites (30 distinct constant names + 3 dynamic call sites;
-`ast` pass at HEAD `4ab8bb2a6`). Class codes: N = new guard this Plan; E = already bounded elsewhere;
+`ast` pass at HEAD `449e93e0e`). Class codes: N = new guard this Plan; E = already bounded elsewhere;
 U = deliberately unbounded, reason recorded.
 
 | Guard name (TOML key) | Call site | Class | Source / reason |
@@ -227,9 +227,22 @@ Design notes:
    value (inline `:392-393`, not in the table above because it is not a `_require` site); guard names
    are TOML keys. The helper signature stays `(name, value, maximum)` mirroring `_require_at_least`
    (`:66-70`) per the Issue constraint.
-7. Overlap check: no Frozen Plan targets `scripts/agent/services/config_validators.py`,
-   `tests/agent/services/test_typed_validators.py`, or the two agent_08/agent_14 docs;
-   `finalize_plan.py --stage post-freeze` re-verifies at freeze time.
+7. Overlap check (post-freeze findings from the remote plans pulled in on 2026-12-25, judged
+   compatible): `scripts/agent/services/config_validators.py` is also targeted by Frozen Plan
+   `plans/20261224-230139_ctxasm001_agent-context-assembly-reduction.md`, which modifies the ADR-021
+   watermark validators (`:481`, `:496`) for retired keys while this Plan inserts `_require_at_most`
+   after `_require_positive` and extends `validate_llm_max_tokens` — different functions, no semantic
+   contradiction (this Plan adds an upper bound and changes no warn-ratio semantics).
+   `tests/agent/services/test_typed_validators.py`: ctxasm001 modifies assertions inside existing
+   validator test classes, this Plan appends `TestLLMMaxTokensCap` after `TestLLMBudgetValidators`
+   (`:410-470`) — an append against modifications of existing classes, compatible; whichever lands
+   second re-reads the class-bound line. `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`:
+   ctxasm001 edits retired-key references, this Plan adds the ceiling note and the "Numeric guard
+   ceilings" subsection — different content areas. `docs/23_agent/agent_14_reference-api-subpackages-generated.md`:
+   targeted by ctxasm001, `plans/20261224-233303_cmdrm001_remove-undo-history-commands.md`, and this
+   Plan, all only through regenerating the AUTO-GENERATED block from current code — regeneration is
+   order-independent and self-consistent. ctxasm001's own Design already records its taudit002 overlap
+   as compatible on the same "whichever lands second re-reads" basis.
 
 ## Implementation steps
 1. **Phase 1: Preparation / Refactoring (if needed)**
@@ -265,9 +278,9 @@ N/A: no release unit
 |---|---|---|---|---|
 | `scripts/agent/services/config_validators.py` | Unit + mutation | `uv run pytest tests/agent/services/test_typed_validators.py -q`; swap the helper comparison, re-run, restore | 4 new tests pass; mutation fails the boundary pins | module tests pass within 817 |
 | `tests/agent/services/test_typed_validators.py` | Unit | `uv run pytest tests/agent/services/test_typed_validators.py -q` | 4 new defs pass, existing defs unchanged | pass (inside the 817 run) |
-| `config/agent.toml` | Integration | `build_agent_config()` with the `${ENV:...}` placeholders set | validates; `max_tokens=4096 <= window=16000` | measured: "max_tokens= 4096 window= 16000 / toml validates OK" at HEAD `4ab8bb2a6` |
-| `tests/agent/services` | Suite | `uv run pytest tests/agent/services -q` | 821 passed (817 + 4) | 817 passed in 36.32s at HEAD `4ab8bb2a6` |
-| Docs pair | Static gates | `uv run python tools/run_validation_gates.py` | docs consistency and reference-table checks pass | measured at plan time: all reported checkers Pass at HEAD `4ab8bb2a6` |
+| `config/agent.toml` | Integration | `build_agent_config()` with the `${ENV:...}` placeholders set | validates; `max_tokens=4096 <= window=16000` | measured: "max_tokens= 4096 window= 16000 / toml validates OK" at HEAD `449e93e0e` |
+| `tests/agent/services` | Suite | `uv run pytest tests/agent/services -q` | 821 passed (817 + 4) | 817 passed in 36.32s at HEAD `449e93e0e` |
+| Docs pair | Static gates | `uv run python tools/run_validation_gates.py` | docs consistency and reference-table checks pass | measured at plan time: all reported checkers Pass at HEAD `449e93e0e` |
 
 ## Risks
 - **Risk**: the cap is a new refusal; a deployment with `llm_max_tokens` above its recorded window
@@ -307,7 +320,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 2026-12-24
-- **Evidence revision**: 4ab8bb2a6966c6bbd14df0e6b15afef7cf543da7
+- **Evidence revision**: 449e93e0eb3f15b6ad117afff019ff301b52b925
 - **Related target files**: `scripts/agent/services/config_validators.py`, `tests/agent/services/test_typed_validators.py`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ### Requirement Traceability

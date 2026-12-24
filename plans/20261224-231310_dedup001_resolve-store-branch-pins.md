@@ -24,7 +24,7 @@ generation into the recreated store. At HEAD `1ccb5881b` four pins exist in
 `tests/shared/test_mcp_dedup_identity.py::TestOperatorResolution` — generation rollover with the
 decision log, archiving the old file, refusal for a healthy store, and the removed-shape scan — plus
 one in `tests/shared/test_execution_snapshot.py::TestDedupComponent::test_generation_rollover_flags_only_dedup`
-(line 374). Re-measured at HEAD `af656c319` (2026-12-24): the four pins and the snapshot pin still
+(line 374). Re-measured at HEAD `4274f4b49` (2026-12-24): the four pins and the snapshot pin still
 exist unchanged, both detectors still report no match, and coverage of `scripts/shared/mcp_dedup.py`
 over the full `tests/shared` suite (91%) reports line `474-475` (identity-row read success) as never
 executed and line `495` (sidecar `os.replace`) as executed only incidentally by
@@ -60,7 +60,7 @@ Add two pins to the existing `TestOperatorResolution` class, following the style
 are already there: build a resolvable store whose `store_meta` row carries a generation, resolve it,
 and assert the new generation is that value plus one; build a resolvable store with hot `-wal` and
 `-shm` sidecars, resolve it, and assert the sidecars moved with the archive and are not left beside
-the new store. Both fixture shapes were validated with throwaway probes at HEAD `af656c319` before
+the new store. Both fixture shapes were validated with throwaway probes at HEAD `4274f4b49` before
 this Plan was written; no repository file was touched by the probes.
 
 ## Requirements
@@ -81,7 +81,7 @@ this Plan was written; no repository file was touched by the probes.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/shared/test_mcp_dedup_identity.py` | Add two test methods to `TestOperatorResolution` (after line 274) covering the identity-row read and the sidecar move; reuse the module's existing helpers. | The two branches have no assertion anywhere in `tests/shared`; coverage at HEAD `af656c319` shows `474-475` never executed and `495` only incidentally reached (verified 2026-12-24) | REQ-001 to REQ-003; AC-1 to AC-4 | itself | new `test_resolution_reads_generation_from_store_meta`, `test_resolution_moves_wal_and_shm_sidecars` | Pending |
+| `tests/shared/test_mcp_dedup_identity.py` | Add two test methods to `TestOperatorResolution` (after line 274) covering the identity-row read and the sidecar move; reuse the module's existing helpers. | The two branches have no assertion anywhere in `tests/shared`; coverage at HEAD `4274f4b49` shows `474-475` never executed and `495` only incidentally reached (verified 2026-12-24) | REQ-001 to REQ-003; AC-1 to AC-4 | itself | new `test_resolution_reads_generation_from_store_meta`, `test_resolution_moves_wal_and_shm_sidecars` | Pending |
 
 ### Direct route details
 - `tests/shared/test_mcp_dedup_identity.py`: location: two new defs inside `TestOperatorResolution`;
@@ -128,7 +128,7 @@ already state.
 ## Assumptions
 - A store whose file exists but whose installation marker was removed is a resolvable start state
   (`resolve_store` proceeds rather than refusing); confirmed by a feasibility probe at HEAD
-  `af656c319` and by the existing `test_marker_only_deletion_is_not_silently_healthy` classification.
+  `4274f4b49` and by the existing `test_marker_only_deletion_is_not_silently_healthy` classification.
 - An open external writer connection keeps the `-wal`/`-shm` sidecars hot through `resolve_store`'s
   internal probe and identity-read connections (they are not last closes); confirmed by the probe,
   which observed the sidecars moving to `<archive>-wal`/`<archive>-shm` and no sidecar beside the new
@@ -147,7 +147,7 @@ already state.
 | `tests/shared/test_mcp_dedup_identity.py` | two added test defs | test-only; no production path touched (`scripts/shared/mcp_dedup.py` is read-only here, churn 30d: 3 commits) | 1 commit | low: one test module, single class | none: no `scripts/` change |
 
 ## Design
-1. Fixture shape (probe-verified at HEAD `af656c319`): healthy `DedupStore` + `_stamp_generation(7)`
+1. Fixture shape (probe-verified at HEAD `4274f4b49`): healthy `DedupStore` + `_stamp_generation(7)`
    + marker unlink yields a resolvable store whose file exists, so `resolve_store` takes the
    identity-row read and reports `previous_generation=7 new_generation=8`. This is the only start
    state that exercises `:474-475`.
@@ -164,7 +164,7 @@ already state.
    "never taken by a test" claim was refined — coverage shows `495` is reached incidentally by the
    snapshot test without any assertion, and a third branch (`:460-464`) is also never executed
    (UNK-01). All line citations (`433`, `473`, `481-484`, `491-495`, `499`) were re-verified at HEAD
-   `af656c319` unchanged.
+   `4274f4b49` unchanged.
 5. No source change: the Plan adds assertions only; the resolution sequence and archive naming stay
    as ADR-020 DD-09 owns them.
 6. Step 8b overlap judgment: `tests/shared/test_mcp_dedup_identity.py` is also targeted by the Frozen
@@ -235,7 +235,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 2026-12-24
-- **Evidence revision**: a38541a81656e43ed2db6c336c48a07304b3c483
+- **Evidence revision**: eb7c7e4d98b8e2332f85cbed82e84446e90814c8
 - **Related target files**: `tests/shared/test_mcp_dedup_identity.py`
 
 ### Requirement Traceability

@@ -16,7 +16,7 @@ generation into the recreated store. At HEAD `1ccb5881b` four pins exist in
 `tests/shared/test_mcp_dedup_identity.py::TestOperatorResolution` — generation rollover with the
 decision log, archiving the old file, refusal for a healthy store, and the removed-shape scan — plus
 one in `tests/shared/test_execution_snapshot.py::TestDedupComponent::test_generation_rollover_flags_only_dedup`
-(line 374). Re-measured at HEAD `af656c319` (2026-12-24): the four pins and the snapshot pin still
+(line 374). Re-measured at HEAD `4274f4b49` (2026-12-24): the four pins and the snapshot pin still
 exist unchanged, both detectors still report no match, and coverage of `scripts/shared/mcp_dedup.py`
 over the full `tests/shared` suite (91%) reports line `474-475` (identity-row read success) as never
 executed and line `495` (sidecar `os.replace`) as executed only incidentally by

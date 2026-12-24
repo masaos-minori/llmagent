@@ -32,7 +32,7 @@ Medium
   then-current HEAD.
 
 ## Background
-Counts and behavior measured at HEAD 17e535a810ca8af0b4b16ae1dd9e7310cc364a01 (2026-12-24). The cited test and
+Counts and behavior measured at HEAD 76bc14192d71ad71f3da3b759d586f7adcca913e (2026-12-24). The cited test and
 production files are byte-identical to the audit HEAD `004dfc136eef15424f006e74e96f8d3d1c1aecfb` (the commits
 between them touch only `issues/`, `plans/`, `implementations/`, and `deploy/`), and
 `uv run python tools/check_evidence_freshness.py check plans/20261224-195327_taudit002_placeholder-and-weak-asserts.md`
@@ -64,7 +64,7 @@ reports no changed cited file.
   map at `scripts/db/recovery_classification.py:26-31` (`5` and `6` to `LOCK_CONTENTION`, `8` to
   `PERMISSION_FAILURE`) and the text map at `:36-37`. The callback-failure log is the `logger.error` call at
   `scripts/agent/bg_task_monitor.py:205-208` (`"Failed to notify user of background task failure: %s"`).
-  `ops.recover` at `scripts/agent/commands/cmd_session.py:300` passes the path to
+  `ops.recover` at `scripts/agent/commands/cmd_session.py:301` passes the path to
   `SessionDbOps.recover_session` at `scripts/agent/commands/db_session_ops.py:105`, so the recorded call is
   `call('/path/to/backup.db', stop=<threading.Event object>)`. `LLMResponse` at `scripts/shared/types.py:81-87`
   has no `text` attribute, and the SSE accumulation contract is `content = "".join(content_parts)` at
@@ -89,6 +89,19 @@ reports no changed cited file.
   17, `tests/agent/commands/test_agent_cmd_session.py` 92, `tests/rag/test_stage_lifecycle.py` 46,
   `tests/agent/services/test_config_reload.py` 87, `tests/mcp_servers/file/test_file_write_mcp_service.py` 57,
   `tests/mcp_servers/file/test_file_delete_mcp_service.py` 21, the two `tests/integration/` files 23 combined.
+- Re-anchored at HEAD `21f54e4f2` (2026-12-25): remote commits pulled since the freeze changed nine of this
+  Plan's evidence files; re-verification at this HEAD moved `wal_checkpoint_manager.py` citations by +1
+  (`165-173`, `331-344`, `347-360`), `cmd_session.py` `ops.recover` to `:301`, and the six
+  `test_stage_lifecycle.py` defs to `136, 144, 156, 199, 240, 248`; the `test_create_schema.py` placeholder
+  defs (`:956, :964, :970`) and the `test_db_recovery.py` def (`:684-686`) still match, and every baseline
+  count above re-measured identical (263 collected across the four edited test modules). The remaining drifted
+  files (`tests/eventbus/conftest.py`, `tests/eventbus/test_authz_generation_ttl.py`,
+  `tests/eventbus/test_eventbus_db_migration.py`, `pyproject.toml`) carry no line citation in this Plan; the
+  `pyproject.toml` `mypy.files` claim (`scripts/`, `tests/eventbus`, `tools`) still holds at `:131`.
+  Step 8b: the detector's two overlap pairs are both judged compatible —
+  `tests/agent/services/test_config_reload.py` (ctxasm001, whose Design records "only strengthens
+  assertions, so the two are compatible") and `tests/db/test_create_schema.py` (ddlcheck001 Plan
+  Design item 8: added classes after `:781` vs this Plan's def deletions at `:956-973`, disjoint).
 - Gate state at this HEAD: `uv run ruff check tests/` → `All checks passed!`; `uv run ruff format --check tests/`
   → `798 files already formatted`; `uv run python tools/check_test_taxonomy.py` → `test taxonomy: no findings`;
   `uv run python tools/check_conftest_integrity.py` → `No findings.`; `uv run python tools/check_skill_size.py`
@@ -111,9 +124,9 @@ swallow.
   `TestBackupDirectoryExistence` at `:70` with defs at `:73`, `:80`, `:92`, and
   `TestSymlinkTargetValidation::test_symlink_in_db_path_is_detected` at `:19`. `rg -n "makedirs|mkdir" scripts/agent/wal_checkpoint_manager.py`
   reports no match, so the directory-creation branch they imitate does not exist; production instead checks
-  `os.path.isdir` and `os.access` at `scripts/agent/wal_checkpoint_manager.py:346-359` and skips via
-  `_is_db_path_allowed` at `scripts/agent/wal_checkpoint_manager.py:164-172` in `_backup_step` at
-  `scripts/agent/wal_checkpoint_manager.py:330-343`.
+  `os.path.isdir` and `os.access` at `scripts/agent/wal_checkpoint_manager.py:347-360` and skips via
+  `_is_db_path_allowed` at `scripts/agent/wal_checkpoint_manager.py:165-173` in `_backup_step` at
+  `scripts/agent/wal_checkpoint_manager.py:331-344`.
 - `tests/db/test_db_recovery.py::test_classify_error_health_invariant` (`:684-686`) names an invariant — the
   classifier never returns `DbCondition.HEALTHY` — and its body is `pass  # No assertion needed`. No other pin
   asserts that invariant.
@@ -176,8 +189,8 @@ module already produces, never a value the test invents, and each is proven by a
   with no swallow, appending `b"data: [DONE]\n\n"` to the fixture's SSE body and asserting
   `resp.message["content"] == ""` and `resp.finish_reason is None`; drop the `# noqa: BLE001` that guarded the
   removed `except Exception`.
-- `REQ-009`: Strengthen the six defs at `tests/rag/test_stage_lifecycle.py:137`, `:145`, `:157`, `:200`, `:241`,
-  `:249` to assert the recorded stage-call values (`{call.args[1].query for call in mock_run_stage.call_args_list}`
+- `REQ-009`: Strengthen the six defs at `tests/rag/test_stage_lifecycle.py:136`, `:144`, `:156`, `:199`, `:240`,
+  `:248` to assert the recorded stage-call values (`{call.args[1].query for call in mock_run_stage.call_args_list}`
   equals `{"test query"}` or the `{"previous turn"}` / `{""}` `history_context` variants),
   `isinstance(lifecycle.last_fetch_result, TwoStageFetchResult)`,
   `isinstance(lifecycle.last_search_diagnostics, SearchDiagnostics)`, and the identity
@@ -206,14 +219,14 @@ module already produces, never a value the test invents, and each is proven by a
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/agent/test_wal_backup_security.py` | Delete: remove `TestBackupDirectoryExistence` and its three defs, and `TestSymlinkTargetValidation::test_symlink_in_db_path_is_detected`. | Four defs patch `os.path` functions, call no production function, and end in `assert True`, imitating a directory-creation branch `scripts/agent/wal_checkpoint_manager.py` does not have. | REQ-001, REQ-002; AC-1, AC-2, AC-4, AC-12 | `tests/agent/test_wal_backup_security.py:19-33` `test_symlink_in_db_path_is_detected`, `:70-101` `TestBackupDirectoryExistence`, `:30` "Would raise error in real code", `scripts/agent/wal_checkpoint_manager.py:164-172` `_is_db_path_allowed`, `:346-359` isdir/access check (checked in Step 1, Step 3) | itself | Verified |
+| `tests/agent/test_wal_backup_security.py` | Delete: remove `TestBackupDirectoryExistence` and its three defs, and `TestSymlinkTargetValidation::test_symlink_in_db_path_is_detected`. | Four defs patch `os.path` functions, call no production function, and end in `assert True`, imitating a directory-creation branch `scripts/agent/wal_checkpoint_manager.py` does not have. | REQ-001, REQ-002; AC-1, AC-2, AC-4, AC-12 | `tests/agent/test_wal_backup_security.py:19-33` `test_symlink_in_db_path_is_detected`, `:70-101` `TestBackupDirectoryExistence`, `:30` "Would raise error in real code", `scripts/agent/wal_checkpoint_manager.py:165-173` `_is_db_path_allowed`, `:347-360` isdir/access check (checked in Step 1, Step 3) | itself | Verified |
 | `tests/db/test_create_schema.py` | Delete: remove the three `pass  # Placeholder` defs. | The three defs assert nothing while the behavior they name is already pinned by `TestGroupValidation` in the ingester module. | REQ-003; AC-1, AC-4, AC-12 | `tests/db/test_create_schema.py:956-963` `test_non_contiguous_chunk_index_is_validated_by_ingester`, `:964-969` `test_duplicate_chunk_index_is_validated_by_ingester`, `:970-973` `test_11_field_mismatch_rejected_by_ingester`, `tests/rag/ingestion/test_ingester.py:1291-1394` `TestGroupValidation` (checked in Step 1, Step 3) | itself | Verified |
 | `tests/integration/test_robustness_chaos.py` | Delete: remove `TestSqliteChaos::test_3c3_wal_checkpoint_degraded` and the `import os` its body alone uses. | The def holds no assertion, swallows its own outcome, and drives `sqlite3`; the probe measured no raise three times, so nothing about this repository's code can be asserted. | REQ-004; AC-4, AC-6, AC-12 | `tests/integration/test_robustness_chaos.py:341-364` `test_3c3_wal_checkpoint_degraded`, `:359-360` `sqlite3` swallow, `tests/agent/test_wal_checkpoint_manager.py:421` `test_passive_failure_line_carries_type_and_masked_message` (checked in Step 1, Step 3) | itself | Verified |
 | `tests/db/test_db_recovery.py` | Modify: implement `test_classify_error_health_invariant` as a mapping assertion over six exception samples. | The def names the never-`HEALTHY` invariant and asserts nothing; no other pin covers it, so deletion would lose coverage. | REQ-005; AC-5, AC-6, AC-7 | `tests/db/test_db_recovery.py:684-686` `pass  # No assertion needed`, `scripts/db/recovery_classification.py:56-75` `_classify_error`, `:26-31` errorcode map, `:36-37` text map (checked in Step 1, Step 3) | itself | Verified |
 | `tests/agent/test_orchestrator_bg_failure_threshold.py` | Modify: replace the `assert True` with an ERROR-record assertion on `agent.bg_task_monitor`'s logging. | The def names the callback-failure log contract and no pin in the repository asserts the line production emits. | REQ-006; AC-2, AC-6, AC-7 | `tests/agent/test_orchestrator_bg_failure_threshold.py:219-233` the def and `assert True`, `scripts/agent/bg_task_monitor.py:205-208` "Failed to notify user of background task failure: %s" (checked in Step 1, Step 3) | itself | Verified |
-| `tests/agent/commands/test_agent_cmd_session.py` | Modify: rewrite `test_recover_with_backup_path` without the swallow and with the recorded call shape and reported job asserted. | The def's only assertion sits inside `except Exception: pass` and names the wrong call shape, so it fails every run unnoticed. | REQ-007; AC-6, AC-7 | `tests/agent/commands/test_agent_cmd_session.py:1588-1604` the def, `:190` `_reported_job`, `:34` `JobState` import, `scripts/agent/commands/cmd_session.py:300` `ops.recover`, `scripts/agent/commands/db_session_ops.py:105` `recover_session` (checked in Step 1, Step 3) | itself | Verified |
+| `tests/agent/commands/test_agent_cmd_session.py` | Modify: rewrite `test_recover_with_backup_path` without the swallow and with the recorded call shape and reported job asserted. | The def's only assertion sits inside `except Exception: pass` and names the wrong call shape, so it fails every run unnoticed. | REQ-007; AC-6, AC-7 | `tests/agent/commands/test_agent_cmd_session.py:1588-1604` the def, `:190` `_reported_job`, `:34` `JobState` import, `scripts/agent/commands/cmd_session.py:301` `ops.recover`, `scripts/agent/commands/db_session_ops.py:105` `recover_session` (checked in Step 1, Step 3) | itself | Verified |
 | `tests/integration/test_rag_llm_integration.py` | Modify: rewrite `test_c05_llm_empty_stream_returns_empty_content` with the `[DONE]` sentinel and an assertion on `message["content"]`. | The def swallows a `PREMATURE_EOF` raise and asserts a nonexistent `LLMResponse.text` attribute. | REQ-008; AC-6, AC-7 | `tests/integration/test_rag_llm_integration.py:135-172` `test_c05_llm_empty_stream_returns_empty_content`, `:170` nonexistent attribute, `:171-172` swallow, `scripts/shared/types.py:81-87` `LLMResponse`, `scripts/shared/llm_sse_helpers.py:43-49` `content_parts` (checked in Step 1, Step 3) | itself | Verified |
-| `tests/rag/test_stage_lifecycle.py` | Modify: strengthen the six bare-`is not None` defs to assert the recorded call values and the staged result types. | Each def already drives the production stage call whose contract is written, so the trivial assertion discards a value the contract fixes. | REQ-009; AC-3, AC-7, AC-12 | `tests/rag/test_stage_lifecycle.py:137`, `:145`, `:157`, `:200`, `:241`, `:249` the six defs, `:23` `from rag.models_data import RagConfigImpl` (checked in Step 1, Step 3) | itself | Verified |
+| `tests/rag/test_stage_lifecycle.py` | Modify: strengthen the six bare-`is not None` defs to assert the recorded call values and the staged result types. | Each def already drives the production stage call whose contract is written, so the trivial assertion discards a value the contract fixes. | REQ-009; AC-3, AC-7, AC-12 | `tests/rag/test_stage_lifecycle.py:136`, `:144`, `:156`, `:199`, `:240`, `:248` the six defs, `:23` `from rag.models_data import RagConfigImpl` (checked in Step 1, Step 3) | itself | Verified |
 | `tests/agent/services/test_config_reload.py` | Modify: strengthen the three bare-`is not None` defs to assert the forwarded request dict and the returned outcome identity. | `apply_config` forwards the request dict positionally and returns the injected outcome unchanged, which the current assertions discard. | REQ-010; AC-3, AC-7, AC-12 | `tests/agent/services/test_config_reload.py:83-94`, `:96-107`, `:967-972` the three defs (checked in Step 1, Step 3) | itself | Verified |
 | `tests/mcp_servers/file/test_file_write_mcp_service.py` | Modify: strengthen `test_write_inside_allowed_dir_succeeds` to assert the rejection result fields. | The service returns a rejection result with `applied is False` and an echoed path for a blocked write, and the def asserts only that a result exists. | REQ-011; AC-3, AC-7, AC-12 | `tests/mcp_servers/file/test_file_write_mcp_service.py:398-404` the def and its sole assertion (checked in Step 1, Step 3) | itself | Verified |
 | `tests/mcp_servers/file/test_file_delete_mcp_service.py` | Modify: strengthen `test_delete_inside_allowed_dir_succeeds` to assert the rejection result fields. | The service returns `deleted is False` and the echoed path for a blocked delete, and the def asserts only that a result exists. | REQ-012; AC-3, AC-7, AC-12 | `tests/mcp_servers/file/test_file_delete_mcp_service.py:396-403` the def and its sole assertion (checked in Step 1, Step 3) | itself | Verified |
@@ -506,7 +519,7 @@ section 6.
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `tests/agent/test_wal_backup_security.py` | Unit | `uv run pytest tests/agent/test_wal_backup_security.py -q` | every retained def passes; 8 collected | 12 collected and `12 passed` at HEAD 17e535a810ca8af0b4b16ae1dd9e7310cc364a01 (the three deleted-file modules together ran `35 passed in 1.60s`); a copy with both spans deleted ran `8 passed` |
+| `tests/agent/test_wal_backup_security.py` | Unit | `uv run pytest tests/agent/test_wal_backup_security.py -q` | every retained def passes; 8 collected | 12 collected and `12 passed` at HEAD 76bc14192d71ad71f3da3b759d586f7adcca913e (the three deleted-file modules together ran `35 passed in 1.60s`); a copy with both spans deleted ran `8 passed` |
 | `tests/db/test_create_schema.py` | Unit | `uv run pytest tests/db/test_create_schema.py -q` | every retained def passes; 91 collected | 94 collected and `94 passed` at HEAD; a copy with the three spans deleted ran `91 passed` |
 | `tests/integration/test_robustness_chaos.py` | Unit | `uv run pytest tests/integration/test_robustness_chaos.py -q` | every retained def passes; 13 collected; the deleted def is absent from `--collect-only` | 14 collected and 9 collected in the sibling module, with `tests/agent/test_wal_backup_security.py` ran as `35 passed in 1.60s` at HEAD; a copy with `(341,364)` deleted ran `13 passed` |
 | `tests/db/test_db_recovery.py` | Unit | `uv run pytest tests/db/test_db_recovery.py -q` | all defs pass; the invariant def asserts the five-condition set | 111 collected and `111 passed` at HEAD; the replacement body ran green and failed under a mapping mutation |
@@ -521,7 +534,7 @@ section 6.
 | counterpart pins | Unit | `uv run pytest tests/rag/ingestion/test_ingester.py::TestGroupValidation -q`; `uv run pytest tests/agent/test_repl.py::TestWalBackupPathSecurity tests/agent/test_wal_checkpoint_manager.py::TestSqliteErrorLogText -q` | every pin passes before and after the deletions | `14 passed in 0.64s` and `10 passed in 4.29s` at HEAD |
 | lint and test gates | Static gate | `uv run ruff check tests/`; `uv run ruff format --check tests/`; `uv run python tools/check_test_taxonomy.py`; `uv run python tools/check_conftest_integrity.py` | `All checks passed!`; every file formatted; `test taxonomy: no findings`; `No findings.` | all clean at HEAD: `All checks passed!`, `798 files already formatted`, `test taxonomy: no findings`, `No findings.` |
 | selection counts | Selection | `uv run pytest tests/ --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q` | total falls by exactly 8 from the pre-change count at the same HEAD | `20786 tests collected` and `20625/20786 tests collected (161 deselected)` at HEAD |
-| full suite | Regression | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan" -p no:randomly` | no new failure | the selection ran `20625 passed, 54 warnings in 295.75s (0:04:55)` at HEAD 17e535a810ca8af0b4b16ae1dd9e7310cc364a01, where `--collect-only` reports `20625/20786 tests collected (161 deselected)`; the same selection ran `20624 passed, 1 skipped` in 326.91s at `10ae7d19cec1b2b408f9cbd5baf6b7e5378379d8` |
+| full suite | Regression | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan" -p no:randomly` | no new failure | the selection ran `20625 passed, 54 warnings in 295.75s (0:04:55)` at HEAD 76bc14192d71ad71f3da3b759d586f7adcca913e, where `--collect-only` reports `20625/20786 tests collected (161 deselected)`; the same selection ran `20624 passed, 1 skipped` in 326.91s at `10ae7d19cec1b2b408f9cbd5baf6b7e5378379d8` |
 | diff coverage | Coverage gate | `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover` | skipped: this Plan changes no `scripts/` Python file | Not run at plan time: `rules/toolchain.md` section 7 skips `--cov` and `diff-cover` when no `scripts/` file changed |
 
 ## Risks
@@ -578,7 +591,7 @@ section 6.
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-195327
-- **Evidence revision**: 17e535a810ca8af0b4b16ae1dd9e7310cc364a01
+- **Evidence revision**: 21f54e4f224acbdbebdf848c89b6f589aa289c3a
 - **Related target files**: `tests/agent/test_wal_backup_security.py`, `tests/db/test_create_schema.py`, `tests/integration/test_robustness_chaos.py`, `tests/db/test_db_recovery.py`, `tests/agent/test_orchestrator_bg_failure_threshold.py`, `tests/agent/commands/test_agent_cmd_session.py`, `tests/integration/test_rag_llm_integration.py`, `tests/rag/test_stage_lifecycle.py`, `tests/agent/services/test_config_reload.py`, `tests/mcp_servers/file/test_file_write_mcp_service.py`, `tests/mcp_servers/file/test_file_delete_mcp_service.py`, `skills/python-test-and-fix/SKILL.md`
 
 ### Requirement Traceability
