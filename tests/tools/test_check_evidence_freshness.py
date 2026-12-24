@@ -188,6 +188,62 @@ def test_only_repository_paths_are_cited() -> None:
     assert cef.cited_paths(text) == ["tools/a.py", "a/b"]
 
 
+def test_a_token_naming_a_root_file_is_cited() -> None:
+    text = "`pyproject.toml:3` `.importlinter` `word` `shared.mcp_config`"
+    roots = frozenset({"pyproject.toml", ".importlinter"})
+
+    assert cef.cited_paths(text, None, roots) == ["pyproject.toml", ".importlinter"]
+    assert cef.cited_ranges(text, None, roots) == {
+        "pyproject.toml": [(3, 3)],
+        ".importlinter": None,
+    }
+
+
+@pytest.mark.parametrize("name", ["pyproject.toml", ".importlinter"])
+def test_a_changed_or_deleted_root_file_is_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    _git(tmp_path, "init", "-q")
+    _write(tmp_path, name, "a\n")
+    sha = _commit(tmp_path)
+    plan = _plan(tmp_path, sha, f"`{name}`")
+
+    _write(tmp_path, name, "b\n")
+    _git(tmp_path, "add", name)
+    _git(tmp_path, "commit", "-q", "-m", "change")
+    assert _check(tmp_path, plan) == 1
+    assert f"changed: {name}" in capsys.readouterr().out
+
+    _git(tmp_path, "rm", "-q", name)
+    _git(tmp_path, "commit", "-q", "-m", "delete")
+    assert _check(tmp_path, plan) == 1
+    assert f"changed: {name}" in capsys.readouterr().out
+
+
+def test_record_refuses_an_uncommitted_root_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _git(tmp_path, "init", "-q")
+    _write(tmp_path, "pyproject.toml", "a\n")
+    plan = _plan(tmp_path, _commit(tmp_path), "`pyproject.toml`")
+    _git(tmp_path, "rm", "-q", "pyproject.toml")
+
+    assert cef.main(["record", str(plan), "--root", str(tmp_path)]) == 1
+    assert "uncommitted: pyproject.toml" in capsys.readouterr().out
+
+
+def test_an_ignored_root_file_is_not_cited(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _git(tmp_path, "init", "-q")
+    _write(tmp_path, ".gitignore", "coverage.xml\n")
+    plan = _plan(tmp_path, _commit(tmp_path), "`coverage.xml`")
+    _write(tmp_path, "coverage.xml", "x\n")
+
+    assert _check(tmp_path, plan) == 0
+    assert "unchanged: 0;" in capsys.readouterr().out
+
+
 def test_the_document_itself_is_never_cited(repo: tuple[Path, str]) -> None:
     root, sha = repo
     plan = _plan(root, sha, "`plans/p.md`, `tools/a.py`")

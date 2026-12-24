@@ -6,7 +6,8 @@ Read-only freshness check for the evidence of a Plan (wfeff004).
 A Plan records the revision at which its evidence was verified as one line in its
 `## Traceability`: `- **Evidence revision**: <40 hex>`. The files that revision covers are
 derived from the document: every backticked repository path (a trailing `:LINE` or
-`:LINE-LINE` removed), plus any path given with `--also`. A later phase may cite a claim as
+`:LINE-LINE` removed; a token without `/` counts only when it names a file at the
+repository root, tracked, untracked but not ignored, or present at the revision), plus any path given with `--also`. A later phase may cite a claim as
 verified at that revision, without re-reading, only for the files this tool reports
 unchanged (`rules/ai-execution.md` Adversarial Verification (Base)).
 
@@ -70,25 +71,31 @@ class Freshness:
     verdicts: dict[str, str] = field(default_factory=dict)
 
 
-def cited_paths(text: str, own_path: str | None = None) -> list[str]:
+def _is_path(token: str, root_files: frozenset[str]) -> bool:
+    return bool(_PATH_RE.match(token)) or token in root_files
+
+
+def cited_paths(
+    text: str, own_path: str | None = None, root_files: frozenset[str] = frozenset()
+) -> list[str]:
     """Repository paths cited in backticks, `:LINE` removed, unique, in first-seen order."""
     paths: list[str] = []
     for token in _BACKTICKED_RE.findall(text):
         path = _LINE_SUFFIX_RE.sub("", token.strip())
-        if _PATH_RE.match(path) and path != own_path and path not in paths:
+        if _is_path(path, root_files) and path != own_path and path not in paths:
             paths.append(path)
     return paths
 
 
 def cited_ranges(
-    text: str, own_path: str | None = None
+    text: str, own_path: str | None = None, root_files: frozenset[str] = frozenset()
 ) -> dict[str, list[tuple[int, int]] | None]:
     """Cited line ranges per path; `None` marks a path cited at least once without a line."""
     ranges: dict[str, list[tuple[int, int]] | None] = {}
     for token in _BACKTICKED_RE.findall(text):
         token = token.strip()
         path = _LINE_SUFFIX_RE.sub("", token)
-        if not _PATH_RE.match(path) or path == own_path:
+        if not _is_path(path, root_files) or path == own_path:
             continue
         suffix = token[len(path) + 1 :]
         known = ranges.get(path, [])
@@ -144,6 +151,17 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
         )
     except OSError as exc:
         raise InputError(f"git is not available ({exc})") from exc
+
+
+def _root_files(root: Path, sha: str) -> frozenset[str]:
+    """Names of the files at the repository root, now or at `sha` (a deleted one counts)."""
+    now = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    names = {name for name in now.stdout.split("\0") if name and "/" not in name}
+    for entry in _git(root, "ls-tree", "-z", sha).stdout.split("\0"):
+        meta, _, name = entry.partition("\t")
+        if name and meta.split()[1] == "blob":
+            names.add(name)
+    return frozenset(names)
 
 
 def _status_paths(root: Path, paths: list[str]) -> set[str]:
@@ -285,8 +303,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         text = _read(args.doc)
         own = _own_path(args.doc, args.root)
-        paths = cited_paths(text, own)
         if args.command == "record":
+            paths = cited_paths(text, own, _root_files(args.root, "HEAD"))
             dirty = sorted(_status_paths(args.root, paths)) if paths else []
             if dirty:
                 print("".join(f"uncommitted: {path}\n" for path in dirty), end="")
@@ -299,7 +317,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"- **Evidence revision**: {head.stdout.strip()}")
             return 0
         sha = read_revision(args.doc, args.root)
-        result = classify(args.root, sha, paths, args.also, cited_ranges(text, own))
+        roots = _root_files(args.root, sha)
+        paths = cited_paths(text, own, roots)
+        ranges = cited_ranges(text, own, roots)
+        result = classify(args.root, sha, paths, args.also, ranges)
     except InputError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
