@@ -1,6 +1,6 @@
 """tests/test_ingester_etag_guard.py
 Unit tests for the ETagManager freshness-guard matrix over the live API:
-is_stale_incoming() and resolve_incoming().
+is_stale_incoming().
 """
 
 from __future__ import annotations
@@ -39,14 +39,12 @@ def _make_etag_mgr(
 
 
 class TestFreshnessGuardMatrix:
-    """The single owner of the guard matrix: is_stale_incoming and resolve_incoming.
+    """The single owner of the guard matrix for is_stale_incoming.
 
-    Retargeted from the retired update() cases and absorbing the mirrored
-    resolve_incoming cases that used to sit in test_ingestion_freshness.py;
-    also owns the direct tests of read_stored_freshness, the single reader.
+    Also owns the direct tests of read_stored_freshness, the single reader.
     """
 
-    # ── is_stale_incoming: the bool collapse of the tri-state ────────────────
+    # ── is_stale_incoming ────────────────────────────────────────────────────
 
     def test_stale_incoming_is_stale(self) -> None:
         etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
@@ -148,86 +146,6 @@ class TestFreshnessGuardMatrix:
         assert issubclass(InvalidIncomingTimestampError, ValueError)
         assert issubclass(InvalidStoredTimestampError, ValueError)
 
-    # ── resolve_incoming: the values the caller persists ─────────────────────
-
-    def test_stale_incoming_keeps_stored_values(self) -> None:
-        etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        assert etag_mgr.resolve_incoming(
-            "etag-stale", "lm-stale", "2026-06-01T10:00:00"
-        ) == ("stored-etag", "stored-lm", "2026-06-10T10:00:00")
-        db.commit.assert_not_called()
-
-    def test_newer_incoming_returns_incoming_values(self) -> None:
-        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        assert etag_mgr.resolve_incoming(
-            "etag-new", "lm-new", "2026-06-20T10:00:00"
-        ) == (
-            "etag-new",
-            "lm-new",
-            "2026-06-20T10:00:00",
-        )
-
-    def test_fresh_incoming_values_are_returned_verbatim(self) -> None:
-        """A fresher payload wins whole: no merge with the stored values."""
-        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        etag, last_modified, fetched_at = etag_mgr.resolve_incoming(
-            "etag-new", "Mon, 11 Jun 2026", "2026-06-11T10:00:00"
-        )
-        assert etag == "etag-new"
-        assert last_modified == "Mon, 11 Jun 2026"
-        assert fetched_at == "2026-06-11T10:00:00"
-
-    def test_both_none_with_stored_row_keeps_stored(self) -> None:
-        etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        assert etag_mgr.resolve_incoming(None, None, "2026-06-20T10:00:00") == (
-            "stored-etag",
-            "stored-lm",
-            "2026-06-10T10:00:00",
-        )
-        db.commit.assert_not_called()
-
-    def test_both_none_without_stored_row_keeps_incoming(self) -> None:
-        etag_mgr, _db = _make_etag_mgr(None)
-
-        assert etag_mgr.resolve_incoming(None, None, "2026-06-20T10:00:00") == (
-            None,
-            None,
-            "2026-06-20T10:00:00",
-        )
-
-    def test_no_stored_row_keeps_incoming(self) -> None:
-        etag_mgr, _db = _make_etag_mgr(None)
-
-        assert etag_mgr.resolve_incoming(
-            "etag-new", "lm-new", "2026-06-20T10:00:00"
-        ) == (
-            "etag-new",
-            "lm-new",
-            "2026-06-20T10:00:00",
-        )
-
-    def test_resolve_empty_fetched_at_raises_value_error(self) -> None:
-        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        with pytest.raises(ValueError):
-            etag_mgr.resolve_incoming("etag", "lm", "")
-
-    def test_resolve_malformed_incoming_raises_incoming_subclass(self) -> None:
-        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        with pytest.raises(InvalidIncomingTimestampError):
-            etag_mgr.resolve_incoming("etag", "lm", "not-a-date")
-
-    def test_resolve_malformed_stored_raises_stored_subclass(self) -> None:
-        etag_mgr, _db = _make_etag_mgr("not-a-date")
-
-        with pytest.raises(InvalidStoredTimestampError):
-            etag_mgr.resolve_incoming("etag", "lm", "2026-06-20T10:00:00")
-
     # ── the read-only contract ───────────────────────────────────────────────
 
     def test_the_guard_never_writes(self) -> None:
@@ -240,7 +158,6 @@ class TestFreshnessGuardMatrix:
                 (None, None, "2026-06-20T10:00:00"),
             ):
                 etag_mgr.is_stale_incoming(*args)
-                etag_mgr.resolve_incoming(*args)
             db.execute.assert_not_called()
             db.commit.assert_not_called()
 

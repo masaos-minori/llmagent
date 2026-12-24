@@ -28,7 +28,7 @@ related:
 
 ## 4.9 ETagManager (`scripts/rag/ingestion/etag_manager.py`)
 
-`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace). A replace that passes the guard deletes the existing row and re-inserts the document with the incoming `etag`/`last_modified`/`fetched_at` inside the same transaction, so the incoming values always win, including when both validators are absent (they are written as empty). `resolve_incoming()` returns the winning values against a live row without writing, but has no production caller. The skip/replace decision in `DocumentManager` and the resolution in `ETagManager` share one stored-freshness read: `read_stored_freshness()` owns the module's single freshness `SELECT`, and every decision call reads the row at most once. The `DocumentManager` decision carries the staleness verdict computed from that same read, and `RagIngester` uses it to skip stale replace candidates before paying the embedding step; `TransactionManager.commit`'s `is_stale_incoming()` guard remains the authority when the stored row changes between the decision and the commit, so the pre-check is an optimization, not a replacement.
+`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace). A replace that passes the guard deletes the existing row and re-inserts the document with the incoming `etag`/`last_modified`/`fetched_at` inside the same transaction, so the incoming values always win, including when both validators are absent (they are written as empty). The skip/replace decision in `DocumentManager` and the guard in `ETagManager` share one stored-freshness read: `read_stored_freshness()` owns the module's single freshness `SELECT`, and every decision call reads the row at most once. The `DocumentManager` decision carries the staleness verdict computed from that same read, and `RagIngester` uses it to skip stale replace candidates before paying the embedding step; `TransactionManager.commit`'s `is_stale_incoming()` guard remains the authority when the stored row changes between the decision and the commit, so the pre-check is an optimization, not a replacement.
 
 
 ### 4.9.1 Freshness Comparison: Edge Cases and Error Handling
@@ -50,8 +50,8 @@ related:
   parse it, which the guards read as "not stale" — the incoming value always wins in
   this case.
 - **Both `etag` and `last_modified` absent:** no staleness check occurs —
-  `is_stale_incoming()` returns `False`, and `resolve_incoming()` keeps the stored
-  `etag`/`last_modified` when a stored row exists, or the incoming values otherwise. The commit path does not call it: a replace writes the incoming values (section 4.9).
+  `is_stale_incoming()` returns `False`, and a replace writes the incoming values
+  (section 4.9).
 
 Freshness persists only through `TransactionManager.commit`
 (`scripts/rag/ingestion/transaction_commit.py`); `ETagManager` never writes.

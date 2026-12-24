@@ -52,48 +52,14 @@ class ETagManager:
 
     The production caller is is_stale_incoming, from TransactionManager.commit
     (scripts/rag/ingestion/transaction_commit.py); a replacement that passes it
-    persists the incoming freshness values. resolve_incoming has no production
-    caller. Every decision reads the stored row at most once through
-    read_stored_freshness and decides from that value.
+    persists the incoming freshness values. Every decision reads the stored row
+    at most once through read_stored_freshness and decides from that value.
     """
 
     def __init__(self, db: SQLiteHelper, doc_id: int) -> None:
         """Initialize with database helper and document ID."""
         self._db = db
         self._doc_id = doc_id
-
-    def resolve_incoming(
-        self,
-        etag: str | None,
-        last_modified: str | None,
-        new_fetched_at: str,
-    ) -> tuple[str | None, str | None, str]:
-        """Decide incoming-vs-stored freshness values without writing.
-
-        Validation contract: empty new_fetched_at raises ValueError;
-        unparseable timestamps raise InvalidIncomingTimestampError /
-        InvalidStoredTimestampError. No write occurs: the caller persists the
-        returned values.
-        Returns the (etag, last_modified, fetched_at) the caller should persist:
-        incoming values when they win, stored row values when incoming is stale
-        or both-None with a stored row; both-None without a stored row keeps the
-        incoming values. Issues one read through read_stored_freshness; a
-        malformed incoming timestamp raises before that read.
-        """
-        if not new_fetched_at:
-            raise ValueError("new_fetched_at must be a non-empty string")
-        if etag is not None or last_modified is not None:
-            new_dt = self._parse_incoming(new_fetched_at)
-            stored = read_stored_freshness(self._db, self._doc_id)
-            if stored is None or self._incoming_decision(new_dt, stored):
-                return (etag, last_modified, new_fetched_at)
-            return (stored.etag, stored.last_modified, stored.fetched_at)
-        # Both validators absent: nothing to compare, so no incoming or stored
-        # timestamp is parsed; one read decides which values persist.
-        stored = read_stored_freshness(self._db, self._doc_id)
-        if stored is not None:
-            return (stored.etag, stored.last_modified, stored.fetched_at)
-        return (etag, last_modified, new_fetched_at)
 
     def is_stale_incoming(
         self,
@@ -103,10 +69,9 @@ class ETagManager:
     ) -> bool:
         """Return True only when the incoming payload is stale versus the stored row.
 
-        Collapses the decision to bool: incoming-wins and both-None both return
-        False, so the caller skips only when the stored row is fresher. Same
-        validation contract as resolve_incoming: empty new_fetched_at raises
-        ValueError and unparseable timestamps raise InvalidIncomingTimestampError /
+        Incoming-wins and both-None both return False, so the caller skips only
+        when the stored row is fresher. Empty new_fetched_at raises ValueError and
+        unparseable timestamps raise InvalidIncomingTimestampError /
         InvalidStoredTimestampError before any skip decision. Both-None performs
         no read; otherwise the stored row is read exactly once.
         """
@@ -130,14 +95,6 @@ class ETagManager:
                 f"Invalid incoming timestamp: {new_fetched_at}"
             )
         return new_dt
-
-    def _incoming_decision(self, new_dt: datetime, stored: StoredFreshness) -> bool:
-        """Decide from the already-read value: True = incoming wins, False = stale.
-
-        Validation order is preserved by the callers: the empty-value check and
-        the incoming parse happen before any read.
-        """
-        return self._is_stale_update(new_dt, stored) is None
 
     def _is_stale_update(
         self, new_dt: datetime, stored: StoredFreshness | None

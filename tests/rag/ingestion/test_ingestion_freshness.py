@@ -768,29 +768,6 @@ class TestFreshnessAtomicity:
         assert _freshness_row(conn) == ((None, None, "2024-06-20T00:00:00Z"),)
         assert conn.execute("SELECT content FROM chunks").fetchone()[0] == "new chunk"
 
-    def test_resolve_incoming_cannot_see_a_deleted_stored_row(self) -> None:
-        """The commit order is observable through the guard itself.
-
-        Called after delete_existing_document, resolve_incoming returns the
-        incoming values even for a payload that would keep stored freshness
-        against a live row (both-None with a stored row). This is why commit()
-        does not call it after the delete.
-        """
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = ETagManager(db, doc_id)  # type: ignore[arg-type]
-        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
-            "old_etag",
-            "lm-old",
-            "2024-06-10T00:00:00Z",
-        )
-        DocumentManager(db).delete_existing_document(doc_id)  # type: ignore[arg-type]
-        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
-            None,
-            None,
-            "2024-06-20T00:00:00Z",
-        )
-
     def test_file_payload_older_mtime_replaces_with_incoming_metadata(self) -> None:
         # AC-2: a stale `file://` payload still replaces content and writes the
         # incoming metadata; the next run recognizes it as unchanged (no loop).
@@ -1100,37 +1077,38 @@ def _counting_decide_store(
 
 
 class TestFreshnessReadCounts:
-    """AC-2: each resolve_incoming decision issues at most one freshness read."""
+    """AC-2: each is_stale_incoming decision issues at most one freshness read."""
 
-    def test_resolve_incoming_stale_issues_single_read(self) -> None:
-        """Stale reads exactly once (two before the consolidation); fresh,
-        both-None and missing-row routes read at most once."""
+    def test_is_stale_incoming_issues_at_most_one_read(self) -> None:
+        """Stale reads exactly once; fresh and missing-row routes read at most
+        once; both-None reads nothing."""
         stored = "2024-06-10T00:00:00Z"
 
         stale_mgr, stale_db = _counting_etag_mgr(stored)
-        assert stale_mgr.resolve_incoming(
-            "etag-old", "lm-old", "2024-06-01T00:00:00Z"
-        ) == ("stored-etag", "stored-lm", stored)
+        assert (
+            stale_mgr.is_stale_incoming("etag-old", "lm-old", "2024-06-01T00:00:00Z")
+            is True
+        )
         assert stale_db.freshness_reads == 1
 
         fresh_mgr, fresh_db = _counting_etag_mgr(stored)
-        assert fresh_mgr.resolve_incoming(
-            "etag-new", "lm-new", "2024-06-20T00:00:00Z"
-        ) == ("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+        assert (
+            fresh_mgr.is_stale_incoming("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+            is False
+        )
         assert fresh_db.freshness_reads <= 1
 
         both_none_mgr, both_none_db = _counting_etag_mgr(stored)
-        assert both_none_mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
-            "stored-etag",
-            "stored-lm",
-            stored,
+        assert (
+            both_none_mgr.is_stale_incoming(None, None, "2024-06-01T00:00:00Z") is False
         )
-        assert both_none_db.freshness_reads <= 1
+        assert both_none_db.freshness_reads == 0
 
         missing_mgr, missing_db = _counting_etag_mgr(None)
-        assert missing_mgr.resolve_incoming(
-            "etag-new", "lm-new", "2024-06-20T00:00:00Z"
-        ) == ("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+        assert (
+            missing_mgr.is_stale_incoming("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+            is False
+        )
         assert missing_db.freshness_reads <= 1
 
     def test_malformed_incoming_performs_zero_reads(self) -> None:
@@ -1138,9 +1116,9 @@ class TestFreshnessReadCounts:
         mgr, db = _counting_etag_mgr("2024-06-10T00:00:00Z")
 
         with pytest.raises(ValueError):
-            mgr.resolve_incoming("etag", "lm", "")
+            mgr.is_stale_incoming("etag", "lm", "")
         with pytest.raises(InvalidIncomingTimestampError):
-            mgr.resolve_incoming("etag", "lm", "not-a-date")
+            mgr.is_stale_incoming("etag", "lm", "not-a-date")
         assert db.freshness_reads == 0
 
     def test_decide_stale_replace_issues_single_read(self) -> None:
