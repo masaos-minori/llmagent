@@ -68,7 +68,7 @@ Config directory resolution: `scripts/shared/config_loader.py` の `Path(__file_
 
 ## SQLite schema
 
-DB は rag.sqlite / session.sqlite / workflow.sqlite / eventbus.sqlite の 4 ファイルに分割。rag・session・workflow の DDL は `scripts/db/schema_sql.py` が SSOT（`db/create_schema.py` の `create_schema()` が rag → session → workflow の順に一括作成）。eventbus.sqlite は `scripts/eventbus/schema.sql` を元に `python -m eventbus.db_tools ensure` が作成する。`SQLiteHelper(target)` で切り替える。
+rag・session・workflow の DDL は `scripts/db/schema_sql.py` が SSOT（`db/create_schema.py` の `create_schema()` が rag → session → workflow の順に一括作成）。eventbus.sqlite は `scripts/eventbus/schema.sql` を元に `python -m eventbus.db_tools ensure` が作成する。`SQLiteHelper(target)` で切り替える。
 
 テーブル定義・カラム詳細:
 

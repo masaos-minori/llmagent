@@ -4,7 +4,7 @@ utility (Plan 20261110-095137 rows 01 and 19, REQ-002/REQ-005).
 Drift cases use a small canonical DDL fixture and derive variants by string
 edits, so each fixture drift is a schema difference and not a mutation that
 could trip the comparison for the wrong reason. The canonical builds cover the
-real DDL of all four domains (rag, session, workflow, eventbus) from the
+real DDL of the rag, session, workflow, and eventbus domains from the
 existing builders.
 """
 
