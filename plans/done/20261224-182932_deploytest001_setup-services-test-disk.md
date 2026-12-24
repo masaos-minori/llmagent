@@ -122,8 +122,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sandbox critical free-disk gate with 1 and guard the replacement in `_write_configs` of `tests/deploy/test_setup_services_eventbus.py`. | Pending | — | — | |
-| 2 | Supply a fixed free-disk reading to `test_setup_services_accepts_real_health_payload` in `tests/deploy/test_setup_services_eventbus.py`. | Pending | — | — | |
+| 1 | Replace the sandbox critical free-disk gate with 1 and guard the replacement in `_write_configs` of `tests/deploy/test_setup_services_eventbus.py`. | In Progress | — | — |  |
+| 2 | Supply a fixed free-disk reading to `test_setup_services_accepts_real_health_payload` in `tests/deploy/test_setup_services_eventbus.py`. | In Progress | — | — |  |
 | 3 | Verify the file normally and under the low-disk stand-in, sample `df` over three full runs, and hand off the deployment of `tests/`. | Pending | — | — | |
 
 ### Blocker Log
@@ -134,7 +134,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-184949_01_tests_deploy_test_setup_services_eventbus.py.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -155,3 +155,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes (remove the host dependency); Constraints | `tests/deploy/test_setup_services_eventbus.py` | 1, 3 | AC-2, AC-5 | `tests/deploy/test_setup_services_eventbus.py` | Derived from confirmed evidence |
 | REQ-004 | Issue Required Changes (reproduce and record `df`); Unresolved Questions | `tests/deploy/test_setup_services_eventbus.py` | 3 | AC-4 | `tests/deploy/test_setup_services_eventbus.py` | Needs confirmation |
 | REQ-003 | Issue Constraints (production semantics unchanged) | N/A: verification only, no file row | 3 | AC-3 | `tests/eventbus/test_eventbus_health.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-184949 -->
