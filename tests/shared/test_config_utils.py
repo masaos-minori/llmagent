@@ -13,6 +13,7 @@ matrix: bool, non-finite, and negative values are rejected; 0 is accepted.
 """
 
 import math
+from typing import Any
 
 import pytest
 from shared.config_utils import (
@@ -164,3 +165,11 @@ class TestGetStrictBool:
     def test_a_non_boolean_is_rejected_with_the_key_name(self, value: object) -> None:
         with pytest.raises(ValueError, match=r"'flag' must be a boolean"):
             get_strict_bool({"flag": value}, "flag", True)
+
+
+@pytest.mark.parametrize("accessor", [get_typed, get_non_negative_number])
+def test_integer_literal_is_accepted_for_a_float_key(accessor: Any) -> None:
+    value = accessor({"k": 30}, "k", float, "a float")
+
+    assert value == 30.0
+    assert type(value) is float

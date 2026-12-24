@@ -74,7 +74,9 @@ def _message_category(
         # category, so it stays in the category it was assembled from.
         return BudgetCategory.CONVERSATION_HISTORY
 
-    role = message.get("role", "")
+    # Typed as `str`: the budget contract has a Developer category that the
+    # message type's role literal does not list.
+    role: str = message.get("role", "")
     if role == "developer":
         return BudgetCategory.DEVELOPER
     if role == "tool":

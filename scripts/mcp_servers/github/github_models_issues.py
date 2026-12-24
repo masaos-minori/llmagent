@@ -15,6 +15,20 @@ from mcp_servers.request_contract import StrictRequestModel
 
 from .github_models_base import IssueInfo
 
+__all__ = [
+    "AddIssueCommentRequest",
+    "AddIssueCommentResponse",
+    "CreateIssueRequest",
+    "CreateIssueResponse",
+    "GetIssueRequest",
+    "GetIssueResponse",
+    "IssueInfo",
+    "ListIssuesRequest",
+    "ListIssuesResponse",
+    "SearchIssuesRequest",
+    "SearchIssuesResponse",
+]
+
 
 class ListIssuesRequest(StrictRequestModel):
     """Request model for listing issues."""

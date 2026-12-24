@@ -506,3 +506,77 @@ async def test_shutdown_leaves_no_unconsumed_wal(
         assert check.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     finally:
         check.close()
+
+
+def test_request_during_drain_receives_503(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A planned drain is retryable, not a server fault."""
+    from eventbus import db_conn
+
+    from tests.eventbus.eventbus_helpers import (
+        eventbus_auth_headers,
+        make_eventbus_client,
+    )
+
+    with make_eventbus_client(tmp_path, monkeypatch) as client:
+        db_conn.set_shutdown_flag()  # conftest _reset_db_conn_state restores it
+        resp = client.get("/dlq", headers=eventbus_auth_headers("operator"))
+
+    assert resp.status_code == 503
+    assert resp.json()["error"] == "draining"
+
+
+def test_other_runtime_error_still_answers_500(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eventbus import dlq_route
+    from fastapi.testclient import TestClient
+
+    from tests.eventbus.eventbus_helpers import (
+        eventbus_auth_headers,
+        make_eventbus_client,
+    )
+
+    async def _boom(func: Any) -> Any:
+        raise RuntimeError("defect")
+
+    with make_eventbus_client(tmp_path, monkeypatch) as client:
+        monkeypatch.setattr(dlq_route, "run_with_db_lock", _boom)
+        failing = TestClient(client.app, raise_server_exceptions=False)
+        resp = failing.get("/dlq", headers=eventbus_auth_headers("operator"))
+
+    assert resp.status_code == 500
+
+
+def test_drain_during_replay_ends_the_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The response has started, so the refusal cannot become a status code."""
+    from eventbus import subscribe_route
+    from eventbus.route_helpers import EventBusDrainingError
+
+    from tests.eventbus.eventbus_helpers import (
+        eventbus_auth_headers,
+        make_eventbus_client,
+    )
+
+    real = subscribe_route.run_with_db_lock
+    calls: list[int] = []
+
+    async def _drain_at_replay(func: Any) -> Any:
+        calls.append(1)
+        if len(calls) > 1:  # the first read precedes the response
+            raise EventBusDrainingError("draining")
+        return await real(func)
+
+    with make_eventbus_client(tmp_path, monkeypatch, sse_idle_timeout=1.0) as client:
+        monkeypatch.setattr(subscribe_route, "run_with_db_lock", _drain_at_replay)
+        resp = client.get(
+            "/subscribe?consumer_id=test-consumer&topic=t",
+            headers=eventbus_auth_headers("consumer"),
+        )
+
+    assert resp.status_code == 200
+    assert resp.text == ""
+    assert len(calls) == 2

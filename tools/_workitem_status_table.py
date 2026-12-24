@@ -288,6 +288,13 @@ _STATUS_ALIASES = {
 _UNFINISHED_STATUSES = ("Pending", "In Progress", "Blocked")
 
 
+def unfinished_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Rows that were planned or started but not finished."""
+    return [
+        row for row in rows if row.get("Status", "").strip() in _UNFINISHED_STATUSES
+    ]
+
+
 def pending_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     """Rows whose Status is exactly `Pending`."""
     return [row for row in rows if row.get("Status", "").strip() == "Pending"]

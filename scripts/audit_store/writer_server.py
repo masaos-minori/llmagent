@@ -60,7 +60,11 @@ from audit_store.events import (
 )
 from audit_store.identity import AuditStoreIdentityError, marker_path
 from audit_store.maintenance_store import MaintenanceStore
-from audit_store.store import AuditPersistedDuplicateError, AuditStore
+from audit_store.store import (
+    AuditPersistedDuplicateError,
+    AuditStore,
+    AuditStoreError,
+)
 from audit_store.writer_config import (
     WriterConfig,
     effective_allowed_uids,
@@ -243,6 +247,7 @@ class AuditWriterServer:
                     else:
                         item.future.set_result(store.append(item.event))
                 except Exception as exc:  # noqa: BLE001 — returned to the requester
+                    self._log_store_failure(item, exc)
                     item.future.set_exception(exc)
                 else:
                     self._record_commit(item.enqueued_at)
@@ -543,9 +548,27 @@ class AuditWriterServer:
                 asyncio.wrap_future(job.future),
                 timeout=self._config.request_timeout_seconds,
             )
-        except Exception:  # noqa: BLE001 — a timeout or store failure is a typed refusal
+        except TimeoutError:
+            logger.warning("maintenance %s timed out", request.kind)
+            return proto.error_reply(proto.ERR_STORE_REFUSED)
+        except Exception:  # noqa: BLE001 — a store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return reply
+
+    def _log_store_failure(
+        self, item: _Request | _MaintenanceJob, exc: Exception
+    ) -> None:
+        """Record why the worker's job failed; the reply to the client names no cause.
+
+        Logged on the worker, so a job that fails after its requester timed out is
+        recorded too. Only `AuditStoreError` text is logged: it names no event
+        content, while another exception's message might.
+        """
+        if isinstance(exc, AuditPersistedDuplicateError):
+            return  # a resend of a committed event is a success, not a failure
+        kind = item.request.kind if isinstance(item, _MaintenanceJob) else "append"
+        detail = str(exc) if isinstance(exc, AuditStoreError) else ""
+        logger.error("audit store %s failed: %s %s", kind, type(exc).__name__, detail)
 
     def _execute(
         self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob

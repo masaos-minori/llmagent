@@ -591,3 +591,14 @@ def test_changed_limits_the_scan_unless_a_verdict_input_changed(
     modules = ctt.scan_modules(tmp_path, frozenset(), changed)
 
     assert [module.path for module in modules] == expected
+
+
+def test_characterization_failures_become_warning_annotations() -> None:
+    grouped = {
+        "characterization": {"tests/a.py": [3, 2], "tests/b.py": [1, 0]},
+        "contract": {"tests/c.py": [1, 1]},
+    }
+
+    assert ctt.render_annotations(grouped) == (
+        "::warning file=tests/a.py::2 characterization failure(s), report-only\n"
+    )

@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from pathlib import Path
+from typing import Any
 
 import pytest
 from eventbus.config import EventBusConfig, load_config
@@ -1330,3 +1331,54 @@ def test_numeric_rejection_messages_carry_no_token_material(
     message = str(exc_info.value)
     assert "sekret-direct-4412" not in message
     assert "sse_heartbeat_interval must be finite, got nan" in message
+
+
+def test_config_repr_holds_no_token(tmp_path: Path) -> None:
+    """A logged configuration object must not disclose any credential."""
+    names = [f.name for f in dataclasses.fields(EventBusConfig) if "token" in f.name]
+    assert len(names) == 7
+    values: dict[str, Any] = {name: f"secret-{name}" for name in names}
+    values["consumer_tokens"] = {"svc-a": "secret-per-consumer"}
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        **values,
+    )
+
+    assert "secret-" not in repr(cfg)
+
+
+@pytest.mark.parametrize("key", _STRICT_FLOAT_KEYS)
+def test_load_config_accepts_an_integer_literal_for_a_float_key(
+    tmp_path: Path, key: str
+) -> None:
+    cfg = load_config(_write_strict_toml(tmp_path, **{key: "30"}))
+
+    assert type(getattr(cfg, key)) is float
+    assert getattr(cfg, key) == 30.0
+
+
+def test_load_config_leaves_absent_keys_at_the_dataclass_defaults(
+    tmp_path: Path,
+) -> None:
+    """Each default has one definition: the dataclass."""
+    required: dict[str, Any] = {
+        "port": 8015,
+        "db_path": str(tmp_path / "eventbus.sqlite"),
+        "storage_dir": str(tmp_path / "storage"),
+        "deadletter_dir": str(tmp_path / "deadletter"),
+        "max_retry": 3,
+        "auth_token": "minimal-token",
+    }
+    path = tmp_path / "eventbus.toml"
+    path.write_text(
+        "".join(
+            f'{k} = "{v}"\n' if isinstance(v, str) else f"{k} = {v}\n"
+            for k, v in required.items()
+        )
+    )
+
+    assert load_config(path) == EventBusConfig(**required)

@@ -952,8 +952,8 @@ class TestFailClosedConsumerAuthorization:
     @pytest.mark.asyncio
     async def test_non_empty_mapping_restricts_to_allowlist(self) -> None:
         """A non-empty consumer/topic authorization mapping restricts the CONSUMER
-        principal to its allowlist union; in-allowlist consumer_ids pass and
-        out-of-allowlist ones are rejected."""
+        principal to its own consumer_id; another configured consumer_id is
+        rejected."""
         from unittest.mock import MagicMock
 
         from eventbus.auth import (
@@ -973,15 +973,13 @@ class TestFailClosedConsumerAuthorization:
             max_retry=2,
             host="127.0.0.1",
             auth_token="shared-token",
-            consumer_token=token,
+            consumer_tokens={"consumer_a": token, "consumer_b": "consumer-b-token"},
             consumer_authorization={"consumer_a": ["test"], "consumer_b": ["test"]},
         )
         build_and_publish_generation(cfg)
         principal = current_principals()[token]
         assert isinstance(principal, Principal)
-        assert principal.consumer_grants == frozenset(
-            {("consumer_a", "test"), ("consumer_b", "test")}
-        )
+        assert principal.consumer_grants == frozenset({("consumer_a", "test")})
         mock_request = MagicMock()
         mock_request.state.request_id = "req-allowlist"
         mock_request.url.path = "/subscribe"
@@ -994,7 +992,7 @@ class TestFailClosedConsumerAuthorization:
         with pytest.raises(HTTPException) as exc:
             await require_consumer_identity(
                 mock_request,
-                consumer_id="consumer_c",
+                consumer_id="consumer_b",
                 principal=principal,
             )
         assert exc.value.status_code == 403
@@ -1748,3 +1746,23 @@ class TestAtomicPublishAndFailedRebuild:
         assert gen2.principals is not gen1.principals
         assert "publisher-v2" in gen2.principals
         assert "publisher-v1" not in gen2.principals
+
+
+def test_generation_repr_holds_no_token() -> None:
+    """The principal map is keyed by raw token, so it is left out of the repr."""
+    from eventbus.auth import build_and_publish_generation, current_generation
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8091,
+        db_path="/tmp/test-eventbus-repr.sqlite",
+        storage_dir="/tmp/test-eventbus-repr",
+        deadletter_dir="/tmp/test-eventbus-repr",
+        max_retry=2,
+        auth_token="secret-shared",
+        consumer_tokens={"svc-a": "secret-consumer"},
+        consumer_authorization={"svc-a": ["t"]},
+    )
+    build_and_publish_generation(cfg)
+
+    assert "secret-" not in repr(current_generation())

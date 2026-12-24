@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -103,16 +103,18 @@ class EventBusConfig:
     replay_batch_size: int = 1000
     subscriber_count: int = 10
     host: str = "127.0.0.1"
-    auth_token: str = ""
+    auth_token: str = field(default="", repr=False)
     # Per-role tokens (optional, for role-based access control).
     # When set, each token grants only its own role (e.g., publisher_token → PUBLISHER).
     # The shared auth_token and admin_token hold only the Operator, Monitoring, and Admin roles (no Consumer or Publisher role).
     # At least one per-role token must be configured when using role-based access control.
-    publisher_token: str = ""
-    consumer_token: str = ""
-    operator_token: str = ""
-    monitoring_token: str = ""
-    admin_token: str = ""
+    publisher_token: str = field(default="", repr=False)
+    consumer_token: str = field(default="", repr=False)
+    operator_token: str = field(default="", repr=False)
+    monitoring_token: str = field(default="", repr=False)
+    admin_token: str = field(default="", repr=False)
+    # One Consumer credential per consumer_id; each grants only that consumer's topics
+    consumer_tokens: dict[str, str] = field(default_factory=dict, repr=False)
     # Per-consumer/topic authorization (optional, for fine-grained access control)
     consumer_authorization: dict[str, list[str]] | None = (
         None  # consumer_id -> [topics]
@@ -232,6 +234,13 @@ class EventBusConfig:
                 f"sse_heartbeat_interval ({self.sse_heartbeat_interval})"
             )
 
+        # A credential that resolves to an empty string would accept no caller
+        for consumer_id, token in self.consumer_tokens.items():
+            if not isinstance(token, str) or not token:
+                raise ValueError(
+                    f"consumer_tokens['{consumer_id}'] must be a non-empty string"
+                )
+
         # Validate consumer_authorization if provided
         if self.consumer_authorization is not None:
             for consumer_id, topics in self.consumer_authorization.items():
@@ -326,6 +335,7 @@ _KNOWN_CONFIG_KEYS = frozenset(
         "outbox_backoff_max_seconds",
         "subscriber_count",
         "consumer_authorization",
+        "consumer_tokens",
         "authz_max_ttl_seconds",
         "authz_sweep_interval_seconds",
         "retention_enabled",
@@ -365,6 +375,7 @@ _CONFIG_KEY_TYPES: dict[str, type] = {
     "auth_token": str,
     "publisher_token": str,
     "consumer_token": str,
+    "consumer_tokens": dict,
     "operator_token": str,
     "monitoring_token": str,
     "admin_token": str,
@@ -450,6 +461,9 @@ def load_config(path: Path | None = None) -> EventBusConfig:
                     f"eventbus config key '{key}' has type bool, "
                     f"expected {expected_type.__name__}."
                 )
+            # An integer literal is a valid float value (bool is refused above)
+            if expected_type is float and isinstance(value, int):
+                data[key] = value = float(value)
             if not isinstance(value, expected_type):
                 raise ValueError(
                     f"eventbus config key '{key}' has type {type(value).__name__}, "
@@ -461,67 +475,15 @@ def load_config(path: Path | None = None) -> EventBusConfig:
         value = data.get(key)
         if isinstance(value, str):
             data[key] = resolve_env_ref(value)
+    consumer_tokens = {
+        consumer_id: resolve_env_ref(value) if isinstance(value, str) else value
+        for consumer_id, value in data.get("consumer_tokens", {}).items()
+    }
 
-    # Normalize authorization-mapping value types to the EventBusConfig annotations
-    # consumer_authorization values stay list[str]. A missing key stays
-    # None so the empty-vs-missing distinction build_and_publish_generation()
-    # depends on is preserved.
-    consumer_authorization = data.get("consumer_authorization")
-
-    cfg = EventBusConfig(
-        port=data["port"],
-        db_path=data["db_path"],
-        storage_dir=data["storage_dir"],
-        deadletter_dir=data["deadletter_dir"],
-        max_retry=data["max_retry"],
-        replay_batch_size=int(data.get("replay_batch_size", 1000)),
-        subscriber_count=int(data.get("subscriber_count", 10)),
-        host=data.get("host", "127.0.0.1"),
-        auth_token=data["auth_token"],
-        publisher_token=data.get("publisher_token", ""),
-        consumer_token=data.get("consumer_token", ""),
-        operator_token=data.get("operator_token", ""),
-        monitoring_token=data.get("monitoring_token", ""),
-        admin_token=data.get("admin_token", ""),
-        consumer_authorization=consumer_authorization,
-        sse_heartbeat_interval=float(data.get("sse_heartbeat_interval", 30.0)),
-        sse_idle_timeout=float(data.get("sse_idle_timeout", 60.0)),
-        slow_consumer_threshold=int(data.get("slow_consumer_threshold", 100)),
-        subscriber_queue_maxsize=int(data.get("subscriber_queue_maxsize", 1000)),
-        backlog_health_threshold=int(data.get("backlog_health_threshold", 500)),
-        authz_max_ttl_seconds=int(data.get("authz_max_ttl_seconds", 86400)),
-        authz_sweep_interval_seconds=float(
-            data.get("authz_sweep_interval_seconds", 60.0)
-        ),
-        outbox_max_attempts=int(data.get("outbox_max_attempts", 5)),
-        outbox_backoff_base_seconds=int(data.get("outbox_backoff_base_seconds", 30)),
-        outbox_backoff_max_seconds=int(data.get("outbox_backoff_max_seconds", 900)),
-        retention_enabled=bool(data.get("retention_enabled", False)),
-        retention_interval_seconds=float(
-            data.get("retention_interval_seconds", 3600.0)
-        ),
-        retention_db_size_warning_mb=int(data.get("retention_db_size_warning_mb", 256)),
-        retention_db_size_critical_mb=int(
-            data.get("retention_db_size_critical_mb", 1024)
-        ),
-        retention_wal_size_warning_mb=int(
-            data.get("retention_wal_size_warning_mb", 64)
-        ),
-        retention_wal_size_critical_mb=int(
-            data.get("retention_wal_size_critical_mb", 256)
-        ),
-        retention_free_disk_warning_mb=int(
-            data.get("retention_free_disk_warning_mb", 512)
-        ),
-        retention_free_disk_critical_mb=int(
-            data.get("retention_free_disk_critical_mb", 128)
-        ),
-        retention_purge_lag_warning_seconds=float(
-            data.get("retention_purge_lag_warning_seconds", 86400.0)
-        ),
-        retention_purge_lag_critical_seconds=float(
-            data.get("retention_purge_lag_critical_seconds", 604800.0)
-        ),
-    )
+    # Only the keys present in the file are passed, so the dataclass is the one
+    # definition of every default.
+    values = {key: data[key] for key in _KNOWN_CONFIG_KEYS if key in data}
+    values["consumer_tokens"] = consumer_tokens
+    cfg = EventBusConfig(**values)
 
     return cfg

@@ -47,6 +47,41 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
+__all__ = [
+    "AUDIT_AVAILABILITY_DEFAULT",
+    "CAPABILITY_STATE_BY_NAME",
+    "CAPABILITY_STATE_DEGRADED",
+    "CAPABILITY_STATE_OK",
+    "CAPABILITY_STATE_UNAVAILABLE",
+    "CapabilityState",
+    "CapabilityStateName",
+    "HEALTH_DEGRADED_REASON_CODES",
+    "HEALTH_FIELD_AUDIT_AVAILABILITY",
+    "HEALTH_FIELD_COUNTS",
+    "HEALTH_REASON_CAPACITY_CRITICAL",
+    "HEALTH_REASON_CONFIG_MISSING",
+    "HEALTH_REASON_SERVER_UNAVAILABLE",
+    "HEALTH_SCHEMA_VERSION",
+    "HealthReport",
+    "LEGACY_HEALTH_SCHEMA_VERSION",
+    "PREREQUISITE_NAME_BY_CHECK_ID",
+    "PREREQUISITE_REASON_CODES",
+    "PREREQUISITE_RULE_REASON_CODES",
+    "PREREQUISITE_STATE_BY_STATUS",
+    "PREREQUISITE_STATUS_BY_STATE",
+    "PREREQUISITE_STATUS_ORDER",
+    "READINESS_COUNT_PROVEN",
+    "READINESS_PREREQUISITE_NAMES",
+    "ReadinessDerivation",
+    "derive_readiness",
+    "parse_health_body",
+    "prerequisite_result",
+    "prerequisites_by_name",
+    "prerequisites_from_report",
+    "readiness_from_report",
+    "result_from_capability_state",
+]
+
 # Version 1 is the current contract. A body with no capability block parses as a
 # legacy report, reported as version 0.
 HEALTH_SCHEMA_VERSION = 1

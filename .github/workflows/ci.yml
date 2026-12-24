@@ -26,7 +26,7 @@ jobs:
       - name: Type check
         run: uv run mypy --no-namespace-packages scripts/ tests/eventbus tools
       - name: Security scan
-        run: uv run bandit -r scripts/ -c pyproject.toml -ll
+        run: uv run bandit -r scripts/ -ll
       - name: Architecture check
         run: PYTHONPATH=scripts uv run lint-imports
       - name: SQLite 4DB separation check
@@ -103,6 +103,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: |
           uv run coverage xml
+          uv run coverage report --format=total --fail-under=95
           if [ "$EVENT_NAME" = "pull_request" ]; then
             BASE="origin/$BASE_REF"
           elif [ -n "$BEFORE_SHA" ] && [ "${BEFORE_SHA//0/}" != "" ] \
@@ -114,6 +115,15 @@ jobs:
           fi
           echo "diff-cover base: $BASE"
           uv run diff-cover coverage.xml --compare-branch="$BASE" --fail-under=90
+      - name: Keep test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            report.xml
+          if-no-files-found: warn
       - name: Test taxonomy report
         # Reads the JUnit XML of the single run above; pytest is not run twice. Prints the
         # characterization section and the contract section grouped by module, then exits

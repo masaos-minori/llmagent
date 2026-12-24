@@ -49,7 +49,10 @@ from .http_lifecycle_health_checker import (
     HealthChecker,
 )
 from .http_lifecycle_process_record import ManagedProcessRecord
-from .http_lifecycle_process_terminator import ProcessTerminator
+from .http_lifecycle_process_terminator import (
+    TERMINATE_TIMEOUT_SEC,
+    ProcessTerminator,
+)
 from .http_lifecycle_shutdown_coordinator import ShutdownCoordinator
 from .http_lifecycle_stderr_log_manager import StderrLogManager
 from .http_lifecycle_subprocess_launcher import SubprocessLauncher
@@ -60,7 +63,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 HEALTH_POLL_INTERVAL_SEC: float = 0.5
-TERMINATE_TIMEOUT_SEC: float = 5.0
 
 
 class HttpServerLifecycleManager:

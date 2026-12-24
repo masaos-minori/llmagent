@@ -17,6 +17,23 @@ from mcp_servers.request_contract import StrictRequestModel
 
 from .github_models_base import IssueInfo, PullRequestInfo
 
+__all__ = [
+    "CreatePullRequestRequest",
+    "CreatePullRequestResponse",
+    "GetPullRequestRequest",
+    "GetPullRequestResponse",
+    "IssueInfo",
+    "ListPullRequestsRequest",
+    "ListPullRequestsResponse",
+    "MergePullRequestRequest",
+    "MergePullRequestResponse",
+    "PullRequestInfo",
+    "SearchPullRequestsRequest",
+    "SearchPullRequestsResponse",
+    "UpdatePullRequestRequest",
+    "UpdatePullRequestResponse",
+]
+
 
 class ListPullRequestsRequest(StrictRequestModel):
     """Request model for listing pull requests."""

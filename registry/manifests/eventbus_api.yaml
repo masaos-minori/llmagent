@@ -89,6 +89,11 @@ entries:
   signature: def unauthorized_response(detail) -> JSONResponse
   summary: Return a standardized HTTP 401 Unauthorized response.
 - file: scripts/eventbus/auth.py
+  kind: class
+  name: SharedConsumerTokenError
+  signature: class SharedConsumerTokenError
+  summary: The shared consumer_token cannot be bound to one of several consumers.
+- file: scripts/eventbus/auth.py
   kind: function
   name: build_and_publish_generation
   signature: def build_and_publish_generation(config) -> None
@@ -528,6 +533,11 @@ entries:
   name: app_get_broker
   signature: def app_get_broker(app) -> 'EventBroker'
   summary: Return app.state.broker or raise RuntimeError.
+- file: scripts/eventbus/route_helpers.py
+  kind: class
+  name: EventBusDrainingError
+  signature: class EventBusDrainingError
+  summary: The EventBus is shutting down and accepts no new database work.
 - file: scripts/eventbus/route_helpers.py
   kind: async function
   name: run_with_db_lock

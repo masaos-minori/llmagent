@@ -11,7 +11,11 @@ from eventbus.delivery_repo import NackResult
 from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 
-from tests.eventbus.eventbus_helpers import eventbus_auth_headers, eventbus_test_tokens
+from tests.eventbus.eventbus_helpers import (
+    ConsumerCredentialAuth,
+    eventbus_auth_headers,
+    eventbus_test_tokens,
+)
 
 
 @pytest.fixture
@@ -138,6 +142,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     from fastapi.testclient import TestClient
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = eventbus_auth_headers("consumer")["Authorization"]
         yield c
 
@@ -175,6 +180,7 @@ def principal_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"
         yield c
 
@@ -853,6 +859,7 @@ def dlq_fault_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(eb_app, "_dlq_loop", _no_loop)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = eventbus_auth_headers("consumer")["Authorization"]
         yield c
 

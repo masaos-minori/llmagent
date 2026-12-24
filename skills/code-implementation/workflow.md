@@ -36,7 +36,7 @@ below still requires the full inspection that rule describes):
 | `tools/run_validation_gates.py` (table: `rules/tool-gates.md` "When to run which tool") | 3e, 4, 6 | Routing checkers for the changed files, documentation included |
 
 `close-implementation` (usage: `--help`) refuses (non-zero exit, no
-move) if the target's `### Execution Status` table still has a `Pending` row, without `--force --reason`. Per
+move) if the target's `### Execution Status` table has an unfinished row (`Pending`, `In Progress`, `Blocked`), without `--force --reason`. Per
 `rules/ai-execution.md` Repository Tool Usage, prefer it over a direct `git mv`; Step 1 and Step 7 state the fallback.
 
 ## Allowed file operations
@@ -505,8 +505,8 @@ Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze 
   file first if it has uncommitted changes (e.g. a Step 3b correction earlier in
   this cycle), then performs the same `git mv` move; it refuses (non-zero exit, no
   move) only if the source is missing, the destination already exists, or
-  (redundantly, since this Step's own pre-check above already confirmed it) a
-  `Pending` row remains. Fall back to the direct command below only if the tool is
+  (already confirmed by this Step's pre-check) an
+  unfinished row remains. Fall back to the direct command below only if the tool is
   unavailable.
 - Staging is the default (`--stage-only` is still accepted as a no-op): the uncommitted
   procedure file is staged, not committed, so the archival rename lands in the same commit as
@@ -533,8 +533,8 @@ Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze 
 
 - **Preferred: one verified call.** Run `uv run python tools/close_procedures_batch.py
   {procedure paths...} --plan {plan_path} --plan-steps {N,M}` (add `--dry-run` first to
-  preview every change) in place of `close-implementation` followed by the manual Plan
-  update below. It refuses a procedure that still has a `Pending`, `In Progress`, or `Blocked`
+  preview every change) in place of `close-implementation` and the manual update. An
+  archived Plan's `Pending` steps are normal. It refuses a procedure that still has a `Pending`, `In Progress`, or `Blocked`
   row, changing no file; it archives the verified ones with the rename staged and never
   commits (one failed archive does not stop the others); it sets each matching row of the
   Plan's `Work Items Created` table to `Completed`; and it sets Plan step N to `Completed`

@@ -219,3 +219,11 @@ class TestCapacityThresholds:
         }
         assert CAPACITY_STORE_PATH_KEYS["session"] == "session_db_path"
         assert CAPACITY_STORE_PATH_KEYS["mdq"] == "db_path"
+
+
+@pytest.mark.parametrize("key", ["rag_db_path", "session_db_path"])
+def test_non_string_database_path_names_the_key(tmp_path: Path, key: str) -> None:
+    supplied = {"sqlite_vec_so": str(tmp_path / "vec0.so"), key: 7}
+
+    with pytest.raises(ValueError, match=key):
+        build_db_config(supplied)

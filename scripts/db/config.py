@@ -239,8 +239,8 @@ def build_db_config(cfg: Mapping[str, Any]) -> DbConfig:
         else {}
     )
     return DbConfig(
-        rag_db_path=cfg.get("rag_db_path", ""),
-        session_db_path=cfg.get("session_db_path", ""),
+        rag_db_path=get_typed(cfg, "rag_db_path", str, "a string", default=""),
+        session_db_path=get_typed(cfg, "session_db_path", str, "a string", default=""),
         sqlite_vec_so=vec_so,
         sqlite_timeout=get_typed(
             cfg, "sqlite_timeout", int, "an integer", default=DEFAULT_SQLITE_TIMEOUT

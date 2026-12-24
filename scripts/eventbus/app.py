@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 
 import orjson
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from eventbus.ack_route import router as ack_router
 from eventbus.admin_route import router as admin_router
@@ -48,13 +49,14 @@ from eventbus.publish_route import router as publish_router
 from eventbus.replay_route import router as replay_router
 from eventbus.retention import retention_loop
 from eventbus.route_helpers import (
+    EventBusDrainingError,
+    run_with_db_lock,
+)
+from eventbus.route_helpers import (
     app_get_config as get_config,
 )
 from eventbus.route_helpers import (
     app_get_db as get_db,
-)
-from eventbus.route_helpers import (
-    run_with_db_lock,
 )
 from eventbus.subscribe_route import router as subscribe_router
 
@@ -237,6 +239,18 @@ async def _dlq_loop(app: FastAPI) -> None:
 
 app = FastAPI(lifespan=lifespan)
 attach_request_id_middleware(app)
+
+
+@app.exception_handler(EventBusDrainingError)
+async def _refuse_while_draining(
+    request: Request, exc: EventBusDrainingError
+) -> JSONResponse:
+    """Answer a drain refusal as retryable (503) instead of a server fault."""
+    return JSONResponse(
+        status_code=503, content={"error": "draining", "detail": str(exc)}
+    )
+
+
 app.include_router(health_router)
 app.include_router(publish_router)
 app.include_router(replay_router)

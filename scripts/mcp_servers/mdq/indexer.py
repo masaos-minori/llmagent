@@ -60,6 +60,13 @@ from mcp_servers.mdq.mdq_models_audit import IndexPathsMetadata
 if TYPE_CHECKING:
     from mcp_servers.mdq.mdq_service import MdqService
 
+__all__ = [
+    "RefreshSummary",
+    "delete_file_from_index",
+    "index_paths",
+    "refresh_paths",
+]
+
 logger = logging.getLogger(__name__)
 
 

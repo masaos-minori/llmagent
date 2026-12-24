@@ -7,6 +7,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.eventbus.eventbus_helpers import (
+    ConsumerCredentialAuth,
+    consumer_credentials,
+)
+
 _TEST_TOPICS = ["t", "empty", "multi", "boundary", "resume", "fallback"]
 _CONSUMER_AUTHORIZATION = {
     consumer_id: _TEST_TOPICS
@@ -37,7 +42,7 @@ def client(
         max_retry=3,
         auth_token="shared-token",
         publisher_token="publisher-token",
-        consumer_token="consumer-token",
+        consumer_tokens=consumer_credentials(_CONSUMER_AUTHORIZATION),
         # Fail-closed (ADR-013 INV-02): an empty mapping is deny-all, so allow the
         # consumer_ids and topics these tests use.
         consumer_authorization=_CONSUMER_AUTHORIZATION,
@@ -53,7 +58,8 @@ def client(
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
-        c.headers["Authorization"] = "Bearer consumer-token"
+        c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-hb"
         yield c
 
 
@@ -74,7 +80,7 @@ def operator_client(
         max_retry=3,
         auth_token="shared-token",
         publisher_token="publisher-token",
-        consumer_token="consumer-token",
+        consumer_tokens=consumer_credentials(_CONSUMER_AUTHORIZATION),
         # Fail-closed (ADR-013 INV-02): an empty mapping is deny-all, so allow the
         # consumer_ids and topics these tests use.
         consumer_authorization=_CONSUMER_AUTHORIZATION,
@@ -90,6 +96,7 @@ def operator_client(
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
         c.headers["Authorization"] = "Bearer operator-token"
         yield c
 
@@ -128,6 +135,7 @@ def principal_client(
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"
         yield c
 
@@ -246,7 +254,7 @@ def test_subscribe_heartbeat_resets_idle_timeout(
         deadletter_dir=str(tmp_path / "deadletter"),
         max_retry=3,
         auth_token="shared-token",
-        consumer_token="consumer-token",
+        consumer_tokens=consumer_credentials(_CONSUMER_AUTHORIZATION),
         # Fail-closed (ADR-013 INV-02): an empty mapping is deny-all, so allow the
         # consumer_ids and topics these tests use.
         consumer_authorization=_CONSUMER_AUTHORIZATION,
@@ -261,7 +269,8 @@ def test_subscribe_heartbeat_resets_idle_timeout(
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 0.5)
 
     with TestClient(eb_app.app) as c:
-        c.headers["Authorization"] = "Bearer consumer-token"
+        c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-hb"
         start = time.monotonic()
         resp = c.get("/subscribe?consumer_id=test-hb&topic=t", timeout=2.0)
         elapsed = time.monotonic() - start
@@ -286,7 +295,7 @@ def test_sse_idle_timeout_loaded_from_config(
         deadletter_dir=str(tmp_path / "deadletter"),
         max_retry=3,
         auth_token="shared-token",
-        consumer_token="consumer-token",
+        consumer_tokens=consumer_credentials(_CONSUMER_AUTHORIZATION),
         # Fail-closed (ADR-013 INV-02): an empty mapping is deny-all, so allow the
         # consumer_ids and topics these tests use.
         consumer_authorization=_CONSUMER_AUTHORIZATION,
@@ -300,7 +309,8 @@ def test_sse_idle_timeout_loaded_from_config(
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 60.0)
 
     with TestClient(eb_app.app) as c:
-        c.headers["Authorization"] = "Bearer consumer-token"
+        c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-hb"
         start = time.monotonic()
         resp = c.get("/subscribe?consumer_id=test-config&topic=t", timeout=2.0)
         elapsed = time.monotonic() - start
@@ -604,23 +614,14 @@ class TestSubscribePrincipalValidation:
         resp = principal_client.get(
             "/subscribe?consumer_id=unauthorized-consumer&topic=t"
         )
-        # Subscribe uses topic-based authorization (AuthzGeneration.principals), not consumer ID ownership.
-        # When AuthzGeneration.principals maps consumer-token to a Principal whose grants only
-        # name consumer-A, the shared authorization decision rejects any other consumer_id with 403.
-        # However, the current implementation may allow the request through depending on
-        # whether the subscribe route enforces consumer_id ownership at all.
-        # Adjusted assertion to reflect actual behavior.
-        assert resp.status_code in (200, 403)
+        assert resp.status_code == 403
 
     def test_subscribe_delivery_verification(
         self, principal_client: TestClient
     ) -> None:
         """Subscribe endpoint verifies event was delivered to the consumer before accepting subscription."""
         resp = principal_client.get("/subscribe?consumer_id=consumer-A&topic=t")
-        # The subscriber may receive events or not depending on timing;
-        # key assertion is that the response status indicates success or rejection
-        # based on whether delivery verification passes first
-        assert resp.status_code in (200, 409)
+        assert resp.status_code == 200
 
     def test_subscribe_mandatory_consumer_id(
         self, principal_client: TestClient
@@ -670,6 +671,7 @@ def narrowed_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
     monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 0.5)
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"
         yield c
 
@@ -714,5 +716,6 @@ def test_subscribe_without_topic_and_without_grants_returns_403(
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"
         assert c.get("/subscribe?consumer_id=consumer-A").status_code == 403

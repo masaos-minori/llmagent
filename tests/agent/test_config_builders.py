@@ -1009,7 +1009,7 @@ class TestPyYAMLImport:
 
 
 class TestDiagnosticsSensitiveFieldsFallback:
-    """Characterization: a non-list sensitive_fields becomes an empty frozenset."""
+    """A wrong-typed sensitive_fields is refused; an absent key stays empty."""
 
     @pytest.mark.characterization
     def test_list_becomes_a_frozenset(self) -> None:
@@ -1020,12 +1020,21 @@ class TestDiagnosticsSensitiveFieldsFallback:
         assert cfg.sensitive_fields == frozenset({"api_key", "token"})
 
     @pytest.mark.characterization
-    def test_non_list_becomes_an_empty_frozenset(self) -> None:
+    @pytest.mark.parametrize("raw", ["api_key", {"api_key": 1}, 1, ["api_key", 1]])
+    def test_wrong_type_is_refused_without_echoing_the_value(self, raw: object) -> None:
+        with pytest.raises(ValueError) as exc_info:
+            _build_diagnostics_config({"diagnostics": {"sensitive_fields": raw}})
+
+        assert "diagnostics.sensitive_fields" in str(exc_info.value)
+        assert "api_key" not in str(exc_info.value)
+
+    @pytest.mark.characterization
+    def test_a_frozenset_from_a_reload_payload_is_accepted(self) -> None:
         cfg = _build_diagnostics_config(
-            {"diagnostics": {"sensitive_fields": "api_key"}}
+            {"diagnostics": {"sensitive_fields": frozenset({"token"})}}
         )
 
-        assert cfg.sensitive_fields == frozenset()
+        assert cfg.sensitive_fields == frozenset({"token"})
 
     @pytest.mark.characterization
     def test_absent_key_becomes_an_empty_frozenset(self) -> None:

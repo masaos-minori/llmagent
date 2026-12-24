@@ -141,6 +141,12 @@ for field in (
         raise SystemExit(f"token for config field '{field}' is absent from the token map")
     if principal.token_fingerprint != auth._derive_token_fingerprint(token):
         raise SystemExit(f"token fingerprint mismatch for config field '{field}'")
+for consumer_id, token in config.consumer_tokens.items():
+    principal = principals.get(token)
+    if principal is None:
+        raise SystemExit(f"token for consumer_tokens.{consumer_id} is absent from the token map")
+    if principal.token_fingerprint != auth._derive_token_fingerprint(token):
+        raise SystemExit(f"token fingerprint mismatch for consumer_tokens.{consumer_id}")
 PYEOF
     )"; then
         echo "[FATAL] Event Bus token-map preflight failed (config: ${EVENTBUS_CONFIG_PATH}):" >&2

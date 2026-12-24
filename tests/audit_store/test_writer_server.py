@@ -488,6 +488,54 @@ class _FailingStore(AuditStore):
 
 
 class TestFailuresAreTyped:
+    async def test_store_failure_is_logged_without_event_content(
+        self, workdir: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), store_factory=_FailingStore
+        )
+        await instance.start()
+        try:
+            with caplog.at_level("ERROR", logger=mod.__name__):
+                await _call(
+                    _socket(workdir),
+                    _append_payload(_event(tool_name="secret-tool")),
+                )
+        finally:
+            await instance.stop()
+
+        records = [r for r in caplog.records if r.name == mod.__name__]
+        assert [r.getMessage() for r in records] == [
+            "audit store append failed: RuntimeError "
+        ]
+        assert "secret-tool" not in caplog.text
+
+    async def test_failure_after_the_request_timed_out_is_logged(
+        self, workdir: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        release = threading.Event()
+
+        class _LateFailingStore(AuditStore):
+            def append(self, event: AuditEvent) -> str:
+                release.wait(5)
+                raise RuntimeError("disk full")
+
+        instance = mod.AuditWriterServer(
+            _config(workdir, request_timeout_seconds=0.1),
+            _socket(workdir),
+            store_factory=_LateFailingStore,
+        )
+        await instance.start()
+        with caplog.at_level("ERROR", logger=mod.__name__):
+            try:
+                reply = await _call(_socket(workdir), _append_payload(_event()))
+            finally:
+                release.set()
+                await instance.stop()
+
+        assert reply == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
+        assert "audit store append failed: RuntimeError" in caplog.text
+
     async def test_store_failure_is_a_store_refusal_not_a_hang(
         self, workdir: Path
     ) -> None:

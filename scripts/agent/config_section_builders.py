@@ -336,9 +336,17 @@ def _build_diagnostics_config(cfg: dict[str, Any]) -> DiagnosticsConfig:
     """Build DiagnosticsConfig from a raw config dict's [diagnostics] table."""
     diagnostics_raw = _get_dict(cfg, "diagnostics") or {}
     raw_sf = diagnostics_raw.get("sensitive_fields", [])
-    # A non-list value means "no sensitive fields"; it is not a validation error.
-    # An absent key also builds an empty set, not the dataclass default.
-    sensitive_fields = frozenset(raw_sf) if isinstance(raw_sf, list) else frozenset()
+    # An absent key builds an empty set, not the dataclass default. A wrong type is
+    # refused, because ignoring it would leave the named fields unredacted.
+    # A config reload hands the built frozenset back to this builder.
+    if not isinstance(raw_sf, list | frozenset) or not all(
+        isinstance(f, str) for f in raw_sf
+    ):
+        raise ValueError(
+            "diagnostics.sensitive_fields must be a list of strings, "
+            f"got {type(raw_sf).__name__}"
+        )
+    sensitive_fields = frozenset(raw_sf)
     return _build_model(
         DiagnosticsConfig,
         **_configured(diagnostics_raw, _DIAGNOSTICS_KEYS),

@@ -69,6 +69,7 @@ chmod 700 "${DEPLOY_BACKUP}"
 # ── uv プロジェクト設定 ───────────────────────────────────────────────────────
 echo "--- pyproject.toml / uv.lock → /opt/llm/ ---"
 cp "${REPO_ROOT}/pyproject.toml" "/opt/llm/"
+cp "${REPO_ROOT}/.python-version" "/opt/llm/"
 cp "${REPO_ROOT}/uv.lock" "/opt/llm/"
 
 # ── Python スクリプト (パッケージ構造ごと同期) ────────────────────────────────

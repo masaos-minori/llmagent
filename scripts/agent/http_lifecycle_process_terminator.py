@@ -23,6 +23,9 @@ from agent.http_lifecycle_errors import TerminationOutcome
 
 logger = logging.getLogger(__name__)
 
+# Seconds a terminated server gets to exit before it is killed
+TERMINATE_TIMEOUT_SEC: float = 5.0
+
 if TYPE_CHECKING:
     from agent.shutdown_budget import ShutdownBudget
 
@@ -136,7 +139,7 @@ class ProcessTerminator:
         proc: object,
         server_key: str,
         poll_interval: float = 0.1,
-        timeout: float = 5.0,
+        timeout: float = TERMINATE_TIMEOUT_SEC,
         *,
         budget: ShutdownBudget | None = None,
     ) -> bool:

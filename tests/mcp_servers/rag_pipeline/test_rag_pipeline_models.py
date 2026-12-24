@@ -192,9 +192,11 @@ class TestRagPipelineConfigTypeValidation:
         with pytest.raises(ValueError):
             RagPipelineConfig.from_dict({"refiner_timeout": "slow"})
 
-    def test_int_for_float_field_raises(self) -> None:
-        with pytest.raises(ValueError):
-            RagPipelineConfig.from_dict({"rag_min_score": 0})
+    def test_int_for_float_field_is_widened(self) -> None:
+        cfg = RagPipelineConfig.from_dict({"rag_min_score": 0})
+
+        assert type(cfg.rag_min_score) is float
+        assert cfg.rag_min_score == 0.0
 
 
 class TestRagPipelineConfigLoad:

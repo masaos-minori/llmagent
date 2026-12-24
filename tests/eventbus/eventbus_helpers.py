@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -75,6 +77,13 @@ TEST_TOPICS = (
 )
 
 
+def consumer_credentials(
+    consumer_ids: Iterable[str], token: str = "test-token"
+) -> dict[str, str]:
+    """Give each consumer_id its own distinct test credential."""
+    return {c: f"{token}-consumer-{c}" for c in consumer_ids}
+
+
 def eventbus_test_tokens(token: str = "test-token") -> dict[str, Any]:
     """Config kwargs giving each role its own distinct test token.
 
@@ -82,29 +91,59 @@ def eventbus_test_tokens(token: str = "test-token") -> dict[str, Any]:
     own role (ADR-013 INV-02 and INV-07). The shared
     ``auth_token`` holds only control-plane roles; the per-role tokens grant
     PUBLISHER, CONSUMER, OPERATOR, and MONITORING respectively. The consumer
-    role is bound to explicit consumer_id and topic authorizations.
+    role has one credential per consumer_id, each bound to its topics.
     """
     return {
         "auth_token": f"{token}-control",
         "publisher_token": f"{token}-pub",
-        "consumer_token": f"{token}-consumer",
+        # "c1" holds a credential with no baseline grant; admin updates grant it
+        "consumer_tokens": consumer_credentials((*TEST_CONSUMER_IDS, "c1"), token),
         "operator_token": f"{token}-operator",
         "monitoring_token": f"{token}-monitor",
         "consumer_authorization": {c: list(TEST_TOPICS) for c in TEST_CONSUMER_IDS},
     }
 
 
-def eventbus_auth_headers(role: str) -> dict[str, str]:
+def eventbus_auth_headers(
+    role: str, consumer_id: str = "test-consumer"
+) -> dict[str, str]:
     """Return an Authorization header dict presenting the token for ``role``.
 
     ``role`` is the role name (e.g. ``"publisher"``, ``"consumer"``,
     ``"operator"``, ``"monitoring"``); the matching ``<role>_token`` from
-    :func:`eventbus_test_tokens` is presented as the bearer credential. Use this
+    :func:`eventbus_test_tokens` is presented as the bearer credential; the
+    consumer role presents the credential of ``consumer_id``. Use this
     so each request carries the token for exactly the role the endpoint requires
     instead of one global token that would grant every role.
     """
     tokens = eventbus_test_tokens()
+    if role == "consumer":
+        return {"Authorization": f"Bearer {tokens['consumer_tokens'][consumer_id]}"}
     return {"Authorization": f"Bearer {tokens[f'{role}_token']}"}
+
+
+class ConsumerCredentialAuth(httpx.Auth):
+    """Present the credential of the request's own ``consumer_id``.
+
+    For clients that act for several consumers in one test. Only a test Consumer
+    credential is replaced, so a request carrying another role's token, or naming
+    a consumer with no credential, is sent unchanged and is still refused.
+    """
+
+    def __init__(self, consumer_ids: Iterable[str] = TEST_CONSUMER_IDS) -> None:
+        self._tokens = consumer_credentials(consumer_ids)
+
+    def auth_flow(
+        self, request: httpx.Request
+    ) -> Generator[httpx.Request, httpx.Response]:
+        tokens = self._tokens
+        consumer_id = request.url.params.get("consumer_id", "")
+        presented = request.headers.get("Authorization", "")
+        if consumer_id in tokens and presented.startswith(
+            "Bearer test-token-consumer-"
+        ):
+            request.headers["Authorization"] = f"Bearer {tokens[consumer_id]}"
+        yield request
 
 
 def eventbus_test_config(
@@ -171,6 +210,7 @@ def make_eventbus_client(
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
 
     client = TestClient(eb_app.app)
+    client.auth = ConsumerCredentialAuth()
     client.headers["Authorization"] = eventbus_auth_headers(default_role)[
         "Authorization"
     ]
@@ -202,6 +242,7 @@ def eventbus_two_lifecycle_clients(
     @contextmanager
     def open_client() -> Any:
         with TestClient(eb_app.app) as client:
+            client.auth = ConsumerCredentialAuth()
             client.headers["Authorization"] = eventbus_auth_headers("publisher")[
                 "Authorization"
             ]

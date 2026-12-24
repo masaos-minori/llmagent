@@ -19,7 +19,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tests.eventbus.eventbus_helpers import eventbus_auth_headers, eventbus_test_tokens
+from tests.eventbus.eventbus_helpers import (
+    ConsumerCredentialAuth,
+    eventbus_auth_headers,
+    eventbus_test_tokens,
+)
 
 
 async def _init_state(cfg: Any) -> None:
@@ -80,6 +84,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         loop.close()
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = eventbus_auth_headers("publisher")["Authorization"]
         yield c
 

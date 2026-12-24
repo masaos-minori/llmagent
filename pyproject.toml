@@ -96,7 +96,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["scripts"]
-include = ["agent*", "db*", "eventbus*", "mcp_servers*", "rag*", "shared*", "tools*"]
+include = ["agent*", "audit_store*", "db*", "eventbus*", "mcp_servers*", "rag*", "shared*", "tools*"]
 
 [tool.ruff]
 line-length = 88
@@ -129,7 +129,6 @@ quote-style = "double"
 python_version = "3.13"
 files = ["scripts/", "tests/eventbus", "tools"]
 mypy_path = "scripts"
-exclude = ["scripts/agent\\.py"]
 ignore_missing_imports = true
 warn_return_any = true
 warn_unused_ignores = true
@@ -169,7 +168,6 @@ omit = [
     # MCP installer — scaffolding tool, not production logic
     "scripts/mcp_servers/installer.py",
     # REPL entry points — interactive CLI; no unit tests by design (documented in CLAUDE.md)
-    "scripts/agent.py",
     "scripts/agent/repl.py",
     # Ingestion pipeline scripts — bulk I/O; integration-tested separately
     "scripts/rag/ingestion/crawler.py",
@@ -179,8 +177,6 @@ omit = [
     "scripts/rag/ingestion/chunk_japanese.py",
     "scripts/rag/ingestion/ingester.py",
     "scripts/rag/ingestion/pipeline_utils.py",
-    # Protocol stub — abstract interface only
-    "scripts/db/store.py",
 ]
 
 [tool.coverage.report]

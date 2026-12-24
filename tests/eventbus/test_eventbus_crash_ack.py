@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from eventbus_helpers import eventbus_auth_headers, make_eventbus_client
+from eventbus_helpers import (
+    ConsumerCredentialAuth,
+    eventbus_auth_headers,
+    make_eventbus_client,
+)
 from fastapi.testclient import TestClient
 
 
@@ -88,6 +92,7 @@ def principal_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         # App lifespan re-runs build_and_publish_generation() via the
         # monkeypatched load_config, which carries consumer_authorization={"consumer-A": ["crash"]}.
         # The generation in force carries the consumer-A grants under test.

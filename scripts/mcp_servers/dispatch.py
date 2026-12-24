@@ -65,6 +65,20 @@ from mcp_servers.dedup_gate import (
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.models import CallToolResponse, ToolArgs
 
+__all__ = [
+    "DispatchResult",
+    "HandlerExecutionResult",
+    "HandlerOutcome",
+    "HandlerResult",
+    "audit_client",
+    "audit_client_available",
+    "configure_audit_client",
+    "configure_dedup",
+    "configure_tool_retry_policies",
+    "dedup_store_and_config",
+    "dispatch_tool",
+]
+
 logger = logging.getLogger(__name__)
 
 # Handler return contract (filemcp003 REQ-004, extended by shellmcp002 REQ-004): a handler

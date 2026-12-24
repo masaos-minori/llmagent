@@ -72,6 +72,15 @@ architecture design document. `prompts/04`–`08` are auxiliary maintenance work
 the pipeline, invoked by filename when the situation applies (ad-hoc refactor, skill/doc
 reorganization, test audit).
 
+## Work item identity
+
+The repository-relative path identifies a work item. The `{id}` part of a filename does not: numbering
+restarts with each batch, so several files can share one. Cite another work item by its path, and stop
+when a lookup by ID matches more than one file.
+
+`requires/` is a retired layer: read-only, never written by this pipeline, and kept because archived
+work items cite its files as their source requirement.
+
 ## Document workflow directories
 
 The full pipeline runs across three top-level directories, in order:

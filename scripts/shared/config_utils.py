@@ -75,6 +75,9 @@ def get_typed(
         return default
     if expected_type in (int, float) and isinstance(value, bool):
         raise ValueError(f"'{key}' must be {type_label}, got bool")
+    # An integer literal is a valid float value
+    if expected_type is float and isinstance(value, int):
+        value = float(value)
     if not isinstance(value, expected_type):
         raise ValueError(f"'{key}' must be {type_label}, got {type(value).__name__}")
     return value
@@ -138,6 +141,8 @@ def get_non_negative_number[T: int | float](
         return default
     if expected_type in (int, float) and isinstance(value, bool):
         raise ValueError(f"'{key}' must be {type_label}, got bool")
+    if expected_type is float and isinstance(value, int):
+        value = float(value)
     if not isinstance(value, expected_type):
         raise ValueError(f"'{key}' must be {type_label}, got {type(value).__name__}")
     if not math.isfinite(value):

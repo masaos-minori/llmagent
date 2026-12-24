@@ -24,6 +24,29 @@ from bs4 import BeautifulSoup
 
 from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION, is_local_file_url, validate_url
 
+__all__ = [
+    "CRAWLER_REQUEST_HEADERS",
+    "CRAWLER_USER_AGENT",
+    "MAX_REDIRECT_HOPS",
+    "REDIRECT_STATUSES",
+    "detect_lang",
+    "extract_text",
+    "host_is_allowlisted",
+    "normalize_url",
+    "origin_of",
+    "parse_target_urls",
+    "parse_targets_file",
+    "pinned_url",
+    "redirect_allowed",
+    "resolve_and_classify",
+    "resolve_auto_lang",
+    "resolve_redirect_target",
+    "same_host",
+    "same_origin",
+    "url_to_slug",
+    "validate_url",
+]
+
 logger = logging.getLogger(__name__)
 
 # Lang constants: the hint validators (parse_targets_file, parse_target_urls) are the

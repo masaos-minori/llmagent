@@ -1710,3 +1710,12 @@ def test_close_plan_force_with_reason_passes_an_unfinished_direct_plan(
     )
 
     assert cmd_close_plan(args) == 0
+
+
+@pytest.mark.parametrize("status", ["Pending", "In Progress", "Blocked"])
+def test_unfinished_statuses_are_selected_for_the_close_gate(status: str) -> None:
+    from tools._workitem_status_table import unfinished_rows
+
+    rows = [{"Step": "1", "Status": status}, {"Step": "2", "Status": "Completed"}]
+
+    assert unfinished_rows(rows) == rows[:1]

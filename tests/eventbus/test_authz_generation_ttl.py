@@ -28,7 +28,7 @@ from tests.eventbus.eventbus_helpers import (
 
 TEST_TOKENS = eventbus_test_tokens()
 ADMIN_AUTH = {"Authorization": f"Bearer {TEST_TOKENS['auth_token']}"}
-CONSUMER_TOKEN = TEST_TOKENS["consumer_token"]
+CONSUMER_TOKEN = TEST_TOKENS["consumer_tokens"]["c1"]
 
 
 @pytest.fixture()

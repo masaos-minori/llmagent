@@ -76,6 +76,7 @@ def tmp_path_module(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    registered_before = set(REGISTRY._collector_to_names)
     from eventbus import app as eb_app
 
     cfg = EventBusConfig(
@@ -112,12 +113,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     finally:
         loop.close()
 
-    # Clear Prometheus metrics after each test to avoid cross-test pollution
-    for collector in list(REGISTRY._collector_to_names.keys()):
-        try:
-            REGISTRY.unregister(collector)
-        except ValueError:
-            pass
+    # Drop only what this test registered: unregistering module-level collectors
+    # would blank the counters that later tests on this worker read.
+    for collector in set(REGISTRY._collector_to_names) - registered_before:
+        REGISTRY.unregister(collector)
 
 
 class TestRunWithDbLockMetrics:

@@ -26,6 +26,7 @@ from eventbus.json_utils import dumps as json_dumps
 from eventbus.retention import get_earliest_available_seq
 from eventbus.route_helpers import (
     ERR_CONSUMER_ALREADY_CONNECTED,
+    EventBusDrainingError,
     _row_to_dict,
     get_broker,
     get_db,
@@ -284,6 +285,14 @@ async def subscribe(
                     yield ": heartbeat\n\n"
                     last_heartbeat_time = now
 
+        except EventBusDrainingError:
+            # The status line is already sent, so the stream just ends and the
+            # consumer resumes from its offset after the restart.
+            logger.info(
+                "subscribe ended by drain consumer=%s seq=%d",
+                consumer_id,
+                last_replayed,
+            )
         except asyncio.CancelledError:
             logger.info(
                 "subscribe disconnected consumer=%s seq=%d",

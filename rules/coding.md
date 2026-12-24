@@ -61,6 +61,18 @@ The default parameter is mandatory — omitting it means "reject missing keys".
 ## Key library choices
 
 - Use `orjson` (not stdlib `json`) for all JSON serialization — `orjson.dumps()` returns `bytes`; call `.decode()` when a `str` is required; use `option=orjson.OPT_SORT_KEYS` / `OPT_INDENT_2` instead of `sort_keys=True` / `indent=2`
+  - Exceptions, where the stdlib bytes are stored, hashed, or compared, or its parser's behavior is relied on. Do not add a `json` import without adding it here:
+    - `scripts/agent/tool_preparation.py`: argument canonical form
+    - `scripts/mcp_servers/dispatch.py`: idempotency key input
+    - `scripts/mcp_servers/shell/shell_audit_details.py`: stored audit text
+    - `scripts/shared/execution_snapshot.py`: hashed snapshot bytes
+    - `scripts/shared/mcp_dedup_config.py`: hashed and compared form
+    - `scripts/shared/mcp_dedup_ledger.py`: stored error record
+    - `scripts/shared/mcp_dedup_rows.py`: stored and replayed results
+    - `scripts/shared/security/posture_contract.py`: hashed contract form
+    - `scripts/eventbus/config.py`: authorization baseline hash
+    - `scripts/mcp_servers/server.py`: request parsing that accepts input `orjson` rejects (`NaN`, large integers)
+    - `scripts/eventbus/admin_route.py`: request parsing that accepts input `orjson` rejects (`NaN`, large integers)
 - Use `httpx` (not `requests`) for HTTP — `httpx.Client` for sync, `httpx.AsyncClient` for async
 
 ## Logging convention

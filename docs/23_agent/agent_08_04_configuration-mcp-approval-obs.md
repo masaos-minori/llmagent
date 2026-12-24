@@ -116,7 +116,7 @@ OpenTelemetry and structured logging are configured in `config/agent.toml`. An e
 
 - `encryption_key`: Fernet symmetric key for DiagnosticStore.save(encrypt=True) (empty string = encryption disabled). Changing the key makes rows encrypted with the previous key unreadable; `fetch()` returns them as ciphertext with a warning (see agent_09_01).
 - `retention_days`: retention of `session_diagnostics` rows; 0 or less disables the purge.
-- `sensitive_fields`: field names redacted in addition to the hardcoded defaults (union).
+- `sensitive_fields`: field names redacted in addition to the hardcoded defaults (union). The value must be a list of strings; any other type fails configuration loading.
 
 ## Responsibility Boundary
 

@@ -88,9 +88,9 @@ from tools._workitem_status_table import (
     StatusUpdateError,
     describe_rows,
     parse_execution_status_rows,
-    pending_rows,
     status_summary,
     supersede_procedure,
+    unfinished_rows,
     update_status_table,
 )
 from tools.finalize_procedures import find_procedures
@@ -546,11 +546,12 @@ def cmd_close_implementation(args: argparse.Namespace) -> int:
         )
         return 1
 
-    pending = pending_rows(rows)
+    unfinished = unfinished_rows(rows)
     overridden = bool(args.force and args.reason)
-    if pending and not overridden:
+    if unfinished and not overridden:
         print(
-            f"ERROR: blocked by Pending Execution Status row(s): {describe_rows(pending)}",
+            "ERROR: blocked by unfinished (Pending, In Progress, or Blocked) "
+            f"Execution Status row(s): {describe_rows(unfinished)}",
             file=sys.stderr,
         )
         return 1
@@ -559,7 +560,7 @@ def cmd_close_implementation(args: argparse.Namespace) -> int:
         source, kind="implementation procedure", stage_only=not args.commit
     )
     extra_note = (
-        f"forced past Pending row(s); reason: {args.reason}" if pending else None
+        f"forced past unfinished row(s); reason: {args.reason}" if unfinished else None
     )
     return _report_move_result(source, result, extra_note)
 

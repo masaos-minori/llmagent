@@ -23,7 +23,6 @@ owns `config/agent.toml`, so it loads it once and passes the typed objects down
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import shutil
 import sqlite3
@@ -32,6 +31,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import orjson
 from shared.schema_fingerprint import assert_matches
 
 from db.config import DbConfig, build_db_config, format_timestamp, resolve_unique_path
@@ -280,7 +280,7 @@ def _persist_artifact(drill_dir: str, artifact: dict) -> None:
     artifact_path = resolve_unique_path(
         drill_dir_path / f"{artifact['domain']}_{format_timestamp()}.json"
     )
-    artifact_path.write_text(json.dumps(artifact, indent=2), encoding="utf-8")
+    artifact_path.write_bytes(orjson.dumps(artifact, option=orjson.OPT_INDENT_2))
     logger.info("drill %s artifact written: %s", artifact["domain"], artifact_path)
 
 

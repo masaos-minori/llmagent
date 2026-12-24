@@ -32,6 +32,20 @@ if TYPE_CHECKING:
 
     from agent.config_dataclasses import AgentConfig
 
+__all__ = [
+    "GITHUB_MUTATION_TOOLS",
+    "RiskLevel",
+    "check_allowed_repo",
+    "check_allowed_root",
+    "check_preflight",
+    "check_write_classification",
+    "classify_operation_type",
+    "classify_risk",
+    "find_runtime_tool",
+    "is_plan_mode_blocked",
+    "is_side_effecting",
+]
+
 
 _EXEC_TOOLS: frozenset[str] = frozenset({"shell_run"})
 

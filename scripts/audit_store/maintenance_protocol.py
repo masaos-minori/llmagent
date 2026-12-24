@@ -20,6 +20,28 @@ from typing import Any
 
 from audit_store.ipc_protocol import ProtocolError, ok_reply
 
+__all__ = [
+    "FINDING_FIELDS",
+    "KIND_BACKUP",
+    "KIND_EXPORT",
+    "KIND_HOLD",
+    "KIND_PURGE",
+    "KIND_QUERY",
+    "KIND_RELEASE",
+    "KIND_RESOLVE",
+    "KIND_VERIFY",
+    "MAINTENANCE_ARGS",
+    "MAINTENANCE_KINDS",
+    "MaintenanceRequest",
+    "ProtocolError",
+    "QUERY_ROW_FIELDS",
+    "REPLY_FIELDS",
+    "SCOPE_ALL",
+    "SCOPE_STREAM_PREFIX",
+    "maintenance_reply",
+    "parse_maintenance_request",
+]
+
 KIND_PURGE = "purge"
 KIND_VERIFY = "verify"
 KIND_HOLD = "hold"

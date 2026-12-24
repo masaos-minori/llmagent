@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from db.config import CapacityThresholds, DbConfig
 from db.maintenance import DbMaintenanceConfig
 from shared.mcp_config import McpServerConfig
+from shared.mcp_dedup_config import DEFAULT_PENDING_TIMEOUT_MINUTES
 from shared.memory_defaults import (
     MEMORY_DEDUP_THRESHOLD,
     MEMORY_EMBED_TIMEOUT_SEC,
@@ -482,7 +483,7 @@ class AgentConfig:
     obs: ObservabilityConfig = field(default_factory=ObservabilityConfig)
     diagnostics: DiagnosticsConfig = field(default_factory=DiagnosticsConfig)
     messages: MessageRoleConfig = field(default_factory=MessageRoleConfig)
-    pending_timeout_minutes: int = 10
+    pending_timeout_minutes: int = DEFAULT_PENDING_TIMEOUT_MINUTES
     # MDQ/RAG hint override read at startup: auto, mdq, or rag (mode_classification.classify_and_inject_mode).
     mdq_rag_mode: str = "auto"
     # Grant horizon consumed by tool_approval._issue_grant (replaces _GRANT_TTL_SECONDS).

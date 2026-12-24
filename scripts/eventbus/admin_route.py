@@ -15,6 +15,7 @@ from eventbus.auth import (
     AuthzGeneration,
     Principal,
     Role,
+    SharedConsumerTokenError,
     _build_principal_map,
     current_generation,
     publish_generation_if_current,
@@ -213,7 +214,10 @@ async def update_topics_authorization(
     # failed build leaves the previous config and principal generation fully
     # active.
     new_config = dataclasses.replace(config, **replacements)
-    new_principals = _build_principal_map(new_config)
+    try:
+        new_principals = _build_principal_map(new_config)
+    except SharedConsumerTokenError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     effective_at = time.time()
     new_pairs = _authorization_pairs(new_config)
     # Expiry entries for pairs this update newly grants get effective_at + ttl;

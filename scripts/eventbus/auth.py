@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -67,7 +67,8 @@ class AuthzGeneration:
 
     generation: int
     config: EventBusConfig
-    principals: dict[str, Principal]
+    # Keyed by raw token, so it never appears in a repr
+    principals: dict[str, Principal] = field(repr=False)
     # Unix epoch when this generation became effective
     effective_at: float
     # authorization_baseline_hash of the config this generation carries
@@ -110,6 +111,10 @@ def _derive_token_fingerprint(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()[:16]
 
 
+class SharedConsumerTokenError(ValueError):
+    """The shared consumer_token cannot be bound to one of several consumers."""
+
+
 def _build_principal_map(config: Any) -> dict[str, Principal]:
     """Build the token-to-Principal map from config without publishing it.
 
@@ -125,7 +130,7 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
     # fields that share a non-empty value before the principal map is built. Name
     # the colliding fields only; never interpolate or log the values.
     seen: dict[str, list[str]] = {}
-    for field in (
+    for name in (
         "auth_token",
         "publisher_token",
         "consumer_token",
@@ -133,9 +138,11 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
         "monitoring_token",
         "admin_token",
     ):
-        value = getattr(config, field)
+        value = getattr(config, name)
         if value:
-            seen.setdefault(value, []).append(field)
+            seen.setdefault(value, []).append(name)
+    for consumer_id, token in config.consumer_tokens.items():
+        seen.setdefault(token, []).append(f"consumer_tokens.{consumer_id}")
     for fields in seen.values():
         if len(fields) > 1:
             raise ValueError(
@@ -159,16 +166,23 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
         )
 
     # consumer_authorization is expanded into explicit (consumer_id, topic)
-    # pairs and granted to the CONSUMER-role token only; the config schema has
-    # no per-token consumer_id mapping, so a consumer is never granted another
-    # consumer's topic.
+    # pairs. A consumer_tokens credential gets only its own consumer's pairs.
+    # The shared consumer_token cannot name a consumer, so it is allowed only
+    # while the mapping holds at most one (ADR-013 INV-02).
     consumer_authorization = config.consumer_authorization
 
     consumer_token = config.consumer_token
-    if consumer_token and consumer_authorization is None:
+    if (consumer_token or config.consumer_tokens) and consumer_authorization is None:
         raise ValueError(
-            "consumer_token is configured but consumer_authorization is missing. "
+            "consumer_token or consumer_tokens is configured but "
+            "consumer_authorization is missing. "
             "Add consumer_authorization to config/eventbus.toml before starting."
+        )
+    if consumer_token and len(consumer_authorization or {}) > 1:
+        raise SharedConsumerTokenError(
+            "consumer_token is shared but consumer_authorization names more than "
+            "one consumer_id. Configure one credential per consumer_id in "
+            "consumer_tokens."
         )
 
     # An empty mapping yields frozenset() (deny-all), distinct from a missing
@@ -180,13 +194,20 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
 
     # Each per-role token grants only its own role. Grants are attached only to a
     # principal holding the CONSUMER role; any other principal is bound to nothing.
-    for field, role in _PER_ROLE_TOKEN_FIELDS:
-        token = getattr(config, field)
+    for name, role in _PER_ROLE_TOKEN_FIELDS:
+        token = getattr(config, name)
         if not token:
             continue
         new_map[token] = Principal(
             roles=frozenset({role}),
             consumer_grants=consumer_grants if role == Role.CONSUMER else frozenset(),
+            token_fingerprint=_derive_token_fingerprint(token),
+        )
+
+    for consumer_id, token in config.consumer_tokens.items():
+        new_map[token] = Principal(
+            roles=frozenset({Role.CONSUMER}),
+            consumer_grants=frozenset(p for p in pairs if p[0] == consumer_id),
             token_fingerprint=_derive_token_fingerprint(token),
         )
 

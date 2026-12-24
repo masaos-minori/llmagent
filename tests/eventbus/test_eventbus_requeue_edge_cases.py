@@ -16,7 +16,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.eventbus.eventbus_helpers import eventbus_auth_headers, eventbus_test_tokens
+from tests.eventbus.eventbus_helpers import (
+    ConsumerCredentialAuth,
+    eventbus_auth_headers,
+    eventbus_test_tokens,
+)
 
 
 @pytest.fixture
@@ -39,6 +43,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
 
     with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = eventbus_auth_headers("operator")["Authorization"]
         yield c
 

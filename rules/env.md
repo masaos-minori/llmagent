@@ -38,7 +38,7 @@ tail -f /opt/llm/logs/agent.log
 
 ## Architecture
 
-6 層構成（トップレベル `scripts/{agent,db,eventbus,mcp_servers,rag,shared}/`）。`.importlinter`（リポジトリ直下）が依存方向を強制する。
+7 層構成（トップレベル `scripts/{agent,audit_store,db,eventbus,mcp_servers,rag,shared}/`）。`.importlinter`（リポジトリ直下）が依存方向を強制する。
 
 ```
 shared  → external only（リーフ層。他レイヤーに依存しない）
@@ -47,6 +47,7 @@ rag     → db, shared
 mcp_servers → db, shared
 agent   → rag, db, shared, mcp_servers（installer 用途のみ）
 eventbus → shared（agent, mcp_servers, rag, db には依存不可）
+audit_store → shared（agent, mcp_servers, rag, db には依存不可）
 ```
 
 `lint-imports` で違反を検出。各レイヤーの責務・ファイル構成:
@@ -54,6 +55,7 @@ eventbus → shared（agent, mcp_servers, rag, db には依存不可）
 | ディレクトリ | エントリポイント docs |
 |---|---|
 | `scripts/agent/` | `docs/23_agent/agent_00_document-guide.md` |
+| `scripts/audit_store/` | `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` |
 | `scripts/db/` | `docs/40_shared/shared_00_document-guide.md` |
 | `scripts/eventbus/` | `docs/24_eventbus/eventbus_00_document-guide.md` |
 | `scripts/mcp_servers/` | `docs/22_mcp/mcp_00_document-guide.md` |
@@ -68,7 +70,7 @@ Config directory resolution: `scripts/shared/config_loader.py` の `Path(__file_
 
 ## SQLite schema
 
-rag・session・workflow の DDL は `scripts/db/schema_sql.py` が SSOT（`db/create_schema.py` の `create_schema()` が rag → session → workflow の順に一括作成）。eventbus.sqlite は `scripts/eventbus/schema.sql` を元に `python -m eventbus.db_tools ensure` が作成する。`SQLiteHelper(target)` で切り替える。
+rag・session・workflow の DDL は `scripts/db/schema_sql.py` が SSOT（`db/create_schema.py` の `create_schema()` が rag → session → workflow の順に一括作成）。eventbus.sqlite は `scripts/eventbus/schema.sql` を元に `python -m eventbus.db_tools ensure` が作成する。`SQLiteHelper(target)` で切り替える。audit.sqlite の DDL は `scripts/audit_store/ddl.py`、mcp_dedup.sqlite は `scripts/shared/mcp_dedup_schema.py`、mdq.sqlite は `scripts/shared/mdq_schema.py` が持つ。
 
 テーブル定義・カラム詳細:
 

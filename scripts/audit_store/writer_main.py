@@ -23,7 +23,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-import json
 import os
 import signal
 import socket
@@ -32,6 +31,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import orjson
 from shared.config_loader import ConfigLoader
 
 from audit_store import integrity
@@ -125,7 +125,7 @@ def run_status(socket_path: str, timeout: float = _PROBE_TIMEOUT_SECONDS) -> int
     reply = _probe(socket_path, timeout)
     if reply is None:
         return EXIT_NOT_READY
-    print(json.dumps(reply), flush=True)
+    print(orjson.dumps(reply).decode(), flush=True)
     return EXIT_OK
 
 

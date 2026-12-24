@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
 import sys
 import tomllib
@@ -527,6 +528,18 @@ def render_report(grouped: dict[str, dict[str, list[int]]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_annotations(grouped: dict[str, dict[str, list[int]]]) -> str:
+    """One GitHub Actions warning per module with a characterization failure.
+
+    The failure stays report-only; the annotation makes it visible on the run.
+    """
+    return "".join(
+        f"::warning file={path}::{counts[1]} characterization failure(s), report-only\n"
+        for path, counts in grouped.get("characterization", {}).items()
+        if counts[1]
+    )
+
+
 def blocking_failure(grouped: dict[str, dict[str, list[int]]]) -> bool:
     """REQ-006: only the characterization section is report-only."""
     return any(
@@ -580,6 +593,8 @@ def main(argv: list[str] | None = None) -> int:
             run = read_junit(args.junit_xml)
             grouped = group_by_module(run, modules)
             print(render_report(grouped), end="")
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(render_annotations(grouped), end="")
             if blocking_failure(grouped):
                 exit_code = 1
     except (InputError, BaselineError) as exc:

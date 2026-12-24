@@ -25,6 +25,28 @@ from shared.error_codes import (
 
 from .shell_models import ShellAuthorizationError, ShellValidationError
 
+__all__ = [
+    "ARGUMENT_SHAPE_NOT_ALLOWED",
+    "AUDIT_PERSIST_FAILED",
+    "AUDIT_UNAVAILABLE",
+    "COMMAND_NOT_ALLOWED",
+    "CWD_NOT_ALLOWED",
+    "DEDUP_STORE_ERROR",
+    "ENVIRONMENT_NOT_ALLOWED",
+    "EXECUTION_USER_UNAVAILABLE",
+    "IDEMPOTENCY_KEY_REQUIRED",
+    "MEMBER_ONLY_CODES",
+    "NONZERO_EXIT",
+    "RESOURCE_LIMIT_EXCEEDED",
+    "SANDBOX_UNAVAILABLE",
+    "SHELL_DOMAIN_ERROR_CODES",
+    "SPAWN_FAILED",
+    "TERMINATION_UNCONFIRMED",
+    "TIMEOUT",
+    "UNEXPECTED_ERROR",
+    "code_for_exception",
+]
+
 COMMAND_NOT_ALLOWED = "command_not_allowed"
 ARGUMENT_SHAPE_NOT_ALLOWED = "argument_shape_not_allowed"
 CWD_NOT_ALLOWED = "cwd_not_allowed"

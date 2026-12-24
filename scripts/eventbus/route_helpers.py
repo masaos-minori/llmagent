@@ -161,6 +161,10 @@ def app_get_broker(app: Any) -> "EventBroker":
 # -- Common patterns ---------------------------------------------------------
 
 
+class EventBusDrainingError(RuntimeError):
+    """The EventBus is shutting down and accepts no new database work."""
+
+
 async def run_with_db_lock(func: Any) -> Any:
     """Execute a function inside get_db_lock() via asyncio.to_thread."""
     from eventbus.db_conn import (  # noqa: PLC0415
@@ -186,7 +190,9 @@ async def run_with_db_lock(func: Any) -> Any:
             # A worker admitted before shutdown can reach the lock after the
             # connection was closed; refuse before it touches SQL or the counter.
             if is_shutting_down():
-                raise RuntimeError("eventbus shutting down: refusing new DB work")
+                raise EventBusDrainingError(
+                    "eventbus shutting down: refusing new DB work"
+                )
             bump_active_db_user()
             try:
                 return func()
@@ -197,7 +203,7 @@ async def run_with_db_lock(func: Any) -> Any:
     # fail-fast: refuse new work once shutdown has begun so a thread
     # queued on the lock never runs SQL against the closed connection.
     if is_shutting_down():
-        raise RuntimeError("eventbus shutting down: refusing new DB work")
+        raise EventBusDrainingError("eventbus shutting down: refusing new DB work")
 
     total_start = time.monotonic()
     result = await asyncio.to_thread(_locked)

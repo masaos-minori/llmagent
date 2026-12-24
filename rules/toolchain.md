@@ -69,8 +69,8 @@ review the output. The `import git.exc` guard runs as the `git.exc import guard`
 ### 5. Security scan (bandit)
 
 ```bash
-uv run bandit -r scripts/ -c pyproject.toml -ll      # CI gate: medium severity and above
-uv run bandit -r scripts/ -c pyproject.toml         # include low severity (informational)
+uv run bandit -r scripts/ -ll      # CI gate: medium severity and above
+uv run bandit -r scripts/         # include low severity (informational)
 uv run bandit -r scripts/ -l -ii            # high severity only
 uv run bandit scripts/<file>.py             # single-file scan
 ```
@@ -110,7 +110,7 @@ marker filter; a selected run that collects nothing is never a pass. Its rules a
 section of `skills/code-implementation/workflow-edge.md`.
 
 In CI a characterization failure is report-only; a contract failure blocks (governance approval,
-2026-11-27).
+2026-11-27). Each module with a characterization failure is raised as a workflow warning annotation.
 
 Full-suite and coverage runs use `-n logical`. Serial execution (no `-n`, or `-n 0`) is the mode for
 flaky-test investigation and mutation runs.
@@ -142,6 +142,10 @@ uv run coverage xml
 ```
 
 `uv run tox -e cov` runs the first two commands; pytest paths and options go after `--` (without a path it runs `tests/`). The `tests` environment stays a plain serial `uv run pytest`.
+
+CI also fails when total coverage of `scripts/` falls below 95% (`coverage report --fail-under=95`) and keeps
+`coverage.xml` and `report.xml` as run artifacts. The floor is on the CI command, not in `pyproject.toml`, so a
+partial local coverage run does not fail on it.
 
 Coverage is measured only for changed lines under `scripts/`: with no `scripts/` Python change, `--full`
 runs the suite without `--cov` and skips `diff-cover` (`--coverage always` forces it). Do not use

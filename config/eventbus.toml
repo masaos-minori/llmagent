@@ -25,8 +25,8 @@ auth_token = "${ENV:EVENTBUS_AUTH_TOKEN}"
 # auth_token must always be configured; add the per-role tokens each caller needs.
 # Each token grants only its own role:
 #   - publisher_token → PUBLISHER role (can publish events)
-#   - consumer_token → CONSUMER role (can subscribe, ack, nack); it requires
-#     consumer_authorization below
+#   - consumer_token → CONSUMER role (can subscribe, ack, nack); usable only while
+#     consumer_authorization names at most one consumer_id
 #   - operator_token → OPERATOR role (can manage DLQ, replay)
 #   - monitoring_token → MONITORING role (can access /health and /metrics)
 #   - admin_token → operator, monitoring, and admin roles (no publisher or consumer role)
@@ -36,11 +36,11 @@ operator_token = ""
 monitoring_token = ""
 admin_token = ""
 
-# Authorization mapping (optional, documentation example only — not active keys).
-# consumer_token above requires consumer_authorization when set. Shape:
+# Authorization mapping (documentation example only); consumer_token requires it:
 #   consumer_authorization = { "<consumer_id>" = [ "<topic>", ... ] }
-# Example (replace placeholders; do not commit real values):
 # consumer_authorization = { "svc-checkout" = [ "orders/*", "inventory/*" ] }
+# Two or more consumers: leave consumer_token empty and give each its own:
+#   consumer_tokens = { "<consumer_id>" = "${ENV:<VAR_NAME>}" }
 
 # SSE lifecycle configuration
 # Heartbeat interval in seconds (default: 30.0)

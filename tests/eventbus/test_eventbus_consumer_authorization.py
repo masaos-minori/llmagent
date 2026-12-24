@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.eventbus.eventbus_helpers import current_principals
+from tests.eventbus.eventbus_helpers import consumer_credentials, current_principals
 
 _AUTH = {
     "shared": "control-token",
@@ -47,7 +47,13 @@ def _build_client(
         auth_token=_AUTH["shared"],
         admin_token=_AUTH["admin"],
         publisher_token=_AUTH["publisher"],
-        consumer_token=_AUTH["consumer"],
+        # One consumer may use the shared credential; several need their own
+        consumer_token=_AUTH["consumer"] if len(consumer_authorization) <= 1 else "",
+        consumer_tokens=(
+            consumer_credentials(consumer_authorization)
+            if len(consumer_authorization) > 1
+            else {}
+        ),
         consumer_authorization=consumer_authorization,
     )
     monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
@@ -246,23 +252,28 @@ class TestConsumerPrincipalBinding:
 
 class TestPairwiseGrantsOverHttp:
     def test_cross_pair_is_rejected_over_http(self, pair_client: TestClient) -> None:
-        headers = _bearer(_AUTH["consumer"])
+        own = {c: _bearer(t) for c, t in consumer_credentials(("c-a", "c-b")).items()}
         event_a = _publish(pair_client, "topic-a")
         event_b = _publish(pair_client, "topic-b")
         for consumer_id, topic in (("c-a", "topic-b"), ("c-b", "topic-a")):
             resp = pair_client.get(
-                f"/subscribe?consumer_id={consumer_id}&topic={topic}", headers=headers
+                f"/subscribe?consumer_id={consumer_id}&topic={topic}",
+                headers=own[consumer_id],
             )
             assert resp.status_code == 403
         assert (
             pair_client.post(
-                f"/events/{event_b}/ack", params={"consumer_id": "c-a"}, headers=headers
+                f"/events/{event_b}/ack",
+                params={"consumer_id": "c-a"},
+                headers=own["c-a"],
             ).status_code
             == 403
         )
         assert (
             pair_client.post(
-                f"/events/{event_a}/ack", params={"consumer_id": "c-b"}, headers=headers
+                f"/events/{event_a}/ack",
+                params={"consumer_id": "c-b"},
+                headers=own["c-b"],
             ).status_code
             == 403
         )
@@ -271,9 +282,64 @@ class TestPairwiseGrantsOverHttp:
             resp = pair_client.post(
                 f"/events/{event_id}/ack",
                 params={"consumer_id": consumer_id},
-                headers=headers,
+                headers=own[consumer_id],
             )
             assert resp.status_code == 200
+
+
+class TestCredentialBindsOneConsumer:
+    """ADR-013 INV-02: a credential never acts as another consumer_id."""
+
+    @pytest.mark.parametrize("route", ["subscribe", "ack", "nack"])
+    def test_other_consumers_identity_is_rejected(
+        self, pair_client: TestClient, route: str
+    ) -> None:
+        headers = _bearer(consumer_credentials(("c-a",))["c-a"])
+        event_b = _publish(pair_client, "topic-b")
+        if route == "subscribe":
+            resp = pair_client.get(
+                "/subscribe?consumer_id=c-b&topic=topic-b", headers=headers
+            )
+        elif route == "ack":
+            resp = pair_client.post(
+                f"/events/{event_b}/ack",
+                params={"consumer_id": "c-b"},
+                headers=headers,
+            )
+        else:
+            resp = pair_client.post(
+                "/nack",
+                params={
+                    "event_id": event_b,
+                    "consumer_id": "c-b",
+                    "idempotency_key": "k1",
+                },
+                headers=headers,
+            )
+        assert resp.status_code == 403
+        assert _delivery_state(event_b, "c-b") == (None, None, None)
+
+    def test_shared_token_with_two_consumers_fails_the_build(
+        self, tmp_path: Path
+    ) -> None:
+        from eventbus.auth import (
+            SharedConsumerTokenError,
+            build_and_publish_generation,
+        )
+        from eventbus.config import EventBusConfig
+
+        cfg = EventBusConfig(
+            port=8015,
+            db_path=str(tmp_path / "eventbus.sqlite"),
+            storage_dir=str(tmp_path / "storage"),
+            deadletter_dir=str(tmp_path / "deadletter"),
+            max_retry=3,
+            auth_token="shared-token",
+            consumer_token="consumer-token",
+            consumer_authorization={"c-a": ["t"], "c-b": ["t"]},
+        )
+        with pytest.raises(SharedConsumerTokenError, match="consumer_tokens"):
+            build_and_publish_generation(cfg)
 
 
 class TestConsumerMappingConfigPath:

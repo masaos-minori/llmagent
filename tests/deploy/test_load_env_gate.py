@@ -376,3 +376,16 @@ def test_preflight_missing_token_is_caught_by_presence_gate_first(
     assert _SHARED_TOKEN in result.stderr  # named by require_env_vars
     assert "token-map preflight" not in result.stderr
     assert "PREFLIGHT_OK" not in result.stdout
+
+
+def test_preflight_accepts_per_consumer_tokens(tmp_path: pathlib.Path) -> None:
+    config_text = _valid_config_text(tmp_path) + (
+        'consumer_tokens = { "svc-a" = "preflight-svc-a", "svc-b" = "preflight-svc-b" }\n'
+        'consumer_authorization = { "svc-a" = ["t"], "svc-b" = ["t"] }\n'
+    )
+
+    driver = _write_preflight_driver(tmp_path, config_text)
+    result = _run_preflight(driver, extra_env={_SHARED_TOKEN: _PREFLIGHT_TOKEN})
+
+    assert result.returncode == 0, result.stderr
+    assert "PREFLIGHT_OK" in result.stdout

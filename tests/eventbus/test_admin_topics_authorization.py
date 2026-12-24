@@ -67,6 +67,25 @@ def admin_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         yield c
 
 
+def test_update_to_a_second_consumer_with_a_shared_token_is_refused(
+    admin_client: TestClient,
+) -> None:
+    """ADR-013 INV-02: a shared consumer_token cannot cover two consumers."""
+    before = _require_generation()
+
+    resp = admin_client.post(
+        "/admin/topics/authorization",
+        headers=ADMIN_HEADERS,
+        json={
+            "consumer_authorization": {"c1": ["topicA"], "c2": ["topicA"]},
+            "expected_generation": before.generation,
+        },
+    )
+
+    assert resp.status_code == 422
+    assert current_generation() is before
+
+
 def _require_generation() -> AuthzGeneration:
     """Return the in-force AuthzGeneration, failing loudly if none exists."""
     generation = current_generation()
