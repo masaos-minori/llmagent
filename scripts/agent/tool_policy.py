@@ -304,34 +304,36 @@ def _resolve_path_keys(
     return [key for key, kind in tool.resource_scope_keys.items() if kind == "path"]
 
 
-def _iter_path_arg_values(args: dict[str, Any], keys: list[str]) -> Iterator[str]:
-    """Yield each inspectable path value under the given keys.
+def _coerce_path_value(key: str, val: Any) -> Iterator[str]:
+    """Yield the non-empty path strings of one value.
 
-    A non-empty `str` value yields as today; a `list` value yields each non-empty
-    `str` element. A value that is neither, or a `list` containing a non-string
-    element, raises `_NotInspectablePathValueError` so callers fail closed. Absent
-    keys and empty strings keep today's skip semantics.
+    A value that is neither a `str` nor a `list`, or a `list` containing a
+    non-string element, raises `_NotInspectablePathValueError` so callers fail
+    closed. `None` and empty strings are skipped.
     """
-    for key in keys:
-        val = args.get(key)
-        if val is None:
-            continue
-        if isinstance(val, str):
-            if val:
-                yield val
-        elif isinstance(val, list):
-            for item in val:
-                if isinstance(item, str):
-                    if item:
-                        yield item
-                else:
-                    raise _NotInspectablePathValueError(
-                        f"{key}: list element {item!r} is not a string"
-                    )
-        else:
+    if val is None:
+        return
+    if isinstance(val, str):
+        if val:
+            yield val
+        return
+    if not isinstance(val, list):
+        raise _NotInspectablePathValueError(
+            f"{key}: value {val!r} is neither a string nor a list of strings"
+        )
+    for item in val:
+        if not isinstance(item, str):
             raise _NotInspectablePathValueError(
-                f"{key}: value {val!r} is neither a string nor a list of strings"
+                f"{key}: list element {item!r} is not a string"
             )
+        if item:
+            yield item
+
+
+def _iter_path_arg_values(args: dict[str, Any], keys: list[str]) -> Iterator[str]:
+    """Yield each inspectable path value under the given keys (see `_coerce_path_value`)."""
+    for key in keys:
+        yield from _coerce_path_value(key, args.get(key))
 
 
 def _has_metacharacters(cmd: str) -> bool:

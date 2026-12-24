@@ -19,6 +19,8 @@ from agent.tool_audit import _extract_resource_scope
 from agent.tool_enums import OperationType, RiskLevel
 from agent.tool_exceptions import PolicyViolationError
 from agent.tool_policy import (
+    _iter_path_arg_values,
+    _NotInspectablePathValueError,
     check_allowed_repo,
     check_allowed_root,
     check_preflight,
@@ -2542,3 +2544,27 @@ class TestShellSafeShapeDenyByDefault:
         cfg = _cfg(approval_shell_safe_prefixes=SHELL_PREFIXES_STRICT)
         reg = _write_registry(shell_run={})
         assert classify_risk(cfg, "shell_run", {"argv": argv}, reg) == "none"
+
+
+class TestPathArgValueCoercion:
+    """Fail-closed contract of `_iter_path_arg_values`."""
+
+    def test_skips_absent_and_empty_values(self) -> None:
+        args = {"a": None, "b": "", "c": ["", "x"], "d": "y"}
+
+        assert list(_iter_path_arg_values(args, list("abcde"))) == ["x", "y"]
+
+    def test_yields_earlier_elements_before_raising(self) -> None:
+        values = _iter_path_arg_values({"p": ["a", 5]}, ["p"])
+
+        assert next(values) == "a"
+        with pytest.raises(_NotInspectablePathValueError) as error:
+            next(values)
+        assert str(error.value) == "p: list element 5 is not a string"
+
+    def test_other_types_raise(self) -> None:
+        with pytest.raises(_NotInspectablePathValueError) as error:
+            list(_iter_path_arg_values({"p": 5}, ["p"]))
+        assert str(error.value) == (
+            "p: value 5 is neither a string nor a list of strings"
+        )
