@@ -11,6 +11,7 @@ tags:
 related:
   - db_10_audit_store.md
   - adr_02_05_008_db-sqlite-store-separation.md
+  - adr_02_05_020_db-sqlite-store-recovery.md
   - adr_02_01_004_platform-environment-failure-handling-policy.md
   - adr_02_07_016_adr-authority-model.md
   - governance_01_documentation-policy.md
@@ -53,7 +54,7 @@ approved 2026-12-09); the read path of the audit query interface is current beha
 
 ### Problem
 
-The audit domain has a store-level decision (an SQLite store of the Recovery Policy Matrix) recorded in ADR-008, but no
+The audit domain has a store-level decision (an SQLite store of the Store Lifecycle Matrix) recorded in ADR-008, but no
 record of who owns the write path. Without a process boundary, the audit evidence a store holds can
 be written by any process that can open the file, which makes the store's system-of-record role
 unenforceable: caller identity, write ordering, and refusal behavior would depend on which process
@@ -65,7 +66,7 @@ invent them.
 
 - Design and documentation only: no process, socket, DDL, client code, configuration file, or
   service unit is created by this decision set.
-- Store separation and the recovery policy already have an owner (ADR-008); this ADR links to that
+- Store separation and the recovery policy already have owners (ADR-008 and ADR-020); this ADR links to that
   owner instead of restating it.
 - The Audit Writer transport is a Unix domain socket (`scripts/audit_store/socket_writer.py`,
   `client.py`, `ipc_protocol.py`), a purpose-built transport and not a pattern reused from another
@@ -291,7 +292,7 @@ Prohibited — there is no alternate destination for audit evidence, including a
 
 `audit.sqlite` is the system of record for audit evidence. The store-level ownership, schema
 authority, identity handling, and lifecycle are owned by [db_10](../41_db/db_10_audit_store.md);
-store separation and the recovery classification are owned by ADR-008. This ADR owns only the process
+store separation is owned by ADR-008 and the recovery classification by ADR-020. This ADR owns only the process
 boundary: who writes, how a client reaches the store, and how a refusal is reported.
 
 ## Verification
@@ -365,7 +366,8 @@ launch by Agent startup.
 
 ## Related ADRs
 
-- ADR-008: store separation, recovery policy, and the `audit.sqlite` recovery row
+- ADR-008: store separation and lifecycle
+- ADR-020: recovery policy and the `audit.sqlite` recovery column
 - ADR-004: fail-closed boundary and component-mandatoriness criteria
 - ADR-016: the authority model in which this ADR is registered (decision target `audit.writer-process-boundary`)
 

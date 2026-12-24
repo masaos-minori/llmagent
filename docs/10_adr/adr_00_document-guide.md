@@ -35,6 +35,7 @@ Confirmed deviations are tracked in `docs/00_governance/governance_03_issue-and-
 | EventBus Persistence & SSE | `adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` |
 | HTTP MCP Adoption | `adr_02_03_007_mcp-http-adoption-and-stdio-non-support.md` |
 | SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-sqlite-store-separation.md` |
+| SQLite Stores: Recovery and Schema Mismatch | `adr_02_05_020_db-sqlite-store-recovery.md` |
 | RAG FTS5 Text Separation | `adr_02_06_009_rag-fts5-text-separation.md` |
 | RAG Fallback (Withdrawn) | `adr_02_06_010_rag-fallback.md` |
 | Git MCP Server-Side Write | `adr_02_03_012_mcp-git-server-side-write-enforcement.md` |

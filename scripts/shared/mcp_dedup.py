@@ -434,7 +434,7 @@ def resolve_store(db_path: str | Path) -> None:
     """Operator resolution for a lost, replaced, legacy, or drifted store.
 
     Validates the current start state (a healthy store refuses resolution),
-    archives the old file as `<path>.corrupt-<ts>` (ADR-008 Decision 22),
+    archives the old file as `<path>.corrupt-<ts>` (ADR-020 DD-09),
     creates a new store generation, refreshes the installation marker, and logs
     the decision durably. An empty file alone never resolves anything: only this
     operation does.
@@ -483,7 +483,7 @@ def resolve_store(db_path: str | Path) -> None:
         if marker_meta is not None and marker_meta[1]:
             old_generation = marker_meta[1]
 
-    # 3. Archive the old file, then remove the marker (ADR-008 Decision 22).
+    # 3. Archive the old file, then remove the marker (ADR-020 DD-09).
     archive: Path | None = None
     if resolved.exists():
         ts = time.strftime("%Y%m%d-%H%M%S", time.gmtime())

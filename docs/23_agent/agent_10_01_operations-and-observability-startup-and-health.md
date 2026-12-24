@@ -102,7 +102,7 @@ When an MCP subprocess fails to start, the tail of its stderr is included in the
 
 ### Manual Recovery: workflow.sqlite / eventbus.sqlite
 
-A corrupted `workflow.sqlite` or `eventbus.sqlite` is recovered by the operator: `recover_corruption()` returns `no_recovery_allowed` for `workflow` and `unsupported_target` for `eventbus`, and restores neither (ADR-008 INV-18). The procedure — restoring from a rotation archive, and recreating empty databases only when no valid backup exists — is owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive). On the Agent side, stop the Agent process (and the standalone EventBus service when it is enabled) before the procedure, and start the Agent again afterwards and confirm normal startup (see Severity Mapping for Startup Verification).
+A corrupted `workflow.sqlite` or `eventbus.sqlite` is recovered by the operator: `recover_corruption()` returns `no_recovery_allowed` for `workflow` and `unsupported_target` for `eventbus`, and restores neither (ADR-020 INV-06). The procedure — restoring from a rotation archive, and recreating empty databases only when no valid backup exists — is owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive). On the Agent side, stop the Agent process (and the standalone EventBus service when it is enabled) before the procedure, and start the Agent again afterwards and confirm normal startup (see Severity Mapping for Startup Verification).
 
 ## Known Limitations / Unresolved Issues
 

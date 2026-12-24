@@ -8,7 +8,7 @@ place. Condition classification, the physical integrity check, and the RecoveryR
 policy stay in db.recovery, which calls these helpers; the logical consistency checks
 that run after a restore live in db.recovery_verification.
 
-ADR-008 recovery policy: restore file staging used by db.recovery.recover_corruption.
+ADR-020 recovery policy: restore file staging used by db.recovery.recover_corruption.
 """
 
 import logging

@@ -22,7 +22,7 @@ related:
 
 # EventBus: Persistence, Schema, and Replay
 
-The persistence decisions (single system of record, publish success is the SQLite commit, no `events.jsonl`, retention and replay-floor rules) are owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md). EventBus DB recovery separation is owned by [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md). This document describes the current table roles and the operating constraints that follow from them.
+The persistence decisions (single system of record, publish success is the SQLite commit, no `events.jsonl`, retention and replay-floor rules) are owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md). EventBus DB recovery is owned by [ADR-020](../10_adr/adr_02_05_020_db-sqlite-store-recovery.md). This document describes the current table roles and the operating constraints that follow from them.
 
 ## SQLite Database
 
@@ -84,7 +84,7 @@ The purge unit is one Event plus its dependent rows, deleted in one transaction 
 
 ### Recovery Conditions
 
-No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unless a verified archive exists. The recovery contract is set by ADR-008 and does not change here:
+No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unless a verified archive exists. The recovery contract is set by ADR-020 and does not change here:
 
 - Automatic restore of `eventbus.sqlite` is prohibited. Restoring an archive is a manual operator action.
 - A database whose shape does not match the canonical DDL is refused at startup (fail-closed). The operator archives the refused file, removes or renames it, and recreates it from the current schema; the old events and delivery state are not carried over. For such a file `db_tools rotate` writes the archive copy and then exits non-zero, because the copy fails the same shape check; keep that copy after confirming that `PRAGMA integrity_check` on it reports `ok`.

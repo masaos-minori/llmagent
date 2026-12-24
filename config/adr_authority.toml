@@ -82,8 +82,13 @@ supplemental_adrs = [
 ]
 
 [[authority]]
-decision_target = "db.recovery-separation"
+decision_target = "db.store-separation"
 primary_adr = "ADR-008"
+supplemental_adrs = []
+
+[[authority]]
+decision_target = "db.recovery"
+primary_adr = "ADR-020"
 supplemental_adrs = [{ adr = "ADR-006", limit = "EventBus retention, replay-floor, and DLQ state semantics within eventbus.sqlite" }]
 
 [[authority]]
@@ -126,7 +131,8 @@ decision_target = "audit.writer-process-boundary"
 primary_adr = "ADR-018"
 supplemental_adrs = [
   { adr = "ADR-004", limit = "fail-closed boundary and component-mandatoriness criteria only" },
-  { adr = "ADR-008", limit = "separation, lifecycle, and recovery classification of audit.sqlite as one of the separated SQLite stores" },
+  { adr = "ADR-008", limit = "separation and lifecycle of audit.sqlite as one of the separated SQLite stores" },
+  { adr = "ADR-020", limit = "recovery classification of audit.sqlite" },
 ]
 
 # --- Typed ADR edges (ADR-016 Decision 3) ---
@@ -275,6 +281,39 @@ note = "ADR-007 Decision 9 requires Bearer authentication on every MCP server an
 
 [[adr_edge]]
 from = "ADR-008"
+to = "ADR-020"
+edge_type = "Reference"
+intentional = true
+note = "ADR-008 names ADR-020 as the owner of recovery and schema-mismatch handling."
+
+[[adr_edge]]
+from = "ADR-020"
+to = "ADR-008"
+edge_type = "Reference"
+intentional = true
+note = "ADR-020 applies to the stores that ADR-008 separates."
+
+[[adr_edge]]
+from = "ADR-018"
+to = "ADR-020"
+edge_type = "Reference"
+intentional = true
+note = "ADR-018 names ADR-020 as the owner of the audit.sqlite recovery classification."
+
+[[adr_edge]]
+from = "ADR-020"
+to = "ADR-006"
+edge_type = "Reference"
+
+[[adr_edge]]
+from = "ADR-020"
+to = "ADR-018"
+edge_type = "Reference"
+intentional = true
+note = "ADR-020 relies on ADR-018 for the audit store's write boundary."
+
+[[adr_edge]]
+from = "ADR-008"
 to = "ADR-002"
 edge_type = "Reference"
 
@@ -382,7 +421,7 @@ from = "ADR-018"
 to = "ADR-008"
 edge_type = "Reference"
 intentional = true
-note = "ADR-008 requires ADR-018's Audit Writer process boundary for audit.sqlite; ADR-018 owns that boundary and the audit evidence contract, and ADR-008 owns the separation, lifecycle, and recovery classification of audit.sqlite as one of the seven stores."
+note = "ADR-008 requires ADR-018's Audit Writer process boundary for audit.sqlite; ADR-018 owns that boundary and the audit evidence contract, and ADR-008 owns the separation and lifecycle of audit.sqlite as one of the seven stores."
 
 [[adr_edge]]
 from = "ADR-018"

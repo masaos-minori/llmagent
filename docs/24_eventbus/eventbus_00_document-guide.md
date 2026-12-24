@@ -58,7 +58,7 @@ These documents describe the intent, boundaries, constraints, and operating note
 | ACK / NACK endpoints and state transitions | `eventbus_12` |
 | DLQ list and requeue endpoints | `eventbus_04` |
 | API index, roles and authentication | `eventbus_02` |
-| Persistence layer, canonical data and database recovery contract | `eventbus_06`; decisions: ADR-006 (persistence), ADR-008 (recovery separation) |
+| Persistence layer, canonical data and database recovery contract | `eventbus_06`; decisions: ADR-006 (persistence), ADR-008 (store separation), ADR-020 (recovery) |
 | Delivery semantics and consumer responsibilities | `eventbus_05` |
 | Configuration, bind address and operations | `eventbus_07` |
 | API details, types and schemas | `eventbus_08` |
@@ -72,7 +72,7 @@ Document-level canonical sources are defined in the [Canonical Source Registry](
 |---|---|
 | Persistence, `eventbus.sqlite` as the only system of record, publish success, DLQ state, retention, replay floor, loopback bind | [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md) |
 | Authentication and consumer authorization | [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md) |
-| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) |
+| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md), [ADR-020](../10_adr/adr_02_05_020_db-sqlite-store-recovery.md) |
 
 Structured security audit logs are separate operational logs, and dead-letter JSON files are derived artifacts reconstructable from SQLite (ADR-006).
 

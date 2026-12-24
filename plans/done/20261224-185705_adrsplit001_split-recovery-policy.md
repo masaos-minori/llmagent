@@ -92,6 +92,8 @@ Required: the change is documentation (ADR-008, ADR-020, the index and guide, an
 
 ## Assumptions
 - Overlap with the eventbus001 SSE generator coverage plan on the EventBus configuration document is compatible: it edits line 60, this Plan edits lines 48, 195, and 209.
+- Implementation also updated `tools/check_config_comment_length.py`, which is not a target row: it records the line number of a comment block in `config/adr_authority.toml` that the new entries moved from 132 to 138.
+- Implementation also added Reference edges between ADR-018 and ADR-020, which the front matter cross-check requires.
 - The number 020 stays free until implementation; re-check `docs/10_adr/` first.
 - Changing only an ADR identifier or link in another Accepted ADR is an evidence edit that needs no new approval (governance_01).
 - ADR-020 is written as `Accepted` in the same change, with the owner's approval recorded, because a `Proposed` ADR is not a current decision authority (governance_01).

@@ -59,7 +59,7 @@ _IF_NOT_EXISTS_RE = re.compile(r"\s+if\s+not\s+exists\b", re.IGNORECASE)
 # name-only (UNK-01).
 _FTS5_STATEMENT_RE = re.compile(r"\busing\s+fts5\s*\(", re.IGNORECASE)
 
-# Refusal guidance every message carries (ADR-008: the operator archives and
+# Refusal guidance every message carries (ADR-020: the operator archives and
 # recreates; nothing is migrated, stamped, or repaired automatically).
 REFUSAL_MESSAGE = (
     "The database does not match the current schema. Automatic migration and "

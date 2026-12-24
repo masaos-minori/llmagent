@@ -56,7 +56,7 @@ class ExceptionEntry:
 EXCEPTIONS: tuple[ExceptionEntry, ...] = (
     ExceptionEntry(
         path="config/adr_authority.toml",
-        line=132,
+        line=138,
         length=6,
         reason="Grandfathered at plan freeze; authority-model header block.",
     ),

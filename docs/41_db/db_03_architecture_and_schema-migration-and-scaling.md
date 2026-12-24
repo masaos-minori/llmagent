@@ -35,11 +35,11 @@ related:
 
 ### Recreating `session.sqlite`: Session and Memory Recovery
 
-Recreating `session.sqlite` physically removes both sessions and Episodic Memory; neither is carried over (ADR-008 Decision Detail 22):
+Recreating `session.sqlite` physically removes both sessions and Episodic Memory; neither is carried over (ADR-020 DD-09):
 
 1. Export any conversation worth keeping with `/session export` before recreating.
 2. Recreate `session.sqlite` (Archive → Delete → Recreate).
-3. To keep Episodic Memory, restore a verified backup of the whole Session DB instead of recreating; destructive recreation, without carrying Episodic Memory over, is the final policy (ADR-008 Decision Detail #22).
+3. To keep Episodic Memory, restore a verified backup of the whole Session DB instead of recreating; destructive recreation, without carrying Episodic Memory over, is the final policy (ADR-020 DD-09).
 4. Past session history is not restored into the database, and `/session export` output is for human reference only.
 
 ### 8a. Startup Validation for `workflow.sqlite`
@@ -69,7 +69,7 @@ The `chunks_vec` (`rag.sqlite`) and `episodic_events_vec` (`session.sqlite`) tab
 
 This document owns the schema baseline, the change policy, archive-and-recreate, data loss, and rollback; the store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
 
-The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused; `mcp_dedup` classifies its file at open (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) and refuses a store whose identity stamp, as [db_08](db_08_active_databases.md) records it, is missing or drifted, or whose reopened config fingerprint no longer matches the installed store (`identity_mismatch`) — it is never silently recreated empty. The operator archives such a file and the next creation issues a new store generation (see the [db_08](db_08_active_databases.md) runbook). The rule, scoped as [db_08](db_08_active_databases.md) defines it — the platform databases plus the stores outside that scope (`mdq.sqlite` and `mcp_dedup.sqlite`) — is ADR-008 Decision Detail #22. The audit store is outside this scope for the shared-fingerprint rule: its schema-mismatch and identity behavior is stated by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and by [db_10](db_10_audit_store.md), which are reached by link here, and no migration rule for it is stated in this document.
+The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused; `mcp_dedup` classifies its file at open (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) and refuses a store whose identity stamp, as [db_08](db_08_active_databases.md) records it, is missing or drifted, or whose reopened config fingerprint no longer matches the installed store (`identity_mismatch`) — it is never silently recreated empty. The operator archives such a file and the next creation issues a new store generation (see the [db_08](db_08_active_databases.md) runbook). The rule, scoped as [db_08](db_08_active_databases.md) defines it — the platform databases plus the stores outside that scope (`mdq.sqlite` and `mcp_dedup.sqlite`) — is ADR-020 DD-09. The audit store is outside this scope for the shared-fingerprint rule: its schema-mismatch and identity behavior is stated by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and by [db_10](db_10_audit_store.md), which are reached by link here, and no migration rule for it is stated in this document.
 
 | Database | Accepted schema | Recovery when not accepted | Owner |
 |---|---|---|---|

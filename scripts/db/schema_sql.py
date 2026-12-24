@@ -87,7 +87,7 @@ _RAG_SCHEMA_TEMPLATE: str = """
 
 # session.sqlite uses create-only DDL (CREATE TABLE IF NOT EXISTS). Its data
 # (conversation history and episodic memory) is not re-derivable from an
-# external source, so ADR-008 Decision Detail #22 requires the operator to export
+# external source, so ADR-020 DD-09 requires the operator to export
 # conversations with /session export before archiving and recreating the file.
 # Episodic vocabularies come from shared/episodic_values (tests/db pins equality):
 # the template carries the placeholder tokens EVENT_TYPES, RESOLUTION_STATES,

@@ -8,7 +8,7 @@ most-recent protected). The corrupt-archive contract stays in db.maintenance
 (`purge_corrupt_archives`); this module is its sibling for the remaining
 artifact classes.
 
-ADR-008 recovery policy; Plan 008 artifact retention.
+ADR-020 recovery policy; Plan 008 artifact retention.
 """
 
 import logging

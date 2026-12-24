@@ -38,7 +38,7 @@ identity handling, lifecycle, and the operator resolution runbook. The process-b
 (write owner, IPC contract, caller authentication, permission convention, availability, logging
 separation) belong to
 [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and are reached by link,
-not restated here. The recovery-policy comparison stays in ADR-008's Recovery Policy Matrix, and the
+not restated here. The recovery-policy comparison stays in ADR-020's Recovery Policy Matrix, and the
 recovery procedure itself is owned by [db_07](db_07_api_and_operations-recovery-and-reference.md)
 section 9. The store inventory and its per-store attributes are owned by
 [db_08](db_08_active_databases.md), which this section reaches through a link.

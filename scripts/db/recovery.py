@@ -556,7 +556,7 @@ def recover_corruption(
 
     # Domain policy check — moved here, before _run_integrity_check()
     if target == "workflow":
-        # ADR-008 recovery policy: workflow requires an explicit operator decision
+        # ADR-020 recovery policy: workflow requires an explicit operator decision
         return RecoveryResult(
             success=False,
             action="no_recovery_allowed",

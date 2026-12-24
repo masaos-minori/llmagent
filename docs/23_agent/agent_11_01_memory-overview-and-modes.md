@@ -128,7 +128,7 @@ The stored events of the scope are read once per `on_session_stop` call and matc
 ## Known Limitations / Unresolved Issues
 
 - The legacy Semantic Memory model and memory JSONL are historical record and are not implemented in current code. The `session` `vec0` enablement condition is implemented as the `session_vector_enabled` mode, which `scripts/db/helper.py` applies when opening `session.sqlite` (ADR-008 DD-09); SHARED-003 stays open for the memory-model scope it tracks.
-- Retention is three items: the period per Episodic event type is approved configuration in `config/agent.toml` and is applied by `scripts/db/episodic_retention.py`; the recurrence step value is undecided (`NC-013` under SHARED-005); and the retention execution cadence is undecided (`NC-014` under SHARED-005). The context-overflow behavior is the fail-closed reason `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. The Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
+- Retention is three items: the period per Episodic event type is approved configuration in `config/agent.toml` and is applied by `scripts/db/episodic_retention.py`; the recurrence step value is undecided (`NC-013` under SHARED-005); and the retention execution cadence is undecided (`NC-014` under SHARED-005). The context-overflow behavior is the fail-closed reason `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. The Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-020 DD-09).
 
 ## Keywords
 

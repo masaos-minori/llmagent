@@ -66,7 +66,7 @@ shared_01 Overview → shared_02 Types and Protocols → shared_03 Runtime and E
 | Caching, health gate, AI reference guide | [shared_03_04](shared_03_04_runtime_and_execution-caching-and-reference.md) |
 | Schema, migrations | [db_01](../41_db/db_01_architecture_and_schema-overview-and-config.md) / [db_02](../41_db/db_02_architecture_and_schema-schema-reference.md) / [db_03](../41_db/db_03_architecture_and_schema-migration-and-scaling.md) |
 | Module boundaries, protocols, backends | [db_04](../41_db/db_04_api_and_operations-module-boundaries-and-helper.md) / [db_05](../41_db/db_05_api_and_operations-protocol-and-backend.md) |
-| Maintenance, recovery | [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md) / [db_07](../41_db/db_07_api_and_operations-recovery-and-reference.md); ADR-008 Recovery Policy Matrix (recovery policy per persistence domain) |
+| Maintenance, recovery | [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md) / [db_07](../41_db/db_07_api_and_operations-recovery-and-reference.md); ADR-020 Recovery Policy Matrix (recovery policy per persistence domain) |
 | Active databases | [db_08](../41_db/db_08_active_databases.md) |
 | Known issues | [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) |
 

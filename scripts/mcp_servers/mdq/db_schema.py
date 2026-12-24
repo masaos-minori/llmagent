@@ -5,7 +5,7 @@ Database schema creation for MdqService.
 
 On open: create the tables when absent; when the mdq tables already exist,
 validate them against the canonical shape with the shared fingerprint and refuse
-a mismatch with the archive-and-recreate message (ADR-008: no automatic migration,
+a mismatch with the archive-and-recreate message (ADR-020: no automatic migration,
 no version stamping). The canonical shape is owned by `shared/mdq_schema.py`; this
 module holds no DDL text, so the create path and the identity cannot drift apart.
 
@@ -52,7 +52,7 @@ def create_production_tables(
             for ddl in _CREATE_STATEMENTS:
                 conn.execute(ddl)
         else:
-            # Present-but-different shape is refused, not repaired (ADR-008).
+            # Present-but-different shape is refused, not repaired (ADR-020).
             assert_matches(conn, MDQ_CANONICAL_DDL, label="mdq.sqlite")
         conn.commit()
     except sqlite3.OperationalError as e:
