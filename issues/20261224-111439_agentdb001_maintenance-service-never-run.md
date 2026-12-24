@@ -1,0 +1,108 @@
+# The DB maintenance service is patched in every test and never executed
+
+## Priority
+Medium
+
+## Summary
+Give `scripts/agent/services/db_maintenance_service.py` at least one test home that runs its
+methods against a real database instead of replacing the class with a mock.
+
+## Background
+`scripts/agent/services/db_maintenance_service.py` defines `DbMaintenanceService` (line 42) as the
+owner of maintenance operations on `session.sqlite`: `stats`, `health`, `checkpoint`, `vacuum`,
+`purge`, `run_retention`, and `recover_session`, each opening the database through `SQLiteHelper`
+and the typed `DbConfig`/`DbMaintenanceConfig` values the owning process supplies. The only test
+references replace the class: `rg -c 'db_session_ops.DbMaintenanceService'
+tests/agent/commands/test_agent_cmd_session.py tests/agent/commands/test_command_blocking_offload.py`
+reports 28 and 3 patch sites, and `rg -c -F 'DbMaintenanceService(' tests/` reports no constructor
+call anywhere in `tests/`, while `scripts/agent/commands/db_session_ops.py` is the only production
+construction site.
+
+## Problem
+The command-layer tests assert the shape of a call into a mock — for example
+`tests/agent/commands/test_agent_cmd_session.py` sets `mock_svc.run_retention.return_value` and
+asserts `mock_svc.recover_session.assert_called_once_with("/path/to/backup.db")`. Nothing asserts
+that the real methods do the thing their names state: that `stats` counts sessions and messages,
+that `checkpoint` and `vacuum` act on the database the config names, that `run_retention` applies
+the retention policy it is handed, or that `recover_session` behaves as its result type claims.
+`tests/agent/services/` has no maintenance-service test file (`ls tests/agent/services/ | rg
+maintenance` returns only `test_maintenance_jobs.py` and `test_rag_maintenance_persistence.py`).
+
+## Reason for Change
+Maintenance operations touch database state directly and run on operator commands; a broken
+`purge`, `vacuum`, or `run_retention` would be invisible to the suite because every pin replaces the
+object with a mock.
+
+## Implementation Intent
+Add the missing layer only: a test module that constructs the service with the typed configs against
+a temporary database and pins each method's observable effect. Keep the existing command-layer
+mock pins unchanged — they own the command contract, not the service behavior.
+
+## Target Files or Areas
+- `scripts/agent/services/db_maintenance_service.py` (read only)
+- `tests/agent/services/` (new test module)
+- `tests/agent/commands/test_agent_cmd_session.py` (read only; the mock pins stay)
+- `scripts/agent/commands/db_session_ops.py` (the construction site whose wiring the service tests
+  complement)
+
+## Required Changes
+- Add a test module that constructs `DbMaintenanceService` with a temporary `session.sqlite` and the
+  typed configs.
+- Pin `stats` and `health` against known row counts.
+- Pin `checkpoint`, `vacuum`, and `purge` against the observable database state they change.
+- Pin `run_retention` against the policy it is configured with, and `recover_session` against its
+  success and failure result shapes.
+- Keep each pin independent of `/opt/llm` state (temporary paths only).
+
+## Constraints
+- Existing mock-based command pins must keep passing; the new tests are an additional layer, not a
+  replacement.
+- Pins must use private writable state roots so no test touches production paths
+  (`tools/run_tests_isolated.py` is the documented mechanism).
+- Any test that runs `vacuum` or `checkpoint` must bound its runtime; the suite is already
+  wall-time budgeted.
+
+## Acceptance Criteria
+- `rg -c -F 'DbMaintenanceService(' tests/` reports at least one construction in a test file.
+- Each method listed in `Required Changes` has a pin, and each pin fails under a local mutation of
+  the method it pins.
+- `uv run pytest tests/agent/services -q` and the full filtered run pass.
+- Coverage of the module is reported by the coverage sequence for the change.
+
+## Testing Expectations
+- New unit pins in `tests/agent/services/`.
+- `uv run pytest tests/agent/commands/test_agent_cmd_session.py -q` to confirm the existing mock pins
+  are untouched.
+- Full: `rules/toolchain.md` section 6 filtered run, then the section 7 coverage sequence.
+
+## Documentation Impact
+Record which layer tests the service (service layer vs. command layer) in the new module's docstring
+so the split is visible. `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` is the
+document that describes maintenance behavior; update it only if a pin contradicts a statement there.
+
+## Out of Scope
+- Changing any maintenance method's behavior, signature, or configuration source.
+- Replacing the command-layer mock pins.
+- Changing `RagMaintenanceService`.
+
+## Dependencies
+None.
+
+## Unresolved Questions
+- Does `run_retention` need the retention participant registry to be meaningful in a unit test, or
+  is a configured policy enough to pin it? The Plan should read the retention owner's contract
+  before choosing.
+
+## AI Implementation Instruction
+Construct the real service; do not patch it. Use temporary database paths and the typed config
+objects the production construction site builds. Assert observable database state, not internal
+calls.
+
+## Traceability
+- **Workflow phase**: test-audit
+- **Source issue**: N/A: this document is the issue
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: N/A: not filed from a Plan
+- **Source implementation procedure**: N/A: not filed from an implementation procedure
+- **Generated at**: 20261224-111439
+- **Related target files**: `scripts/agent/services/db_maintenance_service.py`, `tests/agent/services`, `tests/agent/commands/test_agent_cmd_session.py`, `scripts/agent/commands/db_session_ops.py`
