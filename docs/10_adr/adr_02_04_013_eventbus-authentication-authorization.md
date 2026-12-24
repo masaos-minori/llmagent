@@ -302,14 +302,16 @@ Not applicable
 
 ### Approval Record
 
+An amendment entry that names no approver was approved by the maintainer (repository owner; no individual names recorded) in a statement in the session of its date (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+
 - **Approved By**: Task-level approval decision (repository owner; individual reviewer names are not recorded)
 - **Approval Date**: Not recorded (individual approval dates are not recorded for a task-level approval decision)
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-15, including the Consumer-route admission rule and the removal of the superuser bypass; individual reviewer names are not recorded.
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) of 2026-11-09 (keep the EventBus) and 2026-11-10 covers the caller-model status added here; individual reviewer names are not recorded.
-- **Current Decision Approval (amendment, 2026-12-06)**: Decision Details 9 to 15 (the one-generation invariant, the runtime-only admin update with optimistic concurrency, the privileged-action audit record, empty-body and no-op handling, authorization TTL, the expiry sweep, and the restart baseline) and Decision Details 16 to 18 (ownership of runtime authorization state, audit records as evidence rather than state, and TTL expiry as not a decommission) are approved as written. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (amendment, 2026-12-06)**: Decision Details 9 to 15 (the one-generation invariant, the runtime-only admin update with optimistic concurrency, the privileged-action audit record, empty-body and no-op handling, authorization TTL, the expiry sweep, and the restart baseline) and Decision Details 16 to 18 (ownership of runtime authorization state, audit records as evidence rather than state, and TTL expiry as not a decommission) are approved as written.
 - **Current Decision Approval (addition, 2026-12-11)**: Decision Detail 19 (sweep failure leaves the previous generation in force, with bounded fail-open visibility through `authz_sweep_failing`) is approved as written. Approved by the repository owner (individual reviewer names are not recorded); reference: task-level batch instruction for the EventBus review issue set (session of 2026-12-11), `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard.
-- **Current Decision Approval (amendment, 2026-12-24)**: the per-consumer credential rule added to Decision Details 1 and 6 (`consumer_tokens`, and `consumer_token` limited to a single consumer) is approved. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (amendment, 2026-12-24)**: the per-consumer credential rule added to Decision Details 1 and 6 (`consumer_tokens`, and `consumer_token` limited to a single consumer) is approved.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

@@ -467,6 +467,8 @@ Not applicable
 
 Approval of Decision Details #1 to #9:
 
+An amendment entry that names no approver was approved by the maintainer (repository owner; no individual names recorded) in a statement in the session of its date (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+
 - **Approved By**: repository owner
 - **Approval Date**: 2026-08-20
 - **Approval Reference**: ADR-003 creation
@@ -490,10 +492,10 @@ The Summary and Context sentences that previously named the removed
 `approval_risk_rules`/`tool_safety_tiers` config keys were reworded to match.
 Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
 
-- **Current Decision Approval (amendment, 2026-12-24)**: The Decision Detail #15 severity correction: a Drift finding aborts startup instead of warning. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-021.
-- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: a server whose Security Posture is not accepted is excluded from `RuntimeToolRegistry`, with the startup consequence owned by ADR-004. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-022.
-- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #17: dynamic health hints are advisory error metadata. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-023.
-- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: an unreachable or not-ready server is also excluded from `RuntimeToolRegistry`, and ADR-004's availability rules decide the startup consequence. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-051.
+- **Current Decision Approval (amendment, 2026-12-24)**: The Decision Detail #15 severity correction: a Drift finding aborts startup instead of warning. Was AAL-021.
+- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: a server whose Security Posture is not accepted is excluded from `RuntimeToolRegistry`, with the startup consequence owned by ADR-004. Was AAL-022.
+- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #17: dynamic health hints are advisory error metadata. Was AAL-023.
+- **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: an unreachable or not-ready server is also excluded from `RuntimeToolRegistry`, and ADR-004's availability rules decide the startup consequence. Was AAL-051.
 
 ## Related ADRs
 
