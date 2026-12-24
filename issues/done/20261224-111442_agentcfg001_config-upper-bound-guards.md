@@ -17,17 +17,32 @@ the same module counts 33 call sites over 31 distinct guarded names). Four value
 an upper bound by other means (`llm_budget_warn_ratio` at line 90, `llm_temperature` against
 `LLM_TEMPERATURE_MAX` at line 104, `llm_response_reserve_tokens` against `LLM_RESPONSE_RESERVE_MAX`
 at line 165, `memory_max_content_chars` against `MEMORY_MAX_CONTENT_CHARS` at line 334; the first two
-constants are module-local, defined at lines 52 and 56).
+constants are module-local, defined at lines 52 and 56). Re-measured at HEAD `4ab8bb2a6`
+(2026-12-24): the three helpers, the 36-line count, and the `ast` pass (33 call sites) all confirm;
+the `ast` pass names 30 distinct constant guard names plus 3 dynamic call sites (two
+`memory_episodic_retention_periods` dict entries at lines 357/364 and
+`memory_episodic_retention_batch_size` via a variable path at line 391), and two Step 2 corrections
+join the record: `diagnostics_retention_days` is not a `_require` call site at all (its validator at
+line 427 is a type check only; `<= 0` disables purge), and a fifth bounded value exists —
+`memory_episodic_retention_importance_threshold` with an inline `> 1.0` refusal at lines 392-393.
+Guard name arguments use the TOML key, not the validator function name: the Problem's
+`llm_context_char_limit`, `llm_http_timeout`, `llm_sse_reconnect_max`, and `tool_max_tool_turns` are
+guarded as `context_char_limit`, `http_timeout`, `sse_reconnect_max`, and `max_tool_turns`.
 
 ## Problem
-At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value. The named values include
-`llm_context_char_limit`, `llm_max_tokens`, `llm_retry_base_delay`, `llm_sse_reconnect_max`,
+At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value (re-verified at HEAD
+`4ab8bb2a6`; names below use the guard name arguments, i.e. TOML keys). The named values include
+`context_char_limit`, `llm_max_tokens`, `llm_retry_base_delay`, `sse_reconnect_max`,
 `llm_context_window_tokens`, `llm_safety_margin_tokens`, `tool_dedup_max_repeats`,
 `tool_cycle_detect_window`, `tool_error_max_consecutive`, `tool_error_retry_max`,
 `progress_stagnation_window`, `memory_fts_limit`, `memory_embed_dim`, `memory_recency_days`,
 `memory_max_inject_episodic`, `memory_embed_timeout_sec`, `memory_max_events_per_session`,
-`diagnostics_retention_days`, `llm_http_timeout`, `tool_max_tool_turns`, `tool_result_max_llm_chars`,
-`repository_context_max_files`, and `repository_context_max_total_chars`. A mistyped value — a
+`context_token_limit`, `sse_heartbeat_timeout`, `sse_malformed_retry`, `memory_rrf_k`,
+`memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_recurrence_step`,
+`memory_episodic_retention_batch_size` and the retention-period dict entries (dynamic call sites),
+`repository_context_max_files`, `repository_context_max_total_chars`, `http_timeout`,
+`max_tool_turns`, and `tool_result_max_llm_chars`. `diagnostics_retention_days` — listed in the
+original Problem — is not a numeric guard site (Background correction). A mistyped value — a
 `memory_embed_dim` of 10_000_000, or an `llm_max_tokens` ten times the provider's window — passes
 validation at startup and fails later at the provider, the vector store, or the process boundary.
 The startup path already proves a wrong dimension is worth stopping for
