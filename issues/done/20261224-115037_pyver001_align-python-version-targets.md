@@ -12,6 +12,10 @@ Low
 - `AGENTS.md` states that `uv run` and builds use 3.13.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed the mismatch: dev and production venvs run 3.14.10 while CI and every tool target run 3.13.
+- Refuted the earlier recommendation to move to 3.14: with ruff `target-version = py314`, 67 files are reformatted and `except (A, B):` becomes `except A, B:`, which 3.13 cannot parse, so `requires-python`, CI, and seven workflows would also have to move.
+
 ## Problem
 Static analysis checks semantics that differ from the runtime, and the stated fact is wrong.
 
@@ -48,7 +52,9 @@ AGENTS.md and rules/env.md.
 N/A: none
 
 ## Unresolved Questions
-Move the targets to 3.14 (recommended, it is what runs) or pin the venvs to 3.13.
+Move the targets to 3.14 or pin the venvs to 3.13.
+
+Decision (2026-12-24): Pin the venvs to 3.13 (changed from the Issue's recommendation after measurement).
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

@@ -12,34 +12,38 @@ No message can have the role `developer`, yet the budget gate handles it.
 - Strict mypy reports `comparison-overlap` there.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Refuted: the category is not a leftover. The approved plan `plans/done/20261204-090845_amem007_context-budget-diagnostics.md` REQ-001 and REQ-002 require a Developer category in the protected set, and `test_a_developer_message_is_its_own_category` asserts it.
+- `validate_message` accepts no `developer` role, so no current producer emits one; only the type error is a defect.
+
 ## Problem
-Dead code suggests a feature that does not exist.
+The check is a type error under strict mypy, although the category it serves is required.
 
 ## Reason for Change
-It is unused code with a type error under strict checking.
+The type error hides among other strict errors; the category itself stays.
 
 ## Implementation Intent
-Delete the branch and the category.
+Keep the category and remove the type error.
 
 ## Target Files or Areas
 - `scripts/agent/context_budget_gate.py`
 - `scripts/agent/context_budget.py`
 
 ## Required Changes
-- Remove the branch, the enum member, and its protected-category entry.
+- Type the compared role so that strict mypy accepts the check.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- No reference to the developer category remains.
+- Strict mypy reports no `comparison-overlap`.
 - Budget results are unchanged.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Remove the category from any document that lists it.
+None: no behavior change.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -48,7 +52,7 @@ Remove the category from any document that lists it.
 N/A: none
 
 ## Unresolved Questions
-N/A: none
+Decision (2026-12-24): Keep the category (reverses the Issue's proposal) and fix only the type error. Removing it would change an approved requirement.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

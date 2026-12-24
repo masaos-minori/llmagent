@@ -13,6 +13,10 @@ Configuration loaders disagree on whether an integer is a valid float.
 - `scripts/db/config.py` reads its path keys with plain `cfg.get`, outside the shared field-type errors.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed for the EventBus loop and both `config_utils` accessors; `strict_float` and `writer_config` already accept an int.
+- The db path part is a separate type-checking gap, not a float rule; it is kept as its own requirement.
+
 ## Problem
 `sse_heartbeat_interval = 30` stops the EventBus, while the same form is valid elsewhere.
 
@@ -52,6 +56,8 @@ N/A: none
 
 ## Unresolved Questions
 Widening (recommended) or rejecting everywhere.
+
+Decision (2026-12-24): Widening adopted.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

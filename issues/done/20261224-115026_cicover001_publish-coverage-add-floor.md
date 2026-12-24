@@ -4,13 +4,18 @@
 Medium
 
 ## Summary
-Total coverage is neither gated nor kept, and two static checks skip `tests/` and `tools/`.
+Total coverage is neither gated nor kept.
 
 ## Background
 - `[tool.coverage.report]` has no `fail_under`; CI gates changed lines only.
 - `ci.yml` uploads neither `coverage.xml` nor `report.xml`.
-- `ci.yml` runs ruff and bandit on `scripts/` only.
+- `ci.yml` runs its ruff and bandit steps on `scripts/` only.
 - Verified against the working tree on 2026-12-24.
+
+Adversarial verification (2026-12-24):
+- Confirmed: no floor and no upload.
+- Refuted: `tests/` and `tools/` are not skipped by ruff, since CI runs all pre-commit hooks on all files.
+- A `fail_under` in `pyproject.toml`, as the Issue proposes, would break partial local coverage runs.
 
 ## Problem
 Total coverage cannot be read after a run and can fall unnoticed.
@@ -28,7 +33,6 @@ Upload both reports, then set a floor from the measured value.
 ## Required Changes
 - Upload the two reports as artifacts.
 - Measure total coverage and set `fail_under` at or just below it.
-- Decide whether ruff also checks `tests/` and `tools/` in CI.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
@@ -51,6 +55,8 @@ N/A: none
 
 ## Unresolved Questions
 The floor value and whether ruff and bandit cover more directories.
+
+Decision (2026-12-24): Floor 95, on the CI command line.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

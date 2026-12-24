@@ -11,6 +11,10 @@ Medium
 - Nothing under `scripts/eventbus/` sets `repr=False` or registers these values as secrets.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed for the six `EventBusConfig` fields.
+- Missed by the Issue: `AuthzGeneration` in `scripts/eventbus/auth.py` renders `principals`, a dict keyed by raw token, so its repr also prints every token.
+
 ## Problem
 Any log or traceback that renders the object prints the tokens.
 

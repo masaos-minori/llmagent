@@ -4,15 +4,20 @@
 Medium
 
 ## Summary
-A non-list `sensitive_fields` silently becomes an empty set, which turns redaction off.
+A non-list `sensitive_fields` silently becomes an empty set, which drops the operator's additional redaction fields.
 
 ## Background
 - `_build_diagnostics_config` in `scripts/agent/config_section_builders.py` builds an empty `frozenset` for any non-list value, by an explicit comment.
 - Other keys reject a wrong type.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed the silent fallback; the built-in `_SENSITIVE_FIELDS` still apply, so only the operator's additions are lost, not all redaction.
+- An existing characterization test pins the fallback on purpose and must change.
+- `config/agent.toml` does not set the key.
+
 ## Problem
-`sensitive_fields = "token"` disables the redaction it asks for, without any message.
+`sensitive_fields = "token"` does not redact `token` as asked, without any message.
 
 ## Reason for Change
 It contradicts the fail-closed handling of the other keys.
@@ -48,6 +53,8 @@ N/A: none
 
 ## Unresolved Questions
 Confirm that no operator file relies on the lenient form.
+
+Decision (2026-12-24): Reject; no shipped config file uses the lenient form.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

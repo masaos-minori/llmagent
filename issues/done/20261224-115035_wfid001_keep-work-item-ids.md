@@ -11,6 +11,10 @@ The same ID names different work items in `issues/done` and `plans/done`.
 - On 2026-12-24 a procedure run for `audit001` and `policy001` first resolved older Issues with the same ID.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Refuted the premise that uniqueness is expected: `skills/issue-creator/SKILL.md` says numbers restart with each batch and `{id}` never identifies an issue by itself.
+- The 2026-12-24 wrong resolution came from a session-local script that globbed by ID, not from a repository tool.
+
 ## Problem
 A lookup by ID can silently pick another work item.
 
@@ -18,7 +22,7 @@ A lookup by ID can silently pick another work item.
 Traceability by ID is not reliable.
 
 ## Implementation Intent
-Refuse a new ID that already exists, and resolve references by full path.
+Resolve references by full path and say so in the pipeline rule.
 
 ## Target Files or Areas
 - `tools/generate_workitem.py`
@@ -26,13 +30,13 @@ Refuse a new ID that already exists, and resolve references by full path.
 - `tests/tools`
 
 ## Required Changes
-- Reject an ID already present in an open or `done/` directory, or define IDs as unique only with their timestamp and say so.
+- State the identification rule in `rules/pipeline.md`.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- Creating a work item with a used ID fails, or the documented rule makes the timestamp part of the ID.
+- `rules/pipeline.md` states that the path identifies a work item.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
@@ -48,6 +52,8 @@ N/A: none
 
 ## Unresolved Questions
 Enforce uniqueness (recommended) or document the timestamp as part of the key. Existing files are not renamed.
+
+Decision (2026-12-24): Keep the convention (changed from the Issue's recommendation) and state it in the pipeline rule. Existing files are not renamed.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

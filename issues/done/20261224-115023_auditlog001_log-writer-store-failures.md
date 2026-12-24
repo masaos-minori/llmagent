@@ -11,6 +11,10 @@ The audit Writer turns store exceptions into a typed refusal without logging the
 - The module logs only at debug level.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed that both handlers return `store_refused` without a log.
+- Refuted part of the framing: the handlers are not the right place. A job that fails after the request timed out never reaches them (the reply is `append_unknown`), so the log belongs in the worker loop.
+
 ## Problem
 Hash-chain damage, a full disk, and a programming error look the same to the operator, in the store that holds audit evidence.
 

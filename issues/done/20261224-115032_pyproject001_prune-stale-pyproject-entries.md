@@ -12,6 +12,10 @@ Low
 - `[tool.setuptools.packages.find] include` lists no `audit_store*`, although `scripts/audit_store` is a package.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed all three.
+- `audit_store` imports in production through `PYTHONPATH`, although the editable-install finder is built from the include list.
+
 ## Problem
 Readers cannot tell which settings are in force.
 
@@ -51,6 +55,8 @@ N/A: none
 
 ## Unresolved Questions
 Whether `audit_store` is left out on purpose.
+
+Decision (2026-12-24): Add `audit_store*`; no reason to leave it out was found.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

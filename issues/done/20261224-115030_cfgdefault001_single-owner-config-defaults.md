@@ -13,6 +13,10 @@ Several defaults are written in two or three places.
 - `scripts/audit_store/writer_config.py` already takes its defaults from constants.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed; the EventBus fallbacks currently equal the dataclass defaults, so this is drift risk only, with no present defect.
+- The `toml` restatement is operator configuration and is out of scope.
+
 ## Problem
 Changing one copy silently leaves the others.
 

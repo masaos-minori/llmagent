@@ -8,9 +8,13 @@ Re-exporting modules without `__all__` cause 27 `attr-defined` errors under `myp
 
 ## Background
 - `uv run mypy --no-namespace-packages --strict scripts/` reports 128 errors; 27 are `attr-defined`.
-- Examples of re-exporting modules: `mcp_servers/dispatch.py`, `audit_store/maintenance_protocol.py`, `shared/llm_types.py`, `agent/tool_policy.py`.
+- The errors point at nine modules: `agent/tool_policy.py`, `audit_store/maintenance_protocol.py`, `mcp_servers/dispatch.py`, `mcp_servers/github/github_models_issues.py`, `mcp_servers/github/github_models_pull_requests.py`, `mcp_servers/mdq/indexer.py`, `mcp_servers/shell/shell_error_codes.py`, `rag/ingestion/crawler_utils.py`, `shared/mcp_health_contract.py`.
 - `agent/context_budget_gate.py` has the single `comparison-overlap` error, tracked separately.
 - Verified against the working tree on 2026-12-24.
+
+Adversarial verification (2026-12-24):
+- Confirmed 27 errors, but in nine modules; `shared/llm_types.py`, named by the Issue, is not among them.
+- Not confirmed: the Issue's claim that these errors hide real ones; no real missing attribute was found.
 
 ## Problem
 The errors hide any real missing-attribute error under strict checking.
@@ -24,7 +28,6 @@ Declare `__all__`, or import from the defining module.
 ## Target Files or Areas
 - `scripts/mcp_servers/dispatch.py`
 - `scripts/audit_store/maintenance_protocol.py`
-- `scripts/shared/llm_types.py`
 - `scripts/agent/tool_policy.py`
 
 ## Required Changes

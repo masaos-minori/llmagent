@@ -14,6 +14,11 @@ One `consumer_token` receives the grants of every `consumer_id` in `consumer_aut
 - `tests/eventbus/test_eventbus_subscribe.py` accepts `200` or `403` in `test_subscribe_principal_ownership_validation` and `200` or `409` in `test_subscribe_delivery_verification`, so neither fails on an ownership violation.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed: `_build_principal_map` grants every configured pair to the one CONSUMER principal; the code comment claiming otherwise is wrong.
+- Missed by the Issue: the runtime admin update (`admin_route.py`) builds the same map, so it can add a second consumer while a shared token exists, and `deploy/load_env.sh` enumerates token fields.
+- `config/eventbus.toml` ships no token, so no shipped configuration is exposed.
+
 ## Problem
 With two consumers in the map, either one can subscribe, ACK, or NACK as the other.
 
@@ -56,6 +61,8 @@ N/A: none
 
 ## Unresolved Questions
 Per-consumer credentials (recommended: it keeps INV-02) or a shared credential with a restated invariant. Needs the owner; an ADR change needs approval.
+
+Decision (2026-12-24): Recommended and adopted for the Plan: per-consumer credentials (`consumer_tokens`), with `consumer_token` allowed only for a single consumer. The ADR-013 text change still needs the owner's explicit approval at implementation time.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

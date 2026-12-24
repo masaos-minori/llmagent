@@ -12,6 +12,10 @@ The drain refusal is a bare `RuntimeError` with no exception handler, so clients
 - `tests/eventbus/test_eventbus_shutdown.py` asserts the exception type only.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed: two bare raises and no exception handler.
+- Missed by the Issue: the SSE generator reads through `run_with_db_lock` after the response started, so a handler alone cannot cover it.
+
 ## Problem
 A planned shutdown looks like a server fault to publishers and consumers.
 
@@ -50,6 +54,8 @@ N/A: none
 
 ## Unresolved Questions
 Confirm that 503 is the intended signal (recommended).
+
+Decision (2026-12-24): 503 adopted for the Plan.
 
 ## AI Implementation Instruction
 Re-verify each cited fact before changing anything. Make the smallest change. Where a decision is listed under Unresolved Questions, record the choice made and why.

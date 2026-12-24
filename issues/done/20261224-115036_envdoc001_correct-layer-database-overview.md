@@ -1,44 +1,45 @@
-# Record where stdlib json is allowed
+# Add the audit layer and missing databases to rules/env.md
 
 ## Priority
-Low
+Medium
 
 ## Summary
-`rules/coding.md` requires `orjson`, but 15 files under `scripts/` import `json`.
+`rules/env.md` shows six layers and omits `audit_store` and three databases.
 
 ## Background
-- They include `mcp_servers/dispatch.py` and `shared/mcp_dedup_rows.py`, whose output is hashed or stored.
-- No rule lists exceptions and no check detects a new use.
+- `.importlinter` declares seven root packages including `audit_store`.
+- The architecture and SQLite sections of `rules/env.md` list neither `audit_store` nor `audit.sqlite`, `mcp_dedup.sqlite`, or `mdq.sqlite`.
 - Verified against the working tree on 2026-12-24.
 
+Adversarial verification (2026-12-24):
+- Confirmed: `.importlinter` has seven root packages; `rules/env.md` lists six and four databases.
+
 ## Problem
-A reader cannot tell a required canonical form from an oversight, and converting one could change stored hashes.
+The canonical layer diagram is wrong, and other documents copy it.
 
 ## Reason for Change
-The rule and the code disagree.
+Readers and agents plan changes from this file.
 
 ## Implementation Intent
-Classify each use, convert the incidental ones, and record the rest.
+Update the diagram, the layer table, and the database list.
 
 ## Target Files or Areas
-- `rules/coding.md`
-- `scripts`
+- `rules/env.md`
 
 ## Required Changes
-- Classify the 15 files.
-- Convert only uses whose bytes are never stored, hashed, or compared.
+- Add the layer and the three databases with their DDL owners.
 
 ## Constraints
-- Do not change any persisted or hashed byte form.
+- Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- Every remaining `json` import is covered by a written exception.
+- The file matches `.importlinter` and the database owners in the code.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-`rules/coding.md`.
+`rules/env.md` itself.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -58,5 +59,5 @@ Re-verify each cited fact before changing anything. Make the smallest change. Wh
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261224-115033
-- **Related target files**: `rules/coding.md`, `scripts`
+- **Generated at**: 20261224-115036
+- **Related target files**: `rules/env.md`
