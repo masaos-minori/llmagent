@@ -1,12 +1,12 @@
 ## Goal
-- Modify: add the `rag-recover` route and update the dispatcher docstring.
+- Modify: replace the Python-only procedure with the command and the exclusive-access step.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/agent/commands/cmd_session.py`, with its companion tests.
+- One target file: `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`.
 
 ## Assumptions
-- `rg 'rag-prune-vec' scripts/agent/commands` (checked while the Plan was verified).
+- the `RAG data` bullet of section 9.7 (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,18 +16,13 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_session.py`
+`docs/41_db/db_07_api_and_operations-recovery-and-reference.md`
 ### Procedure
-- Modify: add the `rag-recover` route and update the dispatcher docstring.
+- Modify: replace the Python-only procedure with the command and the exclusive-access step.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-001`: `/session rag-recover [backup_path]` runs `recover_corruption` for the RAG target after confirmation.
-
-### Companion test files
-- `tests/agent/commands/test_agent_cmd_session.py`
-  - Procedure: Modify: add routing and confirmation cases.
-  - Validation: the file's tests pass, or the file is gone when deleted.
+- `REQ-003`: The documents state the command and that `rag-pipeline-mcp` and ingestion must be stopped first.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -42,7 +37,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- The command reaches the RAG target with the given backup path, and without confirmation it does not run.
+- db_07 and agent_07_07 describe the command; db_07 no longer says no command reaches RAG recovery.
 
 ## Out of Scope
 - Every other file.
@@ -52,9 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105350 | 20261224-105350 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-105350 | 20261224-105350 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +62,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-095522_dbrec001_add-rag-recovery-command.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104524_dbrec001_add-rag-recovery-command.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105052
-- **Related target files**: `scripts/agent/commands/cmd_session.py`, `tests/agent/commands/test_agent_cmd_session.py`
+- **Related target files**: `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`

@@ -114,9 +114,21 @@ class RagMaintenanceService:
             degraded_count=report.degraded_count,
         )
 
-    def recover(self, backup_path: str | None) -> DbRecoverResult:
-        """Run integrity check; restore from backup_path if corruption found."""
+    def recover(
+        self, backup_path: str | None, *, stop: threading.Event | None = None
+    ) -> DbRecoverResult:
+        """Run integrity check on rag.sqlite; restore from backup_path if corruption found.
+
+        A successful run is verified only when the integrity check re-run against the
+        file passes. A stopped or failed run reports no postcondition.
+        """
         result = recover_corruption(self._db_config, backup_path)
+        interrupted = bool(stop is not None and stop.is_set())
+        post_check = ""
+        if result.success and not interrupted:
+            with SQLiteHelper("rag", db_config=self._db_config).open() as db:
+                row = db.execute("PRAGMA quick_check").fetchone()
+                post_check = str(row[0]) if row is not None else ""
         return DbRecoverResult(
             # VACUUM runs only after the integrity check passed, so its failure is
             # not corruption.
@@ -124,6 +136,9 @@ class RagMaintenanceService:
             recovered=result.action == "restored",
             detail=result.detail or "",
             logical_ok=result.logical_ok,
+            verified=post_check == "ok",
+            post_check=post_check,
+            interrupted=interrupted,
         )
 
     def prune_orphan_vectors(

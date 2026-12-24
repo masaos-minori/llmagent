@@ -105,7 +105,7 @@ _COMMANDS: list[CommandDef] = [
         is_async=True,
         handler="_cmd_session",
         help="list [n] | load <id> | rename <title> | delete <id>"
-        " | export markdown|md|json [--output <file>] | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec",
+        " | export markdown|md|json [--output <file>] | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover",
         subcommands=[
             SubcommandSpec("list", "List sessions", (ArgSpec("n", default="20"),)),
             SubcommandSpec("load", "Resume a session", (ArgSpec("id", required=True),)),
@@ -143,6 +143,11 @@ _COMMANDS: list[CommandDef] = [
             SubcommandSpec("rag-consistency", "RAG DB consistency check"),
             SubcommandSpec("rag-rebuild-fts", "Rebuild chunks_fts"),
             SubcommandSpec("rag-prune-vec", "Remove orphan chunks_vec rows"),
+            SubcommandSpec(
+                "rag-recover",
+                "Integrity check and restore of the RAG DB",
+                (ArgSpec("backup_path"),),
+            ),
         ],
     ),
     CommandDef(

@@ -1639,6 +1639,35 @@ class TestCmdSessionRecover:
                 assert "fail" in str(e)
 
 
+class TestCmdSessionRagRecover:
+    @pytest.mark.asyncio
+    async def test_confirmed_run_passes_the_backup_path(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        from unittest.mock import patch
+
+        cmd = _make_cmd()
+        with patch("agent.commands.cmd_session.RagMaintenanceService") as MockSvc:
+            MockSvc.return_value.recover.return_value = DbRecoverResult(
+                integrity_ok=True, recovered=True, detail="restored", verified=True
+            )
+            await cmd._cmd_session("rag-recover /path/to/backup.db")
+            args, kwargs = MockSvc.return_value.recover.call_args
+        assert args == ("/path/to/backup.db",)
+        assert isinstance(kwargs["stop"], threading.Event)
+        job = _reported_job(capsys.readouterr().out, cmd._ctx.services.job_registry)
+        assert (job.operation, job.state) == ("recover", JobState.COMPLETED)
+
+    @pytest.mark.asyncio
+    async def test_unconfirmed_run_does_not_recover(self) -> None:
+        from unittest.mock import patch
+
+        cmd = _make_cmd(confirmed=False)
+        with patch("agent.commands.cmd_session.RagMaintenanceService") as MockSvc:
+            await cmd._cmd_session("rag-recover /path/to/backup.db")
+            MockSvc.return_value.recover.assert_not_called()
+
+
 # ── /session stats ──────────────────────────────────────────────────────────────
 
 

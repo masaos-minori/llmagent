@@ -56,7 +56,7 @@ Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_mai
 
 Boundaries:
 
-- `/session stats|health|checkpoint|vacuum|purge|recover|retention` target `DbMaintenanceService`; `/session rag-consistency|rag-rebuild-fts|rag-prune-vec` target `RagMaintenanceService`.
+- `/session stats|health|checkpoint|vacuum|purge|recover|retention` target `DbMaintenanceService`; `/session rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover` target `RagMaintenanceService`.
 - Memory has no service-owned delete method. The retired memory shape's age-based delete path is historical record and is not defined under `scripts/`; retention runs through `DbMaintenanceService.run_retention()`, which delegates to `run_retention()` in `db/episodic_retention.py`, and age alone never authorizes deletion (SHARED-003, ADR-008 DD-23).
 
 ## Session and Episodic Memory logical ownership

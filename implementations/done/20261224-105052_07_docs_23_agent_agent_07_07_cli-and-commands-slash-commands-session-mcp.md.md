@@ -1,12 +1,12 @@
 ## Goal
-- Modify: give `recover` a `stop` parameter and a post-check.
+- Modify: add the command to the table.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/agent/services/rag_maintenance_service.py`, with its companion tests.
+- One target file: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`.
 
 ## Assumptions
-- `rg 'def recover' scripts/agent/services` (checked while the Plan was verified).
+- the `/session` table (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,19 +16,13 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/services/rag_maintenance_service.py`
+`docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
 ### Procedure
-- Modify: give `recover` a `stop` parameter and a post-check.
+- Modify: add the command to the table.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-001`: `/session rag-recover [backup_path]` runs `recover_corruption` for the RAG target after confirmation.
-- `REQ-002`: The result reports a post-check, and a stopped run reports no postcondition.
-
-### Companion test files
-- `tests/agent/services/test_rag_maintenance_persistence.py`
-  - Procedure: Modify: add restore, post-check, and stop cases.
-  - Validation: the file's tests pass, or the file is gone when deleted.
+- `REQ-003`: The documents state the command and that `rag-pipeline-mcp` and ingestion must be stopped first.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -43,8 +37,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- The command reaches the RAG target with the given backup path, and without confirmation it does not run.
-- A successful run reports `verified` from the re-run check.
+- db_07 and agent_07_07 describe the command; db_07 no longer says no command reaches RAG recovery.
 
 ## Out of Scope
 - Every other file.
@@ -54,9 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105350 | 20261224-105350 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-105350 | 20261224-105350 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,10 +62,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-002`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-095522_dbrec001_add-rag-recovery-command.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104524_dbrec001_add-rag-recovery-command.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105052
-- **Related target files**: `scripts/agent/services/rag_maintenance_service.py`, `tests/agent/services/test_rag_maintenance_persistence.py`
+- **Related target files**: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`

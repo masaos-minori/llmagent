@@ -376,3 +376,38 @@ class TestRecoverIntegrityMapping:
         result = RagMaintenanceService(db_config=MIN_DB_CONFIG).recover(None)
 
         assert (result.integrity_ok, result.recovered) == (integrity_ok, recovered)
+
+
+class TestRecoverPostCheck:
+    def _result(self, monkeypatch: pytest.MonkeyPatch, success: bool) -> None:
+        monkeypatch.setattr(
+            svc_module,
+            "recover_corruption",
+            lambda _db_config, _backup: RecoveryResult(
+                success=success, action="vacuum", detail="d"
+            ),
+        )
+
+    def test_successful_run_is_verified_by_the_recheck(
+        self, rag_db_path: Path, use_file_db, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        use_file_db()
+        self._result(monkeypatch, True)
+
+        result = RagMaintenanceService(db_config=MIN_DB_CONFIG).recover(None)
+
+        assert (result.verified, result.post_check) == (True, "ok")
+
+    @pytest.mark.parametrize(("success", "stopped"), [(False, False), (True, True)])
+    def test_failed_or_stopped_run_reports_no_postcondition(
+        self, monkeypatch: pytest.MonkeyPatch, success: bool, stopped: bool
+    ) -> None:
+        self._result(monkeypatch, success)
+        stop = threading.Event()
+        if stopped:
+            stop.set()
+
+        result = RagMaintenanceService(db_config=MIN_DB_CONFIG).recover(None, stop=stop)
+
+        assert (result.verified, result.post_check) == (False, "")
+        assert result.interrupted is stopped
