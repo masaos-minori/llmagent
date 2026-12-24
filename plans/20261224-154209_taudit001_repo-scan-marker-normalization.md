@@ -56,7 +56,11 @@ in the CI-parity command; the filter strings this Plan does not change.
 Measured at `7b9016ab3`, the `origin/master` tip the measured tree was based on; that tree additionally
 held this Plan's two docs commits, which touch no test. Every count below was re-taken after 19 upstream
 commits landed in two batches (`30598669f` and `7b9016ab3`), and the 105-def candidate universe and all 27 def
-lines are byte-identical to the `7eae6d016` pass, so only the totals moved. Collection counts are from
+lines are byte-identical to the `7eae6d016` pass, so only the totals moved. The totals move with every upstream
+batch: the tip this Plan is pushed against (`7b19eeabe`) already reports `42/20786 tests collected (20744
+deselected)` for `-m repo_scan` and `20625/20786 tests collected (161 deselected)` for the documented filter,
+with `118 integration + 42 repo_scan + 1 production_paths_allowed = 161` still exact, so `AC-2` counts are
+re-derived in Phase 1 rather than carried forward. Collection counts are from
 `uv run pytest tests/ --collect-only -q -p no:cacheprovider` runs (list at
 `/tmp/opencode/collect_all_7b90.txt`, marked selection at
 `/tmp/opencode/collect_repo_scan.txt`); the mark derivation and rejection lists are
