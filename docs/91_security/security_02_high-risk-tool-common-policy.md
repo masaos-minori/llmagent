@@ -53,7 +53,7 @@ Agent-side approval confirms user intent and presents the expected operation and
 | **Postcondition verification** | Confirming the resulting state matches intent; detecting unresolved conflicts; preventing partial results from being reported as success | Preventing the operation from starting (that is the guard layers' job) |
 | **Audit** | Recording repository/resource identity, operation type, before/after state, approval correlation, and result — without secrets or full sensitive output | Blocking or allowing the operation |
 
-**Layer coverage is resolved per tool.** Every high-risk server implements the common-guard layer (allowlist + read-only/write gating); command-specific guards, postcondition verification, and rich audit correlation are implemented for some categories and recorded as not applicable (with the reason) in others. Each high-risk tool documents its current five-layer status in its own document — `mcp_04_02_file-write-file-delete-shell.md` (file-write, file-delete, shell), `mcp_04_05_git.md` (git), `mcp_04_01_web-search-file-read-github.md` (github), `mcp_04_03_rag-pipeline-and-cicd.md` (cicd), and `mcp_04_04_mdq.md` (mdq) — so no category is left without a resolved per-layer status. Do not assume a layer is implemented here merely because this policy defines it as a concept; consult the owning document for whether it is implemented or not applicable for that tool.
+**Layer coverage is resolved per tool.** Every high-risk server implements the common-guard layer (allowlist + read-only/write gating); command-specific guards, postcondition verification, and rich audit correlation are implemented for some categories and recorded as not applicable (with the reason) in others. Each high-risk tool documents its current five-layer status in its own document — `mcp_04_02_file-write-file-delete-shell.md` (file-write, file-delete, shell), `mcp_04_05_git.md` (git), `mcp_04_01_web-search-file-read-github.md` (github), `mcp_04_03_rag-pipeline-and-cicd.md` (cicd), and `mcp_04_04_mdq.md` (mdq) — so no category is left without a resolved per-layer status. A layer defined here is a concept, not proof that a given tool implements it.
 
 ## Allowed paths/repos
 
@@ -66,17 +66,17 @@ All high-risk tools that access filesystem or remote resources use a fail-closed
 | Repository paths | `allowed_repo_paths` | git-mcp | Fail-closed: no repo access if empty |
 | GitHub repositories | `allowed_repos` | github-mcp | Fail-closed: no repo access if empty |
 
-**Common shape**: All allowlists are lists of absolute paths or repository identifiers. An empty list means "deny all" (fail-closed). Paths must be absolute and are normalized via `Path.resolve()` before comparison.
+**Common shape**: All allowlists are lists of absolute paths or repository identifiers. Paths must be absolute (normalization: Path-traversal prevention).
 
 *Source: `mcp_05_01_access-control-and-allowlists.md`*
 
 ## Command allowlists
 
-Tools that execute commands (shell, git, github CLI) enforce command allowlists:
+Command execution is restricted per server:
 
 - **Shell MCP**: `command_allowlist` in `config/shell_mcp_server.toml` — deny by default. The basename of `argv[0]` must be listed (shipped: `python`, `python3`, `git`, `ruff`, `mypy`) and the arguments must match that command's shape in `_COMMAND_ARG_CONTRACT`; a listed command without a contract entry is denied
 - **Git MCP**: no subcommand allowlist exists. The tool surface is a fixed, named dispatch table (`git_status`, `git_checkout`, `git_pull`, `git_push`, etc.) rather than a free-form command string, and ref-shaped arguments are validated by tool class: write tools validate `branch` against a safe-name allow-list (`git_ref_validation.validate_ref_allowlist()` in `scripts/mcp_servers/git/git_ref_validation.py`) and `remote` against a remote-name pattern (`git_ref_validation.validate_remote()`), while read tools (`commit`, `ref`, and `git_log` `branch`) reject only values that start with `-` (`git_ref_validation.validate_ref()`) — see `mcp_04_05_git.md` Command-specific guard status. Approval is an Agent-side (client) concern, not something the Git MCP server itself checks (see Layered protection model above).
-- **GitHub MCP**: Uses GitHub API directly; no shell command execution
+- **GitHub MCP**: executes no commands; it uses the GitHub API directly
 
 *Source: `mcp_05_01_access-control-and-allowlists.md` Command Allowlist*
 
@@ -126,17 +126,13 @@ This normalizes:
 
 The resolved absolute path is then checked against the allowlist using component-aware containment (path components are compared, not string prefixes, so a sibling such as `/allowed-evil` is not inside an `/allowed` root). If the resolved path is not contained in any allowlisted root, access is denied.
 
-This generalizes the path-traversal prevention language currently found only in `mcp_04_04_mdq.md` / `mcp_05_05_mdq-enforcement-and-lockdown.md` to all filesystem-touching high-risk tools (file-write, file-delete, shell, git).
+This generalizes the path-traversal prevention language currently found only in `mcp_04_04_mdq.md` / `mcp_05_05_mdq-enforcement-and-lockdown.md` to all filesystem-touching high-risk tools (file-write, file-delete, shell, git), for both path and symlink traversal.
 
 *Source: `mcp_04_04_mdq.md`, `mcp_05_05_mdq-enforcement-and-lockdown.md`; representative enforcement point: `scripts/mcp_servers/file/common.py`*
 
 ## Symlink-traversal prevention
 
-**`Path.resolve()` follows and normalizes symlinks before the allowlist check.**
-
-This prevents symlink-based traversal attacks where a symlink inside an allowed directory points outside the allowlist. The resolution happens before the allowlist comparison, so the target of the symlink must also be within the allowlist.
-
-This generalizes the symlink-traversal prevention language from the mdq docs to all filesystem-touching high-risk tools.
+Because `Path.resolve()` follows symlinks before the allowlist comparison, the target of a symlink must also be within the allowlist: a symlink inside an allowed directory that points outside it is denied.
 
 ## Approval requirements mapped explicitly to risk tiers
 
@@ -157,8 +153,8 @@ The following table summarizes the approval-to-tier mapping defined in `mcp_05_0
 
 High-risk tool protection is split across two processes and the two sides must not duplicate each other's checks (ADR-014 INV-03; ADR-012 INV-04):
 
-- **Agent-side (Orchestrator process)**: risk classification and the approval gate (`agent/tool_policy.py`, `agent/tool_approval.py`), the `allowed_root` path jail, and the Agent-side allowlists (`approval_github_allowed_repos`, `command_allowlist`, `allowed_repo_paths`).
-- **Server-side (MCP process)**: the Git MCP's own enforcement — branch/remote refspec pattern rejection, protected-branch rejection, and no forced update through the normal tool path (`git-mcp-server`, ADR-012 INV-01/INV-02/INV-03).
+- **Agent-side (Orchestrator process)**: risk classification and the approval gate (`agent/tool_policy.py`, `agent/tool_approval.py`), the `allowed_root` path jail, and the Agent-side allowlists (`allowed_tools`, `approval_github_allowed_repos`, `approval_shell_safe_prefixes`).
+- **Server-side (MCP process)**: each server's own allowlists (shell `command_allowlist`, Git `allowed_repo_paths`) and the Git MCP's enforcement — branch/remote refspec pattern rejection, protected-branch rejection, and no forced update through the normal tool path (`git-mcp-server`, ADR-012 INV-01/INV-02/INV-03).
 
 The Git MCP endpoint does not consult Agent-side approval state: the two checks are independent, and a call that passes the Agent's approval gate is still subject to the server's own validation.
 
@@ -187,22 +183,11 @@ unconditionally in every environment.
 
 ## Failure behavior
 
-**Fail-closed by default** — all high-risk operations default to denial unless explicitly allowed by configuration and approval.
-
-This is cross-linked with `security_01_architecture-and-trust-boundaries.md` Fail-open-vs-fail-closed behavior table.
-
-The fail-closed posture applies to:
-- Allowlist checks (empty = deny)
-- Missing or unrecognized declared tool safety tiers (rejected at registration)
-- Unknown command prefixes (denied)
-- Path resolution outside allowlist (denied)
-- Missing approval for `WRITE_DANGEROUS`/`ADMIN` tools (denied)
+**Fail-closed by default** — a high-risk operation is denied unless configuration and approval explicitly allow it: an empty allowlist, a missing or unrecognized declared tool safety tier, an unknown command prefix, a path resolving outside the allowlist, or a missing approval for a `WRITE_DANGEROUS`/`ADMIN` tool. Per-component behavior: `security_01_architecture-and-trust-boundaries.md`, Fail-open-vs-fail-closed behavior.
 
 ## Tool-specific exceptions
 
-**Exceptions live in each tool's own documentation, not in this common policy body.**
-
-This policy defines the common baseline. Tool-specific deviations are documented in each tool's own documentation with clear references back to this policy. Examples:
+This policy defines the common baseline; tool-specific deviations live in each tool's own documentation, not in this policy. Examples:
 
 - **GitHub MCP**: `protected_branches` must be non-empty (an empty value is rejected at config load); an empty `path_denylist` is the registered ADR-004 exception (rationale pending) (documented in `mcp_05_01_access-control-and-allowlists.md`).
 - **Git MCP**: `GitConfig.protected_branches` must be non-empty (an empty value is rejected at config load) and `git_ref_validation.validate_protected()` enforce a protected-branch policy for checkout, pull and push, including the implicit-target case. Force Push is prevented by the write-ref allow-list (`git_ref_validation.validate_ref_allowlist()`), which rejects refspec forms such as a leading `+` or `:` in `branch`, not by the absence of a `force` parameter (ADR-012 Decision Details #2 and #3). Dirty-Worktree/Detached-HEAD guards and postcondition verification are implemented, and the postconditions cannot be bypassed. Verification: `test_git_security_compliance.py` (protected-branch denial, dry-run precondition handling, postcondition bypass prevention).

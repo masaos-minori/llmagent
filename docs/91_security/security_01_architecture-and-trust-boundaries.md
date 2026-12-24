@@ -87,14 +87,12 @@ The threat model covers the following threat vectors:
 | file-write | HTTP | Bearer token (required) | `allowed_dirs` allowlist | `write_file` / `edit_file` / `create_directory` / `move_file` are `WRITE_SAFE`, which resolves to no risk, so they run without approval |
 | file-delete | HTTP | Bearer token (required) | `allowed_dirs` allowlist + approval | Delete requires approval |
 | shell | HTTP | Bearer token (required) | Command allowlist + approval | `command_allowlist` restricts executable commands |
-| git | HTTP | Bearer token (required) | `allowed_repo_paths` + approval | `git_checkout`/`git_pull`/`git_push` require full-word `yes` approval; `git_add`/`git_commit` have no prompt by default; protected branches enforced |
+| git | HTTP | Bearer token (required) | `allowed_repo_paths` + approval | `git_checkout`/`git_pull`/`git_push` prompt `y/N`, escalating to full-word `yes` when the repository path is under `approval_protected_paths` (the shipped list includes `/opt/`); `git_add`/`git_commit` have no prompt by default; protected branches enforced |
 | github | HTTP | Bearer token (required) | `allowed_repos` + `protected_branches` | `protected_branches` escalate to high risk |
 | cicd | HTTP | Bearer token (required) | Workflow allowlist | Workflow execution restricted to allowlisted workflows |
-| mdq | HTTP | Bearer token on every endpoint; the server refuses to start with an empty token (see `mcp_05_05_mdq-enforcement-and-lockdown.md`) | `allowed_dirs` allowlist (fail-closed) | Path traversal prevention via `Path.resolve()` |
+| mdq | HTTP | Bearer token (required; see Production behavior) | `allowed_dirs` allowlist (fail-closed) | Path traversal prevention via `Path.resolve()` |
 | rag-pipeline | HTTP | Bearer token (required) | Tool safety tiers + approval | Search and list tools are `READ_ONLY`; `rag_delete_document` is `WRITE_DANGEROUS` and requires approval; no ingestion tool is exposed |
 | web-search | HTTP | Bearer token (required; server-side key `auth_token`) | `browser_allowed_domains` allowlist (fail-closed; empty disables `browser_fetch`) | `browser_fetch` additionally rejects loopback, link-local, private, reserved, and multicast IP literals regardless of the allowlist; `search_web` fetches no caller-specified URL (see `mcp_04_01_web-search-file-read-github.md`) |
-
-The shell, github, and file servers register the Bearer-token middleware and enforce the `Authorization` header, matching their "Bearer token (required)" entries above.
 
 *Source: `mcp_05_01_access-control-and-allowlists.md`, `mcp_05_02_auth-profiles-and-sandboxing.md`*
 
@@ -135,10 +133,8 @@ Production behavior applies unconditionally in every environment. Event Bus and 
 
 | Aspect | Behavior |
 |---|---|
-| Bind address | Loopback-only, no override |
 | Bearer token | The agent-side `auth_token` must be non-empty for every enabled HTTP MCP server (enforced at startup); every HTTP MCP server, including mdq-mcp, verifies it on every endpoint and refuses to start with an empty token (see `mcp_05_05_mdq-enforcement-and-lockdown.md`) |
 | Tool safety tiers | Fatal on unknown keys |
-| `approval_github_allowed_repos` | Empty = deny all (fail-closed) |
 | `gitops_push_blocked` | `true` recommended |
 | Audit log redaction | Enforced |
 | Approval dry-run | Enforced per the producer-declared per-tool `preview_capability` |
@@ -159,7 +155,6 @@ Fail-open vs fail-closed behavior by component, applied identically in every env
 | Agent `allowed_root` empty or absent | Fail-closed (config load error; the path jail is never skipped) | `agent/production_config_validator.py` |
 | `protected_branches` empty (git-mcp and github-mcp) | Fail-closed (config load error) | Enforced in each server's config build |
 | `path_denylist` empty (github-mcp) | Permitted — the registered ADR-004 exception (denies no paths) | The only permitted empty-safety-list relaxation; rationale recorded in ADR-004 Group 1 (pending) |
-| MCP server bind address | Loopback-only binding is unconditional | No override key exists |
 | MCP tool approval | Declared tier mapped through `_TIER_TO_RISK` plus argument-dependent escalation; no per-tool override source exists | Tier mapping and prompt behavior: `agent_06_02_tool-execution-and-approval-approval.md` |
 | Shell command allowlist | Empty = none allowed | Fail-closed by default |
 
@@ -224,7 +219,6 @@ Full failure-scenario table (missing definition, invalid JSON, checksum mismatch
 
 | Scenario | Degraded State | Recovery |
 |---|---|---|
-| Embedding API down (HTTP 503) at runtime | Affected searches fall back to FTS; memory circuit open means degraded | Restart embed-llm |
 | Embedding dimension mismatch | At ingest time, chunk skipped, WARNING logged | Verify the embedding model's output matches `scripts/shared/vector_validation.py::get_embedding_dims()` (a fixed code-level constant, not a config key) |
 | Vector store corruption | RAG unavailable | Restore from backup |
 | FTS index desync (`fts_gap != 0`) | Search results incomplete | Run `/session rag-consistency` to inspect (`scripts/db/rag_consistency.py` is a library module, not a CLI entry point) |
@@ -291,9 +285,6 @@ The EventBus API enforces authentication and authorization as a fail-closed secu
 All EventBus routes require Bearer-token authentication. Requests without a valid
 `Authorization: Bearer <token>` header receive HTTP 401 Unauthorized.
 
-See [ADR-013-eventbus-authentication-authorization](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md)
-for the authentication mechanism decision and configuration details.
-
 ### Authorization
 
 Roles control access to EventBus routes:
@@ -309,11 +300,8 @@ Roles control access to EventBus routes:
 A consumer's authenticated identity is bound to allowed `consumer_id`s and topics —
 a caller cannot act as another consumer or access unauthorized topics.
 
-DLQ administration (`/dlq`, `/dlq/{event_id}/requeue`) and privileged replay
-(`/replay`) require operator permission.
-
 See [ADR-013-eventbus-authentication-authorization](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md)
-for the authorization model decision and role definitions.
+for the authentication mechanism, configuration details, authorization model, and role definitions.
 
 ### Loopback-only Binding
 
