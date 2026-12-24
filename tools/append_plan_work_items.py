@@ -54,9 +54,10 @@ IMPL_DIR = REPO_ROOT / "implementations"
 
 DOC_TARGET_RE = re.compile(r"^### Target file\n`(?P<path>[^`]+)`", re.MULTILINE)
 
-# A citation is a backticked file path: either a path with a directory separator, or a
-# repository-root file such as `pyproject.toml`, which has no separator but is a target row.
-PATH_RE = r"`([^`\s]+(?:/[^\`\s]*|\.[A-Za-z0-9]+))`"
+# A citation is a backticked file path: a path with a directory separator, or a
+# repository-root file such as `pyproject.toml` or `.importlinter`, which has no separator
+# but is a target row. A dot-leading name may have no stem before its only dot.
+PATH_RE = r"`([^`\s]+(?:/[^\`\s]*|\.[A-Za-z0-9]+)|\.[A-Za-z0-9_-]+)`"
 
 
 class DocInfo(TypedDict):

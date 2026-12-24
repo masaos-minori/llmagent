@@ -45,6 +45,12 @@ def test_a_repository_root_file_citation_maps_the_row_to_its_phase() -> None:
     assert cited["pyproject.toml"] == [2, 3]
 
 
+@pytest.mark.parametrize("name", [".importlinter", ".git-blame-ignore-revs"])
+def test_a_dot_leading_root_file_citation_maps_the_row_to_its_phase(name: str) -> None:
+    plan = f"## Implementation steps\n1. **Phase 1: Edit**\n   - [ ] Edit `{name}`.\n"
+    assert parse_phase_citations(plan)[name] == [1]
+
+
 def test_a_backticked_token_that_is_not_a_file_path_is_not_a_citation() -> None:
     cited = parse_phase_citations(PLAN_STEPS)
     assert "diff-cover" not in cited

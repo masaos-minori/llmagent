@@ -433,3 +433,16 @@ def test_a_root_level_file_cited_in_a_phase_is_mapped(
     captured = capsys.readouterr()
     assert "unmapped" not in captured.err
     assert "`routing.md` | 2 |" in captured.out
+
+
+def test_a_dot_leading_root_file_cited_in_a_phase_is_mapped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`.importlinter` has neither a directory nor a stem before its dot."""
+    text = PLAN.replace("`skills/b.md`", "`.importlinter`")
+
+    assert tool.main([str(_plan(tmp_path, text))]) == 0
+
+    captured = capsys.readouterr()
+    assert "unmapped" not in captured.err
+    assert "`.importlinter` | 2 |" in captured.out
