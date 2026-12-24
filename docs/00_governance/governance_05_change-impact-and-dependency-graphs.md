@@ -81,8 +81,7 @@ change` row of the table under `Reading the Approval Required Column`.
 Each area follows the same role pattern; substitute `<area-lead>` with that area's
 lead role (Overview: `@architect`; Deployment: `@devops`; RAG: `@data-eng`; MCP:
 `@mcp-dev`; Agent: `@agent-dev`; EventBus: `@eventbus-dev`; Shared/DB: `@db-admin`;
-Governance: `@governance-lead`, consulted `@all-areas`). For every area, including
-Governance, the accountable party for approval is `@lead`.
+Governance: `@governance-lead`, consulted `@all-areas`).
 
 | Role | Responsible | Accountable | Consulted | Informed |
 |------|-------------|-------------|-----------|----------|
@@ -90,7 +89,7 @@ Governance, the accountable party for approval is `@lead`.
 | Developer | @developer | @lead | @reviewer | @team |
 | Reviewer | @reviewer | @lead | @developer | @team |
 
-`@lead` is the repository owner and the only accountable party in this model: the accountable party named in `## Merge Conditions` and `### ADR Acceptance Evidence Standard` of [Documentation Policy](governance_01_documentation-policy.md). "RACI approval" is approval by that role. An `<area-lead>`, Developer, or Reviewer role is responsible or consulted for a change; it never replaces approval by `@lead`.
+`@lead` is the repository owner and the only accountable party in this model, for every area including Governance: the accountable party named in `## Merge Conditions` and `### ADR Acceptance Evidence Standard` of [Documentation Policy](governance_01_documentation-policy.md). "RACI approval" is approval by that role. An `<area-lead>`, Developer, or Reviewer role is responsible or consulted for a change; it never replaces approval by `@lead`.
 
 ### Required Reviewer Roles
 
@@ -180,7 +179,7 @@ Governance's relationship to each area is expressed as applicability, not as a
 directed runtime or deployment dependency — Governance applies across every area rather than depending
 on, or being depended on by, any one of them. Governance therefore does not
 participate as a node in the Software Runtime Dependency Graph or the Deployment
-Management Graph above. It is a node of the Documentation Reference Graph, because Governance documents cross-reference, and are cross-referenced by, the area documents; the Applicability Matrix is the separate, non-graph view of how governance rules apply to each area. The cycle prohibition of the Software Runtime Dependency Graph does not apply to the Documentation Reference Graph.
+Management Graph above. It is a node of the Documentation Reference Graph, because Governance documents cross-reference, and are cross-referenced by, the area documents; the Applicability Matrix is the separate, non-graph view of how governance rules apply to each area.
 
 | Area | Governance Applies |
 |------|---------------------|

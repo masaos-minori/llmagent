@@ -39,7 +39,7 @@ Checks all documents under `docs/*.md` for quality issues.
 **Custom rules:**
 - Dynamically loaded from `config/doc_quality_rules.json`
 - Exemption scope: a default-exempt rule (`exempt_historical_context` unset) reports every match except three incidental shapes — a Markdown table row mapping an old form to its current replacement, a line whose history marker (`legacy`, `historical`, `archive only`, `resolved`, `was:`, `removed`) precedes the match in the same sentence, and a match in an approved ADR record position (`## Approval` or `## Known Deviations` section of a `docs/10_adr/` document) or an auto-generated guarded block. Prose lines carrying only an incidental history word, or pairing a stale form with a `/session ` replacement on the same line, are reported. Opted-out rules (`exempt_historical_context: false`) report every match.
-- Specific change-history forms in active documents are rejected (ERROR): `(Added <date>` annotations, `issues/`/`plans/`/`implementations/` `done/` paths, `REQ-NNN` identifiers, `- **Resolved**:` bullets, strikethrough text, and `Traceability` headings. These rules are not exempted by historical-context words, and the allowlist in section 4 does not apply to them
+- Specific change-history forms in active documents are rejected (ERROR): `(Added <date>` annotations, `issues/`/`plans/`/`implementations/` `done/` paths, `REQ-NNN` identifiers, `- **Resolved**:` bullets, strikethrough text, and `Traceability` headings. These rules are not exempted by historical-context words or by the allowlist in section 4
 - Change-history phrasing (`history_phrasing_in_active_doc`): amendment annotations carrying dates, supersession annotations carrying dates, claims that one design replaces an earlier one, past-removal wording, and former-state wording are rejected (ERROR); likewise not exempted by historical-context words
 - Unverified-claim wording outside the Needs Confirmation inventory is reported (WARNING)
 - Lexical signatures of the resolved ADR contradictions are rejected (ERROR, not exempted by historical-context words): `dlq_threshold_exceeded_operator` (the exceeded-max_retry wording — ADR-006 conditions DLQ promotion on `>= max_retry`), `offset_strictly_monotonic` (the strictly-monotonic offsets claim — ADR-006 guarantees non-decreasing stored offsets), `empty_token_startup_statement` (empty-token startup wording — ADR-017 makes an empty token a fatal startup misconfiguration). Free-text contradictions are detected only by these lexical signatures; semantic comparison is out of scope
@@ -138,14 +138,12 @@ context. Two cases require different detection strategies:
   grep-vs-source-absence check suffices. Implemented.
 - **Name that remains in source but is no longer the current production path**
   (a function that is still defined in source but whose purpose is now served by
-  another mechanism) — not detected by this check; manual review covers it (see
-  Accepted Limits).
+  another mechanism) — not detected by this check (see Accepted Limits).
 
 **Historical-reference allowlist**: a line within 10 lines of an explicit marker
 (`legacy`, `historical`, `archive only`, `resolved`, `was:`, `removed`) is exempt
 from this removed-name check only (`_HISTORICAL_CONTEXT_MARKERS` /
-`_is_historical_context()`). It does not exempt a line from the change-history
-rules of `check_docs_quality.py` (section 1).
+`_is_historical_context()`).
 
 **Classification before removal**: before filing a compatibility removal issue, classify every `fallback`, `legacy`, or `compatibility` hit as backward compatibility, operational fallback, replay, idempotency, or other per `governance_02`, recording evidence. Operational fallback, replay, and idempotency describe runtime resilience, not backward compatibility, so they must not be removed.
 
@@ -281,11 +279,7 @@ Numbering continues from `## Automated Checks` above (items 1-17); the manual ch
 
 ### 18. Canonical Source Verification
 
-When conflicts arise between documentation and code/config, apply the precedence hierarchy defined in `governance_01_documentation-policy.md`:
-
-1. Canonical authority resolved per claim type and decision target — see `governance_01_documentation-policy.md`'s Claim Type Taxonomy and its Resolution Matrix
-2. Recency (review/modification/commit date) never determines canonical authority — see `governance_01_documentation-policy.md`'s Recency Is Not Authority subsection
-3. The area's document-guide identifies the canonical source within that area
+When documentation and code/config conflict, apply `governance_01_documentation-policy.md`: the Claim Type Taxonomy and its Resolution Matrix, its Recency Is Not Authority subsection, and the area's document-guide for the canonical source within that area.
 
 ### 19. Evidence Label Validation
 
@@ -302,14 +296,11 @@ Notation: write the label in parentheses, optionally followed by an em dash and 
 
 ### 20. ADR Section Header Compliance
 
-The heading list, heading order, template-instruction residue, global `INV-NNN` ids, and the decision-item `DD-NN` identifier rules are verified automatically by `check_adr_structure.py` (section ADR Structure Check above). The single normative source of the headings is the `check_adr_structure.py` constants; the readable list in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization) is a generated mirror of those constants written only by `generate_adr_authority.py` inside a guard block, with drift gated by `generate_adr_authority.py --check`. That Policy section also lists the duplicate notes shared across all ADRs. The `DD-NN` notation those rules read is stated in Policy's "ADR Decision and Invariant Identifiers" subsection; the rules read that notation form only, so a decision list that carries no identifier produces no finding, and a positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to. The review below covers what the tool cannot check.
+`check_adr_structure.py` verifies the heading list and order, template-instruction residue, global `INV-NNN` ids, and the `DD-NN` identifier rules (section ADR Structure Check above). The headings' normative source, their generated mirror, and the shared duplicate notes are in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization); mirror drift is gated by `generate_adr_authority.py --check`. The `DD-NN` notation is defined in Policy's "ADR Decision and Invariant Identifiers" subsection. A positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to.
 
 ### 21. Area Dependency Graph Validation
 
-Canonical source: the dependency-graph taxonomy (Software Runtime Dependency Graph,
-Deployment Management Graph, Documentation Reference Graph, Governance Applicability
-Matrix) is defined in `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` — see that
-document's sections by these names; this document does not duplicate its edge list.
+The dependency graphs and their edge lists are defined in [Change Impact and Dependency Graphs](governance_05_change-impact-and-dependency-graphs.md).
 
 **Automated** (Software Runtime Dependency Graph only): `tools/check_dependency_graph_cycles.py`
 parses the Software Runtime Dependency Graph's edge list from
@@ -319,16 +310,12 @@ parses the Software Runtime Dependency Graph's edge list from
 
 **Manual** (all other relation types): the Deployment Management Graph, Documentation
 Reference Graph, and Governance Applicability Matrix are not cycle-checked by any
-tool — see each section's own cycle-tolerance statement in
-`docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` — and remain subject to human review
-only.
+tool and are subject to human review only.
 
 ### 22. Merge Condition Validation
 
 Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy.md#merge-conditions)
-(Blocking/Non-Blocking conditions and the Merge Workflow) — see that
-section for the full list, including the `GV-017`-specific
-removed-name-reintroduction condition this checker enforces.
+(Blocking/Non-Blocking conditions, including the `GV-017` condition, and the Merge Workflow).
 
 A `GV-017` finding blocks the merge because `check_compat_shims.py` is wired at three enforcement points: the
 `Backward Compatibility Check` workflow (`backward-compat-check.yml`, which installs `PyYAML>=6.0` before its
@@ -337,7 +324,8 @@ which passes both opt-in flags), and the validation-gates row of `rules/tool-gat
 (which runs the checker without the opt-in flags). The workflow is the only point that a local
 `git commit --no-verify` cannot bypass, so the CI point carries the blocking claim alongside the
 pre-commit hook and the validation gate.
-Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
+Every finding must be resolved or covered by an approved
+[temporary exception](governance_03_issue-and-uncertainty-management.md#temporary-exception-process) before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
 ### 23. Cross-Area Reference Validation
@@ -387,7 +375,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 
 ### Follow-up Work Needed
 
-No follow-up work is currently tracked. Every rule in the matrix above is enforced by design (manual review or warning-only) or by existing automation. An open Verification Gap, if one exists, is follow-up work and is listed under Verification Scope and Limits.
+No follow-up work is currently tracked: every rule in the matrix above is enforced by automation, or is manual or warning-only by design. Open Verification Gaps are listed below.
 
 ## Accepted Limits
 
@@ -432,7 +420,7 @@ A passing checker means only that the checks it implements found no violation. I
 
 ### Verification Gaps
 
-No Verification Gap is open. A check that is absent, opt-in, or non-blocking and that no owner has accepted is listed here, with the decision the owner makes: add the check, make it blocking, or accept it under Accepted Limits.
+No Verification Gap is open. An open gap is listed here with the decision the owner makes: add the check, make it blocking, or accept it under Accepted Limits.
 
 ## Change Impact Assessment
 
@@ -453,10 +441,9 @@ See [Policy's Maintenance Rules](governance_01_documentation-policy.md#maintenan
 
 This document does not:
 
-- Define the underlying documentation policies or metadata rules.
 - Define area-specific implementation or testing strategies.
 - Resolve individual Known Issues, Needs Confirmation items, canonical-source conflicts, or configuration drift.
-- Replace the canonical rules in governance_01, governance_02, governance_03, or governance_05.
+- Define or replace the canonical rules in governance_01, governance_02, governance_03, or governance_05.
 - Treat the existence of a checker as authority to create a new policy rule.
 
 ## Keywords

@@ -248,7 +248,7 @@ The Part 3 `Blocking` / `Non-blocking` vocabulary does not apply to this field.
 
 ### Extraction Process
 
-Search `docs/` for "Needs confirmation", populate fields from context, add sequential ID, never modify source documents. `Source File` normally names a document under `docs/`; it may name a repository file outside `docs/` (for example under `rules/`) when the unconfirmed claim lives there.
+Search `docs/` for "Needs confirmation", populate fields from context, add sequential ID, never modify source documents (this document is read-only relative to them). `Source File` normally names a document under `docs/`; it may name a repository file outside `docs/` (for example under `rules/`) when the unconfirmed claim lives there.
 
 ### Active Items
 
@@ -319,7 +319,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-015
 - **Source File:** `governance_01_documentation-policy.md`
 - **Section:** ADR Acceptance Evidence Standard
-- **Line Number:** 297
+- **Line Number:** 282
 - **Question:** Which original instruction approved each of ADR-001, ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-013, and ADR-014?
 - **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, ADR-018, and ADR-019 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
 - **Impact:** All of these approvals stay valid by grandfathering (ADR Acceptance Evidence Standard), but their instruction and date cannot be audited.
@@ -383,7 +383,7 @@ Each active Canonical Source Conflict entry must contain these 13 fields: ID, De
 - **open** — Conflict acknowledged but not yet investigated
 - **investigating** — Investigation underway
 
-An item is removed from this active inventory once it is resolved (exactly one normative source remains and validation evidence confirms the conflict is closed) or no longer applies to the current system; it is not retained here with a closed-out status.
+As in Part 1, a resolved (see Resolution Rules) or inapplicable item is removed, not kept closed-out.
 
 ### Active Items
 
@@ -404,7 +404,7 @@ Each active Configuration Drift entry must contain these 6 fields: ID, Decision 
 - **open** — Drift acknowledged but not yet investigated
 - **investigating** — Investigation underway
 
-An item is removed from this active inventory once it is resolved (deployed and approved values agree, or the approved value has been formally changed) or no longer applies to the current system; it is not retained here with a closed-out status.
+As in Part 1, a resolved (see Resolution Rules) or inapplicable item is removed, not kept closed-out.
 
 ### Active Items
 
@@ -422,9 +422,9 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Rules
 
-- An entry ID is `AAL-NNN` (three digits, ascending). An ADR's `Current Decision Approval (pending)` bullet MUST cite its entry ID, and every cited ID MUST have an entry here (`tools/check_adr_structure.py`).
-- Approver and Date stay `Not recorded` until the maintainer states them. An implementer MUST NOT write approval text or an entry for a past approval.
-- An entry is removed once its approval is recorded in the ADR's `### Approval Record`, in the minimal form of the ADR Acceptance Evidence Standard of `governance_01`, or the pending change is reverted.
+- An entry ID is `AAL-NNN` (three digits, ascending).
+- Approver and Date stay `Not recorded` until the maintainer states them.
+- Citation from the ADR, removal of an entry, and the limits on writing approval text are defined in [ADR Pending Amendment Form](governance_01_documentation-policy.md#adr-pending-amendment-form).
 
 ### Active Items
 
@@ -444,7 +444,7 @@ The following resolution criteria apply across the parts of this document:
 - Known Issue resolved only when implementation and design agree, or design is formally changed
 - Configuration Drift resolved only when deployed and approved values agree, or approved value is formally changed
 - Needs Confirmation removed only after evidence establishes intent and the canonical source is updated
-- Canonical Source Conflict resolved only when exactly one normative source remains registered
+- Canonical Source Conflict resolved only when exactly one normative source remains registered and validation evidence confirms the conflict is closed
 - Documentation correction complete only when validation shows no stale statement remains
 - Evidence is required before any discrepancy is reclassified or removed; a documentation-only edit cannot close a design-vs-code conflict without implementation evidence
 
@@ -477,7 +477,6 @@ An exception past its expiration date is treated as an unexplained finding (see
 Excluded topics:
 
 - Resolving individual items — resolution requires separate investigation
-- Modifying source documents during extraction — this document is read-only relative to sources
 - Defining new evidence labels beyond those already established
 - Changing the common template itself
 

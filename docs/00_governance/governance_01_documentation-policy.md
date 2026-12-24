@@ -65,8 +65,6 @@ Canonical authority is resolved by the Claim Type Taxonomy and its Resolution Ma
 
 ## Claim Type Taxonomy
 
-The Claim Type Taxonomy resolves canonical authority at the level of individual claims rather than whole-document-level rankings.
-
 ### architecture-decision
 
 An adopted architectural decision documented in an accepted ADR (`docs/10_adr/adr_02_??_{NNN}_*.md`). Boundary against `functional-requirement`: an architecture-decision may constrain how a requirement is implemented but does not itself define what the requirement specifies.
@@ -164,8 +162,6 @@ A single document may carry claims of more than one type. Classification is by c
 
 ### Code vs. Adopted Design
 
-The Resolution Matrix above names, for each claim type, the decision target it settles, so Code is not treated as the top canonical source for every kind of decision.
-
 **Code is canonical for current behavior, NOT for adopted design.** When code
 contradicts an ADR, the ADR represents the intended architecture and the discrepancy
 must be registered as a Known Issue. Each area's document-guide identifies the
@@ -185,28 +181,18 @@ Review date, modification date, commit date, and document recency do not determi
 - Scheduling periodic review cycles
 - Identifying which revision of a single file is newer
 
-Recency must never be used for any of the following:
-
-- Overriding an accepted ADR
-- Overriding a source registered in the Canonical Source Registry
-- Overriding an official API contract or schema
-- Overriding deployed configuration
-- Overriding an Operations runbook
-- Promoting a Note or Reference to canonical status
+Recency must never be used to override an accepted ADR, a source registered in the Canonical Source Registry, an official API contract or schema, deployed configuration, or an Operations runbook, or to promote a Note or Reference to canonical status.
 
 ## Area Canonical Maps (derived from Registry)
 
-This section holds no hand-maintained per-area mapping table. The only
-authoritative per-area mapping is the Canonical Source Registry below; do not
-restate it here by hand.
+No per-area mapping table is maintained here; see the registry below.
 
 ### Canonical Source Registry
 
 `config/documentation_canonical_sources.toml` is the system of record for
 canonical-source ownership and the sole authoritative per-area mapping. Area guides (each area's own
 "Canonical Sources" section) must not maintain an independent,
-hand-edited canonical-source mapping going forward — new or changed canonical
-mappings are recorded in the registry, not restated by hand per area.
+hand-edited mapping; new or changed mappings are recorded in the registry.
 
 ## Conflict Resolution Rule
 
@@ -242,7 +228,7 @@ From detection to record-keeping:
 
 1. Detect the conflict during normal review or through automated checks
 2. Classify the conflict type using the rules above
-3. Route the discrepancy to exactly one ledger (see Routing Rules below). A design-vs-implementation discrepancy goes to a Known Issue; a documentation-only edit does not resolve it
+3. Route the discrepancy to exactly one ledger (see Routing Rules below)
 4. Resolve it, and remove it from the active inventory, according to the Resolution Rules in [governance_03_issue-and-uncertainty-management.md](governance_03_issue-and-uncertainty-management.md#resolution-rules)
 
 ### Routing Rules
@@ -263,7 +249,6 @@ When a canonical source conflict is detected, route it to exactly one destinatio
 Canonical Source Conflict severity and blocking behavior:
 
 - **Blocking**: Canonical Source Conflict severity is `High` when the conflicting source is a normative source; `Medium` when the conflicting source is a non-normative reference.
-- **Non-Blocking**: Configuration Drift has no behavioral impact (already listed under Non-Blocking Conditions).
 
 ## Change Impact and Dependency Graphs
 
@@ -373,7 +358,7 @@ Content moves out of an ADR only when a maintenance benefit is demonstrated and 
 
 ### Classifying ADR Content Under the Current-Specification-Only Policy
 
-The Current-Specification-Only Policy applies to an ADR through this classification. A cleanup never removes `## Approval`, and `Alternatives Considered` is optional rather than required. Classify each statement into one class:
+Classify each statement of an ADR into one class:
 
 | Class | Statements | Action |
 |---|---|---|
@@ -387,7 +372,7 @@ Before a Remove or Move, confirm that no requirement, constraint, Invariant, rat
 
 ### ADR Decision and Invariant Identifiers
 
-Decision items are addressed by stable identifiers, not by list position; `### ADR Responsibilities and Historical Content` states what an ADR holds, not how an item in its decision list is addressed.
+Decision items are addressed by stable identifiers, not by list position.
 
 - A decision-item identifier is written `DD-NN` and belongs to one ADR's decision list. In the list, an item writes its identifier immediately after its number: `17. DD-17: the decision text`. An identifier written anywhere else in an item is not that item's identifier.
 - An identifier equals the item's number in its ADR's `### Decision Details` list at the moment the identifier is written, and it never changes afterwards: `ADR-008 DD-04` names item 4 for as long as the ADR records that decision.
@@ -476,7 +461,6 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
 - New ADRs must be created within one week of the decision being made
 - "Proposed" ADRs must be reviewed quarterly
 - "Needs confirmation" items must be reviewed quarterly
-- Consumed by: [Documentation Checks](governance_04_documentation-checks.md)
 
 ## Non-Goals
 
@@ -486,9 +470,7 @@ This document does not cover:
 - Testing strategy per area
 - Individual area architectural decisions
 - Document formatting conventions within area documents
-- Defining how AI agents parse or use metadata fields
-- Specifying enforcement mechanisms for metadata compliance
-- Defining metadata for non-document assets (code, configuration files)
+- Metadata topics excluded by [Documentation Metadata](governance_02_documentation-metadata.md#non-goals)
 
 ## Keywords
 

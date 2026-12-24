@@ -28,9 +28,8 @@ The following four metadata fields are required in every document's front matter
 - **area** — Document area: one of `overview`, `deployment`, `rag`, `mcp`, `agent`, `eventbus`, `shared`, `governance`. ADR documents (`docs/10_adr/`) and security documents (`docs/91_security/security_*.md`) use `area: governance`, since both are cross-cutting governance/policy content rather than a distinct runtime area. `schemas/doc_front_matter.json` additionally permits `adr` and `security` as area values; the active documentation set does not use them.
 - **tags** — Keywords describing the document content
 - **related** — Filenames of related documents (basenames). Front matter `related:` is the single
-  authoritative store of cross-references: general documents carry no body Related section.
-  ADR documents also carry no body Related section; `related:` is the sole cross-reference store
-  for ADRs, which keep `## Related ADRs` and `## Implementation References` as ordinary
+  authoritative store of cross-references: no document, ADRs included, carries a body Related
+  section. ADRs keep `## Related ADRs` and `## Implementation References` as ordinary
   top-level sections. For ADR documents `related:` must cover every `.md` file the body
   references (GV-004); for general documents it lists the principal cross-references and is
   not required to cover every body link. Human-oriented navigation lives in the index and
@@ -46,11 +45,11 @@ The following four metadata fields are required in every document's front matter
 
 ## Recommended Additional Fields
 
-Two optional metadata fields beyond the four required fields in "Existing Metadata Fields":
+Two optional fields beyond the four required ones:
 
 ### status
 
-Current state of the document. Optional — defaults to `stable` when absent. A
+Current state of the document. Defaults to `stable` when absent. A
 document that would otherwise need `deprecated` or `superseded` is removed from
 the active set rather than marked with a historical status. The `## Status` values of an ADR are
 defined in [Documentation Policy](governance_01_documentation-policy.md) (ADR Status Definitions) and are
@@ -97,9 +96,7 @@ class: Reference
 ## Metadata Requirements for Active Documents
 
 Every document in the active documentation set must carry the four required
-metadata fields (title, area, tags, related). `status` is optional: when
-present, it must use one of the two allowed values (`stable`, `draft`); when
-absent, it defaults to `stable`.
+fields; `status` and `class` follow the rules in "Recommended Additional Fields".
 
 ## Non-Goals
 
