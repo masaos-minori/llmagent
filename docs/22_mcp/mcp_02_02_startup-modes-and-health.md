@@ -23,11 +23,7 @@ related:
 | `persistent` | external | The Agent neither starts nor stops it. Readiness and tool discovery check the configured HTTP endpoint | Routed normally |
 | `subprocess` | Agent | The Agent starts uvicorn from `cmd`, polls `/health` until ready, and manages restart and shutdown. Requires a non-empty `cmd` and `required = true` | Routed normally |
 
-HTTP is the only transport (Explicit in code — `scripts/shared/mcp_config.py`, `scripts/shared/tool_transport_invoker.py`, `scripts/agent/startup_validation.py`).
-
-### HTTP Startup Modes
-
-`persistent` and `subprocess` use the same wire contract (POST `/v1/call_tool`, `X-Session-Id` header, `GET /v1/tools` for the tool list check, `GET /health`). They differ only in process ownership, as the table above states.
+HTTP is the only transport (Explicit in code — `scripts/shared/mcp_config.py`, `scripts/shared/tool_transport_invoker.py`, `scripts/agent/startup_validation.py`). `persistent` and `subprocess` use the same wire contract (POST `/v1/call_tool`, `X-Session-Id` header, `GET /v1/tools` for the tool list check, `GET /health`) and differ only in process ownership.
 
 ### Startup Readiness Rule
 
@@ -37,7 +33,6 @@ Readiness is decided from the parsed `/health` report, not from the HTTP status 
 - A body with no capability block, or a server with no declared `required_capability`, is read through its `ready` flag.
 - `liveness` alone is never proof.
 - A body that is not JSON, is not an object, or violates the contract is not proof: the poll keeps running instead of failing startup on an unreadable response.
-
 - When the poll times out for a server whose catalog `required_capability` was resolved and whose last parsed body carried a capability block, the refusal reason names the refused capability with its last observed state, or states that the name was absent from the last capability block, so the log line alone says what the proof could not prove; a legacy body or an unresolved `required_capability` keeps the plain timeout report.
 
 ### Health Check Timeout Rules
@@ -70,11 +65,9 @@ Legacy-body rule: a body with no `capabilities` block is a legacy report, and re
 
 **`liveness`**: Defaults to `true` (base class); subclasses can override it to indicate critical internal states where the process cannot accept requests.
 
-**RAG pipeline server readiness**: the posture gate runs at the start of the server lifespan on every launch path (direct, ASGI import, test client, launcher), so a failed posture refuses to start and no route answers before the gate passes. Liveness stays unconditional and never depends on an external service; readiness is derived from the dependency results plus the posture `validated` flag. From its immutable process configuration the server probes its database (readable, required tables present), the sqlite-vec extension (an actual load), the embedding endpoint, and the LLM endpoint only when MQE, rerank or the refiner is enabled. Each probe is time-bounded and cached, every dependency value is a fixed state string, and no database path, extension path, host or token appears in a probe result, a log line or the response; the `security` block carries the non-secret configuration fingerprint. The gate body lives once in `shared.security.startup_flow.enforce_posture_gate`; each server's `_enforce_posture_gate()` wrapper supplies its posture, logger, and label, so a gate policy change lands in one place. `MCPServer._enforce_startup_posture_gate()` resolves the private name `_enforce_posture_gate` from the server module named in `app_module` at startup; a module in the `mcp_servers.` namespace that defines no gate is refused fail-closed before any socket is created, and each wrapper supplies only its posture, logger, and label.
+**RAG pipeline server readiness**: the posture gate runs at the start of the server lifespan on every launch path (direct, ASGI import, test client, launcher), so a failed posture refuses to start and no route answers before the gate passes. Liveness stays unconditional and never depends on an external service; readiness is derived from the dependency results plus the posture `validated` flag. From its immutable process configuration the server probes its database (readable, required tables present), the sqlite-vec extension (an actual load), the embedding endpoint, and the LLM endpoint only when MQE, rerank or the refiner is enabled. Each probe is time-bounded and cached, every dependency value is a fixed state string, and no database path, extension path, host or token appears in a probe result, a log line or the response; the `security` block carries the non-secret configuration fingerprint. The gate body lives once in `shared.security.startup_flow.enforce_posture_gate`; each server's `_enforce_posture_gate()` wrapper supplies its posture, logger, and label, so a gate policy change lands in one place. `MCPServer._enforce_startup_posture_gate()` resolves the private name `_enforce_posture_gate` from the server module named in `app_module` at startup; a module in the `mcp_servers.` namespace that defines no gate is refused fail-closed before any socket is created.
 
-**`restart_recommended`**: Setting this to `true` indicates that restarting the process may resolve the issue; `false` means a restart will not help. No live consumer acts on this field today; it is surfaced read-only via `/mcp status`.
-
-No health implementation returns `restart_recommended=True` (base class and all 10 servers, `scripts/mcp_servers/health_response.py::make_health_response()` included), so no automatic restart occurs regardless of this field.
+**`restart_recommended`**: Setting this to `true` indicates that restarting the process may resolve the issue; `false` means a restart will not help. No health implementation returns `True` (base class and all 10 servers, `scripts/mcp_servers/health_response.py::make_health_response()` included) and no live consumer acts on the field, so no automatic restart occurs; it is surfaced read-only via `/mcp status`.
 
 **`operator_action_required`**: `true` if human intervention is required (e.g., missing credentials, missing binaries). This field is surfaced via `/mcp status`; no automated action is taken.
 
@@ -109,6 +102,10 @@ alters `status`, `ready`, or `operator_action_required`.
 Degradation rule: when the dedup store is unavailable or the open is refused, `details` gains no
 `dedup` key and the existing degradation path is unchanged.
 
+Per-server `details` content (for example mdq's row counts or web-search's `metrics`) is unchanged by
+the `dedup` key. Retention eligibility matrix: [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md);
+`[dedup]` key inventory: [mcp_06_01](mcp_06_01_configuration-file-inventory.md).
+
 **`security`**: Security Posture block. Every MCP server validates its own security settings at startup and publishes the result here, so the key is present in all 10 server responses. `ready` requires `security.validated` in addition to an empty `dependencies` dict. The block carries exactly these keys:
 
 | Key | Meaning |
@@ -131,25 +128,22 @@ The Agent reads this block during startup readiness and MCP tool discovery. How 
 - `200` if `status="ok"` and `ready=true` (fully healthy)
 - `503` if `status="degraded"` or `ready=false` (dependency failure, or a security posture that did not validate)
 
-**Dependency Values**: Any non-empty dependency value (`"not configured"`, `"unreachable"`, `"not_set"`, `"check failed"`, etc.) constitutes a degraded state — a server is not healthy until all dependencies are satisfied. These values are not just informational; they always indicate an actual missing or failed dependency. `"unreachable"` (used by `rag-pipeline-mcp` for `dependencies.embed_url`) means the endpoint is configured but the reachability probe could not confirm it; it carries the same degraded response shape (HTTP 503, `ready:false`, `liveness:true`) as the other values.
+**Dependency Values**: Any non-empty dependency value (`"not configured"`, `"unreachable"`, `"not_set"`, `"check failed"`, etc.) constitutes a degraded state — a server is not healthy until all dependencies are satisfied. `"unreachable"` (used by `rag-pipeline-mcp` for `dependencies.embed_url`) means the endpoint is configured but the reachability probe could not confirm it; it carries the same degraded response shape (HTTP 503, `ready:false`, `liveness:true`) as the other values.
 
-**Interpretation in `/mcp status`**: `McpStatusService.probe_all()` (`agent/services/mcp_status.py`) reads the HTTP status code and the `restart_recommended`/`operator_action_required` fields from the body. This is display-only and does not trigger automatic restarts or change server states.
+**Interpretation in `/mcp status`**: `McpStatusService.probe_all()` (`agent/services/mcp_status.py`) reads the HTTP status code and the `restart_recommended`/`operator_action_required` fields from the body. This is display-only and does not change server states.
 - `health_reason` is the first readiness reason code derived from the body, not the body `reason`/`message` string; see [mcp_06_10_health-reasons-and-error-kinds.md](mcp_06_10_health-reasons-and-error-kinds.md) (Display Reason).
 - `McpServerHealthRegistry` (`shared/mcp_health.py`) is updated by the tool execution layer through a different path (`record_failure()`/`record_success()` from `ToolTransportInvoker`); it does not store a degraded reason.
 
-There is no automatic restart of MCP servers. For manual recovery procedures, see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md).
-
-A healthy response has `status="ok"`, `ready=true`, empty `dependencies`, and a validated `security` block. A degraded response (for example github-mcp with `dependencies.github_token="not_set"`) has `status="degraded"`, `ready=false`, and `operator_action_required=true`, with no restart recommended.
+For manual recovery procedures, see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md).
 
 ---
 
 ## Bearer Authentication
 
-Every HTTP MCP server MUST have a non-empty `McpServerConfig.auth_token`; Agent startup rejects an enabled HTTP server whose `auth_token` is empty. This also applies to mdq-mcp, whose server verifies the Bearer token like every other HTTP MCP server (see `mcp_05_05_mdq-enforcement-and-lockdown.md`). With a non-empty token:
-- **Server-side**: `attach_auth_middleware(app, token)` registers middleware and validates `Authorization: Bearer <token>`. Mismatched requests receive an HTTP 401.
-  - Every HTTP MCP server registers this middleware and enforces the configured Bearer token (see `mcp_06_14_mcp-authentication-setup.md`).
+Every HTTP MCP server MUST have a non-empty `McpServerConfig.auth_token`; Agent startup rejects an enabled HTTP server whose `auth_token` is empty. This includes mdq-mcp (see `mcp_05_05_mdq-enforcement-and-lockdown.md`).
+
 - **Client-side**: `HttpTransport` injects `Authorization: Bearer <token>` into all POST requests.
-- Authentication is fail-closed: an empty server-side token makes `attach_auth_middleware()` reject every request with HTTP 401; the full rule (one shared variable per server on both sides, no bypass, restart required) is defined by [adr_02_03_017_mcp-authentication.md](../10_adr/adr_02_03_017_mcp-authentication.md).
+- **Server-side**: the middleware rules (401 on mismatch, fail-closed on an empty token) are in [MCPServer Base Class](mcp_02_01_endpoints-and-transport.md#mcpserver-base-class-scriptsmcp_serversserverpy). The full rule (one shared variable per server on both sides, no bypass, restart required) is defined by [adr_02_03_017_mcp-authentication.md](../10_adr/adr_02_03_017_mcp-authentication.md).
 
 ---
 
@@ -163,7 +157,7 @@ oversized tool output reaches the agent unchanged.
 
 ## Server-Specific Health Response Fields
 
-Every server reports unmet prerequisites through `dependencies` (a non-empty value means degraded). Server-specific content:
+Server-specific content:
 
 | Server | `/health` content |
 |---|---|
@@ -174,7 +168,6 @@ Every server reports unmet prerequisites through `dependencies` (a non-empty val
 | file-read/write/delete-mcp | `dependencies.filesystem` when the workspace root is not a directory |
 | rag-pipeline-mcp | `dependencies.embed_url` is `"not configured"` (embedding URL unset), `"unreachable"` (embedding URL configured but the reachability probe fails), or `dependencies.config` is `"check failed"` (failed config check) |
 | git-mcp | `dependencies.git` when `git` is not found |
-| the 10 servers with a `[dedup]` table | `details.dedup` is the metrics block defined in Standard `/health` Response Semantics above, read-only; per-server content (for example mdq's row counts or web-search's `metrics`) is unchanged. Retention eligibility matrix: [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md); `[dedup]` key inventory: [mcp_06_01](mcp_06_01_configuration-file-inventory.md) |
 
 ---
 

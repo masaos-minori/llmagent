@@ -60,14 +60,6 @@ Entry point for the restructured MCP documentation set. Read this file first to 
 
 ---
 
-## Design Intent
-
-### Purpose of the Documentation Set
-
-Provides guidance on determining which chapters to open as the entry point for the MCP documentation set.
-
----
-
 ## Current Implementation Behavior
 
 ### Recommended Reading Order
@@ -89,18 +81,12 @@ Provides guidance on determining which chapters to open as the entry point for t
 | `/v1/call_tool`, Bearer authentication, and audit log formats | `mcp_02` |
 | Tool routing, ToolExecutor, idempotency and retry at dispatch, and adding new servers | `mcp_03` (config defaults are in `mcp_06` Major Default Values; the dedup ledger is in `db_09`) |
 | Handling of tool enabled/disabled_reason, config_dependent, and RuntimeToolRegistry | `mcp_03_06` |
-| Tools provided by each MCP server (web-search, file-read, file-write, file-delete, shell, rag-pipeline, cicd, mdq, git, github). mdq-mcp provides FTS5 (BM25) search only; it has no hybrid or semantic search | `mcp_04` |
+| Tools provided by each MCP server (web-search, file-read, file-write, file-delete, shell, rag-pipeline, cicd, mdq, git, github). | `mcp_04` |
 | allowed_dirs/allowed_repos, fail-closed/fail-open, dry_run, risk tiers, MDQ/RAG boundary | `mcp_05` |
 | Config file list, health verification, default values, startup warnings, failure diagnosis | `mcp_06` |
 | The `TOOL_LIST` entry fields (Tool Entry Contract), the `/v1/tools` envelope version, and the naming convention for tool schema modules and exports | `mcp_07` |
 | Tool capability naming convention (domain.action format) | `mcp_08` |
 | What is broken or unimplemented | [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) |
-
----
-
-## Navigation to Known Issues
-
-Open issues and uncertainties for MCP are managed in [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md). Per-server implementation notes are in [mcp_04_04_mdq.md](mcp_04_04_mdq.md) and [mcp_05_05_mdq-enforcement-and-lockdown.md](mcp_05_05_mdq-enforcement-and-lockdown.md).
 
 ---
 

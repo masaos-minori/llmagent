@@ -22,9 +22,6 @@ availability hints, the display-only reason, and the tool-versus-transport error
 classification. Each section states what the producer must emit and what the consumer may
 infer from it.
 
-Audit-record query guidance is not owned here. Serialization statistics are not owned here;
-this document carries only a pointer to the canonical serialization reference.
-
 ## Producer Contract: The `/health` Body
 
 Producer: each MCP server's health endpoint. Consumer: the Agent, through the parser contract
@@ -118,14 +115,13 @@ health contract:
   mapping in `scripts/mcp_servers/health_response.py`. A warning level reports `degraded` with no
   code, because this vocabulary has one capacity code and it names the critical condition; an
   unconfigured store reports no level and therefore no code.
-- The vocabulary is a parse-time rule for the body. It does not store a reason per server,
-  consistent with the display-reason section below.
+- The vocabulary is a parse-time rule for the body; no reason is stored per server.
 
 ### Shell-Scoped Codes
 
 The closed code vocabulary named above has one owner, the shared result-DTO module. The names below
-are its shell-scoped members, listed as a subset rather than as a copy of the vocabulary, so the
-document cannot drift against the module when a code is added.
+are its shell-scoped subset, not a copy of the vocabulary, so the document cannot drift against the
+module when a code is added.
 
 | Code | Condition it names |
 |---|---|
@@ -147,11 +143,8 @@ A denial reports the code of the violated rule and never the input text, which i
 refusal attributable to a rule.
 
 **Shell fail-closed list:** the conditions that make the shell posture fail before the server binds
-its port are an unsupported backend, a missing backend binary, an empty command allowlist, a
-non-positive resource-limit constant, an empty or entry-less server search path, a working-directory
-policy with no allowed directory, an allowlist entry with no argument-shape contract entry, and an
-execution identity that cannot be applied. The check ids and the failure results are in the
-startup-validation table of [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md);
+its port, with their check ids and failure results, are in the startup-validation table of
+[mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md#startup-security-validation);
 shell-mcp has no fail-open exception in that table.
 
 ## Display Reason
@@ -167,8 +160,7 @@ Consumer responsibilities:
 
 - Read the value as a single reason code of the closed vocabulary, not as a composed string. The
   derivation can list several codes; the row shows only the first in name order.
-- Do not read the display reason as a stored field, and note that `record_failure()` takes no reason
-  argument.
+- Do not read the display reason as a stored field.
 
 ### The Two Sources Of `restart_recommended`
 
@@ -185,7 +177,8 @@ restart a service.
 
 ### Display Reasons Are Not Stored
 
-`McpServerHealthRegistry` does not store a degraded reason. A server's state changes only through
+`McpServerHealthRegistry` does not store a degraded reason, and `record_failure()` takes no reason
+argument. A server's state changes only through
 `record_failure()` (`DEGRADED` below the failure threshold, `UNAVAILABLE` at or above it) and
 `record_success()` (back to `HEALTHY`, clearing the failure count and the unavailable timestamp).
 
@@ -266,12 +259,11 @@ Audit records are appended to the `audit.sqlite` store through the audit client
 application log line is never an audit record. The record shape and the closed vocabularies are
 owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
 
-- Query guidance for those records is not duplicated here: the canonical audit runbook
-  [mcp_06_05](mcp_06_05_reading-audit-logs.md) owns the reading source and the fields a reader
-  identifies a record by.
-- Per-server application logs are not audit evidence. Only the store carries audit records; a
-  server's own application log is a different evidence class and carries the counted-failure
-  warning line a consumer reports, not a record.
+- The canonical audit runbook [mcp_06_05](./mcp_06_05_reading-audit-logs.md) owns the reading
+  source, the operator command path, and the fields a reader identifies a record by; this document
+  delegates by reference only and states no SQL for audit data. The bounded read path is served by
+  the Audit Writer process (`scripts/audit_store/writer_main.py`); the store is approved (ADR-018).
+- Per-server application logs are a different evidence class, not audit evidence.
 - **READ-tool availability rule.** An audit-required operation is a side-effecting operation
   (`classify_operation_type`, ADR-018), so a READ tool runs without an audit event when the append
   path cannot be reached: its record is best-effort, counted, and reported, never a denial. The
@@ -295,18 +287,7 @@ owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
   read-only call still runs because its record is best-effort. `scripts/agent/services/mcp_tool_discovery.py`
   (`_audit_unavailable_servers()`) reads the field from the parsed report, so an emitting server
   that cannot prove audit availability never has its tools reported ready.
-- The `audit.sqlite` store is approved (ADR-018) and consumers append through the client, and the
-  Audit Writer process (`scripts/audit_store/writer_main.py`) also serves the bounded read path for it,
-  so the audit query interface is the operator command path the canonical audit runbook
-  [mcp_06_05](./mcp_06_05_reading-audit-logs.md) states; this document delegates by reference only and
-  states no SQL for audit data. The health mapping above is current behavior.
-
-## Serialization And Statistics
-
-Serialization of side-effecting tool calls, its triggers, the `ROUND_SERIALIZATION` log format,
-and the serialization statistics counters are owned by
-[mcp_06_06](mcp_06_06_end-to-end-tool-call-tracing.md). This document keeps no statistics
-section; scheduling content belongs to the serialization reference.
+- The health mapping above is current behavior.
 
 ## Verification
 

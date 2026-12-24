@@ -23,22 +23,7 @@ related:
 
 ## Purpose
 
-To document a common security model across servers. It covers access control, allowlist/denylist patterns, fail-open vs fail-closed policies, sandboxing, output restrictions, risk tiers, and notes on AI safety.
-
----
-
-## Per-Server Access Control
-
-| Server | Control Mechanism | Default Policy |
-|---|---|---|
-| file-read-mcp | `allowed_dirs` | Path jail restricted to configured directories |
-| file-write-mcp | `allowed_dirs` (write) | Path jail restricted to configured directories |
-| file-delete-mcp | `allowed_dirs` | Path jail restricted to configured directories |
-| github-mcp | `allowed_repos` | Fail-closed (empty = all repository access denied, reads and writes) |
-| shell-mcp | `command_allowlist` + `shell_cwd_allowed_dirs` | Deny-all (both are empty by default) |
-| cicd-mcp | `repo_allowlist` + `workflow_allowlist` | Both: fail-closed; entries are compared as canonical values |
-| git-mcp | `allowed_repo_paths` + `read_only` | Fail-closed (empty paths = all denied); `read_only=true` |
-| mdq-mcp | `allowed_dirs` | Fail-closed (default `[]` = all denied); raises `MdqAuthorizationError` |
+The common access-control model across servers: control API authorization, path, repository, command, and workflow allowlists, and denylists. The per-control default when empty is tabulated in [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md#fail-open-vs-fail-closed-summary).
 
 ---
 
@@ -46,8 +31,8 @@ To document a common security model across servers. It covers access control, al
 
 - The control paths (`/v1/call_state/{key}` and its `/reconcile` subpath, see
   [mcp_02_01_endpoints-and-transport.md](./mcp_02_01_endpoints-and-transport.md)) authenticate with a dedicated Bearer
-  credential: the server's own `[control]` table (`MCP_<NAME>_CONTROL_TOKEN`) and the Agent's `control_auth_token`. The
-  two are separate credentials from the tool token.
+  credential, separate from the tool token: the server's own `[control]` table (`MCP_<NAME>_CONTROL_TOKEN`) and the
+  Agent's `control_auth_token`.
 - A tool token is rejected on control paths and a control token is rejected on tool paths. Control paths are answered by
   the control middleware, which runs before tool authentication, so the two credentials never accept each other's requests.
 - Fail-closed rules: an unset or empty control token closes only the control paths with 401. Tool authorization keeps the
@@ -73,7 +58,7 @@ To document a common security model across servers. It covers access control, al
 - One normalization owns the path form for this allowlist: `normalize_path()` in `scripts/mcp_servers/git/repository_state.py`. Config load is the only validation point, and it is where the rule is applied: each entry is put through that normalization, a leading `~` expands to the server user's home directory, and the stored value is the canonical absolute path. A relative or otherwise non-canonical entry, a duplicate of an earlier entry, or an entry whose path does not exist at config load is refused at load, and the error names the field path and the rule, never the configured value.
 - The stored canonical value is read, not re-normalized, by the four stages that act on this list: config load (the validation point), the security posture, the tool-availability report, and the request-time containment check. The caller-supplied `repo_path` is resolved with `Path.resolve()` (which removes `../` and symbolic links) and put through the same normalization before component-aware containment, so the request-time guard compares the same form the load rule produced.
 - Empty denies all repository access (fail-closed); all git tools are reported disabled with reason `allowed_repo_paths is empty`.
-- `read_only` (default true) disables the write tools; `protected_branches` rejects write tools on matching branches and must also be non-empty (an empty or absent value is rejected at config load); see [mcp_04_05_git.md](./mcp_04_05_git.md).
+- `read_only` (default true) disables the write tools ([mcp_05_02](./mcp_05_02_auth-profiles-and-sandboxing.md)); `protected_branches` rejects write tools on matching branches and must also be non-empty (an empty or absent value is rejected at config load); see [mcp_04_05_git.md](./mcp_04_05_git.md).
 
 ---
 
@@ -81,7 +66,7 @@ To document a common security model across servers. It covers access control, al
 
 ### `allowed_repos` (github-mcp)
 
-- Empty denies all repository access (fail-closed), reads and writes included; otherwise only listed repositories are allowed. The check runs inside `_get_repo()` (`github_service_security.py`) before the first API call, so a repository-scoped read (`get_file_contents`, `list_issues`, `get_issue`, `list_pull_requests`, `get_pull_request`, `list_branches`, `list_commits`, `get_commit`) is refused with `GitHubAuthorizationError` before GitHub is contacted.
+- Empty denies all repository access (fail-closed); otherwise only listed repositories are allowed. The check runs inside `_get_repo()` (`github_service_security.py`) before the first API call, so a repository-scoped read (`get_file_contents`, `list_issues`, `get_issue`, `list_pull_requests`, `get_pull_request`, `list_branches`, `list_commits`, `get_commit`) is refused with `GitHubAuthorizationError` before GitHub is contacted.
 - Applies to every repository-scoped operation: reads, and every write (branch, file, issue, comment, and pull request create/update/merge, plus delete and push). The tool list is owned by [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ownership_matrix.md).
 - Repository identity is one canonical key: `Owner/Repo` and `owner/repo` are the same key, the lowercase form, and it is what the guard compares, what the API slug carries, what the authorization error names, and what the audit record writes. Input that is already canonical is unchanged. An allowlist entry that is not in canonical form is reported at the guard instead of silently matching nothing (`shared/repo_identity.py`).
 - Search tools are scoped at query-construction time. With `allow_global_search=false` (the default) `_resolve_search_query()` adds a `repo:` qualifier for every allowlisted repository, and a caller `repo:`/`org:`/`user:` qualifier naming something outside the boundary is rejected before the API call. `allow_global_search=true` is an explicit opt-in to global search and the posture reports it as `server.global_search=warning`.
@@ -121,7 +106,7 @@ To document a common security model across servers. It covers access control, al
 ### `require_pr_review`
 
 - Default `true`. `github_merge_pull_request` rejects the merge with `GitHubAuthorizationError` unless the pull request has at least one `APPROVED` review. If `false`, a pull request can be merged without an approved review (subject to other protections).
-- It does not control direct commits: writes targeting a branch matched by `protected_branches` are rejected by `protected_branches`, independent of this setting. Keeping mainline branches out of direct writes is the job of `protected_branches`.
+- It does not control direct commits: keeping mainline branches out of direct writes is the job of `protected_branches`, independent of this setting.
 
 ---
 
@@ -129,25 +114,23 @@ To document a common security model across servers. It covers access control, al
 
 - `command_allowlist` matches the base name of `argv[0]`; empty denies all commands (fail-closed).
 - An allowlisted base name is permitted only when it also has an argument-shape contract entry; an entry with no contract entry is denied, so an allowlist entry is not by itself permission to execute. The contract itself is defined once in the Execution contract of [mcp_04_02](./mcp_04_02_file-write-file-delete-shell.md#shell-mcp).
-- If `shell_cwd_allowed_dirs` is empty, all `cwd` values are denied.
+- If `shell_cwd_allowed_dirs` is empty, all `cwd` values are denied. Both lists are empty by default (deny-all).
 - Allowlist-contract drift is reported at startup: the check `server.allowlist_contract_coverage` reports `failed` when an allowlist entry has no contract entry, so the disagreement is observable before the server binds its port (see the startup-validation table in [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md)).
+- The order of command, argument-shape, working-directory, environment, sandbox, and execution-user checks, including how `req.env` is filtered and how credential-shaped variables are removed, is also defined in that Execution contract.
 
-### Environment Variable Filtering
-
-The order of command, argument-shape, working-directory, environment, sandbox, and execution-user checks, including how `req.env` is filtered and how credential-shaped variables are removed, is defined once in the Execution contract of [mcp_04_02](./mcp_04_02_file-write-file-delete-shell.md#shell-mcp).
 
 ---
 
 ## Workflow Allowlist (cicd-mcp)
 
-**Policy: fail-closed.** If `workflow_allowlist` is empty, all workflow trigger requests are rejected with a `CicdAuthorizationError`. This is consistent with `repo_allowlist`.
+**Policy: fail-closed.** If `workflow_allowlist` is empty, all workflow trigger requests are rejected with a `CicdAuthorizationError`.
 
 `trigger_workflow` compares the request's `workflow` value with the entries as canonical identifiers produced by `canonical_workflow_id()`, so both identifier forms reach the same entry: a workflow file name such as `ci.yml` (not a repository path) and a numeric workflow id. The checked-in configuration uses the file-name form. A value the canonicalizer rejects — a path separator, percent-encoding, or a wildcard — is denied, and an entry with a rejected form is reported at startup by `server.workflow_pattern_valid` as unreachable configuration rather than rewritten. An allowlist larger than the hard maximum is rejected at config load, so the server never starts with an unbounded entry set.
 
 An empty `workflow_allowlist` is reported by the cicd-mcp server process in two ways:
 
 - **Server log:** `CiCdGuards.__init__` (`scripts/mcp_servers/cicd/cicd_service_guards.py`) logs a warning that all workflow triggers will be denied.
-- **Security Posture:** `validate_cicd_security()` reports `server.workflow_allowlist` as `failed` with reason `allowlist_empty`, so cicd-mcp refuses to bind its HTTP port and Agent startup aborts. Each server validates its own settings; the Agent does not audit server configuration (see [ADR-004](../10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md)). The same function reports `server.github_credential` as `failed` with reason `auth_token_missing` when no effective credential is available for the write-capable start; the effective value is supplied by the credential module, so the posture function never reads the environment itself. `server.github_credential` is an added check id, and the posture contract allows extra checks beyond the required ones.
+- **Security Posture:** `validate_cicd_security()` reports `server.workflow_allowlist` as `failed` with reason `allowlist_empty`, so cicd-mcp refuses to bind its HTTP port and Agent startup aborts. The same function reports `server.github_credential` as `failed` with reason `auth_token_missing` when no effective credential is available for the write-capable start; the effective value is supplied by the credential module, so the posture function never reads the environment itself. `server.github_credential` is an added check id, and the posture contract allows extra checks beyond the required ones.
 
 ## Keywords
 

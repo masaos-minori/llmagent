@@ -30,11 +30,7 @@ Before deploying to production, verify the following:
 - [ ] `repo_allowlist` in `cicd_mcp_server.toml` is not empty (Empty = reject all repositories)
 - [ ] `allowed_repos` in `github_mcp_server.toml` is not empty (Empty = reject all GitHub read and write operations)
 
-### Firejail Installation and Configuration
-
-For instructions on installing `firejail` and configuring the sandbox backend, please refer to the "Sandbox Backend (shell-mcp)" section in [mcp_05_02_auth-profiles-and-sandboxing.md](mcp_05_02_auth-profiles-and-sandboxing.md), where the argument contract that the contract module `scripts/mcp_servers/shell/shell_sandbox_contract.py` declares is stated.
-
-Refer to `mcp_05_01_access-control-and-allowlists.md` for the complete table of fail-open/fail-closed policies.
+Firejail installation, sandbox backend configuration, and the sandbox argument contract (`scripts/mcp_servers/shell/shell_sandbox_contract.py`): [mcp_05_02](mcp_05_02_auth-profiles-and-sandboxing.md#sandbox-backend-shell-mcp). Complete table of fail-open/fail-closed policies: [mcp_05_03](mcp_05_03_fail-open-fail-closed-and-risk-tiers.md#fail-open-vs-fail-closed-summary).
 
 ### Shell Readiness Recovery
 

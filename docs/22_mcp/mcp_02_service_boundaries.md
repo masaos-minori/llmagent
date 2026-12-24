@@ -172,8 +172,7 @@ For authoritative tool-to-server and risk-tier mapping, see [MCP Tool Ownership 
 
 ### MDQ vs RAG
 
-- `mdq-mcp`: Markdown structural analysis only (FTS5/BM25 search only; no hybrid or semantic search)
-- `rag-pipeline-mcp`: RAG query pipeline including query embedding and vector search; no indexing tool is exposed
+See [MDQ vs RAG boundary](mcp_05_04_mdq-rag-boundary.md#mdq-vs-rag-boundary).
 
 ## Keywords
 

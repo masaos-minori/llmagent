@@ -36,7 +36,7 @@ Example: required server discovery failed.
 
 ### Discovery failure handling (per-server `required` flag)
 
-MCP discovery follows the ADR-004 rule: an unavailable required server aborts startup; an unavailable non-required server is disabled and startup continues. The outcome depends on `McpServerConfig.required`, not on any environment name (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `McpToolDiscoveryService.discover_all()`, `_escalate_unreachable_findings()`).
+The outcome follows ADR-004 and depends on `McpServerConfig.required`, not on any environment name (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `McpToolDiscoveryService.discover_all()`, `_escalate_unreachable_findings()`).
 
 Severity by startup check:
 
@@ -52,11 +52,9 @@ Severity by startup check:
 | Security posture `FAILED`, or a posture probe that cannot confirm it | FATAL | FATAL |
 | Component mandatoriness contradicting the registry, or a configured server absent from the registry | FATAL | FATAL |
 
-An empty cicd-mcp `workflow_allowlist` is a posture failure (`server.workflow_allowlist`): the server refuses to bind, so the row for a failed posture applies and Agent startup is aborted.
-
 ### Pre-bind security-posture gate
 
-Before an MCP server binds, its published security posture is positively confirmed. ADR-004 is the single normative authority for the pre-bind posture gate: a `FAILED` posture is a safety/integrity failure that aborts Agent startup regardless of the server's `required` value (fail-closed), and a `required = false` server does not permit startup to continue. A probe that cannot confirm the posture is treated as `FAILED`. The gate runs before Tool registration and is enforced in code; it is referenced here by authority (ADR-004), not by code path.
+Before an MCP server binds, its published security posture is positively confirmed. ADR-004 is the single normative authority for the pre-bind posture gate: a `FAILED` posture is a safety/integrity failure that aborts Agent startup regardless of the server's `required` value (fail-closed). A probe that cannot confirm the posture is treated as `FAILED`. The gate runs before Tool registration and is enforced in code; it is referenced here by authority (ADR-004), not by code path.
 
 ---
 

@@ -42,15 +42,7 @@ The ownership facts in this matrix are machine-readable in `registry/manifests/t
 | github_create_or_update_file, github_push_files | github-mcp | GITHUB_WRITE_TOOLS | WRITE_DANGEROUS | Yes, `y/N` (`medium` via tier mapping; escalates to `high` on protected paths or high-risk branches) | execute |
 | github_delete_file, github_merge_pull_request | github-mcp | GITHUB_DANGEROUS_TOOLS | WRITE_DANGEROUS | Yes, `y/N` (`medium` via tier mapping; escalates to `high` on high-risk branches) | execute |
 
-> **Note:** File operations run in
-> three independent processes (`file-read-mcp`, `file-write-mcp`,
-> `file-delete-mcp`) for least-privilege isolation. Tool membership above is
-> kept in sync with the auto-generated reference table below — see
-> `tools/generate_reference_table.py`.
-
-## Design Intent
-
-This document provides a canonical mapping between MCP tools and their owning servers. It serves as the primary reference for understanding which server is responsible for which capability, and for determining risk tiers and approval requirements.
+> **Note:** Tool membership above is kept in sync with the auto-generated reference table below — see `tools/generate_reference_table.py`.
 
 ## Current Implementation Behavior
 
@@ -65,7 +57,7 @@ Argument-dependent escalation (protected paths, high-risk GitHub branches) appli
 
 ### Approval Flow
 
-`none` is auto-approved, `medium` requires a `y/N` prompt, and `high` requires the full word `yes`. The approval flow follows `agent/tool_policy.py::classify_risk`, which derives the base risk from the tool's declared `agent_safety_tier`.
+`none` is auto-approved, `medium` requires a `y/N` prompt, and `high` requires the full word `yes`. The flow follows `agent/tool_policy.py::classify_risk`.
 
 ## Responsibility Boundaries
 

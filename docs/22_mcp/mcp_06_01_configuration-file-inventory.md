@@ -18,8 +18,6 @@ related:
 
 # Configuration File Inventory
 
-This document and its siblings cover all MCP configuration files, per-server config keys, startup validation, health probes, how to read audit logs, and the new server addition checklists.
-
 ## Process Isolation Policy
 
 Each MCP server is an independent process and **only reads its own configuration file (`*_mcp_server.toml`)**. It does not read `agent.toml`. Even when values such as DB paths or external service URLs need to be shared with other processes, they must be described individually in each configuration file rather than using a common file.
@@ -35,9 +33,9 @@ Only the agent process reads `config/agent.toml` via `ConfigLoader().load_all()`
 | Key | Scope |
 |---|---|
 | `config/agent.toml` → `[mcp_servers.*]` | Transport settings for all servers (McpServerConfig) — used by the agent to manage connections to MCP servers |
-| `config/agent.toml` → `[mcp_servers.*].auth_token` | Bearer token sent by the agent to that server; must be a non-empty `"${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}"` reference (resolved by `shared.config_utils.resolve_env_ref()`) — `McpServerConfig` rejects an empty value at construction time unless the server is disabled; the receiving server verifies it, including mdq-mcp; and `agent.startup_validation` re-checks it before tool discovery |
+| `config/agent.toml` → `[mcp_servers.*].auth_token` | Bearer token sent by the agent to that server; a non-empty `"${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}"` reference (resolved by `shared.config_utils.resolve_env_ref()`), the same variable the server's own `auth_token` references; `agent.startup_validation` re-checks it before tool discovery (rules: [mcp_05_02](mcp_05_02_auth-profiles-and-sandboxing.md#authentication-auth_token)) |
 
-**Non-empty required keys:** `allowed_root` in `config/agent.toml` and `protected_branches` in the git and github server files must be non-empty or config load fails (Explicit in code — scripts/agent/config_section_builders.py; scripts/mcp_servers/git/git_models.py; scripts/mcp_servers/github/github_models_config.py). An empty `path_denylist` remains permitted as a registered ADR-004 exception.
+**Non-empty required keys:** `allowed_root` in `config/agent.toml` and `protected_branches` in the git and github server files must be non-empty or config load fails (Explicit in code — scripts/agent/config_section_builders.py; scripts/mcp_servers/git/git_models.py; scripts/mcp_servers/github/github_models_config.py).
 
 github-mcp additionally refuses to start when its configuration violates any of these rules:
 
@@ -73,8 +71,8 @@ convention against the real `config/agent.toml` instead of file existence.
 ## Layer 2 — MCP Server Local Application Configuration (`config/*_mcp_server.toml`)
 
 Each server owns exactly one `config/<key>_mcp_server.toml`; the file list is the
-`config/` directory itself. Servers do not read `agent.toml`, so values needed on both sides
-(DB paths, external URLs) are duplicated per file by design.
+`config/` directory itself. Values needed on both sides (DB paths, external URLs) are duplicated
+per file by design.
 
 ### File server key ownership
 
@@ -87,17 +85,11 @@ change takes effect only after a full server restart, never through `/reload`.
 - `config/file_write_mcp_server.toml` — `FileWriteConfig` (`scripts/mcp_servers/file/write_models.py`): `max_write_bytes`, `allowed_dirs`, `auth_token`. Startup posture enforcement: `server.max_write_bytes`, `server.write_dirs_writable`, plus the shared base checks.
 - `config/file_delete_mcp_server.toml` — `FileDeleteConfig` (`scripts/mcp_servers/file/delete_models.py`): `allowed_dirs`, `auth_token`. Startup posture enforcement: `server.allowed_root_protected` plus the shared base checks; delete audit records go through the audit client and no audit path setting exists.
 
-Bearer-token constraint: every HTTP MCP server carries its own server-side `auth_token`
-as an `"${ENV:...}"` reference, and the agent presents the matching token from
-`agent.toml`'s `[mcp_servers.*].auth_token`. Both sides must resolve to one shared-secret
-value, so the agent and the server reference the same environment variable
-
 ### git-mcp key ownership
 
 - `config/git_mcp_server.toml` — `GitConfig` (`scripts/mcp_servers/git/git_models.py`): `allowed_repo_paths`, `allowed_remote_urls`, `read_only`, `protected_branches`, `allow_detached_head`, `max_log_entries`, `pull_timeout`, `push_timeout`, `termination_grace_seconds`, `final_wait_seconds`, `auth_token`, plus the `dedup` and `control` tables the shared server layer reads.
 - Window keys: `termination_grace_seconds` and `final_wait_seconds` are the two bounded windows of the write termination sequence (`SIGTERM` to the process group, the grace window, `SIGKILL` escalation, the bounded final wait), so each must be a positive number. Code default 3.0 each, shipped value 3.0 each. An absent key or an explicit `None` resolves to the documented default — these are optional-real fields, so `None` is the reading that means "not set", not a contract violation — while an explicit `0` or a negative value is refused at load, naming the field path and the rule, never the configured value. The reconciliation query bound `GitConfig.query_window()` computes from `pull_timeout`/`push_timeout` plus these two windows, so a remote that does not answer cannot hold the per-repository lock past the envelope the caller was given.
-- Config load is the stage that reports the root-list rule, so the operator sees the violation before the server starts: each `allowed_repo_paths` entry must be absolute and already canonical, must not repeat an earlier entry, and must name a path that exists at load; a leading `~` is canonicalized at load. A relative entry, a duplicate, or a nonexistent path is refused at load. The failure names the field path and the rule it violated, never the configured value. The canonical form stored at load is what the posture, availability, and request-time stages read, so no later stage re-normalizes the list; the fail-closed rule itself is stated once in [mcp_05_01](mcp_05_01_access-control-and-allowlists.md).
-- Remote list: `allowed_remote_urls` holds remote identities compared through the canonical identity form, not stored strings matched as written, and only the accepted forms can match (see [mcp_05_01](mcp_05_01_access-control-and-allowlists.md) for the accepted forms and their reason). A value in an unaccepted form is never matched, so the list stays fail closed.
+- The `allowed_repo_paths` and `allowed_remote_urls` rules (enforced at config load and at authorization) are stated in [mcp_05_01](mcp_05_01_access-control-and-allowlists.md).
 
 ### The `[dedup]` key contract
 
@@ -148,9 +140,8 @@ refuses to start the server, while the posture check `common.auth_token` reports
 absent-key-only rule closes.
 
 **Sandbox note:** `shell_sandbox_backend` in `config/shell_mcp_server.toml` is a plain config
-parameter; no profile switches it automatically. The only accepted backend is
-`"firejail"`: an empty, `"none"`, or unrecognized value is rejected, and if the binary is
-not on `PATH` the server raises `RuntimeError` at init (`scripts/mcp_servers/shell/shell_service_static_helpers.py` `init_sandbox`).
+parameter; no profile switches it automatically. Accepted values and startup behavior:
+[mcp_05_02](mcp_05_02_auth-profiles-and-sandboxing.md#sandbox-backend-shell-mcp).
 
 ## Keywords
 

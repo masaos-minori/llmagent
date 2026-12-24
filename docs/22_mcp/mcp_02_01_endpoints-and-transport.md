@@ -16,12 +16,6 @@ related:
 
 # MCP Protocol and Transport: Endpoints and Transport
 
-## Purpose
-
-To document the shared MCP protocol. It covers HTTP formats, common types, authentication, response size, audit logs, and error formats.
-
----
-
 ## Common Endpoints (All Servers)
 
 | Endpoint | Method | Description |
@@ -30,7 +24,7 @@ To document the shared MCP protocol. It covers HTTP formats, common types, authe
 | `/v1/tools` | GET | List available tools and descriptions |
 | `/health` | GET | Health check |
 
-All servers expose these endpoints. The `/health` response varies by server (see [Server-specific health](./mcp_02_02_startup-modes-and-health.md)).
+The `/health` response varies by server (see [Server-specific health](./mcp_02_02_startup-modes-and-health.md)).
 
 No server defines a route beyond these three, and none has an operation-specific execution route — every tool runs through the single `POST /v1/call_tool` path below.
 
@@ -43,7 +37,7 @@ No server defines a route beyond these three, and none has an operation-specific
 ``` http
 POST /v1/call_tool
 Content-Type: application/json
-Authorization: Bearer <token>   (auth_token is mandatory and non-empty for every MCP server, which refuses to start without it; see attach_auth_middleware() below)
+Authorization: Bearer <token>   (mandatory; see Authentication below)
 X-Session-Id: <session_id>      (injected by ToolExecutor)
 
 {"name": "tool_name", "args": {"key": "value"}}
@@ -52,8 +46,6 @@ X-Session-Id: <session_id>      (injected by ToolExecutor)
 `X-Session-Id` is set during agent startup via `ToolTransportInvoker.set_session_id()` and refreshed whenever the agent's active session id changes (session restore, new-session clear). It is injected into all POST requests by `HttpTransport.call()`. If a session-id change is not followed by a refresh, tool calls keep the previous session's id and server-side audit attribution is wrong for the rest of the run.
 
 `X-Request-Id` is injected as a UUID in the response headers by the server's authentication middleware. A 401 rejection response is returned without the header.
-
-Every MCP server registers that middleware and enforces the `Authorization` header (see `mcp_06_14_mcp-authentication-setup.md`).
 
 ### Correlation Keys
 
@@ -72,17 +64,11 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 {"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true, "write_outcome": "", "error_type": ""}
 ```
 
-`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`, plus the optional `write_outcome` field carrying the closed-vocabulary write outcome (empty default when no outcome was classified; vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#write-outcomes)) and the `error_type` field carrying the code the server reported, which is empty when the server reported nothing. A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the code vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
+`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`scripts/mcp_servers/models.py`) are shared by all MCP servers. `CallToolResponse` carries `result`, `is_error`, the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`, plus the optional `write_outcome` field carrying the closed-vocabulary write outcome (empty default when no outcome was classified; vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#write-outcomes)) and the `error_type` field carrying the code the server reported, which is empty when the server reported nothing. A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the code vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 
 ### Idempotency Key for Side-Effecting Calls
 
-`POST /v1/call_tool` is the single execution path for every tool. Side-effecting calls (operations that mutate state) must carry an `X-Idempotency-Key` request header. The shared request boundary rejects a keyless side-effecting call before dispatch; read-only keyless calls stay allowed. The set of side-effecting tools is defined centrally rather than per-server, so the same header requirement applies to every server.
-
----
-
-## Request and Response Models
-
-`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`result`, `is_error`, and the optional `write_outcome` and `error_type`) are shared by all MCP servers so that the request/response structure is identical across servers. `error_type` carries the code the server decided, which is a member of the closed code vocabulary, and `tool`, `transport`, and `routing` are the classes the Agent records when the server reported nothing. Definitions: `scripts/mcp_servers/models.py`; the vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
+Side-effecting calls (operations that mutate state) must carry an `X-Idempotency-Key` request header. The shared request boundary rejects a keyless side-effecting call before dispatch; read-only keyless calls stay allowed. The set of side-effecting tools is defined centrally rather than per-server, so the same header requirement applies to every server.
 
 ---
 
@@ -90,11 +76,11 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 
 ### Response shape
 
-The response is an object with the envelope key `schema_version` (returned by all servers) and a `tools` list. The fields of each entry, which are required, which are optional, and which the server injects, are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md); the availability fields (`enabled`, `disabled_reason`, `config_dependent`) are defined in [Tool Runtime Availability Metadata](./mcp_03_06_tool-runtime-availability-metadata.md). The declared scope is resolved into `ToolSpec.resource_scopes` at call time by `shared/resource_scope.py::resolve_resource_scopes()`.
+The response is an object with the envelope key `schema_version` (returned by all servers) and a `tools` list, with no top-level `capabilities` key (`build_tools_response()` returns only these two). The fields of each entry, which are required, which are optional, and which the server injects, are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md); the availability fields (`enabled`, `disabled_reason`, `config_dependent`) are defined in [Tool Runtime Availability Metadata](./mcp_03_06_tool-runtime-availability-metadata.md). The declared scope is resolved into `ToolSpec.resource_scopes` at call time by `shared/resource_scope.py::resolve_resource_scopes()`.
 
 ### Query parameters
 
-`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`). The response carries no top-level `capabilities` key; `build_tools_response()` returns only `schema_version` and `tools`.
+`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`).
 
 The startup drift verification and its FATAL outcome are described in [mcp_06_09](./mcp_06_09_startup-validation-behavior-tool_definitions_strict.md).
 
@@ -131,7 +117,7 @@ Every field is a closed-vocabulary value or an opaque identifier. No response ca
 |---|---|
 | `complete` | the stored result is available in full |
 | `secure_reference` | the result is represented by an opaque external reference |
-| `redacted_preview` | only a redacted preview is stored; `result_sha256` and `result_size_bytes` still describe the full result |
+| `redacted_preview` | only a redacted preview is stored |
 | `replay_unavailable` | no stored result exists, so a failed call reports the class and the code recorded in `result_code`, and the caller must not re-run the tool |
 
 `result_sha256` and `result_size_bytes` always describe the full serialized result, whatever the class.
@@ -168,9 +154,9 @@ All MCP servers inherit from `MCPServer`. Subclasses declare their identity (`se
 
 Contracts owned by the base class:
 
-- **Health**: `health()` returns `(health_dict, http_status)`; HTTP 200 if `ready=True`, 503 if `ready=False`. The health dict carries `status` (`ok` / `degraded`), `ready`, `liveness`, `restart_recommended`, `operator_action_required`, `dependencies`, and `details`. The base implementation always reports `ok` / ready; every MCP server overrides it and builds its response with `make_health_response(deps, details)` (`mcp_servers/health_response.py`). See [mcp_02_02](./mcp_02_02_startup-modes-and-health.md) for details.
+- **Health**: `health()` returns `(health_dict, http_status)`. The base implementation always reports `ok` / ready; every MCP server overrides it and builds its response with `make_health_response(deps, details)` (`mcp_servers/health_response.py`). Fields and status codes: [mcp_02_02](./mcp_02_02_startup-modes-and-health.md#standard-health-response-semantics).
 - **Loopback-only binding**: `run_http()` raises `ValueError` before binding if `http_host` is not `"127.0.0.1"` or `"::1"`. Every internal MCP server binds to loopback only, with no override. The bound socket address is verified to be loopback again immediately after startup (defense-in-depth, independent of the pre-bind check).
-- **Authentication**: `attach_auth_middleware(app, token)` rejects requests without a matching `Authorization: Bearer <token>` header with HTTP 401. An empty `token` is also fail-closed in the middleware: every request gets 401 and no accept-all opt-out exists (Explicit in code — scripts/mcp_servers/server.py `attach_auth_middleware`). Every MCP server additionally refuses to start with an empty `auth_token` (`require_auth_token()`), and `McpServerConfig` construction-time validation and `agent.startup_validation`'s "MCP authentication check" reject it before the agent calls a server.
+- **Authentication**: `attach_auth_middleware(app, token)` rejects requests without a matching `Authorization: Bearer <token>` header with HTTP 401. An empty `token` is also fail-closed in the middleware: every request gets 401 and no accept-all opt-out exists (Explicit in code — scripts/mcp_servers/server.py `attach_auth_middleware`). Every MCP server additionally refuses to start with an empty `auth_token` (`require_auth_token()`), and `McpServerConfig` construction-time validation and `agent.startup_validation`'s "MCP authentication check" reject it before the agent calls a server. Token setup: `mcp_06_14_mcp-authentication-setup.md`.
 - **Tool listing**: every server's `/v1/tools` handler annotates its own `TOOL_LIST` and passes it to `build_tools_response()`.
 - **Control paths**: the control API middleware is registered after the tool-auth middleware, so it runs first and control paths are answered there and never reach tool authentication. Control paths use a separate control credential, and their response vocabulary is the shared call-state contract rather than a per-server shape. A server whose control token is empty keeps serving tool paths with its own token; only the control paths are closed.
 - **Response size**: the server side applies no size limit and appends no truncation notice ([mcp_02_02](./mcp_02_02_startup-modes-and-health.md#response-size)).

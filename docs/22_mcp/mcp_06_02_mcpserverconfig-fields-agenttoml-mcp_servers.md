@@ -31,11 +31,8 @@ credentials, and merges the configured `env` on top of it.
   from its own `[mcp_servers.<key>]` section name, plus only the variables its own
   `credential_env` declares. Another server's tokens are never present in a child's environment,
   and `GITHUB_TOKEN` reaches a child only when that server declares it.
-- The derived tokens are not a convenience: each server's `auth_token =
-  "${ENV:MCP_<KEY>_AUTH_TOKEN}"` is resolved inside the child, so the child must carry its own
-  token or the server refuses to start.
-- Control-token resolution is tolerant, so an unset or empty variable does not stop the server —
-  it closes only that server's control paths, and tool authorization keeps its own behavior.
+- Each server's `auth_token = "${ENV:MCP_<KEY>_AUTH_TOKEN}"` is resolved inside the child, so
+  the child must carry its own token or the server refuses to start.
 - A variable outside the fixed runtime set reaches one server only through that server's own
   `env` or `credential_env`.
 - Declared `env` entries are filtered before the child sees them: a key matching the

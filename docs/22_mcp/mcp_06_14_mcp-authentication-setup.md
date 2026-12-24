@@ -26,9 +26,7 @@ the deployment document.
   - Use environment variable injection or secret management (e.g., files under `conf.d/`) instead of hardcoding secrets in configuration files.
   - Every HTTP MCP server (including mdq-mcp and web-search) uses one variable on both sides: the agent's `[mcp_servers.<key>].auth_token` and the server's own `auth_token` in `config/<server>_mcp_server.toml` resolve the same `MCP_<SERVER_KEY>_AUTH_TOKEN` value. A server refuses to start when the value is empty or the variable is unset, so deploy binaries and configuration together (see `mcp_05_05_mdq-enforcement-and-lockdown.md`).
 
-- Restart the agent process (do NOT use `/reload`)
-  - `/reload` does not change `[mcp_servers.*]` at runtime — changes to MCP server definitions require a full agent restart.
-  - Automatic restarts of subprocess-mode servers (`ensure_ready()` on the next tool dispatch) use the existing startup configuration and do not apply pending changes.
+- Restart the agent process (do NOT use `/reload`; see below)
 
 - Verify with `/mcp status`
   - Ensure all servers show an `OK` status.
@@ -85,7 +83,7 @@ it is written.
 
 **Symptom:** Changes to `auth_token` in the config are not reflected after running `/reload`.
 
-**Cause:** `/reload` never modifies `[mcp_servers.*]` at runtime. Changes to MCP server definitions (URLs, authentication tokens, startup modes, transports, commands, environments) always require a full agent restart.
+**Cause:** `/reload` never modifies `[mcp_servers.*]` at runtime. Changes to MCP server definitions (URLs, authentication tokens, startup modes, transports, commands, environments) always require a full agent restart. Automatic restarts of subprocess-mode servers (`ensure_ready()` on the next tool dispatch) use the existing startup configuration and do not apply pending changes.
 
 **Solution:** Stop and restart the agent process to apply new authentication settings.
 

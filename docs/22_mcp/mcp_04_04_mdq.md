@@ -33,7 +33,7 @@ Tool membership and risk tiers: [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ow
 
 - `include_globs` / `exclude_globs` apply to all four indexing scans.
 - `max_file_bytes`: a larger file is skipped with a warning and is not indexed. The gate measures bytes on disk before the file is read; the decoded-character count of a file is a separate measure reported by the per-file outcome record and never gates indexing, so a multi-byte file can exceed the byte gate while reading shorter in characters. (Compatibility: this key was renamed from `max_file_chars`; a deployed configuration still using the old key fails startup validation, so the configuration file and the code must be updated in the same change.)
-- `max_chunk_chars`: content is truncated before `content_hash` is calculated, so the stored hash covers the stored content. The hash of the section before truncation is kept as `section_content_hash`, and the truncation flag and the original character count are recorded beside the stored character count, so a truncated section stays distinguishable. Each hash covers a different input: `documents.source_content_hash` covers the bytes read from the file, `documents.path_mtime_fingerprint` covers the path and mtime identity input, `chunks.section_content_hash` covers the section before truncation, and `chunks.content_hash` covers the stored content. No column named `content_hash` holds a hash of anything other than content.
+- `max_chunk_chars`: content is truncated before `content_hash` is calculated. The hash of the section before truncation is kept as `section_content_hash`, and the truncation flag and the original character count are recorded beside the stored character count, so a truncated section stays distinguishable. Each hash covers a different input: `documents.source_content_hash` covers the bytes read from the file, `documents.path_mtime_fingerprint` covers the path and mtime identity input, `chunks.section_content_hash` covers the section before truncation, and `chunks.content_hash` covers the stored content. No column named `content_hash` holds a hash of anything other than content.
 - `max_snippet_chars` truncates search snippets.
 - `search_timeout_sec`: a timed-out `search_docs` call stops its worker through the progress-handler stop event and waits for it inside the bounded drain interval (`DRAIN_INTERVAL_SEC`, module constant); the call is reported with the code `timeout` and the worker's connection is closed by the worker before the caller returns. A worker that does not stop inside the drain interval is left to release its own connection, and the connection an interrupted search holds is never reused by another search. See `mcp_05_05_mdq-enforcement-and-lockdown.md` for the enforcement boundary.
 
@@ -74,7 +74,7 @@ All tools receiving paths enforce fail-closed authorization via `allowed_dirs`. 
 | `index_paths` | Directory/File to index | `authorize_path()` raises `MdqAuthorizationError` if outside `allowed_dirs` |
 | `refresh_index` | Path to refresh | Path authorization; raises `MdqAuthorizationError` if any path is denied |
 | `outline` | File to outline | `authorize_path()` raises `MdqAuthorizationError` if outside `allowed_dirs` |
-| `search_docs` | `source_path` of indexed chunks (authorized in SQL before `COUNT`, ranking, and `LIMIT`) | Chunks outside the canonicalized `allowed_dirs` roots are excluded by the query predicate — they are not counted and cannot fill a result slot; `matched_count` is the authorized count. Empty `allowed_dirs` matches no row (fail-closed) |
+| `search_docs` | `source_path` of indexed chunks (authorized in SQL) | Chunks outside the canonicalized `allowed_dirs` roots are excluded by the query predicate (see Query boundary contract). Empty `allowed_dirs` matches no row (fail-closed) |
 | `get_chunk` | `source_path` of chunk to retrieve (re-checked upon reading) | Raises `MdqAuthorizationError` if outside `allowed_dirs` |
 | `grep_docs` | Explicitly specified path, or the authorized set of all indexed `source_path`s (re-checked upon reading) | An unauthorized explicit path rejects the entire call with `MdqAuthorizationError`; with no filter, unauthorized paths are silently excluded |
 
@@ -93,7 +93,8 @@ The read paths report their consistency state as structured metadata, and the di
 
 - `path_prefix` compares the literal prefix with a path-separator boundary (`%` and `_` in the prefix are data, not wildcards), and the filter is authorized before the query is built.
 - `tag_filter` matches whole JSON array values, so a similar tag does not match.
-- `matched_count` is the authorized count reported by the predicate before any `LIMIT`; the response reports matched and shown counts separately when limiting hides rows.
+- `matched_count` is the authorized count reported by the predicate before any `LIMIT`. The response header shows a definitive count ("N found") only when no filtering occurs (match count equals shown count); otherwise it distinguishes "matched" from "shown" and does not claim the limited count is the total.
+- `effective_limit = min(request limit, server max_results_limit)` is applied directly to the SQL `LIMIT` clause, so a large requested `limit` never fetches more rows than the server setting.
 - Each search owns one connection through `db.helper.SQLiteHelper`, cancelled through the progress-handler stop event within the bounded drain; active searches are capped at `MAX_ACTIVE_SEARCHES`, the existing per-server concurrency convention (`DEFAULT_PER_SERVER_CONCURRENCY`).
 - The raw query text never reaches the response, the metadata, or the persistent log line: the hashed identifier from `hash_query_value()` is used instead.
 
@@ -131,11 +132,13 @@ Administrator diagnostics stay on the existing runtime-availability diagnostics 
 
 The error vocabulary is one closed set of lowercase-snake codes, recorded in `mcp_02_03_audit-logging-and-errors.md`: `validation_error`, `authorization_error`, `tool_disabled`, `not_found`, `database_unavailable`, `consistency_error`, `timeout`, and `unexpected_error`. `timeout` is reserved for the search path and is resolved from the cause of the exception it raises (a `TimeoutError` cause maps to `timeout` in `scripts/mcp_servers/mdq/mdq_error_codes.py`); `tool_disabled` has no exception class and is produced by the dispatch boundary. `unexpected_error` covers a failure with no mdq exception class. A code never carries exception text, SQLite detail, or a path, and `error_type` in an audit record is one of these codes rather than an exception class name.
 
-Search-path classification is by cause, not by swallowing: a rejected FTS5 query syntax resolves to `validation_error`, an index-consistency failure (missing table, corruption) resolves to `consistency_error` and is not retryable, a busy or locked database resolves to `consistency_error` and is retryable, and an interrupted statement resolves to `timeout`. A malformed FTS5 query is no longer reported as a successful zero-result response.
+Search-path classification is by cause, not by swallowing: a rejected FTS5 query syntax resolves to `validation_error`, an index-consistency failure (missing table, corruption) resolves to `consistency_error` and is not retryable, a busy or locked database resolves to `consistency_error` and is retryable, and an interrupted statement resolves to `timeout`. A malformed FTS5 query is not reported as a successful zero-result response.
 
 Tool-domain failures return HTTP 200 with `is_error=true` and the code, per `mcp_02_01_endpoints-and-transport.md`, so they count as transport successes in the health registry and are not retried; retry classification applies only to transport failures (see `mcp_03_03_transport-and-health.md`). The exception handlers render the transport response only.
 
 ### Guard and postcondition coverage
+
+mdq-mcp is a high-risk category (path-authorized document access).
 
 - **Agent approval:** not applicable server-side; mdq enforces only its own technical constraints (Bearer token, `allowed_dirs`).
 - **Common guard:** the Path Control table is the common guard and the traversal- and symlink-containment reference implementation the cross-cutting policy measures the other high-risk servers against.
@@ -158,20 +161,11 @@ Tool-domain failures return HTTP 200 with `is_error=true` and the code, per `mcp
 | GFM Tables | No | Stored as plain text within the parent section |
 | Inline HTML Tags | No | Treated as plain text |
 
-> Frontmatter `tags` real-data storage and `search_docs` `tag_filter` support are described under "Stored data" above; this table covers heading/structural features only.
-
 The fence-content exclusion is a retrieval scope decision, stated by the parser feature list, the two tool descriptions, and this table.
-
-### Search Result Limits
-
-- **Effective SQL limit:** `effective_limit = min(request limit, server max_results_limit)` is applied directly to the SQL `LIMIT` clause, so a large requested `limit` never fetches more rows than the server setting.
-- **Count display:** the response header shows a definitive count ("N found") only when no filtering occurs (match count equals shown count). When filtering occurs it distinguishes "matched" from "shown" and does not claim the limited count is the total.
 
 ### Audit `detail` Metadata
 
-The audit `detail` field is built from structured metadata (a `(text, metadata)` tuple) returned by each `MdqService` method, not by parsing output text, so audit values stay consistent when output wording changes. It carries result, shown, indexed, skipped, deleted, and failed counts and a `truncated=true` flag where applicable; for the indexing tools the counts recorded in the audit detail are the path-level unit described under "Indexing outcomes and counters" — the file-level counters stay in the structured metadata the service returns and are not added to the audit record; for `get_chunk`, `truncated=true` is the `truncated` field of the structured metadata the service returns, not a value read from the `"[Truncated"` marker in the output text (the fields are named under Input contract). For the indexing tools it also carries the request's own path count and the authorized root as a hash, because the metadata carries counts only and the root path itself must not reach the record.
-
-`detail` carries no exception-class names and `error_type` carries a code from the closed error-code vocabulary above, not an exception class name. The record is emitted from the single audit boundary in `call_tool()`, not from an exception handler.
+The audit `detail` field carries no exception-class names. It is built from structured metadata (a `(text, metadata)` tuple) returned by each `MdqService` method, not by parsing output text, so audit values stay consistent when output wording changes. It carries result, shown, indexed, skipped, deleted, and failed counts and a `truncated=true` flag where applicable; for the indexing tools the counts recorded in the audit detail are the path-level unit described under "Indexing outcomes and counters" — the file-level counters stay in the structured metadata the service returns and are not added to the audit record; for `get_chunk`, `truncated=true` is the `truncated` field of the structured metadata the service returns, not a value read from the `"[Truncated"` marker in the output text (the fields are named under Input contract). For the indexing tools it also carries the request's own path count and the authorized root as a hash, because the metadata carries counts only and the root path itself must not reach the record.
 
 ### Dry-Run Preview
 
@@ -184,8 +178,6 @@ The approval preview for these two tools shows the common root of the requested 
 ---
 
 ## Verification
-
-The sections above state the contract. This section lists how readiness is evidenced.
 
 ### Production-readiness criteria
 
@@ -200,10 +192,6 @@ Criteria are satisfied by a named module or unmeasured; the status vocabulary an
 ### Measured scale
 
 The dimensions are chunk count, database size, chunk length, and concurrency; p50, p95, and p99 come from `tests/mcp_servers/mdq/test_mdq_benchmark.py`, and values come from a run outside xdist, where the plugin measures.
-
-## Layered protection coverage
-
-mdq-mcp is a high-risk category (path-authorized document access) and the traversal- and symlink-containment reference implementation for the common guard. Its per-layer coverage (agent approval, common guard, command-specific guard, postcondition verification, audit) is stated once in "Guard and postcondition coverage" above. The layer definitions are in [security_02](../91_security/security_02_high-risk-tool-common-policy.md).
 
 ## Keywords
 

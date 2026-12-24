@@ -21,17 +21,9 @@ Default `true`: write tools are disabled. When `true`: `git_add`, `git_commit`, 
 
 ## Authentication (`auth_token`)
 
-A non-empty `auth_token` is mandatory for every enabled MCP server entry —
-there is no environment or profile in which an empty token is accepted.
-`McpServerConfig._validate_auth_token()` (`scripts/shared/mcp_config.py`) raises
-`ValueError` at config-load time if `auth_token` is empty, unless the server is
-disabled (`startup_mode="none"`).
+A non-empty `auth_token` is mandatory for every enabled MCP server entry, including mdq-mcp; there is no environment or profile in which an empty token is accepted. The server requires an `Authorization: Bearer <token>` header; a missing or mismatched token returns HTTP 401. Each server verifies the token from its own server-side `auth_token`, resolved from the same environment variable the agent configuration uses. Use environment-variable injection (`"${ENV:VAR_NAME}"`) rather than a literal secret in the TOML file; setup steps are in [mcp_06_14](./mcp_06_14_mcp-authentication-setup.md). mdq-mcp applies its `allowed_dirs` path authorization only after authentication (see [mcp_05_05](./mcp_05_05_mdq-enforcement-and-lockdown.md)).
 
-The server requires an `Authorization: Bearer <token>` header; a missing or mismatched token returns HTTP 401. Applies to: All HTTP MCP servers, including mdq-mcp (configured per server via `McpServerConfig.auth_token`). Each server verifies the token from its own server-side `auth_token`, resolved from the same environment variable the agent configuration uses; every HTTP MCP server refuses to start when that value is empty, so an empty or missing token cannot leave it unauthenticated. mdq-mcp applies its `allowed_dirs` path authorization only after authentication (see `mcp_05_05_mdq-enforcement-and-lockdown.md`).
-Use environment-variable injection (`"${ENV:VAR_NAME}"`) rather than a literal
-secret in the TOML file — see section 2.5 (MCP Authentication Tokens) of the deployment document for the current setup steps.
-
-**Enforcement Point:** An empty `auth_token` is rejected unconditionally: `McpServerConfig` construction itself rejects it, the shell, github, file-read, file-write, file-delete, and mdq servers refuse to start when their own server-side value is empty, and Agent startup records a FATAL `mcp_auth` outcome for any enabled `[mcp_servers.*]` entry with an empty `auth_token` (a disabled entry, `startup_mode="none"`, is exempt). Each server also reports `common.auth_token` in its own Security Posture as `warning` when the value is empty, so the gap stays visible on `/health`. `shell_sandbox_backend == "none"` is rejected by shell-mcp's own posture check (see [mcp_04_02_file-write-file-delete-shell.md](./mcp_04_02_file-write-file-delete-shell.md)).
+**Enforcement Point:** An empty token is rejected at three places: `McpServerConfig._validate_auth_token()` (`scripts/shared/mcp_config.py`) raises `ValueError` at config-load time (a disabled entry, `startup_mode="none"`, is exempt); every HTTP MCP server refuses to start when its own server-side value is empty; and Agent startup records a FATAL `mcp_auth` outcome for any enabled `[mcp_servers.*]` entry with an empty `auth_token`. Each server also reports `common.auth_token` in its own Security Posture as `warning` when the value is empty, so the gap stays visible on `/health`.
 
 **Reload Boundary:** `/reload` does not re-run these checks nor apply `auth_token` changes to running MCP servers — token changes always require a restart (see [Configuration: Hot-reload eligibility](../23_agent/agent_08_01_configuration-loading-agent-config.md#configuration-file-ownership)). Production authentication validation is performed only at startup; there are no runtime paths to weaken or bypass this.
 
@@ -56,7 +48,7 @@ Every limit below is set by the owning server; values are owned by the server co
 | `none` | No isolation | No | Rejected by shell-mcp itself: `init_sandbox()` raises `RuntimeError` and the `server.sandbox_backend` posture check reports `failed`, so shell-mcp refuses to bind and Agent startup aborts, regardless of environment |
 
 - The code default and the checked-in `config/shell_mcp_server.toml` value are both `"firejail"`, which prepends `["firejail", "--private", "--net=none", "--noroot", "--"]` to `argv`. With `"none"` only `RLIMIT_*` resource limits would apply.
-- An unrecognized backend value is also rejected as unsupported by the same posture check.
+- An empty or unrecognized backend value is also rejected as unsupported by the same posture check. `init_sandbox()` is in `scripts/mcp_servers/shell/shell_service_static_helpers.py`.
 
 Installing firejail: `sudo apt-get install firejail` (Debian/Ubuntu) or `apk add firejail` (Alpine). Verify: `firejail --version`.
 

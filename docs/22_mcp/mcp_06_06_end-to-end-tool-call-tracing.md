@@ -60,15 +60,14 @@ Agent side `args_hash` is the same value in the audit records and in `tool_call_
 argument hash, so `args_hash` is not a join key between the ledger and the audit store, and those
 two join through `idempotency_key_hash`. The GitHub records carry `phase` directly: `intent` before
 the API call, `completion` after an applied
-write (`_write_github_audit_log()` in `scripts/mcp_servers/github/github_service_security.py`). The two phases of one
-operation are the record shape described in
-[mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), which owns the shape.
+write (`_write_github_audit_log()` in `scripts/mcp_servers/github/github_service_security.py`). The two-phase record
+shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format).
 
 ## Identity Fields in the Audit Trace
 
 | Field | Content |
 |---|---|
-| `idempotency_key_hash` | Hash of the uuid7 logical call id, carried hashed and never raw. The transport carries the raw id as `X-Idempotency-Key` and the durable store keys on it ([db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md)). |
+| `idempotency_key_hash` | Hash of the uuid7 logical call id, never raw (see above). |
 | `call_id` | The same logical call id, named `call_id` on the preparation-phase execution context (`tool_call_identity._logical_call_id()` in `scripts/agent/tool_call_identity.py`). It is the sole key of the `tool_call_state` row and the `call` field of a GitHub dedicated audit record; nothing is derived from other ids. |
 | `turn_id` | The turn id the call belongs to. |
 | `task_id` | The workflow task id, on audit events and on the `transport_failure` diagnostic record. |
@@ -108,13 +107,13 @@ Example line (synthetic values) — a replayed completed-hit served from the dur
 Retry of failed tool call blocked: 'shell_run'
 ```
 
-> **Note:** `McpServerHealthRegistry` (`shared/mcp_health.py`) only tracks transport availability. Tool-layer errors (`error_type=tool`) do not affect the McpServerHealthRegistry state — only transport failures (`error_type=transport`) affect the server's health state.
+> **Note:** only transport failures affect `McpServerHealthRegistry` state, not tool-layer errors (see [mcp_06_10](./mcp_06_10_health-reasons-and-error-kinds.md#tool-errors-and-transport-errors)).
 
 ---
 
 ## Serialization of Side Effects
 
-When a round contains tools with side effects (write operations), the scheduler groups them together to prevent concurrent modifications. This is intentional behavior for safety, though it reduces concurrency.
+When a round contains tools with side effects (write operations), the scheduler groups them together to prevent concurrent modifications and race conditions on shared resources. This is intentional, though it reduces concurrency.
 
 **Serialization Triggers:**
 
@@ -125,10 +124,9 @@ When a round contains tools with side effects (write operations), the scheduler 
 | `resource_read_write_conflict` / `resource_write_write_conflict` | Multiple tool calls have overlapping `resource_scopes` (exact match, or filesystem scope ancestor/descendant relationship) and at least one is a write | All tool calls in the conflicting component are executed serially |
 | `global_write_scope` | Multiple writes without a specific scope (each is treated as occupying the synthetic `global:write` scope) | The scope-less writes are executed serially |
 
-**Log Format:** `ROUND_SERIALIZATION: triggered by <tool> (<reason>) — <N> tools serialized in this round`. `/mcp status` summarizes the serialization events of the current session.
+**Log Format:** `ROUND_SERIALIZATION: triggered by <tool> (<reason>) — <N> tools serialized in this round`.
 
-**Why this information is important:**
-While serialization reduces concurrency, it prevents race conditions on shared resources. Before attempting to optimize concurrency, check the serialization logs to identify which tools and scopes are most frequently causing grouping.
+Before attempting to optimize concurrency, check the serialization logs to identify which tools and scopes most frequently cause grouping.
 
 **Serialization Statistics:**
 

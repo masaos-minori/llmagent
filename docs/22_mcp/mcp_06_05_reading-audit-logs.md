@@ -19,7 +19,7 @@ Audit records are rows in the `audit.sqlite` store. Every consumer appends throu
 
 - `audit.sqlite`, whose write owner is the single Audit Writer process: Agent and MCP processes reach it as clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md)).
 - Store identity, the append-time stamped fields, and the operator resolution runbook are owned by [db_10](../41_db/db_10_audit_store.md); the per-store attributes are in [db_08](../41_db/db_08_active_databases.md).
-- The canonical audit query interface is the bounded read path the Audit Writer serves on its maintenance socket, and the operator commands below are that interface. The whitelist, the closed statement templates, and the reply field contract are owned by [db_10](../41_db/db_10_audit_store.md); this document states the operator surface only.
+- The canonical audit query interface is the bounded read path the Audit Writer serves on its maintenance socket, and the operator commands below are that interface. The whitelist, the closed statement templates, and the reply field contract are owned by db_10; this document states the operator surface only.
 
 ## Identifying a record
 
@@ -52,7 +52,7 @@ The operator surface is one command per process, run through the Audit Writer's 
 
 ## Application logs
 
-A server's application log (`<log_dir>/<server>-mcp.log`) and the Agent's `agent.log` are operational logs: they carry the counted-failure warning line a consumer reports, not an audit record. An audit record is not written to any application log, so a log file is never the source for audit evidence. The rag pipeline server is the single naming exception: its log file is `<log_dir>/rag-mcp.log`, not `<log_dir>/rag-pipeline-mcp.log`.
+A server's application log (`<log_dir>/<server>-mcp.log`) and the Agent's `agent.log` are operational logs: they carry the counted-failure warning line a consumer reports, not audit records, so a log file is never the source for audit evidence. The rag pipeline server is the single naming exception: its log file is `<log_dir>/rag-mcp.log`, not `<log_dir>/rag-pipeline-mcp.log`.
 
 ---
 

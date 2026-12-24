@@ -14,14 +14,12 @@ related:
 
 ## Health Probes
 
-### Health Probes
-
 ```bash
 # Each probe presents that server's own Bearer token, taken from the environment variable referenced by auth_token in config/agent.toml
 curl -s -H "Authorization: Bearer ${MCP_<SERVER_KEY>_AUTH_TOKEN}" http://127.0.0.1:<server_port>/health | jq
 ```
 
-Base response shape: `{"status":"ok","ready":bool,"liveness":true,"restart_recommended":false,"operator_action_required":false,"dependencies":{},"details":{}}`. Server-specific unmet conditions appear in `dependencies` (for example `github_token`, `embed_url`, `db_file`, `git`, `filesystem`) and server-specific state in `details`. For `rag-pipeline-mcp`, `dependencies.embed_url` is `"not configured"` when no embedding URL is set, or `"unreachable"` when the URL is set but the embedding server cannot be reached.
+Server-specific unmet conditions appear in `dependencies` (for example `github_token`, `embed_url`, `db_file`, `git`, `filesystem`) and server-specific state in `details`; body fields and per-server content are defined in [mcp_02_02](mcp_02_02_startup-modes-and-health.md#standard-health-response-semantics).
 
 `/health` is authenticated like every other route: a server answers `401` to a probe without a matching Bearer header, which is an authentication failure, not an unhealthy server. This applies to every HTTP MCP server, including mdq-mcp. Real tokens must never be pasted into shell history or documents; export them from the environment.
 
@@ -31,10 +29,6 @@ Base response shape: `{"status":"ok","ready":bool,"liveness":true,"restart_recom
 - **HTTP 503**: Server has dependency or Security Posture failures (`status="degraded"`, `ready=false`)
 
 The mcp subcommand's `status` action (`McpStatusService.probe_all()`) reads both the HTTP status code and the `restart_recommended`/`operator_action_required` fields in the response body. The `health_reason` column is the first readiness reason code derived from the body (see [mcp_06_10_health-reasons-and-error-kinds.md](mcp_06_10_health-reasons-and-error-kinds.md), Display Reason). This is for display only and does not trigger automatic restarts (see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md) for manual recovery).
-
-### Degraded responses
-
-A degraded server returns HTTP 503 with `status="degraded"`, `ready=false`, and a server-specific unmet condition in `dependencies` (for example `{"embed_url": "unreachable"}` for rag-pipeline-mcp when the embedding URL is configured but unreachable). The mcp subcommand's `status` action reports the first readiness reason code in `health_reason`.
 
 ## Verification via /v1/tools
 

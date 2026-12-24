@@ -15,13 +15,9 @@ related:
 
 ## Overview
 
-MCP tools can declare arbitrary capability metadata. A capability is a string in the format `{domain}.{action}` or `{domain}.{subdomain}.{action}`, indicating which domain and what action a tool can perform.
+MCP tools can declare arbitrary capability metadata. A capability is a string indicating which domain and what action a tool can perform.
 
 This naming convention is **optional**; existing tools are not required to adopt it. Discovery services allow the absence of this field ([see mcp_tool_discovery.py](mcp_03_06_tool-runtime-availability-metadata.md)).
-
-See [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md): Describes ownership and routing roles for `ToolRegistry` (distinct from the capability naming convention in this document).
-
-See [mcp_07_tool_schema_export_policy.md](mcp_07_tool_schema_export_policy.md): Describes the canonical name for `TOOL_LIST` exports (distinct from the capability naming convention in this document).
 
 ## Naming Convention
 

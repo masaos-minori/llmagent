@@ -28,23 +28,13 @@ The `_ServerLifecycleRouter` facade (`agent/lifecycle_router.py`) delegates thes
 
 ### Adding a new tool
 
-#### How to safely add a new tool
-
-When adding a new tool, follow the standard procedure in [mcp_06_11_new-tool-registration-procedure.md](mcp_06_11_new-tool-registration-procedure.md).
-
-Key points:
-1. **Declare the tool in the owning server's `GET /v1/tools` response (its `TOOL_LIST` entry), satisfying the Tool Entry Contract of [mcp_07](mcp_07_tool_schema_export_policy.md) [REQUIRED]** — Live discovery of `/v1/tools` is the sole basis for routing and for the LLM-facing schema: `RuntimeToolRegistry` is built from it at startup. A tool that is missing from `/v1/tools`, or whose entry fails validation, is excluded from the registry and is not routable (see [ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md)).
-2. **Add the tool name to the frozenset in `shared/tool_constants.py` [REQUIRED for the static ownership seed — not a routing input]** — The static `ToolRegistry` built from these frozensets is used only as drift-detection input (compared against live `/v1/tools`) and for static classification; it never decides routing.
-
-### Summary of Routing Precedence
-
-See [ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md) for rationale and invariants.
+Follow the standard procedure in [mcp_06_11_new-tool-registration-procedure.md](mcp_06_11_new-tool-registration-procedure.md).
 
 ### New Server/Tool Registration Checklist
 
 | Item | Required? | Notes |
 |---|---|---|
-| Owning server's `/v1/tools` (`TOOL_LIST`) — declare the tool per the Tool Entry Contract | **Required** | Sole routing basis and LLM-facing schema source; a missing or invalid entry leaves the tool unroutable |
+| Owning server's `/v1/tools` (`TOOL_LIST`) — declare the tool per the Tool Entry Contract | **Required** | Sole routing basis and LLM-facing schema source (`RuntimeToolRegistry` is built from it at startup); a missing or invalid entry leaves the tool unroutable ([ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md)) |
 | `shared/tool_constants.py` — Add tool to frozenset | **Required** (static seed) | Feeds drift detection and static classification only; not a routing input |
 | `config/<key>_mcp_server.toml` — Server config file | **Required** (for new servers) | Server application settings (server-specific values only). The `[mcp_servers.<key>]` transport section belongs in `config/agent.toml`. |
 | `deploy/deploy.sh` — Add installation/copy step | **Required** (for new servers) | The deployment must include the new server |

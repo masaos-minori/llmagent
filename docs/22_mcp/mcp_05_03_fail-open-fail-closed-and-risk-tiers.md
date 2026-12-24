@@ -66,7 +66,7 @@ Four further shell-mcp checks, `server.sandbox_contract`, `server.sandbox_option
 
 An empty capability-gating allowlist is a posture failure, not a warning: the server refuses to bind its HTTP port and the Agent refuses to start. `path_denylist` is the only fail-open setting; it is reported as `not_applicable` instead of being omitted, so a missing restriction is visible in the posture rather than silently absent.
 
-Runtime denial is enforced independently by each server, so a running server keeps its fail-closed behavior for whatever its allowlists permit. An empty fail-closed setting is an intended safe default (access is denied); an empty `path_denylist` allows unrestricted path access and is surfaced as `not_applicable` in the posture. On the Agent side both fail closed: an empty `allowed_tools` denies every tool (also after `/reload`) and an empty `allowed_root` is a config load error (Explicit in code — scripts/agent/config_section_builders.py).
+Runtime denial is enforced independently by each server, so a running server keeps its fail-closed behavior for whatever its allowlists permit. An empty fail-closed setting is an intended safe default. On the Agent side both fail closed: an empty `allowed_tools` denies every tool (also after `/reload`) and an empty `allowed_root` is a config load error (Explicit in code — scripts/agent/config_section_builders.py).
 
 Retry classification follows the same fail-closed rule. Every GitHub write declares `retry_policy = never`, so a dedup-store failure refuses the call instead of dispatching it, and a write is never retried. A timeout or an ambiguous transport failure on a write never implies that the write did not apply, so the `outcome_unknown` result is not retried either.
 
@@ -80,7 +80,7 @@ The retryable side is the registered exception: a store acquisition failure for 
 
 **Note on cicd-mcp:** Repository and workflow allowlist checks are executed before the `dry_run` bypass inside `handle_trigger_workflow`. Requests subject to denial are always rejected even with `dry_run=True`.
 
-At the agent level: the approval flow runs the tool with `dry_run=True` before showing a confirmation prompt when the registered tool declares `preview_capability = "dry_run"` (`_declared_dry_run_capable()` in `scripts/agent/tool_approval.py`).
+At the agent level: the approval flow runs the tool with `dry_run=True` before showing a confirmation prompt when the registered tool declares `preview_capability = "dry_run"` (`_declared_dry_run_capable()` in `scripts/agent/tool_approval.py`); a tool that declares no dry-run capability is not previewed. Preview destructive operations this way first.
 
 ---
 
@@ -105,11 +105,7 @@ A tool with no declared tier cannot enter the registry: the strict builder rejec
 
 ## Notes for AI Systems
 
-1. **Do not assume write access or execution rights.** Every capability-gating allowlist is fail-closed when empty: `allowed_repos` (GitHub reads and writes), `command_allowlist` (`shell_run`), `allowed_repo_paths` (all git tools), `repo_allowlist` and `workflow_allowlist` (CI/CD). Verify the relevant allowlist is configured before calling the tool; the checked-in configuration lists values explicitly.
-
-2. **mdq-mcp is production-ready.** FTS5 indexing and searching is implemented. For production RAG workloads, use `rag-pipeline-mcp`. See [mcp_05 MDQ vs RAG Boundary](./mcp_05_04_mdq-rag-boundary.md#mdq-vs-rag-boundary) for guidelines.
-
-3. **Preview with `dry_run=True` before destructive operations.** The agent's approval flow automatically injects `dry_run=True` for a registered tool that declares `preview_capability = "dry_run"` before displaying a user prompt; a tool that declares no dry-run capability is not previewed.
+**Do not assume write access or execution rights.** Verify the relevant allowlist (see the summary table above) is configured before calling a tool; the checked-in configuration lists values explicitly.
 
 ## Keywords
 
