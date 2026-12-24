@@ -11,7 +11,7 @@ root_packages =
 include_external_packages = True
 
 # Dependency hierarchy:
-#   agent → rag, db, shared, mcp_servers (installer only)
+#   agent → rag, db, shared, mcp_servers (MCP tool schema version constant only)
 #   agent must not import mcp_servers.mdq (contract: agent-no-mdq)
 #   mcp_servers   → db, shared
 #   rag   → db, shared

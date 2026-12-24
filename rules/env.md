@@ -45,7 +45,7 @@ shared  → external only（リーフ層。他レイヤーに依存しない）
 db      → shared
 rag     → db, shared
 mcp_servers → db, shared
-agent   → rag, db, shared, mcp_servers（installer 用途のみ）
+agent   → rag, db, shared, mcp_servers（MCP tool schema version 定数の参照のみ）
 eventbus → shared（agent, mcp_servers, rag, db には依存不可）
 audit_store → shared（agent, mcp_servers, rag, db には依存不可）
 ```
