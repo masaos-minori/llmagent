@@ -10,20 +10,31 @@ Pin the WAL/SHM sidecar move and the identity-row generation read in
 ## Background
 `resolve_store` (line 433) is the operator resolution for a lost, replaced, legacy, or drifted dedup
 store: it validates the start state, reads the previous generation, archives the old file as
-`<path>.corrupt-<ts>` (ADR-008 Decision 22), removes the installation marker, and stamps the new
+`<path>.corrupt-<ts>` (ADR-020 DD-09; ADR-008 records the rule's move in its 2026-11-24 change-log
+entry), removes the installation marker, and stamps the new
 generation into the recreated store. At HEAD `1ccb5881b` four pins exist in
 `tests/shared/test_mcp_dedup_identity.py::TestOperatorResolution` — generation rollover with the
 decision log, archiving the old file, refusal for a healthy store, and the removed-shape scan — plus
 one in `tests/shared/test_execution_snapshot.py::TestDedupComponent::test_generation_rollover_flags_only_dedup`
-(line 374).
+(line 374). Re-measured at HEAD `af656c319` (2026-12-24): the four pins and the snapshot pin still
+exist unchanged, both detectors still report no match, and coverage of `scripts/shared/mcp_dedup.py`
+over the full `tests/shared` suite (91%) reports line `474-475` (identity-row read success) as never
+executed and line `495` (sidecar `os.replace`) as executed only incidentally by
+`tests/shared/test_execution_snapshot.py::test_generation_rollover_flags_only_dedup`, whose
+lost-store fixture leaves hot `-wal`/`-shm` files that the move carries along with no assertion on
+them. The same coverage run lists `460-464` (the no-store early return) as a third never-executed
+branch, out of scope for this issue.
 
 ## Problem
-Two branches inside the pinned function are never taken by a test:
-- The sidecar move. After archiving (`os.replace(resolved, archive)`, line 490), the function walks
+Two branches inside the pinned function are never pinned by a test: the identity-row read is never
+executed anywhere in `tests/shared`, and the sidecar move executes only as an unasserted side effect
+of another test:
+- The sidecar move. After archiving (`os.replace(resolved, archive)`, line 491), the function walks
   `("-wal", "-shm")` (line 492) and `os.replace`s each existing sidecar to `<archive><suffix>` (lines
-  493-494). `rg -n "resolve_store" -A 14 tests/shared | rg -n "wal|shm"` reports no match, and
+  493-495). `rg -n "resolve_store" -A 14 tests/shared | rg -n "wal|shm"` reports no match, and
   `rg -n -F -e "-wal" tests/` and `rg -n -F -e "-shm" tests/` reach only the WAL-backup and
-  production-isolation tests, never this function. So a regression that drops or misdirects the
+  production-isolation tests, never this function; the snapshot test reaches the branch only by
+  accident, with no sidecar assertion. So a regression that drops or misdirects the
   sidecar move leaves a live WAL from the old store beside a freshly created generation.
 - The identity-row generation read. When the store file exists, the function reads
   `SELECT generation FROM store_meta` before archiving (line 473) and falls back to the installation
@@ -57,7 +68,7 @@ store.
 ## Constraints
 - The pins must create the sidecars through the store's own connection lifecycle or as explicit
   files, not by assuming SQLite creates them.
-- Do not change the resolution sequence or the archive naming: ADR-008 Decision 22 owns them.
+- Do not change the resolution sequence or the archive naming: ADR-020 DD-09 owns them.
 - The `dedup_call_state.status` vocabulary row-state gap is owned by the call-state contract and is
   tracked at `implementations/done/20261211-012253_02_scripts_shared_mcp_dedup_schema.py.md`; this
   issue does not touch it.
