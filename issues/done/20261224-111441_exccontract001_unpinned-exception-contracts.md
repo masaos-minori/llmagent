@@ -10,21 +10,27 @@ Add `pytest.raises` pins for the error types production code raises but no test 
 ## Background
 The sibling types in the same families are pinned: `RagRerankError` has 7 `pytest.raises` pins,
 `RagExpansionError` 4, `RagPipelineError` 2 (`rg -c -F 'pytest.raises(<Class>' tests/` for each). The
-docs name the unpinned ones as contracts: `docs/21_rag/rag_05_04-error-handling-reference.md:122`
+docs name the unpinned ones as contracts: `docs/21_rag/rag_05_04-error-handling-reference.md:102`
 places `MqeParseError` in the RAG-layer error hierarchy, and
-`docs/23_agent/agent_13_reference-api-generated.md:209-210` states `ApprovalPreviewError` is
+`docs/23_agent/agent_13_reference-api-generated.md:210-211` states `ApprovalPreviewError` is
 "Raised when dry-run preview execution fails" and `ApprovalPreviewBlockingError` is "Raised when
-dry-run preview returns an explicit error result".
+dry-run preview returns an explicit error result". Re-measured at HEAD `e2f5f2765` (2026-12-24): all
+counts are unchanged (`pytest.raises` 0 for the four named types; zero textual tests/ matches for
+`MqeParseError` and both approval types; 3 for `TokenizationError`; siblings 7/4/2;
+`HistoryCompressionError` 10 text / 0 raises) and every line citation below is re-anchored to this
+HEAD: `MqeParseError` def `scripts/rag/llm_prompts.py:47`, raises at `:182, :186, :188`, exported at
+`:289`, imported by `scripts/rag/llm_client.py:45` and converted at `:135`; the malformed-fallback
+class is `tests/rag/test_stage_lifecycle.py:537`; the docs citations above are the re-anchored lines.
 
 ## Problem
 At HEAD `1ccb5881b`, `rg -c -F 'pytest.raises(<Class>)' tests/` reports 0 for all four named types:
-- `MqeParseError` (`scripts/rag/llm_prompts.py:48`) is raised at three sites (lines 197, 201, 203)
+- `MqeParseError` (`scripts/rag/llm_prompts.py:47`) is raised at three sites (lines 182, 186, 188)
   when an MQE response carries no JSON array, is malformed, or parses to an unusable shape. The name
   appears nowhere in `tests/` (`rg -c -F "MqeParseError" tests/` → no file). What is pinned is the
   layer around it: `tests/rag/test_llm_client_timeout.py:234
   test_expand_queries_malformed_response_converts` asserts the outer conversion to
   `RagExpansionError` with `isinstance(exc_info.value.__cause__, ValueError)`, and
-  `tests/rag/test_stage_lifecycle.py:538 TestMqeMalformedResponseFallback` asserts the degradation
+  `tests/rag/test_stage_lifecycle.py:537 TestMqeMalformedResponseFallback` asserts the degradation
   ("no exception, queries stay [query], status is degraded/mqe_exception"). No pin names the
   intermediate type, so replacing `MqeParseError` with a bare `ValueError` keeps every test green.
 - `ApprovalPreviewError` (`scripts/agent/tool_exceptions.py:22`) is raised when a dry-run preview
@@ -110,8 +116,8 @@ consolidated the rag retrieval catch policies that mention `MqeParseError`.
 
 ## Unresolved Questions
 - Is `MqeParseError` part of the public contract, or an internal detail of `scripts/rag/llm_prompts.py`?
-  It is exported (`scripts/rag/llm_prompts.py:304`) and imported by `scripts/rag/llm_client.py:55`,
-  which converts it to `RagExpansionError` at line 175, and `MqeStage` then swallows that to degrade
+  It is exported (`scripts/rag/llm_prompts.py:289`) and imported by `scripts/rag/llm_client.py:45`,
+  which converts it to `RagExpansionError` at line 135, and `MqeStage` then swallows that to degrade
   the query. The pins must state which layer owns the type before they assert it.
 
 ## AI Implementation Instruction
