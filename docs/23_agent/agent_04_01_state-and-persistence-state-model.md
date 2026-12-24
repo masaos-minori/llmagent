@@ -108,6 +108,10 @@ replace_history(paired)   # memory-only; DB row count unchanged
 
 Load-time repair is a distinct, failure-triggered path; it does not change the semantics of `/undo` or of the save rules above.
 
+A turn that ends with `context_budget_exceeded` is rolled back, including its user message, so that the refused
+content is not re-sent by later turns. A turn that ran a side-effecting tool is kept, because its rows are the
+record of that effect (`Orchestrator._execute_turn()`).
+
 ### Restored Rows on Load
 
 `/session load` rebuilds `ctx.conv.history` from stored messages as

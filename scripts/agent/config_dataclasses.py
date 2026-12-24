@@ -65,6 +65,9 @@ from agent.services.config_validators import (
     validate_llm_max_tokens as _v_llm_mt,
 )
 from agent.services.config_validators import (
+    validate_llm_reserve_covers_max_tokens as _v_llm_rcm,
+)
+from agent.services.config_validators import (
     validate_llm_response_reserve_tokens as _v_llm_rrt,
 )
 from agent.services.config_validators import (
@@ -191,6 +194,7 @@ class LLMConfig:
         _v_llm_srm(self)
         _v_llm_cwt(self)
         _v_llm_rrt(self)
+        _v_llm_rcm(self)
         _v_llm_smt(self)
 
 

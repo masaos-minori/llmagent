@@ -1624,3 +1624,23 @@ class TestSummaryContract:
             for r in caplog.records
             if r.levelno == logging.WARNING
         )
+
+
+class TestCompressKeepsInjectedRowsBeforeCurrentInput:
+    def test_injected_rows_stay_in_front_of_last_user_message(self) -> None:
+        prompt: LLMMessage = {"role": "system", "content": "prompt"}
+        memory: LLMMessage = {
+            "role": "system",
+            "content": "memory",
+            "_memory_injected": True,
+        }
+        hint: LLMMessage = {"role": "system", "content": "hint", "_ephemeral": True}
+        summary: LLMMessage = {"role": "system", "content": "summary"}
+        kept = _history(("old q", "old a"))
+        current: LLMMessage = {"role": "user", "content": "now"}
+
+        reduced = HistoryManager._assemble_reduced(
+            [prompt, memory, hint], summary, [*kept, current]
+        )
+
+        assert reduced == [prompt, summary, *kept, memory, hint, current]

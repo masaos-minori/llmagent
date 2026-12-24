@@ -186,6 +186,7 @@ Prompt injection responsibility is distributed across layers:
 | Workflow schema missing | Agent startup fails | Run `bash deploy/init_db.sh` |
 | Workflow definition invalid | Agent startup fails | Fix JSON per validation error |
 | Tokenizer (`tokenize_url`) unusable at startup | Agent startup fails: the pre-send budget check would refuse every LLM call | Set `tokenize_url` to the LLM server's `/tokenize` endpoint |
+| Chat template from `/props` | Remote input; a missing or unrenderable template refuses the LLM call | Compiled and rendered in an immutable Jinja sandbox (`shared/chat_template.py`) |
 | Embedding service unreachable at startup | Startup logs a warning and continues; affected searches fall back to FTS | Restore embed-llm |
 | Embedding service down at runtime | Affected searches fall back to FTS; the memory layer becomes degraded when its circuit opens | Restart embed-llm service |
 | Memory layer circuit open | Memory degraded | Wait for cooldown, then verify |

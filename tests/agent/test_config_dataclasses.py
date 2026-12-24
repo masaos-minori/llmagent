@@ -743,3 +743,13 @@ class TestValidatorTypeRuleBeforeRange:
             target = ApprovalConfig.__new__(ApprovalConfig)
         setattr(target, field, value)
         validator(target)
+
+
+class TestLLMConfigReserveCoversMaxTokens:
+    def test_reserve_below_max_tokens_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="llm_max_tokens"):
+            LLMConfig(llm_max_tokens=4096, llm_response_reserve_tokens=3200)
+
+    def test_reserve_equal_to_max_tokens_is_accepted(self) -> None:
+        cfg = LLMConfig(llm_max_tokens=4096, llm_response_reserve_tokens=4096)
+        assert cfg.llm_response_reserve_tokens == 4096

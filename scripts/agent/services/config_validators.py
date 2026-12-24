@@ -169,6 +169,19 @@ def validate_llm_response_reserve_tokens(cfg: LLMConfig) -> None:
         )
 
 
+def validate_llm_reserve_covers_max_tokens(cfg: LLMConfig) -> None:
+    """Validate that a configured reserve holds the longest allowed response.
+
+    None is the automatic-value marker, so only a resolved reserve is compared.
+    """
+    reserve = cfg.llm_response_reserve_tokens
+    if reserve is not None and reserve < cfg.llm_max_tokens:
+        raise ValueError(
+            f"llm_response_reserve_tokens must be >= llm_max_tokens "
+            f"({cfg.llm_max_tokens}), got {reserve}"
+        )
+
+
 def validate_llm_safety_margin_tokens(cfg: LLMConfig) -> None:
     """Validate the safety margin rule for llm_safety_margin_tokens.
 

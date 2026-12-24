@@ -260,6 +260,9 @@ class TurnState:
     # by the adapter's failure wrap to make side-effect-flagged failures terminal.
     # Transient process state: no DB column, no persistence-boundary write.
     attempt_side_effect: bool = False
+    # Turn-wide counterpart of attempt_side_effect: it survives attempt retries. The
+    # Orchestrator reads it to keep the record of a turn that may have changed something.
+    turn_side_effect: bool = False
     # Per-turn replay directives (mcpai004): assigned fresh at turn entry by the
     # workflow adapter, read by agent.tool_preparation._prepare_one. Agent-controlled —
     # the LLM never sees this object and cannot change the id it carries (REQ-002).

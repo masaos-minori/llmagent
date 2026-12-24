@@ -26,10 +26,11 @@ counts.
 
 import logging
 from collections.abc import Sequence
-from typing import Final
+from typing import Any, Final
 
 import httpx
 
+from shared.chat_template import ChatTemplateUnavailableError, load_chat_template
 from shared.json_utils import (
     dumps as _json_dumps,
 )
@@ -218,3 +219,27 @@ async def get_exact_token_count(
     if n_tokens <= 0:
         raise TokenizerUnavailableError(reason, category_count=category_count)
     return n_tokens
+
+
+async def get_exact_request_token_count(
+    messages: Sequence[LLMMessage],
+    tools: Sequence[dict[str, Any]],
+    tokenize_url: str,
+    http: httpx.AsyncClient,
+    timeout: float = 3.0,
+    *,
+    reason: str,
+) -> int:
+    """Return the exact token count of one whole request, or fail closed.
+
+    The request is rendered with the server's chat template first, so the count holds
+    the role markers and the tool instructions that a per-text count leaves out.
+    """
+    if not tokenize_url:
+        raise TokenizerUnavailableError(reason)
+    try:
+        template = await load_chat_template(tokenize_url, http, timeout)
+        text = template.render(messages, tools)
+    except ChatTemplateUnavailableError as exc:
+        raise TokenizerUnavailableError(reason) from exc
+    return await get_exact_token_count(text, tokenize_url, http, timeout, reason=reason)

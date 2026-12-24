@@ -134,9 +134,14 @@ def exact_token_counts():
         calls.append(payload)
         return _measured_length(payload)
 
-    with patch(
-        "agent.context_budget_gate.get_exact_token_count", side_effect=_count
-    ) as mock:
+    with (
+        patch(
+            "agent.context_budget_gate.get_exact_request_token_count", return_value=0
+        ),
+        patch(
+            "agent.context_budget_gate.get_exact_token_count", side_effect=_count
+        ) as mock,
+    ):
         mock.calls = calls
         yield mock
 

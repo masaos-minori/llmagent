@@ -156,6 +156,7 @@ class WorkflowEngineAdapter:
                     turn_started_at,
                     boundary=boundary,
                 )
+                self._ctx.turn.turn_side_effect |= self._ctx.turn.attempt_side_effect
                 if error_kind is not None:
                     # LLM-level failure results enter the engine as typed stage
                     # failures of kind llm_failure (AC-5).
@@ -398,6 +399,7 @@ class WorkflowEngineAdapter:
         per execute_turn() regardless of execute-stage retries. Called
         from execute_turn(), before engine.run().
         """
+        ctx.turn.turn_side_effect = False
         self._conversation_manager.clear_previous_turn_ephemeral_messages()
         await self._conversation_manager.handle_memory_injection(line)
         await classify_and_inject_mode(line, ctx)

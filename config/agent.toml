@@ -120,9 +120,10 @@ context_token_limit = 4000
 # window, and reserve and margin are the response and safety allowances subtracted from it.
 # When a key is absent here the builder derives it from the window, so an explicit value is
 # the deployment contract, not an inference.
-llm_context_window_tokens = 16000
-llm_response_reserve_tokens = 3200
-llm_safety_margin_tokens = 800
+llm_context_window_tokens = 32768
+# Must be >= llm_max_tokens: a smaller reserve lets input plus output exceed the window.
+llm_response_reserve_tokens = 4096
+llm_safety_margin_tokens = 1024
 # llama-server /tokenize on the llm_url host. An exact count is required before every
 # LLM call: an empty or unanswering value aborts startup.
 tokenize_url = "http://192.168.11.228:8080/tokenize"

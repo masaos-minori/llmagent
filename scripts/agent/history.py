@@ -30,6 +30,7 @@ from agent.history_selection_policy import (
     HistorySelectionPolicy,
     SelectionResult,
 )
+from agent.message_schema import is_ephemeral_message
 
 logger = logging.getLogger(__name__)
 
@@ -491,6 +492,35 @@ class HistoryManager:
             logger.warning("History compression failed, returning original: %s", e)
             return None
 
+    @staticmethod
+    def _assemble_reduced(
+        preserved_system: list[LLMMessage],
+        summary_msg: LLMMessage,
+        remaining: list[LLMMessage],
+    ) -> list[LLMMessage]:
+        """Order the compressed history: fixed rows, summary, then the kept turns.
+
+        Per-turn injected rows go back in front of the last user message, where they
+        were appended, instead of ahead of the summary and the earlier turns.
+        """
+        fixed = [m for m in preserved_system if not is_ephemeral_message(m)]
+        injected = [m for m in preserved_system if is_ephemeral_message(m)]
+        last_user = next(
+            (
+                i
+                for i in range(len(remaining) - 1, -1, -1)
+                if remaining[i]["role"] == "user"
+            ),
+            len(remaining),
+        )
+        return [
+            *fixed,
+            summary_msg,
+            *remaining[:last_user],
+            *injected,
+            *remaining[last_user:],
+        ]
+
     async def _build_compressed_result(
         self,
         split: SelectionResult,
@@ -526,7 +556,7 @@ class HistoryManager:
             )
         if self._on_compress:
             self._on_compress(n)
-        reduced = preserved_system + [summary_msg] + remaining
+        reduced = self._assemble_reduced(preserved_system, summary_msg, remaining)
         dropped_units = len(
             self._selection_policy.group_turn_messages(split.to_compress)
         )

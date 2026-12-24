@@ -38,6 +38,7 @@ from agent.diagnostic_store import DiagnosticStore
 from agent.llm_turn_executor import LlmTurnExecutor
 from agent.mcp_call_recovery import McpCallRecoveryService
 from agent.turn_persistence import ConversationPersistenceError
+from agent.turn_result import ERROR_KIND_CONTEXT_BUDGET_EXCEEDED
 from agent.workflow import (
     StateStore,
     WorkflowDef,
@@ -184,6 +185,14 @@ class Orchestrator:
                 boundary=boundary,
             )
             had_partial_text = returned_is_partial
+            if (
+                error_kind == ERROR_KIND_CONTEXT_BUDGET_EXCEEDED
+                and not self._ctx.turn.turn_side_effect
+            ):
+                # A refused turn left in history is re-sent by every later turn and
+                # keeps the payload over budget. A turn that ran a side-effecting
+                # tool is kept, because its rows are the record of that effect.
+                was_compensated = bool(await boundary.rollback_partial_turn())
         except ConversationPersistenceError:
             # boundary.fail_from_error() already compensated (deleted the turn's
             # partial DB rows) and restored history to its turn-start snapshot; the

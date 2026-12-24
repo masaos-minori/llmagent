@@ -11,7 +11,7 @@ import hashlib
 import sqlite3
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
@@ -26,6 +26,7 @@ from agent.services.workflow_schema import (
 )
 from db.config import DbConfig
 from db.schema_sql import build_workflow_schema_sql
+from shared.chat_template import ChatTemplate, ChatTemplateUnavailableError
 
 
 def _async_result(value: object) -> AsyncMock:
@@ -36,6 +37,16 @@ def _async_result(value: object) -> AsyncMock:
 
 
 # ── _probe_mcp_health_detail() ────────────────────────────────────────────────
+
+
+@pytest.fixture(autouse=True)
+def _chat_template():
+    """These tests are about health probes, so the tokenizer's template is given."""
+    with patch(
+        "agent.services.mcp_health.load_chat_template",
+        AsyncMock(return_value=ChatTemplate(source="x", n_ctx=32768)),
+    ) as mock:
+        yield mock
 
 
 class TestProbeMcpHealthDetail:
@@ -247,6 +258,34 @@ class TestCheckServiceHealth:
         assert len(msgs) == 1
         assert "embed-llm" in msgs[0]
         assert result.errors == []
+
+    @pytest.mark.parametrize(
+        ("behavior", "label"),
+        [
+            ({"side_effect": ChatTemplateUnavailableError("x")}, "llm-chat-template"),
+            ({"return_value": ChatTemplate(source="x", n_ctx=8192)}, "n_ctx"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_unusable_budget_setup_is_an_error(
+        self, _chat_template: AsyncMock, behavior: dict, label: str
+    ) -> None:
+        _chat_template.configure_mock(**behavior)
+        healthy = MagicMock()
+        healthy.status_code = 200
+        ctx = MagicMock()
+        ctx.cfg.llm.llm_url = "http://localhost:8000/v1/chat/completions"
+        ctx.cfg.llm.tokenize_url = "http://localhost:8000/tokenize"
+        ctx.cfg.llm.llm_context_window_tokens = 16000
+        ctx.cfg.memory.memory_embed_url = ""
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = AsyncMock(return_value=healthy)
+        http.post = _tokenize_ok()
+        ctx.services_required.http = http
+
+        result = await check_service_health(ctx, gates={})
+
+        assert any(label in error.message for error in result.errors)
 
     @pytest.mark.asyncio
     async def test_skips_empty_urls(self) -> None:

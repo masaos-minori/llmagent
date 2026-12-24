@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import httpx
+from shared.chat_template import ChatTemplateUnavailableError, load_chat_template
 from shared.logger import Logger
 from shared.mcp_config import TransportType, get_effective_health_timeout
 from shared.mcp_health_contract import (
@@ -411,7 +412,7 @@ def remediation_for(error: ServiceWarning) -> str:
 
 
 async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
-    """Return an error when the configured tokenizer cannot give an exact count.
+    """Return an error when the budget gate could not measure or hold a request.
 
     The pre-send budget gate fails closed without one, so every LLM call would be
     refused: startup reports it instead of the first turn.
@@ -430,6 +431,24 @@ async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
             "every LLM call would be refused"
         )
         return ServiceWarning(label="llm-tokenizer", url=url, message=message)
+    try:
+        template = await load_chat_template(url, http, timeout=2.0)
+    except ChatTemplateUnavailableError as exc:
+        message = (
+            f"llm-chat-template unavailable ({exc}); every LLM call would be refused"
+        )
+        return ServiceWarning(label="llm-chat-template", url=url, message=message)
+    window = ctx.cfg.llm.llm_context_window_tokens
+    if (
+        isinstance(window, int)
+        and template.n_ctx is not None
+        and window > template.n_ctx
+    ):
+        message = (
+            f"llm_context_window_tokens={window} exceeds the server's n_ctx="
+            f"{template.n_ctx}"
+        )
+        return ServiceWarning(label="llm-context-window", url=url, message=message)
     return None
 
 

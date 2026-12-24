@@ -16,7 +16,11 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from shared.json_utils import dumps
-from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
+from shared.token_counter import (
+    TokenizerUnavailableError,
+    get_exact_request_token_count,
+    get_exact_token_count,
+)
 from shared.types import LLMMessage
 
 from agent.context_budget import (
@@ -95,7 +99,7 @@ async def _measure_payload(
     history: list[LLMMessage],
     tool_defs: list[dict[str, Any]],
 ) -> dict[BudgetCategory, int]:
-    """Measure each category with the exact tokenizer, one call per category group.
+    """Measure each category, then the whole rendered request, with the exact tokenizer.
 
     A decision never rests on an estimate, so an unavailable tokenizer is a fail-closed
     condition here rather than a fallback; the counts already measured stay in the
@@ -124,6 +128,13 @@ async def _measure_payload(
                 reason=REASON_TOKENIZER_FAILURE,
                 category_count=len(tool_defs),
             )
+        total = await get_exact_request_token_count(
+            history,
+            tool_defs,
+            llm_cfg.tokenize_url,
+            http,
+            reason=REASON_TOKENIZER_FAILURE,
+        )
     except TokenizerUnavailableError as exc:
         raise ContextBudgetExceededError(
             REASON_TOKENIZER_FAILURE,
@@ -131,6 +142,12 @@ async def _measure_payload(
             effective_limit=_effective_limit(llm_cfg),
             counts=counts,
         ) from exc
+    # The template adds role markers and tool instructions that belong to no single
+    # message. They are fixed text, so they count as a protected category.
+    overhead = total - sum(counts.values())
+    if overhead > 0:
+        category = BudgetCategory.TOOL_SCHEMAS if tool_defs else BudgetCategory.SYSTEM
+        counts[category] = counts.get(category, 0) + overhead
     return counts
 
 

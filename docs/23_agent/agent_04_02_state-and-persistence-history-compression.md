@@ -71,6 +71,9 @@ WARNING is logged when `summary_chars >= count_chars(to_compress)` — the summa
 replaced. The relative comparison is used because the summariser input caps every message at 300 characters
 (`_build_history_text()`), which is what let a 16-message history produce a 1296-character summary block.
 
+The compressed history is ordered as: the other `system` rows, the summary row, then the kept turns. Rows injected
+for the current turn (`_ephemeral` / `_memory_injected`) stay immediately before the last `user` message.
+
 ### Fallback Decision on Failure
 
 If `HistoryManager.compress()` fails to call the summarization LLM, a `HistoryCompressionError` is raised but caught

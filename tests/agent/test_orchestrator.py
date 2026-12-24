@@ -232,7 +232,12 @@ def exact_token_counts():
     ) -> int:
         return _measured_length(payload)
 
-    with patch("agent.context_budget_gate.get_exact_token_count", side_effect=_count):
+    with (
+        patch(
+            "agent.context_budget_gate.get_exact_request_token_count", return_value=0
+        ),
+        patch("agent.context_budget_gate.get_exact_token_count", side_effect=_count),
+    ):
         yield
 
 
@@ -1813,6 +1818,24 @@ class TestTurnEndBracket:
         assert events[0]["details_json"]["error_kind"] == "RuntimeError"
         assert events[0]["details_json"]["partial_completion"] == "false"
         assert events[0]["details_json"]["was_compensated"] == "true"
+
+    @pytest.mark.parametrize(("side_effect", "rollbacks"), [(False, 1), (True, 0)])
+    @pytest.mark.asyncio
+    async def test_budget_refusal_rolls_back_only_without_side_effect(
+        self, side_effect: bool, rollbacks: int
+    ) -> None:
+        ctx = _make_ctx()
+        orch = _make_orchestrator(ctx)
+
+        async def _refused(*args, **kwargs) -> tuple[str, str, bool]:
+            ctx.turn.turn_side_effect = side_effect
+            return "", "context_budget_exceeded", False
+
+        orch._workflow_adapter.execute_turn = _refused
+
+        await orch.handle_turn("hello")
+
+        assert ctx.boundary.rollback_partial_turn.await_count == rollbacks
 
     @pytest.mark.asyncio
     async def test_cancelled_turn_after_commit_reports_compensation_without_partial_text(
