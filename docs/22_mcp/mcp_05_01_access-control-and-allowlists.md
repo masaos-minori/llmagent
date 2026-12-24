@@ -95,7 +95,7 @@ The common access-control model across servers: control API authorization, path,
 
 ### `path_denylist`
 
-- fnmatch glob patterns (for example `.github/**`, `Dockerfile*`); applies to `github_create_or_update_file`, `github_push_files`, and `github_delete_file`. Empty (default) allows all paths — the registered ADR-004 exception (rationale pending in ADR-004 Group 1); it is the only empty safety list permitted to relax a boundary.
+- fnmatch glob patterns (for example `.github/**`, `Dockerfile*`); applies to `github_create_or_update_file`, `github_push_files`, and `github_delete_file`. Empty (default) allows all paths — the registered exception of ADR-004 Group 1; it is the only empty safety list permitted to relax a boundary.
 - A matching change (for example to GitHub Actions workflows or Docker files) is blocked regardless of approval status.
 
 ### `allow_force_push`
