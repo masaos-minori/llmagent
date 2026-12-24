@@ -55,8 +55,8 @@ Record the maintainer decision of 2026-12-24 as an approval-record amendment in 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the existing amendment entries and add the 2026-12-24 entry (`REQ-006`) | Pending | — | — | |
-| 2 | Run the ADR checkers and `uv run python tools/run_validation_gates.py` (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Read the existing amendment entries and add the 2026-12-24 entry (`REQ-006`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 2 | Run the ADR checkers and `uv run python tools/run_validation_gates.py` (`rules/tool-gates.md`) | Completed | 20261224-184621 | 20261224-184621 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

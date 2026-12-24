@@ -216,10 +216,10 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `append_event` | `def append_event(ctx, event, *, mandatory) -> None` | Append one event through the client resolved from the service slot (Plan row 8). |
 |  | `append_event_async` | `async def append_event_async(ctx, event, *, mandatory) -> None` | Append one event from the event loop, with the failure semantics of `append_event`. |
 |  | `audit_approval` | `async def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
-|  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client. |
-|  | `audit_stage_completed` | `async def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Append a stage_completed event through the client. |
+|  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client (best-effort, counted on refusal). |
+|  | `audit_stage_completed` | `async def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Append a stage_completed event through the client (best-effort, counted on refusal). |
 |  | `audit_tool_exec` | `def audit_tool_exec(ctx, tool_name, args, is_error, mcp_request_id, error_type, artifact_uri, source, idempotency_key, task_linkage, dedup_state, write_outcome) -> None` | Append a tool_exec event through the client. |
-|  | `write_round_exec` | `def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect, trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms, scheduling_mode) -> None` | Append a round-wide execution event through the client. |
+|  | `write_round_exec` | `def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect, trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms, scheduling_mode) -> None` | Append a round-wide execution event through the client (best-effort, counted on refusal). |
 | `scripts/agent/tool_enums.py` | `RiskLevel` | `class RiskLevel` | Risk level classification for tool operations. |
 |  | `OperationType` | `class OperationType` | Categorization of tool operation kinds. |
 |  | `ApprovalDecisionType` | `class ApprovalDecisionType` | Possible outcomes of an approval gate evaluation. |

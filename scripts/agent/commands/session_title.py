@@ -20,7 +20,7 @@ from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService
 from agent.session_store_repo import SESSION_TITLE_MAX_CHARS
-from agent.tool_audit import append_event_async, build_event
+from agent.tool_audit import append_event_async, build_event, count_and_report
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +60,8 @@ class SessionTitleGen:
         docs/41_db/db_10_audit_store.md). The exception name stays in the log line.
 
         The unavailable state is reported, never skipped. This runs in a background task with
-        no caller to deny, so the typed refusal is logged and surfaced as a warning instead of
-        escaping the task.
+        no caller to deny, so the typed refusal is counted, reported once and surfaced as a
+        warning instead of escaping the task.
         """
         ctx = self._ctx
         try:
@@ -81,7 +81,7 @@ class SessionTitleGen:
                 ),
             )
         except AuditUnavailableError as exc:
-            logger.warning("session_title_fallback audit refused: %s", exc)
+            count_and_report(str(exc), "session_title_fallback", "session_title")
             self._out.write_warning(f"Audit record not written: {exc}")
 
     async def generate(self, first_input: str) -> None:

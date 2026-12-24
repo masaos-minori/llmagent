@@ -69,11 +69,11 @@ Make `scripts/agent/tool_audit.py` take the `mandatory` flag of `audit_approval`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_audit_required` (new) and switch `audit_tool_exec` to it with identical behavior (`REQ-002`, `REQ-004`) | Pending | — | — | |
-| 2 | Make `audit_approval` choose `mandatory` through the helper (`REQ-002`) | Pending | — | — | |
-| 3 | Pass `mandatory=False` in `audit_workflow_start`, `audit_stage_completed` and `write_round_exec` (`REQ-001`) | Pending | — | — | |
-| 4 | Update the writer docstrings (`REQ-001`, `REQ-002`) | Pending | — | — | |
-| 5 | Run the validation sequence for `scripts/agent/tool_audit.py` (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `_audit_required` (new) and switch `audit_tool_exec` to it with identical behavior (`REQ-002`, `REQ-004`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 2 | Make `audit_approval` choose `mandatory` through the helper (`REQ-002`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 3 | Pass `mandatory=False` in `audit_workflow_start`, `audit_stage_completed` and `write_round_exec` (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 4 | Update the writer docstrings (`REQ-001`, `REQ-002`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 5 | Run the validation sequence for `scripts/agent/tool_audit.py` (`rules/toolchain.md`) | In Progress | 20261224-184621 | — | Blocked: full suite fails in tests/agent/test_tool_runner.py (3 cases pin the old round_exec refusal); the file is outside this procedure scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -23,7 +23,7 @@ Create the failing-first tests that pin the best-effort contract of the lifecycl
 
 ## Implementation
 ### Target file
-`tests/agent/test_lifecycle_audit_best_effort.py` (new)
+`tests/agent/test_lifecycle_audit_best_effort.py`
 
 ### Procedure
 1. Create the module with the future import, the module docstring naming the contract (best-effort lifecycle records, counted and reported, never raised) and `pytestmark = pytest.mark.characterization` as `test_tool_audit.py` does.
@@ -71,10 +71,10 @@ Create the failing-first tests that pin the best-effort contract of the lifecycl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test module with the context helper and the unavailable-writer helper (`REQ-001`, `REQ-002`) | Pending | — | — | |
-| 2 | Add the lifecycle group, approval matrix, parity, session-title and stage-retry cases (`REQ-001` to `REQ-004`) | Pending | — | — | |
-| 3 | Run the module and record that the new cases fail before the production change (`REQ-001`) | Pending | — | — | |
-| 4 | Run `uv run ruff check` and `uv run mypy` on the module (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the test module with the context helper and the unavailable-writer helper (`REQ-001`, `REQ-002`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 2 | Add the lifecycle group, approval matrix, parity, session-title and stage-retry cases (`REQ-001` to `REQ-004`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 3 | Run the module and record that the new cases fail before the production change (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 4 | Run `uv run ruff check` and `uv run mypy` on the module (`rules/toolchain.md`) | Completed | 20261224-184621 | 20261224-184621 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

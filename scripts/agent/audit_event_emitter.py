@@ -74,7 +74,7 @@ class AuditEventEmitter:
         return str(session_id) if session_id is not None else ""
 
     async def emit_turn_start(self) -> None:
-        """Append a turn_start event through the client."""
+        """Append a turn_start event through the client (best-effort, counted on refusal)."""
         if self._on_turn_start:
             self._on_turn_start()
         ctx = self._ctx
@@ -87,6 +87,7 @@ class AuditEventEmitter:
                 "ok",
                 {"worker_id": self.format_session_id(ctx.session.session_id) or "none"},
             ),
+            mandatory=False,
         )
 
     def build_turn_end_metadata(self, ctx: AgentContext) -> dict[str, str]:
@@ -141,7 +142,11 @@ class AuditEventEmitter:
         had_partial_text: bool = False,
         was_compensated: bool = False,
     ) -> None:
-        """Append a turn_end event through the client and clear the current turn ID."""
+        """Append a turn_end event through the client and clear the current turn ID.
+
+        The record is best-effort: a refusal is counted and reported by the append path and
+        never raised, so a Writer outage cannot fail a turn at its close.
+        """
         ctx = self._ctx
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)
         try:
@@ -151,6 +156,7 @@ class AuditEventEmitter:
                     self.build_turn_end_event(
                         elapsed_ms, error_kind, had_partial_text, was_compensated
                     ),
+                    mandatory=False,
                 )
             except asyncio.CancelledError:
                 # The record is still being written; close the turn in the view too.

@@ -340,6 +340,20 @@ def _workflow_id_or_count(
     return workflow_id
 
 
+def _audit_required(ctx: AgentContext, tool_name: str, denied: bool) -> bool:
+    """True when a record belongs to a side-effecting, non-denied operation.
+
+    ADR-018 Decision Detail 7: only an audit-required operation is refused when its record
+    cannot be written. A read-only or denied call, and every lifecycle record, is best-effort
+    (counted and reported, never a denial). `audit_tool_exec` and `audit_approval` share this
+    one rule so the approval and the execution record of a call never disagree. UNKNOWN (an
+    unclassifiable tool with no registry) counts as side-effecting, fail closed.
+    """
+    return not denied and is_side_effecting(
+        tool_name, ctx.services_required.runtime_tools
+    )
+
+
 async def audit_approval(
     ctx: AgentContext,
     tool_name: str,
@@ -353,6 +367,11 @@ async def audit_approval(
     fallback_reason: str = "",
 ) -> None:
     """Append a tool_approval event through the client.
+
+    The record is mandatory when it belongs to a side-effecting, non-denied operation (the
+    same rule as `audit_tool_exec`): an unreachable Writer then refuses the call. For a
+    read-only or denied call it is best-effort, counted and reported instead of raised
+    (maintainer decision of 2026-12-24).
 
     ``request_id``, ``preview_source`` and ``fallback_reason`` record approval
     provenance; the operator's answer text has no parameter and is never logged.
@@ -388,6 +407,9 @@ async def audit_approval(
             idempotency_key=idempotency_key,
             args=args,
         ),
+        mandatory=_audit_required(
+            ctx, tool_name, decision_outcome(decision) == "rejected"
+        ),
     )
 
 
@@ -398,7 +420,7 @@ def audit_workflow_start(
     workflow_id: str = "",
     session_id: str = "",
 ) -> None:
-    """Append a workflow_start event through the client."""
+    """Append a workflow_start event through the client (best-effort, counted on refusal)."""
     append_event(
         ctx,
         build_event(
@@ -412,6 +434,7 @@ def audit_workflow_start(
                 "session_id": session_id,
             },
         ),
+        mandatory=False,
     )
 
 
@@ -423,7 +446,11 @@ async def audit_stage_completed(
     workflow_id: str = "",
     session_id: str = "",
 ) -> None:
-    """Append a stage_completed event through the client."""
+    """Append a stage_completed event through the client (best-effort, counted on refusal).
+
+    A refusal is counted and reported, never raised, so an unreachable Writer cannot make the
+    execute stage fail and be retried by the workflow engine.
+    """
     await append_event_async(
         ctx,
         build_event(
@@ -437,6 +464,7 @@ async def audit_stage_completed(
                 "session_id": session_id,
             },
         ),
+        mandatory=False,
     )
 
 
@@ -484,9 +512,7 @@ def audit_tool_exec(
     # Side-effect classification follows the shared predicate is_side_effecting()
     # in agent.tool_policy: anything but READ is mandatory, and UNKNOWN (an
     # unclassifiable tool with no registry) is mandatory too, fail closed.
-    mandatory = error_type != _ERROR_TYPE_DENIED and is_side_effecting(
-        tool_name, ctx.services_required.runtime_tools
-    )
+    mandatory = _audit_required(ctx, tool_name, error_type == _ERROR_TYPE_DENIED)
 
     if not mcp_request_id and not source and error_type != _ERROR_TYPE_DENIED:
         if mandatory:
@@ -560,7 +586,7 @@ def write_round_exec(
     estimated_parallel_ms: float | None = None,
     scheduling_mode: str | None = None,
 ) -> None:
-    """Append a round-wide execution event through the client."""
+    """Append a round-wide execution event through the client (best-effort, counted on refusal)."""
     details: dict[str, object] = {
         "round_id": round_id,
         "tool_count": tool_count,
@@ -577,4 +603,4 @@ def write_round_exec(
         ),
         "scheduling_mode": scheduling_mode,
     }
-    append_event(ctx, build_event(ctx, "round_exec", "ok", details))
+    append_event(ctx, build_event(ctx, "round_exec", "ok", details), mandatory=False)

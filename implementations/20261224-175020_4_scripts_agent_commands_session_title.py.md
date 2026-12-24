@@ -55,9 +55,9 @@ Make the session-title fallback record count its refusal in `scripts/agent/comma
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import `count_and_report` and count the refusal in the handler (`REQ-003`) | Pending | — | — | |
-| 2 | Update the method docstring (`REQ-003`) | Pending | — | — | |
-| 3 | Run the validation sequence for `scripts/agent/commands/session_title.py` (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Import `count_and_report` and count the refusal in the handler (`REQ-003`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 2 | Update the method docstring (`REQ-003`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 3 | Run the validation sequence for `scripts/agent/commands/session_title.py` (`rules/toolchain.md`) | In Progress | 20261224-184621 | — | Blocked: full suite fails in tests/agent/test_tool_runner.py (3 cases pin the old round_exec refusal); the file is outside this procedure scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

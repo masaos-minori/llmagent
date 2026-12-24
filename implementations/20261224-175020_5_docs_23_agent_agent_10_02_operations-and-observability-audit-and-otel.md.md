@@ -55,9 +55,9 @@ Rewrite the "Mandatory and Best-Effort Records" section of the Agent audit and O
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the three bullets of the section to one rule (`REQ-005`) | Pending | — | — | |
-| 2 | Align the two repeated sentences in the same file (`REQ-005`) | Pending | — | — | |
-| 3 | Run `uv run python tools/run_validation_gates.py` (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the three bullets of the section to one rule (`REQ-005`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 2 | Align the two repeated sentences in the same file (`REQ-005`) | Completed | 20261224-184621 | 20261224-184621 |  |
+| 3 | Run `uv run python tools/run_validation_gates.py` (`rules/tool-gates.md`) | Completed | 20261224-184621 | 20261224-184621 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

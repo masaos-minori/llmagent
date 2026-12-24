@@ -2075,13 +2075,15 @@ entries:
   name: audit_workflow_start
   signature: def audit_workflow_start(ctx, task_id, workflow_version, workflow_id,
     session_id) -> None
-  summary: Append a workflow_start event through the client.
+  summary: Append a workflow_start event through the client (best-effort, counted
+    on refusal).
 - file: scripts/agent/tool_audit.py
   kind: async function
   name: audit_stage_completed
   signature: async def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id,
     session_id) -> None
-  summary: Append a stage_completed event through the client.
+  summary: Append a stage_completed event through the client (best-effort, counted
+    on refusal).
 - file: scripts/agent/tool_audit.py
   kind: function
   name: audit_tool_exec
@@ -2095,7 +2097,8 @@ entries:
   signature: def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect,
     trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms,
     scheduling_mode) -> None
-  summary: Append a round-wide execution event through the client.
+  summary: Append a round-wide execution event through the client (best-effort, counted
+    on refusal).
 - file: scripts/agent/tool_enums.py
   kind: class
   name: RiskLevel
