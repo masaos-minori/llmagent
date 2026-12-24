@@ -90,10 +90,10 @@ class ETagManager:
             new_dt = datetime.fromisoformat(new_fetched_at.replace("Z", "+00:00"))
             if new_dt.tzinfo is None:
                 new_dt = new_dt.replace(tzinfo=UTC)
-        except ValueError:
+        except ValueError as exc:
             raise InvalidIncomingTimestampError(
                 f"Invalid incoming timestamp: {new_fetched_at}"
-            )
+            ) from exc
         return new_dt
 
     def _is_stale_update(
@@ -109,10 +109,10 @@ class ETagManager:
             stored_dt = datetime.fromisoformat(stored_fetched_at.replace("Z", "+00:00"))
             if stored_dt.tzinfo is None:
                 stored_dt = stored_dt.replace(tzinfo=UTC)
-        except ValueError:
+        except ValueError as exc:
             raise InvalidStoredTimestampError(
                 f"Invalid stored timestamp: {stored_fetched_at}"
-            )
+            ) from exc
 
         if new_dt < stored_dt:
             return stored_fetched_at

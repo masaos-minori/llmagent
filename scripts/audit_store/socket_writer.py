@@ -16,6 +16,7 @@ fixed allow-list), so they always use the constant.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import socket
 import threading
@@ -35,6 +36,10 @@ STATUS_CACHE_SECONDS = 1.0
 def resolve_socket_path() -> str:
     """The Writer socket path: the environment override, otherwise the constant."""
     return os.environ.get(proto.SOCKET_ENV_VAR) or proto.DEFAULT_SOCKET_PATH
+
+
+# One retry, for a reused socket that the Writer may have closed
+_SEND_ATTEMPTS = 2
 
 
 class SocketWriter:
@@ -66,10 +71,8 @@ class SocketWriter:
 
     def _drop(self) -> None:
         if self._sock is not None:
-            try:
+            with contextlib.suppress(OSError):
                 self._sock.close()
-            except OSError:
-                pass
         self._sock = None
         self._identity = ""
 
@@ -121,14 +124,14 @@ class SocketWriter:
         can tell a request that may have been committed from one that never left.
         """
         with self._lock:
-            for attempt in (1, 2):
+            for attempt in range(1, _SEND_ATTEMPTS + 1):
                 reused = self._sock is not None
                 try:
                     sock = self._sock or self._open()
                     return self._sent_receive(sock, payload)
                 except OSError, proto.ProtocolError:
                     self._drop()
-                    if attempt == 2 or not reused:
+                    if attempt == _SEND_ATTEMPTS or not reused:
                         break
         raise AuditUnavailableError("audit Writer is unreachable")
 

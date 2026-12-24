@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import builtins
+import contextlib
 import threading
 from collections.abc import Callable
 from typing import NamedTuple
@@ -128,10 +129,9 @@ class StdinReader:
                     and pending is not waiter
                     and not pending.future.done()
                 )
-            try:
+            # RuntimeError: the loop is closed, so nobody is waiting for this line
+            with contextlib.suppress(RuntimeError):
                 waiter.loop.call_soon_threadsafe(_deliver, waiter.future, line, exc)
-            except RuntimeError:
-                pass  # the loop is closed: nobody is waiting for this line
             if restart:
                 self._wake.set()
 

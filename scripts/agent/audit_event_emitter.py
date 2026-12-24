@@ -97,7 +97,7 @@ class AuditEventEmitter:
             "session_id": self.format_session_id(ctx.session.session_id),
         }
 
-    def build_turn_end_llm_stats(self, llm: Any) -> dict[str, int]:
+    def build_turn_end_llm_stats(self, llm: object) -> dict[str, int]:
         """Build turn_end LLM stats fields."""
         return {
             "parse_error_count": getattr(llm, "stat_parse_errors", 0),

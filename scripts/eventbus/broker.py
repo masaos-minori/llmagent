@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -82,10 +83,8 @@ class EventBroker:
 
     def unsubscribe(self, sub: _Subscriber) -> None:
         """Remove subscriber from the registry. Idempotent."""
-        try:
+        with contextlib.suppress(ValueError):
             self._subscribers.remove(sub)
-        except ValueError:
-            pass
         if sub.consumer_id:
             self._consumer_subs.pop(sub.consumer_id, None)
         self.refresh_slow_consumer_gauge()
@@ -119,10 +118,8 @@ class EventBroker:
     def shutdown(self) -> None:
         """Send None sentinel to all subscribers to unblock their queue.get() calls."""
         for sub in list(self._subscribers):
-            try:
+            with contextlib.suppress(asyncio.QueueFull):
                 sub.queue.put_nowait(None)
-            except asyncio.QueueFull:
-                pass
         _slow_consumer_current.set(0)
 
     def subscriber_count(self) -> int:

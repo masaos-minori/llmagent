@@ -14,6 +14,7 @@ import logging
 import os
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 from typing import IO, Any
 
 from shared.mcp_config import (
@@ -70,7 +71,7 @@ class LaunchSpec:
         """
         target = self.argv[0]
         try:
-            st = os.stat(target)
+            st = Path(target).stat()
         except OSError as exc:
             return (
                 f"Server '{self.server_key}': launch target '{target}' is not "
@@ -98,7 +99,7 @@ def build_launch_spec(
     validated before anything is derived from it, and `argv[0]` must be absolute.
     """
     validate_server_key(server_key, context=f"launch spec for server key {server_key}")
-    if not os.path.isabs(resolved_path):
+    if not Path(resolved_path).is_absolute():
         raise ValueError(
             f"launch argv[0] for server '{server_key}' must be an absolute path: "
             f"{resolved_path!r}"

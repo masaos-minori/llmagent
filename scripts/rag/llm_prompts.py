@@ -36,6 +36,9 @@ from shared.types import (
 from rag.exceptions import RagRerankError
 from rag.utils import format_chunk_content
 
+# Upper bound of the rerank score scale the prompt asks for
+_MAX_RERANK_SCORE = 10.0
+
 logger = logging.getLogger(__name__)
 
 
@@ -262,7 +265,7 @@ def _apply_rerank_scores(
         if isinstance(value, bool) or not isinstance(value, int | float):
             raise RagRerankError(f"Rerank score for candidate {key} is not numeric")
         score = float(value)
-        if not 0.0 <= score <= 10.0:
+        if not 0.0 <= score <= _MAX_RERANK_SCORE:
             raise RagRerankError(
                 f"Rerank score for candidate {key} is outside the 0-10 range"
             )

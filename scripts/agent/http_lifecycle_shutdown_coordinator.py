@@ -24,6 +24,7 @@ When a shutdown budget is supplied (REQ-010):
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import signal
 from collections.abc import Callable
@@ -230,7 +231,5 @@ class ShutdownCoordinator:
             ]
         finally:
             if old_sigint is not None:
-                try:
+                with contextlib.suppress(ValueError):
                     signal.signal(signal.SIGINT, old_sigint)
-                except ValueError:
-                    pass

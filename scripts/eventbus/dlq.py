@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import sqlite3
@@ -344,12 +345,10 @@ def _atomic_write(deadletter_dir: str, event_id: str, record: DlqEventRecord) ->
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(orjson.dumps(record))
-        os.replace(tmp_path, dst)
+        Path(tmp_path).replace(dst)
     except OSError, TypeError:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
+        with contextlib.suppress(OSError):
+            Path(tmp_path).unlink()
         raise
 
 

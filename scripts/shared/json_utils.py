@@ -167,7 +167,7 @@ def parse_http_json(resp: Response) -> dict[str, Any]:
     return data
 
 
-def parse_http_json_value(resp: Response) -> Any:
+def parse_http_json_value(resp: Response) -> object:
     """Parse an HTTP response body as JSON and return the value of any type.
 
     Same decoding and error contract as :func:`parse_http_json`, without the

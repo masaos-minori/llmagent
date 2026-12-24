@@ -126,7 +126,7 @@ attach_auth_middleware(
 
 @app.exception_handler(WebSearchUpstreamError)
 async def _handle_web_search_error(
-    _req: Any, exc: WebSearchUpstreamError
+    _req: Request, exc: WebSearchUpstreamError
 ) -> JSONResponse:
     """Handle upstream web search errors with a 502 Bad Gateway response."""
     return JSONResponse(
@@ -137,7 +137,7 @@ async def _handle_web_search_error(
 
 @app.exception_handler(BrowserAuthorizationError)
 async def _on_browser_auth_error(
-    _req: Any, exc: BrowserAuthorizationError
+    _req: Request, exc: BrowserAuthorizationError
 ) -> JSONResponse:
     """Handle domain-allowlist/IP-literal authorization errors by returning a 403 response."""
     return JSONResponse({"detail": str(exc)}, status_code=403)
@@ -145,7 +145,7 @@ async def _on_browser_auth_error(
 
 @app.exception_handler(BrowserValidationError)
 async def _on_browser_validation_error(
-    _req: Any, exc: BrowserValidationError
+    _req: Request, exc: BrowserValidationError
 ) -> JSONResponse:
     """Handle invalid-input errors by returning a 422 response."""
     return JSONResponse({"detail": str(exc)}, status_code=422)

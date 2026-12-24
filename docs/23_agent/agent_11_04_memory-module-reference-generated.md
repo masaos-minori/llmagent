@@ -60,9 +60,9 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `EpisodicHit` | `class EpisodicHit` | One ranked canonical retrieval result: the event DTO and its score. |
 |  | `HistoryMessage` | `class HistoryMessage` | Memory-local representation of one conversation message. |
 |  | `MemorySnippet` | `class MemorySnippet` | One memory snippet ready for LLM context injection. |
-| `scripts/agent/memory/retrieval_helpers.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
+| `scripts/agent/memory/retriever.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
 |  | `rrf_merge` | `def rrf_merge(hit_lists, k) -> list[EpisodicHit]` | Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position. |
-| `scripts/agent/memory/retriever.py` | `FtsRetriever` | `class FtsRetriever` | FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring. |
+|  | `FtsRetriever` | `class FtsRetriever` | FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring. |
 |  | `VectorRetriever` | `class VectorRetriever` | KNN search on episodic_events_vec using the sqlite-vec extension. |
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |

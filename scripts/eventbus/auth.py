@@ -7,9 +7,8 @@ import logging
 import time
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -105,20 +104,12 @@ class SharedConsumerTokenError(ValueError):
     """The shared consumer_token cannot be bound to one of several consumers."""
 
 
-def _build_principal_map(config: Any) -> dict[str, Principal]:
-    """Build the token-to-Principal map from config without publishing it.
+def _reject_duplicate_tokens(config: EventBusConfig) -> None:
+    """Raise when two distinct token fields share a non-empty value.
 
-    Builds the entire map into a fresh local dict. If building raises (e.g.
-    consumer_token without consumer_authorization, or a duplicate token), nothing
-    has been published and the previous generation stays in force.
-
-    Replaces the old _TOKEN_CONSUMER_MAP / _TOKEN_TOPIC_MAP / _TOKEN_ROLE_MAP
-    design with a single Principal-based lookup table.
+    Runs before the principal map is built. Names the colliding fields only; never
+    interpolates or logs the values.
     """
-
-    # Duplicate-non-empty-token guard: reject any two distinct token
-    # fields that share a non-empty value before the principal map is built. Name
-    # the colliding fields only; never interpolate or log the values.
     seen: dict[str, list[str]] = {}
     for name in (
         "auth_token",
@@ -140,6 +131,34 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
                 f"{', '.join(sorted(fields))} share a non-empty value. "
                 "Each token field must hold a distinct value."
             )
+
+
+def _authorized_pairs(
+    consumer_authorization: dict[str, list[str]] | None,
+) -> set[tuple[str, str]]:
+    """Expand the authorization mapping into (consumer_id, topic) pairs.
+
+    An empty mapping yields an empty set (deny-all), distinct from a missing key,
+    which the caller refuses when a consumer credential is configured.
+    """
+    pairs: set[tuple[str, str]] = set()
+    for consumer_id, consumer_topics in (consumer_authorization or {}).items():
+        pairs.update((consumer_id, topic) for topic in consumer_topics)
+    return pairs
+
+
+def _build_principal_map(config: EventBusConfig) -> dict[str, Principal]:
+    """Build the token-to-Principal map from config without publishing it.
+
+    Builds the entire map into a fresh local dict. If building raises (e.g.
+    consumer_token without consumer_authorization, or a duplicate token), nothing
+    has been published and the previous generation stays in force.
+
+    Replaces the old _TOKEN_CONSUMER_MAP / _TOKEN_TOPIC_MAP / _TOKEN_ROLE_MAP
+    design with a single Principal-based lookup table.
+    """
+
+    _reject_duplicate_tokens(config)
 
     # Build the new map into a fresh local dict — do NOT touch the published generation yet.
     new_map: dict[str, Principal] = {}
@@ -175,11 +194,7 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
             "consumer_tokens."
         )
 
-    # An empty mapping yields frozenset() (deny-all), distinct from a missing
-    # key, which still raises above.
-    pairs: set[tuple[str, str]] = set()
-    for consumer_id, consumer_topics in (consumer_authorization or {}).items():
-        pairs.update((consumer_id, topic) for topic in consumer_topics)
+    pairs = _authorized_pairs(consumer_authorization)
     consumer_grants = frozenset(pairs)
 
     # Each per-role token grants only its own role. Grants are attached only to a
@@ -213,7 +228,7 @@ def _build_principal_map(config: Any) -> dict[str, Principal]:
     return new_map
 
 
-def build_and_publish_generation(config: Any) -> None:
+def build_and_publish_generation(config: EventBusConfig) -> None:
     """Build the principals map and publish it as a new AuthzGeneration.
 
     Builds the whole map and the baseline hash first, then publishes one
@@ -443,7 +458,7 @@ async def require_consumer_identity(
     return principal
 
 
-def attach_request_id_middleware(app: Any) -> None:
+def attach_request_id_middleware(app: FastAPI) -> None:
     """Register X-Request-Id middleware on a FastAPI app.
 
     Authentication is delegated to endpoint dependencies via resolve_principal().

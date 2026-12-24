@@ -152,12 +152,15 @@ class EmbeddingClient:
         enabled: bool = False,
     ) -> None:
         """Validate config and initialize the embedding HTTP client."""
-        if config.local_only and config.embed_url:
-            if not any(config.embed_url.startswith(p) for p in _LOCAL_PREFIXES):
-                raise ValueError(
-                    f"memory_local_only=True but embed_url is not a local address: "
-                    f"{config.embed_url!r}. Use http://localhost:PORT."
-                )
+        if (
+            config.local_only
+            and config.embed_url
+            and not any(config.embed_url.startswith(p) for p in _LOCAL_PREFIXES)
+        ):
+            raise ValueError(
+                f"memory_local_only=True but embed_url is not a local address: "
+                f"{config.embed_url!r}. Use http://localhost:PORT."
+            )
         self._config = config
         self._http = http
         self._enabled = enabled

@@ -94,11 +94,11 @@ def remove_stale_socket(
     socket_path: str, timeout: float = _PROBE_TIMEOUT_SECONDS
 ) -> bool:
     """Remove a socket file nobody listens on; return False when a Writer is live."""
-    if not os.path.exists(socket_path):
+    if not Path(socket_path).exists():
         return True
     if _probe(socket_path, timeout) is not None:
         return False
-    os.unlink(socket_path)
+    Path(socket_path).unlink()
     return True
 
 
@@ -153,7 +153,7 @@ async def _serve(server: AuditWriterServer, socket_path: str) -> int:
     await stop.wait()
     await server.stop()
     with contextlib.suppress(FileNotFoundError):
-        os.unlink(socket_path)
+        Path(socket_path).unlink()
     return EXIT_OK
 
 

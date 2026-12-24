@@ -70,6 +70,24 @@ _MCP_RECORD_SUFFIXES: dict[str, str] = {
 _CONVERSATION_SERVICE = "conversation"
 
 
+def _prepare_repository_step(
+    ctx: AgentContext, prepared: list[SectionCandidate]
+) -> tuple[SectionCandidate, Any] | None:
+    """Validate the Repository Context snapshot while still in the candidate phase.
+
+    Its commit step swaps a snapshot the package loader has already validated as a
+    unit, so an invalid source set raises here and never reaches the prepare phase
+    (Decision D3, REQ-004).
+    """
+    candidate = next(
+        (c for c in prepared if c.section_path == "repository_context"), None
+    )
+    if candidate is None:
+        return None
+    snapshot = _prepare_snapshot_candidate(ctx, candidate)
+    return None if snapshot is None else (candidate, snapshot)
+
+
 @dataclass
 class ConfigReloadOutcome:
     """Structured report of what changed after a /reload."""
@@ -218,6 +236,18 @@ class ConfigReloadService:
         new_cfg = self._req_to_dict(req)
         return self.apply_config_dict(new_cfg)
 
+    def _add_prompt_step(self, txn: ReloadTransaction) -> None:
+        """Register a prompt step when the source content differs from the live one.
+
+        Read boundary of the single source (agent.prompt_source): the read and the
+        comparison happen before any mutation, so a missing or invalid source raises
+        in the candidate phase and mutates nothing.
+        """
+        ctx = self._ctx
+        resolved_prompt = load_prompt_source().content(ctx.conv.system_prompt_name)
+        if resolved_prompt != ctx.conv.system_prompt_content:
+            txn.add_step(CommitPhase.CONVERSATION, self._prompt_step(resolved_prompt))
+
     def apply_config_dict(self, new_cfg: dict[str, Any]) -> ConfigReloadOutcome:
         """Update ctx.cfg from new_cfg, commit through the transaction, return a report.
 
@@ -271,19 +301,7 @@ class ConfigReloadService:
         )
 
         prepared = _prepare_section_candidates(ctx, candidate)
-
-        # Repository Context is a section candidate like the others, but its commit step
-        # swaps a snapshot the package loader has already validated as a unit, so the
-        # build stays in the candidate phase: an invalid source set raises here and never
-        # reaches the prepare phase (Decision D3, REQ-004).
-        repository_candidate = next(
-            (c for c in prepared if c.section_path == "repository_context"), None
-        )
-        snapshot_candidate = (
-            _prepare_snapshot_candidate(ctx, repository_candidate)
-            if repository_candidate is not None
-            else None
-        )
+        repository_step = _prepare_repository_step(ctx, prepared)
 
         # Classified before any mutation, so the comparison sees the running
         # values rather than values this reload already wrote (REQ-003).
@@ -295,19 +313,9 @@ class ConfigReloadService:
         txn = ReloadTransaction()
         for section_candidate in prepared:
             txn.add_step(CommitPhase.SECTIONS, _section_step(ctx, section_candidate))
-
-        if repository_candidate is not None and snapshot_candidate is not None:
-            txn.add_step(
-                CommitPhase.SECTIONS,
-                _snapshot_step(ctx, repository_candidate, snapshot_candidate),
-            )
-
-        # Read boundary of the single source (agent.prompt_source): the read and
-        # the comparison happen here, before any mutation, so a missing or
-        # invalid source raises in the candidate phase and mutates nothing.
-        resolved_prompt = load_prompt_source().content(ctx.conv.system_prompt_name)
-        if resolved_prompt != ctx.conv.system_prompt_content:
-            txn.add_step(CommitPhase.CONVERSATION, self._prompt_step(resolved_prompt))
+        if repository_step is not None:
+            txn.add_step(CommitPhase.SECTIONS, _snapshot_step(ctx, *repository_step))
+        self._add_prompt_step(txn)
 
         syncer = ServiceSyncer(ctx)
         runtime_tools_step = syncer.prepare_runtime_tools()

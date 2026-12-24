@@ -99,6 +99,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_llm_sse_reconnect_max` | `def validate_llm_sse_reconnect_max(cfg) -> None` | Validate that sse_reconnect_max is a non-negative int. |
 |  | `validate_llm_context_window_tokens` | `def validate_llm_context_window_tokens(cfg) -> None` | Validate that llm_context_window_tokens is a positive int when configured. |
 |  | `validate_llm_response_reserve_tokens` | `def validate_llm_response_reserve_tokens(cfg) -> None` | Validate the response reserve rule for llm_response_reserve_tokens. |
+|  | `validate_llm_reserve_covers_max_tokens` | `def validate_llm_reserve_covers_max_tokens(cfg) -> None` | Validate that a configured reserve holds the longest allowed response. |
 |  | `validate_llm_safety_margin_tokens` | `def validate_llm_safety_margin_tokens(cfg) -> None` | Validate the safety margin rule for llm_safety_margin_tokens. |
 |  | `check_agent_refiner_keys` | `def check_agent_refiner_keys(raw_cfg) -> list[str]` | Return an error when config/agent.toml still carries refiner keys. |
 |  | `validate_tool_dedup_max_repeats` | `def validate_tool_dedup_max_repeats(cfg) -> None` | Validate that tool_dedup_max_repeats is at least 1. |

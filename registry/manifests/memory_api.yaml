@@ -110,12 +110,12 @@ entries:
   name: MemorySnippet
   signature: class MemorySnippet
   summary: One memory snippet ready for LLM context injection.
-- file: scripts/agent/memory/retrieval_helpers.py
+- file: scripts/agent/memory/retriever.py
   kind: function
   name: build_fts_query
   signature: def build_fts_query(text) -> str
   summary: Build FTS5 MATCH query with token quoting to escape reserved terms.
-- file: scripts/agent/memory/retrieval_helpers.py
+- file: scripts/agent/memory/retriever.py
   kind: function
   name: rrf_merge
   signature: def rrf_merge(hit_lists, k) -> list[EpisodicHit]

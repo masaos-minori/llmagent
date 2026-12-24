@@ -185,11 +185,13 @@ async def _execute_prepared_call(
     # Classify once before execution: non-READ (incl. UNKNOWN) sets the
     # per-attempt side-effect flag before running, so a failed side-effect
     # call also blocks retry (the adapter records attempts, not successes).
-    if is_side_effecting(name, ctx.services_required.runtime_tools):
-        # A preview is not an applied side effect (REQ-009): the flag that blocks
-        # retry is set only for a call that actually ran for real.
-        if pc.context.execution_mode != "preview":
-            ctx.turn.attempt_side_effect = True
+    # A preview is not an applied side effect (REQ-009): the flag that blocks retry
+    # is set only for a call that actually ran for real.
+    if (
+        is_side_effecting(name, ctx.services_required.runtime_tools)
+        and pc.context.execution_mode != "preview"
+    ):
+        ctx.turn.attempt_side_effect = True
     return await ctx.services_required.gateway.execute(
         ctx, name, pc.args, grant=pc.grant, context=pc.context
     )

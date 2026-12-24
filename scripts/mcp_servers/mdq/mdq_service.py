@@ -559,7 +559,7 @@ class MdqService:
         try:
             compiled = re.compile(req.pattern)
         except re.error as e:
-            raise MdqValidationError(f"Invalid regex pattern: {e}")
+            raise MdqValidationError(f"Invalid regex pattern: {e}") from e
 
         authorized_paths = self._resolve_grep_paths(req)
         if not authorized_paths:

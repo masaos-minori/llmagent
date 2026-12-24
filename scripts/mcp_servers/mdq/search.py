@@ -117,38 +117,14 @@ def classify_sqlite_error(
     return MdqValidationError("Invalid FTS5 query syntax"), False
 
 
-async def search_docs(
-    service: MdqService, req: SearchDocsRequest
+def _format_search_results(
+    service: MdqService,
+    req: SearchDocsRequest,
+    identifier: str,
+    result: SearchResultResult,
+    t0: float,
 ) -> tuple[str, SearchDocsMetadata]:
-    """Search indexed Markdown sections by query; returns formatted results."""
-    t0 = time.perf_counter()
-    identifier = hash_query_value(req.query)
-
-    async with _active_search_gate():
-        stop = threading.Event()
-        task = asyncio.create_task(
-            asyncio.to_thread(_search_docs_structured, service, req, stop)
-        )
-        try:
-            result = await _await_with_bounded_drain(
-                task, stop, identifier, service.search_timeout_sec
-            )
-        except TimeoutError as exc:
-            raise MdqConsistencyError(
-                f"Search timed out after {service.search_timeout_sec}s"
-            ) from exc
-
-    if not result["results"]:
-        duration_ms = (time.perf_counter() - t0) * 1000
-        return f"No results found for query {identifier}.", SearchDocsMetadata(
-            query_preview=identifier,
-            result_count=0,
-            shown_count=0,
-            truncated=False,
-            total_count=0,
-            duration_ms=duration_ms,
-        )
-
+    """Apply the count and character limits and render a non-empty result."""
     # matched_count is the authorized count the SQL predicate reported before any LIMIT was
     # applied, so it counts only rows the caller can see; it is a true total, unlike the
     # pre-fix "total" field which silently reported the post-LIMIT row count as if it were exact.
@@ -200,6 +176,41 @@ async def search_docs(
         total_count=matched_count,
         duration_ms=duration_ms,
     )
+
+
+async def search_docs(
+    service: MdqService, req: SearchDocsRequest
+) -> tuple[str, SearchDocsMetadata]:
+    """Search indexed Markdown sections by query; returns formatted results."""
+    t0 = time.perf_counter()
+    identifier = hash_query_value(req.query)
+
+    async with _active_search_gate():
+        stop = threading.Event()
+        task = asyncio.create_task(
+            asyncio.to_thread(_search_docs_structured, service, req, stop)
+        )
+        try:
+            result = await _await_with_bounded_drain(
+                task, stop, identifier, service.search_timeout_sec
+            )
+        except TimeoutError as exc:
+            raise MdqConsistencyError(
+                f"Search timed out after {service.search_timeout_sec}s"
+            ) from exc
+
+    if not result["results"]:
+        duration_ms = (time.perf_counter() - t0) * 1000
+        return f"No results found for query {identifier}.", SearchDocsMetadata(
+            query_preview=identifier,
+            result_count=0,
+            shown_count=0,
+            truncated=False,
+            total_count=0,
+            duration_ms=duration_ms,
+        )
+
+    return _format_search_results(service, req, identifier, result, t0)
 
 
 async def _await_with_bounded_drain(
@@ -323,6 +334,56 @@ def _build_search_where(
     return where_clauses, params
 
 
+def _fetch_matches(
+    helper: SQLiteHelper,
+    service: MdqService,
+    req: SearchDocsRequest,
+    effective_limit: int,
+) -> tuple[int, list[SearchResultItem]]:
+    """Return the authorized match count and at most `effective_limit` results."""
+    where_clauses, params = _build_search_where(service, req)
+    where_clause = " AND ".join(where_clauses)
+
+    # Exact authorized count, with no LIMIT applied — used to report an honest
+    # matched_count independent of effective_limit.
+    matched_count_row = helper.execute(
+        f"""SELECT COUNT(*) as cnt
+            FROM chunks_fts f
+            JOIN chunks c ON f.rowid = c.rowid
+            WHERE {where_clause}""",  # nosec B608 — where_clause built only from static predicate fragments in _build_search_where(); all values bound via params
+        tuple(params),
+    ).fetchone()
+    matched_count = matched_count_row["cnt"] if matched_count_row is not None else 0
+
+    # Get FTS5 results
+    rows = helper.execute(
+        f"""SELECT c.chunk_id, c.source_path, c.heading, c.heading_path,
+               c.start_line, c.end_line, c.token_count, c.content,
+               rank
+            FROM chunks_fts f
+            JOIN chunks c ON f.rowid = c.rowid
+            WHERE {where_clause}
+            ORDER BY rank
+            LIMIT ?""",  # nosec B608 — where_clause built only from static predicate fragments in _build_search_where(); all values bound via params
+        tuple(params) + (effective_limit,),
+    ).fetchall()
+
+    return matched_count, [
+        SearchResultItem(
+            chunk_id=row["chunk_id"],
+            source_path=row["source_path"],
+            heading=row["heading"],
+            heading_path=row["heading_path"],
+            score=float(row["rank"]) if row["rank"] is not None else 0.0,
+            start_line=row["start_line"],
+            end_line=row["end_line"],
+            token_count=row["token_count"],
+            snippet=row["content"][: service.max_snippet_chars],
+        )
+        for row in rows
+    ]
+
+
 def _search_docs_structured(
     service: MdqService,
     req: SearchDocsRequest,
@@ -358,49 +419,9 @@ def _search_docs_structured(
             if stop is not None:
                 helper.interrupt_when(stop)
 
-            where_clauses, params = _build_search_where(service, req)
-            where_clause = " AND ".join(where_clauses)
-
-            # Exact authorized count, with no LIMIT applied — used to report an honest
-            # matched_count independent of effective_limit.
-            matched_count_row = helper.execute(
-                f"""SELECT COUNT(*) as cnt
-                    FROM chunks_fts f
-                    JOIN chunks c ON f.rowid = c.rowid
-                    WHERE {where_clause}""",  # nosec B608 — where_clause built only from static predicate fragments in _build_search_where(); all values bound via params
-                tuple(params),
-            ).fetchone()
-            matched_count = (
-                matched_count_row["cnt"] if matched_count_row is not None else 0
+            matched_count, results = _fetch_matches(
+                helper, service, req, effective_limit
             )
-
-            # Get FTS5 results
-            rows = helper.execute(
-                f"""SELECT c.chunk_id, c.source_path, c.heading, c.heading_path,
-                       c.start_line, c.end_line, c.token_count, c.content,
-                       rank
-                    FROM chunks_fts f
-                    JOIN chunks c ON f.rowid = c.rowid
-                    WHERE {where_clause}
-                    ORDER BY rank
-                    LIMIT ?""",  # nosec B608 — where_clause built only from static predicate fragments in _build_search_where(); all values bound via params
-                tuple(params) + (effective_limit,),
-            ).fetchall()
-
-            results = [
-                SearchResultItem(
-                    chunk_id=row["chunk_id"],
-                    source_path=row["source_path"],
-                    heading=row["heading"],
-                    heading_path=row["heading_path"],
-                    score=float(row["rank"]) if row["rank"] is not None else 0.0,
-                    start_line=row["start_line"],
-                    end_line=row["end_line"],
-                    token_count=row["token_count"],
-                    snippet=row["content"][: service.max_snippet_chars],
-                )
-                for row in rows
-            ]
 
     except sqlite3.Error as exc:
         domain, retryable = classify_sqlite_error(

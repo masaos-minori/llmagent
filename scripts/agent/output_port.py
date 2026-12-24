@@ -5,6 +5,7 @@ OutputPort Protocol and CliOutputPort implementation for command handlers.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from agent.output_tags import OutputTag
@@ -216,8 +217,7 @@ class CliOutputPort:
 
     def write_file(self, content: str, path: str, n_messages: int) -> None:
         """Write exported content to a file."""
-        with open(path, "w") as f:
-            f.write(content)
+        Path(path).write_text(content)
         print(f"Exported {n_messages} messages to {path}")
 
     # --- Additional method ---

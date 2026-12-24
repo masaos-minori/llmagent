@@ -12,7 +12,7 @@ Mixins (keep in sync with CommandRegistry base class list):
   cmd_mcp.py        — _McpMixin:        /mcp commands
   cmd_config.py     — _ConfigMixin:     /config, /stats, /reload
   cmd_context.py    — _ContextMixin:    /context, /clear, /undo, /history, /compact
-  cmd_tooling.py    — _ToolingMixin:    /plan
+  registry.py       — _ToolingMixin:    /plan
   cmd_debug.py      — _DebugMixin:      /debug
   this module       — CommandRegistry:  /help
 
@@ -34,19 +34,43 @@ from agent.commands.cmd_context import _ContextMixin
 from agent.commands.cmd_debug import _DebugMixin
 from agent.commands.cmd_mcp import _McpMixin, llm_visible_tool_count
 from agent.commands.cmd_session import _SessionMixin
-from agent.commands.cmd_tooling import _ToolingMixin
 from agent.commands.command_defs import CommandDef
 from agent.commands.command_defs_list import _COMMANDS, REPL_RESERVED_COMMAND_HELP
 from agent.commands.exceptions import (
     CommandDispatchError,
     CommandValidationError,
 )
+from agent.commands.mixin_base import MixinBase
 from agent.context import AgentContext
 from agent.output_port import CliOutputPort, OutputPort
 
 __all__ = ["CommandRegistry"]
 
 logger = logging.getLogger(__name__)
+
+
+class _ToolingMixin(MixinBase):
+    """Plan-mode slash-command handler."""
+
+    def _cmd_plan(self) -> None:
+        """Toggle plan mode. In plan mode, only READ_ONLY-tier tools may run.
+
+        Every tool whose safety tier is not READ_ONLY, and every tool in
+        plan_blocked_tools, is blocked automatically. This prevents writes from
+        being executed while the agent is drafting a plan, guarding against
+        accidental changes before the user has reviewed the proposal.
+        """
+        ctx = self._ctx
+        ctx.conv.plan_mode = not ctx.conv.plan_mode
+        state = "ON" if ctx.conv.plan_mode else "OFF"
+        logger.info("Plan mode toggled: %s", state)
+        self._out.write(f"Plan mode: {state}")
+        if ctx.conv.plan_mode:
+            self._out.write("  Blocked: every tool outside the READ_ONLY safety tier")
+            if ctx.cfg.tool.plan_blocked_tools:
+                self._out.write("  Additionally blocked tools:")
+                for t in ctx.cfg.tool.plan_blocked_tools:
+                    self._out.write(f"    - {t}")
 
 
 class CommandRegistry(

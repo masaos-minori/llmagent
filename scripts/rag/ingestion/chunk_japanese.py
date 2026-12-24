@@ -26,6 +26,40 @@ from rag.utils import normalize_unicode
 logger = Logger(__name__, "/opt/llm/logs/chunk.log")
 
 
+# Original text and its normalized form (None when no normalized form applies)
+type _Pair = tuple[str, str | None]
+
+# Separator between merged sentences
+_SEP = " "
+
+
+def _append_pair(buf: _Pair, item: _Pair) -> _Pair:
+    prev_norm = buf[1] if buf[1] is not None else ""
+    item_norm = item[1] if item[1] is not None else ""
+    new_orig = (buf[0] + _SEP + item[0]).strip()
+    new_norm = (prev_norm + _SEP + item_norm).strip()
+    return (new_orig, new_norm)
+
+
+def _place_oversized_pair(
+    buf: _Pair, item: _Pair, pieces: list[str]
+) -> tuple[list[_Pair], _Pair]:
+    # Flush any buffered lead, then dump split pieces with None norm.
+    del item  # unused; only the buffered lead is flushed.
+    appends: list[_Pair] = [(buf[0], buf[1] or None)] if buf[0] else []
+    wrapped: list[_Pair] = [(p, None) for p in pieces]
+    return (appends + wrapped, ("", ""))
+
+
+def _keep_short_pair(result: list[_Pair], buf: _Pair, item: _Pair) -> _Pair:
+    norm_str = item[1] if item[1] is not None else ""
+    # Retain the short (< min_chunk) buffer as its own chunk rather than
+    # dropping it; an empty buffer simply starts fresh from this sentence.
+    if buf[0]:
+        result.append((buf[0], buf[1] or None))
+    return (item[0], norm_str)
+
+
 class _Token(Protocol):
     """A Sudachi morpheme as seen by the Japanese chunker.
 
@@ -125,103 +159,59 @@ class ChunkJapaneseMixin:
 
         Delegates the accumulation loop to :func:`accumulate_items`; morphological normalization stays here.
         """
-        sep = " "
 
-        def fits(buf: tuple[str, str | None], item: tuple[str, str | None]) -> bool:
-            return len(buf[0]) + len(item[0]) + len(sep) <= self._settings.max_chunk
+        def fits(buf: _Pair, item: _Pair) -> bool:
+            return len(buf[0]) + len(item[0]) + len(_SEP) <= self._settings.max_chunk
 
-        def append_item(
-            buf: tuple[str, str | None], item: tuple[str, str | None]
-        ) -> tuple[str, str | None]:
-            prev_norm = buf[1] if buf[1] is not None else ""
-            item_norm = item[1] if item[1] is not None else ""
-            new_orig = (buf[0] + sep + item[0]).strip()
-            new_norm = (prev_norm + sep + item_norm).strip()
-            return (new_orig, new_norm)
-
-        def segment_oversized(
-            buf: tuple[str, str | None], item: tuple[str, str | None]
-        ) -> list[str] | None:
-            # An oversized sentence is segmented within max_chunk; any buffered
-            # lead is flushed by place_oversized before the pieces are dumped.
-            del buf  # unused; oversized detection depends only on the item.
-            if len(item[0]) > self._settings.max_chunk:
-                return _split_overlong(item[0], self._settings.max_chunk)
-            return None
-
-        def place_oversized(
-            buf: tuple[str, str | None],
-            item: tuple[str, str | None],
-            pieces: list[str],
-        ) -> tuple[list[tuple[str, str | None]], tuple[str, str | None]]:
-            # Flush any buffered lead, then dump split pieces with None norm.
-            del item  # unused; only the buffered lead is flushed.
-            appends: list[tuple[str, str | None]] = (
-                [(buf[0], buf[1] or None)] if buf[0] else []
-            )
-            wrapped: list[tuple[str, str | None]] = [(p, None) for p in pieces]
-            return (appends + wrapped, ("", ""))
-
-        def should_emit(buf: tuple[str, str | None]) -> bool:
+        def should_emit(buf: _Pair) -> bool:
             return len(buf[0]) >= self._settings.min_chunk
-
-        def emit_and_overlap(
-            result: list[tuple[str, str | None]],
-            buf: tuple[str, str | None],
-            item: tuple[str, str | None],
-        ) -> tuple[str, str | None]:
-            result.append((buf[0], buf[1] or None))
-            buf_norm = buf[1] if buf[1] is not None else ""
-            item_norm = item[1] if item[1] is not None else ""
-            new_orig = start_next_buf(
-                buf[0], item[0], sep, self._settings.chunk_overlap
-            )
-            new_norm = start_next_buf(
-                buf_norm, item_norm, sep, self._settings.chunk_overlap
-            )
-            return (new_orig, new_norm)
-
-        def short_tail(
-            result: list[tuple[str, str | None]],
-            buf: tuple[str, str | None],
-            item: tuple[str, str | None],
-        ) -> tuple[str, str | None]:
-            norm_str = item[1] if item[1] is not None else ""
-            # Retain the short (< min_chunk) buffer as its own chunk rather than
-            # dropping it; an empty buffer simply starts fresh from this sentence.
-            if buf[0]:
-                result.append((buf[0], buf[1] or None))
-            return (item[0], norm_str)
-
-        def finalize_buffer(
-            result: list[tuple[str, str | None]],
-            buf: tuple[str, str | None],
-        ) -> None:
-            if not buf[0]:
-                return
-            if len(buf[0]) >= self._settings.min_chunk:
-                result.append((buf[0], buf[1] or None))
-            elif result:
-                buf_norm = buf[1] if buf[1] is not None else ""
-                last_o, last_n = result[-1]
-                result[-1] = (
-                    (last_o + sep + buf[0]).strip(),
-                    (last_n + sep + buf_norm).strip() if last_n is not None else None,
-                )
-            else:
-                # Empty-result case: the short buffer is dropped, so the host
-                # hook records it; the reason is set by the process_file report.
-                self._record_discard(1, len(buf[0]))
 
         return accumulate_items(
             pairs,
             fits=fits,
-            append_item=append_item,
-            segment_oversized=segment_oversized,
-            place_oversized=place_oversized,
+            append_item=_append_pair,
+            segment_oversized=self._segment_oversized_pair,
+            place_oversized=_place_oversized_pair,
             should_emit=should_emit,
-            emit_and_overlap=emit_and_overlap,
-            short_tail=short_tail,
-            finalize_buffer=finalize_buffer,
+            emit_and_overlap=self._emit_pair_with_overlap,
+            short_tail=_keep_short_pair,
+            finalize_buffer=self._finalize_pair_buffer,
             initial_buffer=("", ""),
         )
+
+    def _segment_oversized_pair(self, buf: _Pair, item: _Pair) -> list[str] | None:
+        # An oversized sentence is segmented within max_chunk; any buffered
+        # lead is flushed by _place_oversized_pair before the pieces are dumped.
+        del buf  # unused; oversized detection depends only on the item.
+        if len(item[0]) > self._settings.max_chunk:
+            return _split_overlong(item[0], self._settings.max_chunk)
+        return None
+
+    def _emit_pair_with_overlap(
+        self, result: list[_Pair], buf: _Pair, item: _Pair
+    ) -> _Pair:
+        result.append((buf[0], buf[1] or None))
+        buf_norm = buf[1] if buf[1] is not None else ""
+        item_norm = item[1] if item[1] is not None else ""
+        new_orig = start_next_buf(buf[0], item[0], _SEP, self._settings.chunk_overlap)
+        new_norm = start_next_buf(
+            buf_norm, item_norm, _SEP, self._settings.chunk_overlap
+        )
+        return (new_orig, new_norm)
+
+    def _finalize_pair_buffer(self, result: list[_Pair], buf: _Pair) -> None:
+        if not buf[0]:
+            return
+        if len(buf[0]) >= self._settings.min_chunk:
+            result.append((buf[0], buf[1] or None))
+        elif result:
+            buf_norm = buf[1] if buf[1] is not None else ""
+            last_o, last_n = result[-1]
+            result[-1] = (
+                (last_o + _SEP + buf[0]).strip(),
+                (last_n + _SEP + buf_norm).strip() if last_n is not None else None,
+            )
+        else:
+            # Empty-result case: the short buffer is dropped, so the host
+            # hook records it; the reason is set by the process_file report.
+            self._record_discard(1, len(buf[0]))

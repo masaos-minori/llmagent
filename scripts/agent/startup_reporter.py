@@ -115,7 +115,6 @@ class ReadinessReporter:
             lines.append(f"  Excluded tools (unavailable): {', '.join(parts)}")
         # REQ-008: the recorded capacity levels (startup.py refreshed first).
         # report_lines only reads recorded levels; the reporter never measures.
-        for text in self._ctx.capacity_monitor.report_lines():
-            lines.append(f"  {text}")
+        lines.extend(f"  {text}" for text in self._ctx.capacity_monitor.report_lines())
         self._view.write_warning("\n".join(lines))
         logger.info("Readiness summary: %s", "; ".join(lines))

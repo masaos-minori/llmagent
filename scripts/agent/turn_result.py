@@ -70,10 +70,11 @@ class ContextBudgetExceededError(RuntimeError):
             f"window={self.window if self.window is not None else 'unresolved'}",
             f"limit={self.effective_limit if self.effective_limit is not None else 'unresolved'}",
         ]
-        for category in sorted(self.counts, key=lambda item: item.value):
-            parts.append(f"{category.value}={self.counts[category]}")
-        for stage, tokens in self.stages:
-            parts.append(f"{stage}={tokens}")
+        parts.extend(
+            f"{category.value}={self.counts[category]}"
+            for category in sorted(self.counts, key=lambda item: item.value)
+        )
+        parts.extend(f"{stage}={tokens}" for stage, tokens in self.stages)
         return " ".join(parts)
 
 

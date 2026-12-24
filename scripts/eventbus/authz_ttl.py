@@ -21,7 +21,7 @@ from eventbus.auth import (
     current_generation,
     publish_generation_if_current,
 )
-from eventbus.config import authorization_baseline_hash
+from eventbus.config import EventBusConfig, authorization_baseline_hash
 from eventbus.json_utils import now_iso
 from eventbus.route_helpers import app_get_config
 
@@ -35,7 +35,9 @@ def _expired_entries(
     return frozenset(entry for entry in generation.expiries if entry[2] <= now)
 
 
-def _removal_config(config: Any, expired_pairs: set[tuple[str, str]]) -> Any:
+def _removal_config(
+    config: EventBusConfig, expired_pairs: set[tuple[str, str]]
+) -> EventBusConfig:
     """Build the post-removal EventBusConfig, dropping expired pairs from the
     authorization mapping and any mapping entry left empty."""
     consumer_authorization = {

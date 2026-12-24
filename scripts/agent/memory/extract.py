@@ -104,6 +104,9 @@ _CODE_ONLY_PATTERN = re.compile(
 )
 
 # A line that carries a log timestamp, level marker, or traceback frame is log shape.
+# A block counts as a log when it has this many lines, this many of them log-shaped.
+_MIN_LOG_LINES = 3
+_MIN_LOG_SHAPED_LINES = 2
 _LOG_SHAPE_PATTERN = re.compile(
     r"^\s*(?:\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[^\n]*"
     r"|\[(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE)\][^\n]*"
@@ -136,7 +139,7 @@ def _is_excluded_content(content: str) -> bool:
         return True
     lines = [line for line in content.splitlines() if line.strip()]
     log_lines = sum(1 for line in lines if _LOG_SHAPE_PATTERN.match(line))
-    return len(lines) >= 3 and log_lines >= 2
+    return len(lines) >= _MIN_LOG_LINES and log_lines >= _MIN_LOG_SHAPED_LINES
 
 
 def _redacted_entities(content: str) -> list[str]:
@@ -197,8 +200,10 @@ def _split_content(content: str, max_chars: int) -> list[str]:
         if len(para) <= max_chars:
             current = para
         else:
-            for start in range(0, len(para), max_chars):
-                chunks.append(para[start : start + max_chars])
+            chunks.extend(
+                para[start : start + max_chars]
+                for start in range(0, len(para), max_chars)
+            )
     if current:
         chunks.append(current)
     return chunks

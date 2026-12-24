@@ -224,6 +224,18 @@ class _SessionMixin(MixinBase):
             ),
         )
 
+    def _session_rename(self, title: str) -> None:
+        """Set the current session's title."""
+        if not title:
+            raise CommandValidationError(_session_usage("rename"))
+        from agent.session_store_repo import (
+            SESSION_TITLE_MAX_CHARS,
+        )  # lazy import
+
+        if not self._ctx.session.set_title(title):
+            raise CommandValidationError(_session_usage("rename"))
+        self._out.write_success(f"Session renamed: {title[:SESSION_TITLE_MAX_CHARS]!r}")
+
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
         | export markdown|md|json [--output <file>]
@@ -242,19 +254,7 @@ class _SessionMixin(MixinBase):
             return
 
         if sub == "rename":
-            title = " ".join(parsed.positional)
-            if not title:
-                raise CommandValidationError(_session_usage("rename"))
-            from agent.session_store_repo import (
-                SESSION_TITLE_MAX_CHARS,
-            )  # lazy import
-
-            persisted = self._ctx.session.set_title(title)
-            if not persisted:
-                raise CommandValidationError(_session_usage("rename"))
-            self._out.write_success(
-                f"Session renamed: {title[:SESSION_TITLE_MAX_CHARS]!r}"
-            )
+            self._session_rename(" ".join(parsed.positional))
             return
 
         if sub == "delete":
@@ -273,6 +273,7 @@ class _SessionMixin(MixinBase):
 
         # Each maintenance entry is register -> run -> report through the registry, so a
         # refused duplicate run reports the running job id instead of starting (REQ-001).
+        # The table is built per call because checkpoint and recover read the tail.
         # The table is built per call because checkpoint and recover read the tail.
         ops = self._db_session_ops
         routes: dict[

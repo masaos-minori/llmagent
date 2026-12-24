@@ -81,15 +81,15 @@ def diff_mcp_definitions(
                     field_paths=changed_fields,
                 )
             )
-    for server_key in live_servers:
-        if server_key not in candidate_mcp.mcp_servers:
-            records.append(
-                PendingMcpRecord(
-                    server_key=server_key,
-                    change="removed",
-                    field_paths=(f"mcp_servers/{server_key}",),
-                )
-            )
+    records.extend(
+        PendingMcpRecord(
+            server_key=server_key,
+            change="removed",
+            field_paths=(f"mcp_servers/{server_key}",),
+        )
+        for server_key in live_servers
+        if server_key not in candidate_mcp.mcp_servers
+    )
     return records
 
 
@@ -114,11 +114,10 @@ def classify_startup_only_fields(
             changed.append(PendingChange(entry.name, "startup_only"))
     # The [diagnostics] table is not in the registry. DiagnosticStore keeps the
     # snapshot it was built with, so every change there needs a restart too.
-    for diag_field in dataclasses.fields(ctx.cfg.diagnostics):
-        if getattr(candidate.diagnostics, diag_field.name) != getattr(
-            ctx.cfg.diagnostics, diag_field.name
-        ):
-            changed.append(
-                PendingChange(f"diagnostics.{diag_field.name}", "startup_only")
-            )
+    changed.extend(
+        PendingChange(f"diagnostics.{diag_field.name}", "startup_only")
+        for diag_field in dataclasses.fields(ctx.cfg.diagnostics)
+        if getattr(candidate.diagnostics, diag_field.name)
+        != getattr(ctx.cfg.diagnostics, diag_field.name)
+    )
     return changed

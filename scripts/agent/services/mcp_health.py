@@ -452,26 +452,12 @@ async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
     return None
 
 
-async def check_service_health(
-    ctx: AgentContext, *, gates: dict[str, PostureGate]
-) -> HealthCheckResult:
-    """Probe LLM and Embed service health, then every MCP server posture, at startup.
-
-    The LLM is a required service: its failure is reported as a fatal error, and so is
-    a tokenize_url that yields no exact count while the LLM itself is healthy. The
-    embed-llm is optional: the agent runs in degraded mode without it, so its
-    failure is a non-fatal warning. Derives each /health URL by stripping the path
-    from the endpoint URL. An MCP posture entry degrades to a warning only when the
-    failure is an Availability failure of a server configured required=false; a
-    Safety or Integrity posture failure lands in errors whatever that flag says.
-
-    `gates` are the ones this startup run collected with
-    collect_server_postures(), so every server is probed once.
-
-    A gate that is green on posture is still read through its parsed report: a required server
-    whose catalog required_capability is not proven `ok` lands in errors (REQ-005), while a
-    degraded optional capability is a warning.
-    """
+async def _check_endpoints(
+    ctx: AgentContext,
+    errors: list[ServiceWarning],
+    warnings: list[ServiceWarning],
+) -> None:
+    """Probe the LLM and embed /health endpoints; append failures."""
     if ctx.services_required.http is None:
         raise RuntimeError("http service not initialized")
     # (label, url, required): required-service failures are fatal; optional ones degrade.
@@ -479,8 +465,6 @@ async def check_service_health(
         ("llm", ctx.cfg.llm.llm_url, True),
         ("embed-llm", ctx.cfg.memory.memory_embed_url, False),
     ]
-    warnings: list[ServiceWarning] = []
-    errors: list[ServiceWarning] = []
     for label, url, required in checks:
         if not url:
             continue
@@ -501,10 +485,15 @@ async def check_service_health(
             else:
                 logger.warning("%s", failure)
                 warnings.append(entry)
-    if ctx.cfg.llm.llm_url and not any(e.label == "llm" for e in errors):
-        tokenizer_error = await _check_tokenizer(ctx)
-        if tokenizer_error is not None:
-            errors.append(tokenizer_error)
+
+
+def _check_postures(
+    ctx: AgentContext,
+    gates: dict[str, PostureGate],
+    errors: list[ServiceWarning],
+    warnings: list[ServiceWarning],
+) -> None:
+    """Append each MCP server's posture or capability finding."""
     catalog = _load_catalog_for_gates()
     for server_key in sorted(gates):
         gate = gates[server_key]
@@ -531,4 +520,36 @@ async def check_service_health(
         else:
             logger.warning("%s", entry.message)
             warnings.append(entry)
+
+
+async def check_service_health(
+    ctx: AgentContext, *, gates: dict[str, PostureGate]
+) -> HealthCheckResult:
+    """Probe LLM and Embed service health, then every MCP server posture, at startup.
+
+    The LLM is a required service: its failure is reported as a fatal error, and so is
+    a tokenize_url that yields no exact count while the LLM itself is healthy. The
+    embed-llm is optional: the agent runs in degraded mode without it, so its
+    failure is a non-fatal warning. Derives each /health URL by stripping the path
+    from the endpoint URL. An MCP posture entry degrades to a warning only when the
+    failure is an Availability failure of a server configured required=false; a
+    Safety or Integrity posture failure lands in errors whatever that flag says.
+
+    `gates` are the ones this startup run collected with
+    collect_server_postures(), so every server is probed once.
+
+    A gate that is green on posture is still read through its parsed report: a required server
+    whose catalog required_capability is not proven `ok` lands in errors (REQ-005), while a
+    degraded optional capability is a warning.
+    """
+    if ctx.services_required.http is None:
+        raise RuntimeError("http service not initialized")
+    warnings: list[ServiceWarning] = []
+    errors: list[ServiceWarning] = []
+    await _check_endpoints(ctx, errors, warnings)
+    if ctx.cfg.llm.llm_url and not any(e.label == "llm" for e in errors):
+        tokenizer_error = await _check_tokenizer(ctx)
+        if tokenizer_error is not None:
+            errors.append(tokenizer_error)
+    _check_postures(ctx, gates, errors, warnings)
     return HealthCheckResult(warnings=warnings, errors=errors)

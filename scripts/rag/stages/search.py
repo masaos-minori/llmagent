@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 import struct
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from rag.repository import RagRepository
@@ -36,6 +37,50 @@ _LEG_ERRORS: tuple[type[BaseException], ...] = (
 )
 
 
+@dataclass
+class _LegTally:
+    """Attempt, error, and hit counts of one search leg across all queries."""
+
+    attempted: int = 0
+    errors: int = 0
+    hits: int = 0
+
+    def record(
+        self, outcome: tuple[list[RawHit], bool], all_results: list[list[RawHit]]
+    ) -> None:
+        """Count one leg outcome and collect its hits when there are any."""
+        hits, failed = outcome
+        self.attempted += 1
+        self.errors += int(failed)
+        self.hits += len(hits)
+        if hits:
+            all_results.append(hits)
+
+
+async def _vector_leg(
+    repo: RagRepository, embedding: list[float], top_k: int, query: str
+) -> tuple[list[RawHit], bool]:
+    """Return (hits, failed) for the vector leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
+    try:
+        hits = cast("list[RawHit]", repo.vector_search(embedding, top_k))
+        return hits, False
+    except _LEG_ERRORS as e:
+        logger.warning("Vector search failed for '%s': %s", query, e)
+        return [], True
+
+
+async def _fts_leg(
+    repo: RagRepository, query: str, top_k: int
+) -> tuple[list[RawHit], bool]:
+    """Return (hits, failed) for the BM25 (FTS) leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
+    try:
+        hits = cast("list[RawHit]", repo.fts_search(query, top_k))
+        return hits, False
+    except _LEG_ERRORS as e:
+        logger.warning("FTS search failed for '%s': %s", query, e)
+        return [], True
+
+
 async def _search_all_queries(
     queries: list[str],
     db: SQLiteHelper,
@@ -58,28 +103,6 @@ async def _search_all_queries(
         get_embedding,
     )
 
-    async def _vector_leg(
-        repo: RagRepository, embedding: list[float], top_k: int, query: str
-    ) -> tuple[list[RawHit], bool]:
-        """Return (hits, failed) for the vector leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
-        try:
-            hits = cast("list[RawHit]", repo.vector_search(embedding, top_k))
-            return hits, False
-        except _LEG_ERRORS as e:
-            logger.warning("Vector search failed for '%s': %s", query, e)
-            return [], True
-
-    async def _fts_leg(
-        repo: RagRepository, query: str, top_k: int
-    ) -> tuple[list[RawHit], bool]:
-        """Return (hits, failed) for the BM25 (FTS) leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
-        try:
-            hits = cast("list[RawHit]", repo.fts_search(query, top_k))
-            return hits, False
-        except _LEG_ERRORS as e:
-            logger.warning("FTS search failed for '%s': %s", query, e)
-            return [], True
-
     sem = asyncio.Semaphore(_EMBED_CONCURRENCY)
 
     async def _embed_limited(q: str) -> list[float]:
@@ -94,12 +117,8 @@ async def _search_all_queries(
     repo = RagRepository(db)
     embed_ok = 0
     embed_failed = 0
-    vector_errors = 0
-    vector_attempted = 0
-    vector_hits = 0
-    fts_errors = 0
-    fts_attempted = 0
-    fts_hits = 0
+    vector = _LegTally()
+    fts = _LegTally()
     for q, result in zip(queries, raw):
         if isinstance(result, Exception):
             logger.warning("Embedding failed for '%s': %s", q, result)
@@ -109,31 +128,23 @@ async def _search_all_queries(
             embed_failed += 1
         else:
             embed_ok += 1
-            vec_hits, vec_failed = await _vector_leg(repo, result, cfg.top_k_search, q)
-            vector_attempted += 1
-            vector_errors += int(vec_failed)
-            vector_hits += len(vec_hits)
-            if vec_hits:
-                all_results.append(vec_hits)
+            vector.record(
+                await _vector_leg(repo, result, cfg.top_k_search, q), all_results
+            )
         # The FTS leg always runs, even when the embedding failed, so an embedding
         # outage still yields lexical hits for the query.
-        fts_leg_hits, fts_failed = await _fts_leg(repo, q, cfg.top_k_search)
-        fts_attempted += 1
-        fts_errors += int(fts_failed)
-        fts_hits += len(fts_leg_hits)
-        if fts_leg_hits:
-            all_results.append(fts_leg_hits)
+        fts.record(await _fts_leg(repo, q, cfg.top_k_search), all_results)
     return all_results, SearchDiagnostics(
         embed_ok=embed_ok,
         embed_failed=embed_failed,
-        fts_errors=fts_errors,
-        vector_errors=vector_errors,
-        vector_attempted=vector_attempted,
-        vector_succeeded=vector_attempted - vector_errors,
-        vector_hits=vector_hits,
-        fts_attempted=fts_attempted,
-        fts_succeeded=fts_attempted - fts_errors,
-        fts_hits=fts_hits,
+        fts_errors=fts.errors,
+        vector_errors=vector.errors,
+        vector_attempted=vector.attempted,
+        vector_succeeded=vector.attempted - vector.errors,
+        vector_hits=vector.hits,
+        fts_attempted=fts.attempted,
+        fts_succeeded=fts.attempted - fts.errors,
+        fts_hits=fts.hits,
     )
 
 

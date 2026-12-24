@@ -459,7 +459,7 @@ class AgentContext:
             config_dir = resolve_config_dir()
             raise RuntimeError(
                 f"Failed to load agent config ({config_dir}): {e.__class__.__name__}: {e}"
-            )
+            ) from None
         return cls(cfg)
 
     @property

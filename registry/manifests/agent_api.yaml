@@ -934,6 +934,11 @@ entries:
   summary: Validate the response reserve rule for llm_response_reserve_tokens.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_llm_reserve_covers_max_tokens
+  signature: def validate_llm_reserve_covers_max_tokens(cfg) -> None
+  summary: Validate that a configured reserve holds the longest allowed response.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_llm_safety_margin_tokens
   signature: def validate_llm_safety_margin_tokens(cfg) -> None
   summary: Validate the safety margin rule for llm_safety_margin_tokens.

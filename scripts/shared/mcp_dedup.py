@@ -35,7 +35,6 @@ payload assembled from the ledger's metrics view (mcpdl005). The store opens onl
 from __future__ import annotations
 
 import logging
-import os
 import sqlite3
 import threading
 import time
@@ -314,7 +313,7 @@ class DedupStore(DedupLedger):
     def _write_marker(self, store_uuid: str, generation: int) -> None:
         tmp = self._marker_path.with_suffix(".tmp")
         tmp.write_text(f"{store_uuid}\n{generation}\n", encoding="utf-8")
-        os.replace(tmp, self._marker_path)
+        Path(tmp).replace(self._marker_path)
 
     def _effective_config(self) -> DedupStoreConfig:
         if self._config is not None:
@@ -488,11 +487,11 @@ def resolve_store(db_path: str | Path) -> None:
     if resolved.exists():
         ts = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
         archive = resolved.with_name(f"{resolved.name}.corrupt-{ts}")
-        os.replace(resolved, archive)
+        Path(resolved).replace(archive)
         for suffix in ("-wal", "-shm"):
             sidecar = Path(str(resolved) + suffix)
             if sidecar.exists():
-                os.replace(sidecar, Path(str(archive) + suffix))
+                Path(sidecar).replace(Path(str(archive) + suffix))
     marker_path.unlink(missing_ok=True)
 
     # 4. Create the new generation and stamp the rollover into its identity.

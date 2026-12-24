@@ -84,14 +84,14 @@ class LlmSseStreamHandler:
             if heartbeat_timeout > 0:
                 return await asyncio.wait_for(coro, timeout=heartbeat_timeout)
             return await coro
-        except TimeoutError:
+        except TimeoutError as exc:
             raise LLMTransportError(
                 kind="HEARTBEAT_TIMEOUT",
                 phase="in_stream",
                 url=url,
                 retryable=llm_stream_retry_on_heartbeat_timeout,
                 detail=f"no bytes for {heartbeat_timeout:.1f}s",
-            )
+            ) from exc
 
     @staticmethod
     async def stream_once(

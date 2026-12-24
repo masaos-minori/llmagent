@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import sqlite3
 from collections.abc import AsyncGenerator
@@ -304,10 +305,9 @@ def _main() -> None:
         access_log=True,
     )
     server = _LoopbackVerifyingServer(config=config)
-    try:
+    # Interrupt is the interactive stop path; the startup check below still applies.
+    with contextlib.suppress(KeyboardInterrupt):
         server.run()
-    except KeyboardInterrupt:  # pragma: no cover — interactive-only path
-        pass
     if not server.started:
         sys.exit(1)
 

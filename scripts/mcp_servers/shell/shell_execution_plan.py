@@ -228,11 +228,11 @@ def resolve_plan_cwd(policy: ShellPolicy, raw_cwd: str | None) -> str:
         )
     try:
         resolved = candidate.resolve()
-    except OSError:
+    except OSError as exc:
         raise ShellAuthorizationError(
             "working directory cannot be canonicalized",
             code=REASON_CWD_NOT_VALIDATED,
-        )
+        ) from exc
     if not resolved.is_dir():
         raise ShellAuthorizationError(
             "working directory is not a directory",

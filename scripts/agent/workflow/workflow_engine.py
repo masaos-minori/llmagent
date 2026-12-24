@@ -351,6 +351,50 @@ class WorkflowEngine:
             error_detail=error_detail,
         )
 
+    async def _call_stage(
+        self, fn: StageCallback, attempt_id: str, stage_id: str, timeout: float
+    ) -> str | None:
+        """Run *fn* under the stage deadline, recording the attempt failure."""
+        try:
+            async with asyncio.timeout(timeout) as deadline:
+                return await fn()
+        except WorkflowStageFailure as exc:
+            await self._record_failed_attempt(
+                attempt_id,
+                error_msg=str(exc),
+                error_kind=RETRY_KIND_LLM_FAILURE,
+                error_detail=repr(exc),
+            )
+            raise
+        except TimeoutError as exc:
+            if not deadline.expired():
+                # TimeoutError raised by the callback itself, not by the stage
+                # deadline: kind exception, propagated unchanged (AC-2).
+                await self._record_failed_attempt(
+                    attempt_id,
+                    error_msg=str(exc),
+                    error_kind=RETRY_KIND_EXCEPTION,
+                    error_detail=repr(exc),
+                )
+                raise
+            await self._record_failed_attempt(
+                attempt_id,
+                error_msg=f"timeout after {timeout}s",
+                error_kind=RETRY_KIND_TIMEOUT,
+                error_detail=str(exc),
+            )
+            raise WorkflowTimeoutError(
+                f"stage {stage_id!r} timed out after {timeout}s"
+            ) from exc
+        except Exception as exc:  # noqa: BLE001 — catch-all to persist failure state before re-raising
+            await self._record_failed_attempt(
+                attempt_id,
+                error_msg=str(exc),
+                error_kind=RETRY_KIND_EXCEPTION,
+                error_detail=repr(exc),
+            )
+            raise
+
     async def _run_stage(
         self,
         task: TaskRecord,
@@ -391,45 +435,9 @@ class WorkflowEngine:
                 )
                 return
 
-            try:
-                async with asyncio.timeout(timeout) as deadline:
-                    artifact_uri = await fn()
-            except WorkflowStageFailure as exc:
-                await self._record_failed_attempt(
-                    attempt_rec.attempt_id,
-                    error_msg=str(exc),
-                    error_kind=RETRY_KIND_LLM_FAILURE,
-                    error_detail=repr(exc),
-                )
-                raise
-            except TimeoutError as exc:
-                if not deadline.expired():
-                    # TimeoutError raised by the callback itself, not by the stage
-                    # deadline: kind exception, propagated unchanged (AC-2).
-                    await self._record_failed_attempt(
-                        attempt_rec.attempt_id,
-                        error_msg=str(exc),
-                        error_kind=RETRY_KIND_EXCEPTION,
-                        error_detail=repr(exc),
-                    )
-                    raise
-                await self._record_failed_attempt(
-                    attempt_rec.attempt_id,
-                    error_msg=f"timeout after {timeout}s",
-                    error_kind=RETRY_KIND_TIMEOUT,
-                    error_detail=str(exc),
-                )
-                raise WorkflowTimeoutError(
-                    f"stage {stage_id!r} timed out after {timeout}s"
-                ) from exc
-            except Exception as exc:  # noqa: BLE001 — catch-all to persist failure state before re-raising
-                await self._record_failed_attempt(
-                    attempt_rec.attempt_id,
-                    error_msg=str(exc),
-                    error_kind=RETRY_KIND_EXCEPTION,
-                    error_detail=repr(exc),
-                )
-                raise
+            artifact_uri = await self._call_stage(
+                fn, attempt_rec.attempt_id, stage_id, timeout
+            )
 
             await run_store_call(
                 self._store.finish_attempt, attempt_rec.attempt_id, "completed"

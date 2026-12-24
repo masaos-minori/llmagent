@@ -45,7 +45,7 @@ from rag.ingestion.pipeline_utils import (
     select_active_chunk_files,
 )
 from rag.ingestion.transaction_commit import CommitResult, TransactionManager
-from rag.models_data import PreparedChunk
+from rag.models_data import ChunkDocument, PreparedChunk
 from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log", structured_log=True)
@@ -380,55 +380,9 @@ class RagIngester:
             )
 
         chunk_files = sorted(chunk_files, key=lambda p: p.stem)
-        try:
-            first_data = self._chunk_read_cache(chunk_files[0])
-        except ChunkFormatError:
-            self._route_group_failed(
-                [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
-            )
-            return IngestUrlResult.validation_failure(url, chunk_files)
-
-        first_key = ChunkGeneration.from_document(first_data)
-        chunk_indices: set[int] = set()
-        for cp in chunk_files:
-            try:
-                cd = self._chunk_read_cache(cp)
-            except ChunkFormatError:
-                self._route_group_failed(
-                    [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
-                )
-                return IngestUrlResult.validation_failure(url, chunk_files)
-            cf = ChunkGeneration.from_document(cd)
-            if cf != first_key:
-                self._route_group_failed(
-                    [
-                        (p, IngestionFailureReason.GROUP_VALIDATION_FAILED)
-                        for p in chunk_files
-                    ]
-                )
-                return IngestUrlResult(
-                    url=url,
-                    n_success=0,
-                    n_failed=len(chunk_files),
-                    skipped=False,
-                    failure_reason=IngestionFailureReason.GROUP_VALIDATION_FAILED,
-                )
-            chunk_indices.add(cd.chunk_index)
-        expected = set(range(len(chunk_files)))
-        if chunk_indices != expected:
-            self._route_group_failed(
-                [
-                    (p, IngestionFailureReason.GROUP_VALIDATION_FAILED)
-                    for p in chunk_files
-                ]
-            )
-            return IngestUrlResult(
-                url=url,
-                n_success=0,
-                n_failed=len(chunk_files),
-                skipped=False,
-                failure_reason=IngestionFailureReason.GROUP_VALIDATION_FAILED,
-            )
+        first_data = self._validate_url_group(url, chunk_files)
+        if isinstance(first_data, IngestUrlResult):
+            return first_data
 
         title = first_data.title
         lang = first_data.lang
@@ -485,34 +439,13 @@ class RagIngester:
                 chunking_strategy=chunking_strategy,
                 fetched_at=first_data.fetched_at,
             )
-            if commit_result is None:
-                return IngestUrlResult(
-                    url=url,
-                    n_success=0,
-                    n_failed=len(chunk_files),
-                    skipped=False,
-                    failure_reason=IngestionFailureReason.STORAGE_FAILED,
-                )
-            if commit_result.aborted_stale:
-                logger.warning(
-                    "stale generation skipped: keeping stored content for %s",
+            if commit_result is None or commit_result.aborted_stale:
+                return self._uncommitted_result(
                     url,
-                    extra={
-                        "url": url,
-                        "stage_name": "ingester",
-                        "embedded_discarded": len(prepared_chunks),
-                    },
-                )
-                IngestUrlResult.log_ingestion_result(
-                    commit_result.doc_id,
-                    url,
-                    0,
+                    commit_result,
                     len(chunk_files),
-                    0,
+                    len(prepared_chunks),
                     embed_failed,
-                )
-                return IngestUrlResult.skip(
-                    url, stale=True, embedded_chunks=len(prepared_chunks)
                 )
             logged_doc_id = commit_result.doc_id
         else:
@@ -540,6 +473,75 @@ class RagIngester:
         )
 
     # ── Helpers ───────────────────────────────────────────────────────────────
+
+    def _validate_url_group(
+        self, url: str, chunk_files: list[Path]
+    ) -> ChunkDocument | IngestUrlResult:
+        """Return the first document of a consistent group, or the rejecting result.
+
+        A rejected group is routed to failed/ before the result is returned.
+        """
+        try:
+            first_data = self._chunk_read_cache(chunk_files[0])
+            first_key = ChunkGeneration.from_document(first_data)
+            chunk_indices: set[int] = set()
+            for cp in chunk_files:
+                cd = self._chunk_read_cache(cp)
+                if ChunkGeneration.from_document(cd) != first_key:
+                    return self._reject_url_group(url, chunk_files)
+                chunk_indices.add(cd.chunk_index)
+        except ChunkFormatError:
+            self._route_group_failed(
+                [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
+            )
+            return IngestUrlResult.validation_failure(url, chunk_files)
+        if chunk_indices != set(range(len(chunk_files))):
+            return self._reject_url_group(url, chunk_files)
+        return first_data
+
+    def _reject_url_group(self, url: str, chunk_files: list[Path]) -> IngestUrlResult:
+        """Route a group that failed group validation to failed/."""
+        self._route_group_failed(
+            [(p, IngestionFailureReason.GROUP_VALIDATION_FAILED) for p in chunk_files]
+        )
+        return IngestUrlResult(
+            url=url,
+            n_success=0,
+            n_failed=len(chunk_files),
+            skipped=False,
+            failure_reason=IngestionFailureReason.GROUP_VALIDATION_FAILED,
+        )
+
+    def _uncommitted_result(
+        self,
+        url: str,
+        commit_result: CommitResult | None,
+        n_files: int,
+        n_prepared: int,
+        embed_failed: int,
+    ) -> IngestUrlResult:
+        """Report a commit that failed (None) or was aborted as stale."""
+        if commit_result is None:
+            return IngestUrlResult(
+                url=url,
+                n_success=0,
+                n_failed=n_files,
+                skipped=False,
+                failure_reason=IngestionFailureReason.STORAGE_FAILED,
+            )
+        logger.warning(
+            "stale generation skipped: keeping stored content for %s",
+            url,
+            extra={
+                "url": url,
+                "stage_name": "ingester",
+                "embedded_discarded": n_prepared,
+            },
+        )
+        IngestUrlResult.log_ingestion_result(
+            commit_result.doc_id, url, 0, n_files, 0, embed_failed
+        )
+        return IngestUrlResult.skip(url, stale=True, embedded_chunks=n_prepared)
 
     def commit_url_group(
         self,

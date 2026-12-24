@@ -34,6 +34,88 @@ from db.rag_consistency_queries import (
 )
 
 
+@dataclasses.dataclass
+class _FatalClasses:
+    """Fatal-class counters (doc 04) and which of them could not be verified."""
+
+    fk_inconsistency_count: int = 0
+    dimension_mismatch: int = 0
+    affected_dimension_chunk_ids: tuple[int, ...] | None = None
+    affected_dimension_observed: tuple[int | None, ...] | None = None
+    invalid_vector_element_count: int = 0
+    affected_invalid_vector_chunk_ids: tuple[int, ...] | None = None
+    unknown_schema: int = 0
+    schema_mismatch: bool = False
+    fk_unverified: bool = False
+    embedding_unverified: bool = False
+    schema_unverified: bool = False
+
+
+def _probe[T](label: str, errors: list[str], default: T, probe: Callable[[], T]) -> T:
+    """Run one probe; on a database error record a diagnostic and return `default`."""
+    try:
+        return probe()
+    except sqlite3.Error as e:
+        errors.append(f"{label} failed: {e}")
+        return default
+
+
+def _probe_fatal_classes(db: SQLiteHelper, errors: list[str]) -> _FatalClasses:
+    """Probe the fatal classes, each under its own guard.
+
+    A raise records a diagnostic and marks that dimension unverified, and never cancels
+    the other probes. An unverified dimension is never reported as a healthy zero.
+    """
+    fatal = _FatalClasses()
+    try:
+        fatal.fk_inconsistency_count = _check_fk_consistency(db)
+    except sqlite3.Error as e:
+        fatal.fk_unverified = True
+        errors.append(f"FK consistency probe failed: {e}")
+    try:
+        fatal.dimension_mismatch, dimension_sample = _check_embedding_dimension(
+            db, get_embedding_dims()
+        )
+        fatal.affected_dimension_chunk_ids = dimension_sample or None
+        fatal.affected_dimension_observed = (
+            _observed_dimensions(db, dimension_sample) or None
+        )
+        fatal.invalid_vector_element_count, invalid_sample = (
+            _check_stored_vector_elements(db, get_embedding_dims())
+        )
+        fatal.affected_invalid_vector_chunk_ids = invalid_sample or None
+    except sqlite3.Error as e:
+        fatal.embedding_unverified = True
+        errors.append(f"Embedding dimension probe failed: {e}")
+    try:
+        schema_state = _check_schema_recognition(db)
+        fatal.unknown_schema = 1 if schema_state == SCHEMA_UNKNOWN else 0
+        fatal.schema_mismatch = schema_state == SCHEMA_DRIFT
+    except sqlite3.Error as e:
+        fatal.schema_unverified = True
+        errors.append(f"Schema recognition probe failed: {e}")
+    return fatal
+
+
+def _with_findings(report: RagConsistencyReport) -> RagConsistencyReport:
+    """Return the report with its findings, issues, and overall state filled in."""
+    findings = tuple(
+        check.issue(report) for check in _CHECKS if not check.clean(report)
+    )
+    return dataclasses.replace(
+        report,
+        issues=tuple(summarize_issues(report)),
+        findings=findings,
+        overall_state=_derive_overall_state(report, findings),
+        fatal_count=sum(
+            1 for finding in findings if finding.severity == FindingSeverity.FATAL
+        ),
+        degraded_count=sum(
+            1 for finding in findings if finding.severity == FindingSeverity.DEGRADED
+        ),
+    )
+
+
 def check_rag_consistency(
     db: SQLiteHelper, embed_failed: int = 0
 ) -> RagConsistencyReport:
@@ -42,79 +124,39 @@ def check_rag_consistency(
     All queries are read-only. Orphan vec rows are chunk_id values in chunks_vec
     with no matching row in chunks (possible when the chunks_vec_ad trigger fails).
     """
-    diagnostic_errors = []
+    diagnostic_errors: list[str] = []
 
-    # Initialize default values
-    counts = BasicCounts()
-    docs_without_chunks = chunks_without_vec = duplicate_chunk_index_count = 0
-    url_level_mismatches: dict[str, dict[str, int]] = {}
-    unverified_url_probes: tuple[str, ...] = ()
-    affected = AffectedIdentifiers()
-
-    try:
-        counts = _collect_basic_counts(db)
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Basic counts collection failed: {e}")
-
-    try:
-        docs_without_chunks, chunks_without_vec, duplicate_chunk_index_count = (
-            _collect_document_checks(db)
-        )
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Document checks collection failed: {e}")
+    counts = _probe(
+        "Basic counts collection",
+        diagnostic_errors,
+        BasicCounts(),
+        lambda: _collect_basic_counts(db),
+    )
+    docs_without_chunks, chunks_without_vec, duplicate_chunk_index_count = _probe(
+        "Document checks collection",
+        diagnostic_errors,
+        (0, 0, 0),
+        lambda: _collect_document_checks(db),
+    )
 
     # Each URL-count probe reports whether it ran; one that could not run is recorded by
     # name (typed unverified outcome) and never reads as a clean empty result.
     url_level_mismatches, unverified_url_probes = _collect_url_counts_and_mismatches(db)
 
-    try:
-        affected = _collect_affected_identifiers(
+    affected = _probe(
+        "Affected identifiers collection",
+        diagnostic_errors,
+        AffectedIdentifiers(),
+        lambda: _collect_affected_identifiers(
             db,
             docs_without_chunks=docs_without_chunks,
             chunks_without_vec=chunks_without_vec,
             duplicate_chunk_index_count=duplicate_chunk_index_count,
             url_level_mismatches=url_level_mismatches,
-        )
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Affected identifiers collection failed: {e}")
+        ),
+    )
 
-    # Fatal-class counters (doc 04). Each probe runs under its own guard: a raise
-    # records a diagnostic and marks that dimension unverified, and never cancels the
-    # other probes. An unverified dimension is never reported as a healthy zero.
-    fk_inconsistency_count = 0
-    dimension_mismatch = 0
-    affected_dimension_chunk_ids: tuple[int, ...] | None = None
-    affected_dimension_observed: tuple[int | None, ...] | None = None
-    invalid_vector_element_count = 0
-    affected_invalid_vector_chunk_ids: tuple[int, ...] | None = None
-    unknown_schema = 0
-    schema_mismatch = False
-    fk_unverified = embedding_unverified = schema_unverified = False
-    try:
-        fk_inconsistency_count = _check_fk_consistency(db)
-    except sqlite3.Error as e:
-        fk_unverified = True
-        diagnostic_errors.append(f"FK consistency probe failed: {e}")
-    try:
-        dimension_mismatch, dimension_sample = _check_embedding_dimension(
-            db, get_embedding_dims()
-        )
-        affected_dimension_chunk_ids = dimension_sample or None
-        affected_dimension_observed = _observed_dimensions(db, dimension_sample) or None
-        invalid_vector_element_count, invalid_sample = _check_stored_vector_elements(
-            db, get_embedding_dims()
-        )
-        affected_invalid_vector_chunk_ids = invalid_sample or None
-    except sqlite3.Error as e:
-        embedding_unverified = True
-        diagnostic_errors.append(f"Embedding dimension probe failed: {e}")
-    try:
-        schema_state = _check_schema_recognition(db)
-        unknown_schema = 1 if schema_state == SCHEMA_UNKNOWN else 0
-        schema_mismatch = schema_state == SCHEMA_DRIFT
-    except sqlite3.Error as e:
-        schema_unverified = True
-        diagnostic_errors.append(f"Schema recognition probe failed: {e}")
+    fatal = _probe_fatal_classes(db, diagnostic_errors)
     report = RagConsistencyReport(
         chunks=counts.chunks,
         fts=counts.fts,
@@ -136,35 +178,21 @@ def check_rag_consistency(
         affected_chunks_without_vec=affected.affected_chunks_without_vec,
         affected_duplicate_chunk_indices=affected.affected_duplicate_chunk_indices,
         affected_url_mismatches=affected.affected_url_mismatches,
-        fk_inconsistency_count=fk_inconsistency_count,
-        dimension_mismatch=dimension_mismatch,
-        unknown_schema=unknown_schema,
-        fk_unverified=fk_unverified,
-        embedding_unverified=embedding_unverified,
-        schema_unverified=schema_unverified,
-        schema_mismatch=schema_mismatch,
+        fk_inconsistency_count=fatal.fk_inconsistency_count,
+        dimension_mismatch=fatal.dimension_mismatch,
+        unknown_schema=fatal.unknown_schema,
+        fk_unverified=fatal.fk_unverified,
+        embedding_unverified=fatal.embedding_unverified,
+        schema_unverified=fatal.schema_unverified,
+        schema_mismatch=fatal.schema_mismatch,
         unverified_url_probes=unverified_url_probes,
-        affected_dimension_chunk_ids=affected_dimension_chunk_ids,
-        affected_dimension_observed=affected_dimension_observed,
-        invalid_vector_element_count=invalid_vector_element_count,
-        affected_invalid_vector_chunk_ids=affected_invalid_vector_chunk_ids,
+        affected_dimension_chunk_ids=fatal.affected_dimension_chunk_ids,
+        affected_dimension_observed=fatal.affected_dimension_observed,
+        invalid_vector_element_count=fatal.invalid_vector_element_count,
+        affected_invalid_vector_chunk_ids=fatal.affected_invalid_vector_chunk_ids,
         diagnostic_errors=tuple(diagnostic_errors) if diagnostic_errors else None,
     )
-    findings = tuple(
-        check.issue(report) for check in _CHECKS if not check.clean(report)
-    )
-    return dataclasses.replace(
-        report,
-        issues=tuple(summarize_issues(report)),
-        findings=findings,
-        overall_state=_derive_overall_state(report, findings),
-        fatal_count=sum(
-            1 for finding in findings if finding.severity == FindingSeverity.FATAL
-        ),
-        degraded_count=sum(
-            1 for finding in findings if finding.severity == FindingSeverity.DEGRADED
-        ),
-    )
+    return _with_findings(report)
 
 
 def _derive_overall_state(

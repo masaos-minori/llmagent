@@ -57,6 +57,8 @@ COMPONENT_KEYS: tuple[str, ...] = (
 
 _UNKNOWN = "unknown"
 _ABSENT = "absent"
+# The part of the SQLite file header that holds the magic string and user_version
+_SQLITE_HEADER_BYTES = 64
 
 # agent.toml keys and fallbacks mirroring db.config.DbConfig; the shared-leaf
 # import contract forbids importing db from here.
@@ -131,11 +133,11 @@ def _user_version(path_str: str) -> str:
     SQLite connections in this layer.
     """
     try:
-        with open(path_str, "rb") as fh:
-            header = fh.read(64)
+        with Path(path_str).open("rb") as fh:
+            header = fh.read(_SQLITE_HEADER_BYTES)
     except OSError:
         return _ABSENT
-    if len(header) < 64 or header[:16] != b"SQLite format 3\x00":
+    if len(header) < _SQLITE_HEADER_BYTES or header[:16] != b"SQLite format 3\x00":
         return _ABSENT
     return str(int.from_bytes(header[60:64], "big"))
 
@@ -229,10 +231,11 @@ def snapshot_json(snapshot: Mapping[str, str]) -> str:
 
 def mismatching_components(a: Mapping[str, str], b: Mapping[str, str]) -> list[str]:
     """Name every component that differs or is missing on either side."""
-    mismatches: list[str] = []
-    for key in COMPONENT_KEYS:
-        if key not in a or key not in b or a[key] != b[key]:
-            mismatches.append(key)
+    mismatches: list[str] = [
+        key
+        for key in COMPONENT_KEYS
+        if key not in a or key not in b or a[key] != b[key]
+    ]
     return mismatches
 
 

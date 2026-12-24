@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import os
+import pathlib
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -66,7 +66,7 @@ class PathMixin(BaseModel):
     def validate_path(self) -> Self:
         if not self.path:
             raise ValueError("path must not be empty")
-        if not os.path.isabs(self.path):
+        if not pathlib.Path(self.path).is_absolute():
             raise ValueError(f"path must be an absolute path, got: {self.path}")
         return self
 

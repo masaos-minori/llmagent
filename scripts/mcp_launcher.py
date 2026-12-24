@@ -21,6 +21,7 @@ import ast
 import dataclasses
 import importlib
 import sys
+from http import HTTPStatus
 from pathlib import Path
 
 import httpx
@@ -93,6 +94,35 @@ def _module_bindings(
     return constants, imports
 
 
+def _name_assigned_to(node: ast.ClassDef, attr: str) -> ast.Name | None:
+    """Return the name a class assigns to `attr`, or None."""
+    for stmt in node.body:
+        if (
+            isinstance(stmt, ast.Assign)
+            and len(stmt.targets) == 1
+            and isinstance(stmt.targets[0], ast.Name)
+            and stmt.targets[0].id == attr
+            and isinstance(stmt.value, ast.Name)
+        ):
+            return stmt.value
+    return None
+
+
+def _cached_bindings(
+    module_path: Path,
+    cache: dict[Path, tuple[dict[str, ast.expr], dict[str, tuple[str, str]]] | None],
+) -> tuple[dict[str, ast.expr], dict[str, tuple[str, str]]] | None:
+    """Parse a module's bindings once; None when the file cannot be parsed."""
+    if module_path not in cache:
+        try:
+            parsed = ast.parse(module_path.read_text(encoding="utf-8"))
+        except OSError, SyntaxError, UnicodeDecodeError:
+            cache[module_path] = None
+        else:
+            cache[module_path] = _module_bindings(parsed)
+    return cache[module_path]
+
+
 def _resolve_class_attr_literal(
     node: ast.ClassDef,
     attr: str,
@@ -105,17 +135,7 @@ def _resolve_class_attr_literal(
     from the server module, bounded by a seen set so cycles terminate. Pure AST:
     no imports, no side effects. Returns None when no string literal is reachable.
     """
-    start: ast.Name | None = None
-    for stmt in node.body:
-        if (
-            isinstance(stmt, ast.Assign)
-            and len(stmt.targets) == 1
-            and isinstance(stmt.targets[0], ast.Name)
-            and stmt.targets[0].id == attr
-            and isinstance(stmt.value, ast.Name)
-        ):
-            start = stmt.value
-            break
+    start = _name_assigned_to(node, attr)
     if start is None:
         return None
     seen: set[tuple[Path, str]] = set()
@@ -125,14 +145,7 @@ def _resolve_class_attr_literal(
         if (module_path, name) in seen:
             continue
         seen.add((module_path, name))
-        if module_path not in cache:
-            try:
-                parsed = ast.parse(module_path.read_text(encoding="utf-8"))
-            except OSError, SyntaxError, UnicodeDecodeError:
-                cache[module_path] = None
-            else:
-                cache[module_path] = _module_bindings(parsed)
-        bindings = cache[module_path]
+        bindings = _cached_bindings(module_path, cache)
         if bindings is None:
             continue
         constants, imports = bindings
@@ -205,7 +218,7 @@ def port_is_responding(port: int, timeout: float = 0.5) -> bool:
     """Return True if something is already listening on port's /health endpoint."""
     try:
         resp = httpx.get(f"http://127.0.0.1:{port}/health", timeout=timeout)
-        is_up: bool = resp.status_code < 500
+        is_up: bool = resp.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
         return is_up  # any response at all indicates something is listening
     except httpx.HTTPError:
         return False

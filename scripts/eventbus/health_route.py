@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """scripts/eventbus/health_route.py — Health check and metrics endpoint handlers."""
 
+import asyncio
 import logging
-import os
+import pathlib
 import shutil
 import sqlite3
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,6 +15,8 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from eventbus.auth import Principal, Role, require_role
+from eventbus.broker import EventBroker
+from eventbus.config import EventBusConfig
 from eventbus.db_conn import check_db
 from eventbus.dlq_repo import count_failed_outbox
 from eventbus.retention import (
@@ -33,10 +37,14 @@ from eventbus.route_helpers import (
 
 logger = logging.getLogger(__name__)
 
+# Window averages above these mark the database lock or its queries as slow
+_LOCK_WAIT_HIGH_SECONDS = 0.01
+_QUERY_DURATION_HIGH_SECONDS = 0.05
+
 router = APIRouter()
 
 
-def _task_running(task: Any) -> bool:
+def _task_running(task: asyncio.Task[object] | None) -> bool:
     """Return True when a background task exists and has not finished."""
     return task is not None and not task.done()
 
@@ -108,7 +116,7 @@ def _signal_level(
 def _file_mb(path: str) -> float:
     """Return a file's size in MB, or 0.0 when it does not exist (no WAL sidecar)."""
     try:
-        return os.path.getsize(path) / (1024 * 1024)
+        return pathlib.Path(path).stat().st_size / (1024 * 1024)
     except OSError:
         return 0.0
 
@@ -138,110 +146,82 @@ async def metrics(
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
-@router.get("/health")
-async def health_check(
-    request: Request,
-    _principal: Principal = Depends(require_role(Role.MONITORING)),
-) -> JSONResponse:
-    """Return DB/broker/DLQ task health status as a JSON response."""
-    db = get_db(request)
-    # Not get_broker(): a missing broker is a reported state here, not an error.
-    broker = getattr(request.app.state, "broker", None)
-    config = get_config(request)
+@dataclass(frozen=True)
+class _BrokerStats:
+    """Broker health metrics; all zero when there is no broker."""
 
-    def _check() -> bool:
-        """Check database connectivity and return whether it's available."""
-        ok: bool = check_db(db)
-        return ok
+    active_subscribers: int = 0
+    max_queue_depth: int = 0
+    slow_consumers: int = 0
+    overflow_disconnects: int = 0
+    duplicate_connection_rejections: int = 0
 
-    db_ok = await run_with_db_lock(_check)
-    db_status = "ok" if db_ok else "unavailable"
 
-    dlq_task_status = (
-        "running" if _task_running(request.app.state.dlq_task) else "stopped"
-    )
-    sweep_task_status, sweep_result, sweep_time = _sweep_state(request)
-
-    # Broker health metrics
-    active_subscribers = 0
-    max_queue_depth = 0
-    slow_consumers = 0
-    overflow_disconnects = 0
-    duplicate_connection_rejections = 0
-    if broker is not None:
-        active_subscribers = broker.subscriber_count()
-        max_queue_depth = broker.max_queue_depth()
+def _broker_stats(broker: EventBroker | None) -> _BrokerStats:
+    """Read the broker health metrics."""
+    if broker is None:
+        return _BrokerStats()
+    return _BrokerStats(
+        active_subscribers=broker.subscriber_count(),
+        max_queue_depth=broker.max_queue_depth(),
         # A health read is a documented refresh trigger for the slow-consumer gauge.
-        slow_consumers = broker.refresh_slow_consumer_gauge()
-        overflow_disconnects = broker.overflow_disconnect_count()
-        duplicate_connection_rejections = broker.duplicate_rejection_count()
+        slow_consumers=broker.refresh_slow_consumer_gauge(),
+        overflow_disconnects=broker.overflow_disconnect_count(),
+        duplicate_connection_rejections=broker.duplicate_rejection_count(),
+    )
 
-    degraded_reasons: list[str] = []
-    if db_status != "ok":
-        degraded_reasons.append("db_unavailable")
-    if dlq_task_status != "running":
-        degraded_reasons.append("dlq_task_stopped")
-    if broker is not None:
-        if max_queue_depth >= broker.backlog_health_threshold:
-            degraded_reasons.append("broker_queue_backlog_high")
-        if slow_consumers > 0:
-            degraded_reasons.append("slow_consumers_detected")
-    else:
-        degraded_reasons.append("broker_unavailable")
 
-    # Database-lock contention metrics
-    lock_wait_avg = get_window_avg(_db_lock_wait_time)
-    query_dur_avg = get_window_avg(_db_query_duration)
-    lock_contention_total = get_counter_value(_db_lock_contention)
+def _broker_reasons(broker: EventBroker | None, stats: _BrokerStats) -> list[str]:
+    """Return the degraded reasons the broker state contributes."""
+    if broker is None:
+        return ["broker_unavailable"]
+    reasons: list[str] = []
+    if stats.max_queue_depth >= broker.backlog_health_threshold:
+        reasons.append("broker_queue_backlog_high")
+    if stats.slow_consumers > 0:
+        reasons.append("slow_consumers_detected")
+    return reasons
 
-    # Capacity limit checks
-    capacity_degraded_reasons: list[str] = []
+
+def _capacity_reasons(
+    config: EventBusConfig,
+    active_subscribers: int,
+    lock_wait_avg: float | None,
+    query_dur_avg: float | None,
+) -> list[str]:
+    """Return the degraded reasons of the capacity limit checks."""
+    reasons: list[str] = []
     if active_subscribers >= config.subscriber_count:
-        capacity_degraded_reasons.append("subscribers_at_capacity")
-    if lock_wait_avg is not None and lock_wait_avg > 0.01:
-        capacity_degraded_reasons.append("lock_wait_high")
-    if query_dur_avg is not None and query_dur_avg > 0.05:
-        capacity_degraded_reasons.append("query_duration_high")
+        reasons.append("subscribers_at_capacity")
+    if lock_wait_avg is not None and lock_wait_avg > _LOCK_WAIT_HIGH_SECONDS:
+        reasons.append("lock_wait_high")
+    if query_dur_avg is not None and query_dur_avg > _QUERY_DURATION_HIGH_SECONDS:
+        reasons.append("query_duration_high")
+    return reasons
 
-    degraded_reasons.extend(capacity_degraded_reasons)
 
-    # Terminal-failed outbox rows and a failing sweep cycle are real failures: HTTP
-    # 503 like every other degraded reason, outside liveness and readiness. A failed
-    # count query leaves the count None and adds no reason; database health is
-    # judged by check_db above.
-    terminal_failed: int | None = None
-    try:
-        terminal_failed = await run_with_db_lock(lambda: count_failed_outbox(db))
-    except sqlite3.Error:
-        logger.warning(
-            "health: terminal-failed outbox count unavailable", exc_info=True
-        )
-    last_result = getattr(request.app.state, "last_dlq_cycle_result", "not_run")
-    last_time = getattr(request.app.state, "last_dlq_cycle_time", None)
-    if terminal_failed is not None and terminal_failed > 0:
-        degraded_reasons.append("dlq_outbox_failed")
-    if last_result == "failed":
-        degraded_reasons.append("dlq_sweep_failing")
-    degraded_reasons.extend(_sweep_reasons(sweep_task_status, sweep_result))
+def _storage_signals(config: EventBusConfig) -> dict[str, str]:
+    """Return the capacity and retention signals with their storage levels filled in.
 
-    # Capacity and retention signals (ADR-006 Decision Detail 20, INV-22): each
-    # signal reports ok, warning, or critical against its paired config
-    # threshold. A non-ok level adds its name to degraded_reasons (HTTP 503);
-    # only a critical disk shortage or a retention-invariant failure flips
-    # readiness. With retention_enabled false the retention-derived signals read
-    # ok: no purge has run and the floor is 0. The age of the oldest retained
-    # Event is not measured: events carries no EventBus-generated event
-    # timestamp, so no age signal exists (Plan UNK-04).
+    Capacity and retention signals (ADR-006 Decision Detail 20, INV-22): each
+    signal reports ok, warning, or critical against its paired config
+    threshold. A non-ok level adds its name to degraded_reasons (HTTP 503);
+    only a critical disk shortage or a retention-invariant failure flips
+    readiness. With retention_enabled false the retention-derived signals read
+    ok: no purge has run and the floor is 0. The age of the oldest retained
+    Event is not measured: events carries no EventBus-generated event
+    timestamp, so no age signal exists (Plan UNK-04).
+    """
     db_size_mb = _file_mb(config.db_path)
     wal_size_mb = _file_mb(f"{config.db_path}-wal")
     try:
         free_mb: float | None = shutil.disk_usage(
-            os.path.dirname(config.db_path) or "."
+            pathlib.Path(config.db_path).parent
         ).free / (1024 * 1024)
     except OSError:
         free_mb = None
 
-    signals: dict[str, str] = {
+    return {
         "db_size_high": _signal_level(
             db_size_mb,
             config.retention_db_size_warning_mb,
@@ -267,6 +247,20 @@ async def health_check(
         "retention_last_result_failed": "ok",
     }
 
+
+async def _retention_report(
+    request: Request,
+    db: sqlite3.Connection,
+    config: EventBusConfig,
+    db_ok: bool,
+    signals: dict[str, str],
+    degraded_reasons: list[str],
+) -> tuple[str, dict[str, Any]]:
+    """Return the retention task status and state.
+
+    Updates the retention-derived entries of `signals` and appends to
+    `degraded_reasons` when the retention task is stopped.
+    """
     retention_task_status = "disabled"
     retention_info: dict[str, Any] = {}
     if config.retention_enabled:
@@ -322,6 +316,88 @@ async def health_check(
                 signals["retention_last_result_failed"] = "critical"
             elif last_retention_result not in (None, "ok", "no_eligible_event"):
                 signals["retention_last_result_failed"] = "warning"
+    return retention_task_status, retention_info
+
+
+def _has_critical_signal(signals: dict[str, str]) -> bool:
+    """Whether a signal that flips readiness is critical."""
+    return any(
+        signals[name] == "critical"
+        for name in (
+            "db_size_high",
+            "free_disk_low",
+            "retention_blocked_high",
+            "retention_last_result_failed",
+        )
+    )
+
+
+@router.get("/health")
+async def health_check(
+    request: Request,
+    _principal: Principal = Depends(require_role(Role.MONITORING)),
+) -> JSONResponse:
+    """Return DB/broker/DLQ task health status as a JSON response."""
+    db = get_db(request)
+    # Not get_broker(): a missing broker is a reported state here, not an error.
+    broker = getattr(request.app.state, "broker", None)
+    config = get_config(request)
+
+    def _check() -> bool:
+        """Check database connectivity and return whether it's available."""
+        ok: bool = check_db(db)
+        return ok
+
+    db_ok = await run_with_db_lock(_check)
+    db_status = "ok" if db_ok else "unavailable"
+
+    dlq_task_status = (
+        "running" if _task_running(request.app.state.dlq_task) else "stopped"
+    )
+    sweep_task_status, sweep_result, sweep_time = _sweep_state(request)
+
+    degraded_reasons: list[str] = []
+    if db_status != "ok":
+        degraded_reasons.append("db_unavailable")
+    if dlq_task_status != "running":
+        degraded_reasons.append("dlq_task_stopped")
+    broker_stats = _broker_stats(broker)
+    degraded_reasons.extend(_broker_reasons(broker, broker_stats))
+
+    # Database-lock contention metrics
+    lock_wait_avg = get_window_avg(_db_lock_wait_time)
+    query_dur_avg = get_window_avg(_db_query_duration)
+    lock_contention_total = get_counter_value(_db_lock_contention)
+
+    degraded_reasons.extend(
+        _capacity_reasons(
+            config, broker_stats.active_subscribers, lock_wait_avg, query_dur_avg
+        )
+    )
+
+    # Terminal-failed outbox rows and a failing sweep cycle are real failures: HTTP
+    # 503 like every other degraded reason, outside liveness and readiness. A failed
+    # count query leaves the count None and adds no reason; database health is
+    # judged by check_db above.
+    terminal_failed: int | None = None
+    try:
+        terminal_failed = await run_with_db_lock(lambda: count_failed_outbox(db))
+    except sqlite3.Error:
+        logger.warning(
+            "health: terminal-failed outbox count unavailable", exc_info=True
+        )
+    last_result = getattr(request.app.state, "last_dlq_cycle_result", "not_run")
+    last_time = getattr(request.app.state, "last_dlq_cycle_time", None)
+    if terminal_failed is not None and terminal_failed > 0:
+        degraded_reasons.append("dlq_outbox_failed")
+    if last_result == "failed":
+        degraded_reasons.append("dlq_sweep_failing")
+    degraded_reasons.extend(_sweep_reasons(sweep_task_status, sweep_result))
+
+    signals = _storage_signals(config)
+    retention_task_status, retention_info = await _retention_report(
+        request, db, config, db_ok, signals, degraded_reasons
+    )
 
     for signal_name, level in signals.items():
         if level != "ok":
@@ -329,14 +405,7 @@ async def health_check(
 
     # Tiered health checks: the deployment gate is is_ready(liveness, readiness)
     liveness = dlq_task_status == "running" and sweep_task_status == "running"
-    readiness = db_ok
-    if (
-        signals["db_size_high"] == "critical"
-        or signals["free_disk_low"] == "critical"
-        or signals["retention_blocked_high"] == "critical"
-        or signals["retention_last_result_failed"] == "critical"
-    ):
-        readiness = False
+    readiness = db_ok and not _has_critical_signal(signals)
 
     overall = "ok" if not degraded_reasons else "degraded"
     status_code = 200 if overall == "ok" else 503
@@ -352,11 +421,11 @@ async def health_check(
             "last_authz_sweep": {"result": sweep_result, "time": sweep_time},
             "retention": retention_info,
             "signals": signals,
-            "active_subscribers": active_subscribers,
-            "max_queue_depth": max_queue_depth,
-            "slow_consumers": slow_consumers,
-            "overflow_disconnects": overflow_disconnects,
-            "duplicate_connection_rejections": duplicate_connection_rejections,
+            "active_subscribers": broker_stats.active_subscribers,
+            "max_queue_depth": broker_stats.max_queue_depth,
+            "slow_consumers": broker_stats.slow_consumers,
+            "overflow_disconnects": broker_stats.overflow_disconnects,
+            "duplicate_connection_rejections": broker_stats.duplicate_connection_rejections,
             "degraded_reasons": degraded_reasons,
             "metrics": {
                 "lock_wait_avg_seconds": round(lock_wait_avg or 0.0, 6),

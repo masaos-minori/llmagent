@@ -131,19 +131,12 @@ class HttpFetcher:
                     "refused destination: %s (non-public destination)", current_url
                 )
                 return FetchFailed()
-            address = judged.get(host)
+            address = await self._pinned_address(host, judged, origin_host)
             if address is None:
-                address = await resolve_and_classify(
-                    host,
-                    self._allowlist,
-                    judged.get(origin_host) if origin_host else None,
+                logger.error(
+                    "refused destination: %s (non-public destination)", current_url
                 )
-                if address is None:
-                    logger.error(
-                        "refused destination: %s (non-public destination)", current_url
-                    )
-                    return FetchFailed()
-                judged[host] = address
+                return FetchFailed()
             response = await self._request_with_retry(
                 pinned_url(parsed, address),
                 self._request_headers(hop_headers, parsed.netloc),
@@ -152,48 +145,16 @@ class HttpFetcher:
             )
             if response is None:
                 return FetchFailed()
-            if response.status_code == HTTPStatus.NOT_MODIFIED:
-                await response.aclose()
-                logger.info(
-                    "%s Not Modified: %s",
-                    HTTPStatus.NOT_MODIFIED,
-                    current_url,
-                )
-                return NotModified()
-            if response.status_code not in REDIRECT_STATUSES:
-                if not self._content_type_ok(response):
-                    await response.aclose()
-                    logger.error(
-                        "refused content type: %s (%s)",
-                        current_url,
-                        response.headers.get("Content-Type") or "missing",
-                    )
-                    return FetchFailed()
-                body = await self._read_body_within_limit(response)
-                if body is None:
-                    logger.error(
-                        "refused body size: %s (max_body_bytes %d)",
-                        current_url,
-                        self._max_body_bytes,
-                    )
-                    return FetchFailed()
-                return self._build_fetched(response, current_url, body)
-            target = self._redirect_target(response, current_url)
-            if target is None:
-                await response.aclose()
-                return FetchFailed()
-            if target == current_url:
-                await response.aclose()
-                logger.error("refused redirect hop: %s (self-redirect refused)", target)
-                return FetchFailed()
-            allowed, reason = await self._hop_policy(
-                origin, target, robots_cache, judged, client
+            if (
+                response.status_code == HTTPStatus.NOT_MODIFIED
+                or response.status_code not in REDIRECT_STATUSES
+            ):
+                return await self._final_result(response, current_url)
+            target = await self._allowed_redirect(
+                response, current_url, origin, robots_cache, judged, client
             )
-            if not allowed:
-                await response.aclose()
-                logger.error("refused redirect hop: %s (%s)", target, reason)
+            if target is None:
                 return FetchFailed()
-            await response.aclose()
             current_url = target
             if conditional_lookup is not None:
                 hop_headers = conditional_lookup(current_url) or {}
@@ -203,6 +164,78 @@ class HttpFetcher:
             url,
         )
         return FetchFailed()
+
+    async def _pinned_address(
+        self, host: str, judged: dict[str, str], origin_host: str | None
+    ) -> str | None:
+        """Return the address to connect to for `host`, judging each host only once."""
+        address = judged.get(host)
+        if address is None:
+            address = await resolve_and_classify(
+                host,
+                self._allowlist,
+                judged.get(origin_host) if origin_host else None,
+            )
+            if address is not None:
+                judged[host] = address
+        return address
+
+    async def _final_result(
+        self, response: httpx.Response, current_url: str
+    ) -> FetchResult:
+        """Convert the response that ends the redirect chain into a fetch result."""
+        if response.status_code == HTTPStatus.NOT_MODIFIED:
+            await response.aclose()
+            logger.info(
+                "%s Not Modified: %s",
+                HTTPStatus.NOT_MODIFIED,
+                current_url,
+            )
+            return NotModified()
+        if not self._content_type_ok(response):
+            await response.aclose()
+            logger.error(
+                "refused content type: %s (%s)",
+                current_url,
+                response.headers.get("Content-Type") or "missing",
+            )
+            return FetchFailed()
+        body = await self._read_body_within_limit(response)
+        if body is None:
+            logger.error(
+                "refused body size: %s (max_body_bytes %d)",
+                current_url,
+                self._max_body_bytes,
+            )
+            return FetchFailed()
+        return self._build_fetched(response, current_url, body)
+
+    async def _allowed_redirect(
+        self,
+        response: httpx.Response,
+        current_url: str,
+        origin: str | None,
+        robots_cache: RobotsCache | None,
+        judged: dict[str, str],
+        client: httpx.AsyncClient,
+    ) -> str | None:
+        """Close the redirect response and return its target, or None when refused."""
+        target = self._redirect_target(response, current_url)
+        if target is None:
+            await response.aclose()
+            return None
+        if target == current_url:
+            await response.aclose()
+            logger.error("refused redirect hop: %s (self-redirect refused)", target)
+            return None
+        allowed, reason = await self._hop_policy(
+            origin, target, robots_cache, judged, client
+        )
+        await response.aclose()
+        if not allowed:
+            logger.error("refused redirect hop: %s (%s)", target, reason)
+            return None
+        return target
 
     async def _request_with_retry(
         self,

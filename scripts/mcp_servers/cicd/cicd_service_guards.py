@@ -231,6 +231,86 @@ def _backend_availability_reason(backend: CiBackend | None) -> str:
     return REASON_DEPENDENCY_UNREACHABLE
 
 
+def _allowlist_check(
+    check_id: str, entries: Sequence[str], ok_message: str, empty_message: str
+) -> SecurityCheckResult:
+    """OK when the allowlist has entries, FAILED when it is empty."""
+    if entries:
+        return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
+    return _check(
+        check_id, SecurityCheckStatus.FAILED, REASON_ALLOWLIST_EMPTY, empty_message
+    )
+
+
+def _workflow_pattern_check(
+    workflow_allowlist: Sequence[str],
+) -> SecurityCheckResult:
+    """Reject configured workflow patterns that carry a rejected form."""
+    check_id = "server.workflow_pattern_valid"
+    if not workflow_allowlist:
+        return _check(
+            check_id,
+            SecurityCheckStatus.NOT_APPLICABLE,
+            REASON_NOT_APPLICABLE,
+            "no workflow pattern is configured to validate",
+        )
+    invalid = _invalid_workflow_patterns(workflow_allowlist)
+    if invalid:
+        return _check(
+            check_id,
+            SecurityCheckStatus.FAILED,
+            REASON_CONFIG_INVALID,
+            f"workflow_allowlist contains {len(invalid)} entry with a rejected form",
+        )
+    return _check(
+        check_id,
+        SecurityCheckStatus.OK,
+        REASON_OK,
+        "no configured workflow pattern carries a rejected form",
+    )
+
+
+def _backend_check(backend: CiBackend | None) -> SecurityCheckResult:
+    """Report the availability of the injected backend."""
+    reason = _backend_availability_reason(backend)
+    status = (
+        SecurityCheckStatus.FAILED
+        if reason == REASON_DEPENDENCY_UNREACHABLE
+        else SecurityCheckStatus.OK
+        if reason == REASON_OK
+        else SecurityCheckStatus.NOT_APPLICABLE
+    )
+    message = {
+        REASON_OK: "the injected backend reports itself available",
+        REASON_DEPENDENCY_UNREACHABLE: "the injected backend reports itself unavailable",
+        REASON_NOT_APPLICABLE: "the injected backend exposes no availability probe",
+    }[reason]
+    return _check("server.backend_available", status, reason, message)
+
+
+def _credential_check(effective_credential: str) -> SecurityCheckResult:
+    """Require an effective credential for a write-capable start.
+
+    The check is config-only: the effective value is supplied by the caller through
+    resolve_effective_credential(), so this module never reads the environment
+    itself. A missing credential is FAILED, which keeps the posture unvalidated and
+    the bind gate closed (REQ-002).
+    """
+    if effective_credential:
+        return _check(
+            "server.github_credential",
+            SecurityCheckStatus.OK,
+            REASON_OK,
+            "an effective credential is available for the write-capable start",
+        )
+    return _check(
+        "server.github_credential",
+        SecurityCheckStatus.FAILED,
+        REASON_AUTH_TOKEN_MISSING,
+        "no effective credential is available for the write-capable start",
+    )
+
+
 def validate_cicd_security(
     backend: CiBackend | None,
     repo_allowlist: Sequence[str],
@@ -247,101 +327,20 @@ def validate_cicd_security(
 
     Messages report setting names and counts: allowlist entries are raw allowlist values.
     """
-    if repo_allowlist:
-        repo_check = _check(
-            "server.repo_allowlist",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "configured repository allowlist is non-empty",
-        )
-    else:
-        repo_check = _check(
-            "server.repo_allowlist",
-            SecurityCheckStatus.FAILED,
-            REASON_ALLOWLIST_EMPTY,
-            "repo_allowlist is empty so every repository operation is denied",
-        )
-
-    if workflow_allowlist:
-        workflow_check = _check(
-            "server.workflow_allowlist",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "configured workflow allowlist is non-empty",
-        )
-    else:
-        workflow_check = _check(
-            "server.workflow_allowlist",
-            SecurityCheckStatus.FAILED,
-            REASON_ALLOWLIST_EMPTY,
-            "workflow_allowlist is empty so every workflow trigger is denied",
-        )
-
-    invalid = _invalid_workflow_patterns(workflow_allowlist)
-    if not workflow_allowlist:
-        pattern_check = _check(
-            "server.workflow_pattern_valid",
-            SecurityCheckStatus.NOT_APPLICABLE,
-            REASON_NOT_APPLICABLE,
-            "no workflow pattern is configured to validate",
-        )
-    elif invalid:
-        pattern_check = _check(
-            "server.workflow_pattern_valid",
-            SecurityCheckStatus.FAILED,
-            REASON_CONFIG_INVALID,
-            f"workflow_allowlist contains {len(invalid)} entry with a rejected form",
-        )
-    else:
-        pattern_check = _check(
-            "server.workflow_pattern_valid",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "no configured workflow pattern carries a rejected form",
-        )
-
-    backend_reason = _backend_availability_reason(backend)
-    backend_status = (
-        SecurityCheckStatus.FAILED
-        if backend_reason == REASON_DEPENDENCY_UNREACHABLE
-        else SecurityCheckStatus.OK
-        if backend_reason == REASON_OK
-        else SecurityCheckStatus.NOT_APPLICABLE
-    )
-    backend_check = _check(
-        "server.backend_available",
-        backend_status,
-        backend_reason,
-        {
-            REASON_OK: "the injected backend reports itself available",
-            REASON_DEPENDENCY_UNREACHABLE: "the injected backend reports itself unavailable",
-            REASON_NOT_APPLICABLE: "the injected backend exposes no availability probe",
-        }[backend_reason],
-    )
-
-    # The credential check is config-only: the effective value is supplied by the
-    # caller through resolve_effective_credential(), so this module never reads the
-    # environment itself. A write-capable start without a credential is FAILED,
-    # which keeps the posture unvalidated and the bind gate closed (REQ-002).
-    if effective_credential:
-        credential_check = _check(
-            "server.github_credential",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "an effective credential is available for the write-capable start",
-        )
-    else:
-        credential_check = _check(
-            "server.github_credential",
-            SecurityCheckStatus.FAILED,
-            REASON_AUTH_TOKEN_MISSING,
-            "no effective credential is available for the write-capable start",
-        )
-
     return [
-        repo_check,
-        workflow_check,
-        pattern_check,
-        backend_check,
-        credential_check,
+        _allowlist_check(
+            "server.repo_allowlist",
+            repo_allowlist,
+            "configured repository allowlist is non-empty",
+            "repo_allowlist is empty so every repository operation is denied",
+        ),
+        _allowlist_check(
+            "server.workflow_allowlist",
+            workflow_allowlist,
+            "configured workflow allowlist is non-empty",
+            "workflow_allowlist is empty so every workflow trigger is denied",
+        ),
+        _workflow_pattern_check(workflow_allowlist),
+        _backend_check(backend),
+        _credential_check(effective_credential),
     ]

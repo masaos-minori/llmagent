@@ -21,11 +21,11 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import git
 from pydantic import GetCoreSchemaHandler
-from pydantic_core.core_schema import is_instance_schema
+from pydantic_core.core_schema import CoreSchema, is_instance_schema
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
 from mcp_servers.git.errors import OK_REJECTION, Rejection
@@ -87,8 +87,8 @@ class RepositoryState:
 
     @classmethod
     def __get_pydantic_core_schema__(
-        cls, source: type[Any], handler: GetCoreSchemaHandler
-    ) -> Any:
+        cls, source: type[object], handler: GetCoreSchemaHandler
+    ) -> CoreSchema:
         """Tell Pydantic to treat RepositoryState as an opaque type.
 
         RepositoryState contains a git.Repo field which cannot be serialized by
@@ -177,7 +177,7 @@ class RepositoryState:
         """Enter the context manager — return self for ``with`` usage."""
         return self
 
-    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         """Exit the context manager — close the underlying git.Repo."""
         self.close()
 
@@ -303,77 +303,73 @@ class RepositoryState:
             )
 
         if tool_name == "git_add":
-            if post_state.staged_entry_count is None:
-                return _evidence_gap(
-                    "git_add postcondition failed: staged-entry count is unreadable"
-                )
-            if post_state.staged_entry_count == 0:
-                return _evidence_contradiction(
-                    "git_add postcondition failed: nothing was staged",
-                    CONFIRMED_NOT_APPLIED,
-                )
-            return _postcondition_passed()
-
+            return _verify_add(post_state)
         if tool_name == "git_commit":
-            post_commit_hexsha = post_state.head_commit_hexsha
-            if post_commit_hexsha is None:
-                return _evidence_gap(
-                    "git_commit postcondition failed: HEAD commit is unreadable"
-                )
-            if self.head_commit_hexsha is not None and (
-                post_commit_hexsha == self.head_commit_hexsha
-            ):
-                return _evidence_contradiction(
-                    "git_commit postcondition failed: HEAD still points at the commit made before the call",
-                    CONFIRMED_NOT_APPLIED,
-                )
-            post_author = post_state.head_commit_author
-            if post_author is None:
-                return _evidence_gap(
-                    "git_commit postcondition failed: commit author is unreadable"
-                )
-            # The configured author is repository configuration, not post-operation
-            # state, so it is read live; an unreadable or unset value cannot reject.
-            configured = (
-                _query_or_default(
-                    lambda: str(
-                        post_state.repo.config_reader().get_value("user", "name")
-                    ),
-                    None,
-                )
-                if post_state._repo is not None
-                else None
-            )
-            if configured is not None and post_author != configured:
-                return _evidence_contradiction(
-                    f"git_commit postcondition failed: commit author {post_author!r} is not the configured author {configured!r}",
-                    OUTCOME_UNKNOWN,
-                )
-            return _postcondition_passed()
-
+            return self._verify_commit(post_state)
         if tool_name == "git_checkout":
-            if requested_branch:
-                if post_state.active_branch is None:
-                    return _evidence_gap(
-                        "git_checkout postcondition failed: the post-operation branch is unreadable"
-                    )
-                target = _normalize_branch_name(requested_branch)
-                actual = _normalize_branch_name(post_state.active_branch)
-                if actual != target:
-                    # The branch the pre-snapshot recorded decides which fact the
-                    # contradiction shows: HEAD stayed where it was, so the checkout
-                    # did not land, or HEAD moved to a branch nobody asked for, which
-                    # is a change replay must not treat as safe.
-                    stayed = (
-                        self.active_branch is not None
-                        and _normalize_branch_name(self.active_branch) == actual
-                    )
-                    return _evidence_contradiction(
-                        f"git_checkout postcondition failed: HEAD is on {post_state.active_branch!r}, not {requested_branch!r}",
-                        CONFIRMED_NOT_APPLIED if stayed else OUTCOME_UNKNOWN,
-                    )
-            return _postcondition_passed()
+            return self._verify_checkout(post_state, requested_branch)
+        return _postcondition_passed()
 
+    def _verify_commit(self, post_state: RepositoryState) -> PostconditionResult:
+        """Require a new HEAD commit written by the configured author."""
+        post_commit_hexsha = post_state.head_commit_hexsha
+        if post_commit_hexsha is None:
+            return _evidence_gap(
+                "git_commit postcondition failed: HEAD commit is unreadable"
+            )
+        if self.head_commit_hexsha is not None and (
+            post_commit_hexsha == self.head_commit_hexsha
+        ):
+            return _evidence_contradiction(
+                "git_commit postcondition failed: HEAD still points at the commit made before the call",
+                CONFIRMED_NOT_APPLIED,
+            )
+        post_author = post_state.head_commit_author
+        if post_author is None:
+            return _evidence_gap(
+                "git_commit postcondition failed: commit author is unreadable"
+            )
+        # The configured author is repository configuration, not post-operation
+        # state, so it is read live; an unreadable or unset value cannot reject.
+        configured = (
+            _query_or_default(
+                lambda: str(post_state.repo.config_reader().get_value("user", "name")),
+                None,
+            )
+            if post_state._repo is not None
+            else None
+        )
+        if configured is not None and post_author != configured:
+            return _evidence_contradiction(
+                f"git_commit postcondition failed: commit author {post_author!r} is not the configured author {configured!r}",
+                OUTCOME_UNKNOWN,
+            )
+        return _postcondition_passed()
+
+    def _verify_checkout(
+        self, post_state: RepositoryState, requested_branch: str
+    ) -> PostconditionResult:
+        """Require HEAD to be on the requested branch, when one was requested."""
+        if requested_branch:
+            if post_state.active_branch is None:
+                return _evidence_gap(
+                    "git_checkout postcondition failed: the post-operation branch is unreadable"
+                )
+            target = _normalize_branch_name(requested_branch)
+            actual = _normalize_branch_name(post_state.active_branch)
+            if actual != target:
+                # The branch the pre-snapshot recorded decides which fact the
+                # contradiction shows: HEAD stayed where it was, so the checkout
+                # did not land, or HEAD moved to a branch nobody asked for, which
+                # is a change replay must not treat as safe.
+                stayed = (
+                    self.active_branch is not None
+                    and _normalize_branch_name(self.active_branch) == actual
+                )
+                return _evidence_contradiction(
+                    f"git_checkout postcondition failed: HEAD is on {post_state.active_branch!r}, not {requested_branch!r}",
+                    CONFIRMED_NOT_APPLIED if stayed else OUTCOME_UNKNOWN,
+                )
         return _postcondition_passed()
 
     def audit(self) -> dict[str, object]:
@@ -503,6 +499,20 @@ def _is_protected_branch(
     return _matches_protected(normalized_head, protected_branches)
 
 
+def _verify_add(post_state: RepositoryState) -> PostconditionResult:
+    """Require that something is staged after git_add."""
+    if post_state.staged_entry_count is None:
+        return _evidence_gap(
+            "git_add postcondition failed: staged-entry count is unreadable"
+        )
+    if post_state.staged_entry_count == 0:
+        return _evidence_contradiction(
+            "git_add postcondition failed: nothing was staged",
+            CONFIRMED_NOT_APPLIED,
+        )
+    return _postcondition_passed()
+
+
 def _validate_ref(ref: str, active_branch: str | None = None) -> bool:
     """Validate a ref according to tool semantics.
 
@@ -524,7 +534,5 @@ def _validate_ref(ref: str, active_branch: str | None = None) -> bool:
         # Ref looks like a CLI option — reject immediately.
         return False
     # Check for malformed ref patterns (e.g., containing null bytes, control chars).
-    if any(c in stripped for c in ("\x00", "\n", "\r")):
-        return False
-    # Valid branch name or fully-qualified ref — accept.
-    return True
+    # Anything else is a valid branch name or fully-qualified ref.
+    return not any(c in stripped for c in ("\x00", "\n", "\r"))

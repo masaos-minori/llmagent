@@ -71,9 +71,10 @@ def score(
     event = hit.event
 
     resolution = 0.0
-    if event.resolution_state in (ResolutionState.RESOLVED, ResolutionState.VERIFIED):
-        resolution = _RESOLUTION_BOOST
-    elif (
+    if event.resolution_state in (
+        ResolutionState.RESOLVED,
+        ResolutionState.VERIFIED,
+    ) or (
         event.event_type == EventType.FAILURE
         and event.resolution_state == ResolutionState.UNRESOLVED
         and _QUERY_INTENT_PATTERN.search(query)

@@ -132,7 +132,7 @@ class CommandValidator:
         cmd_path = os.path.realpath(cmd_executable)
 
         # Check 3: Regular file verification
-        if not os.path.isfile(cmd_path):
+        if not Path(cmd_path).is_file():
             raise HttpStartupError(
                 StartupFailure(
                     server_key=server_key,
@@ -164,7 +164,7 @@ class CommandValidator:
         # Check 4: Allowlist OR allowed-binary-directory rule. Reject only when
         # the command is outside BOTH controls; the directory branch is additive
         # and never weakens the existing basename allowlist.
-        base_name = os.path.basename(cmd_path)
+        base_name = Path(cmd_path).name
         in_allowlist = base_name in self._allowed_commands or bool(
             _INTERPRETER_BASENAME_RE.fullmatch(base_name)
         )
@@ -195,13 +195,13 @@ class CommandValidator:
         world-writable.
         """
         allowed = os.path.realpath(self._allowed_binary_dir())
-        if not os.path.isfile(cmd_path):
+        if not Path(cmd_path).is_file():
             return False
         if Path(os.path.realpath(cmd_path)).parent != Path(allowed):
             return False
         # Directory writability, not the file's: the control is that untrusted
         # users cannot drop binaries into the allowed directory.
-        mode = os.stat(allowed).st_mode
+        mode = Path(allowed).stat().st_mode
         return (mode & (stat.S_IWGRP | stat.S_IWOTH)) == 0
 
     def _trusted_ownership_and_mode(self, server_key: str, cmd_path: str) -> None:
@@ -254,5 +254,5 @@ class CommandValidator:
 
 def _file_identity(path: str) -> tuple[int, int]:
     """Return the ``(st_dev, st_ino)`` pair that identifies this exact file."""
-    st = os.stat(path)
+    st = Path(path).stat()
     return (st.st_dev, st.st_ino)

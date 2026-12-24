@@ -29,6 +29,10 @@ if TYPE_CHECKING:
     from mcp_servers.git.repository_state import RepositoryState
 
 
+# A `git ls-remote` line holds an object id and a ref name
+_LS_REMOTE_FIELDS = 2
+
+
 @dataclass(frozen=True)
 class PostconditionResult:
     """Stage 7 verdict: the decision, the condition it failed, and the attributed outcome.
@@ -118,7 +122,7 @@ def query_remote_ref_shas(
     refs: dict[str, str] = {}
     for line in proc.stdout.splitlines():
         parts = line.split()
-        if len(parts) >= 2:
+        if len(parts) >= _LS_REMOTE_FIELDS:
             refs[parts[1]] = parts[0]
     return refs
 

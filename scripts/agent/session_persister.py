@@ -27,7 +27,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import orjson
 from shared.json_utils import format_iso_utc
@@ -347,6 +347,57 @@ class SessionPersister:
                 "Memory on_session_stop failed; session data may be incomplete"
             )
 
+    def _build_diagnostics_summary(
+        self,
+        snap: SessionPersistenceSnapshot,
+        session_id: int,
+        deadline: float | None,
+    ) -> dict[str, Any]:
+        """Collect the session-end summary from the snapshot and the live services."""
+        stats = snap.stats
+        llm = self._ctx.services.llm if self._ctx.services is not None else None
+        services = self._ctx.services
+        hist_mgr = services.hist_mgr if services is not None else None
+        (
+            workflow_count,
+            task_count,
+            retry_count,
+            artifacts,
+            workflow_skipped,
+        ) = self._workflow_counts(session_id, deadline)
+
+        summary = {
+            "session_id": session_id,
+            "timestamp": format_iso_utc(datetime.now(UTC)),
+            "turns": stats.turns,
+            "tool_calls": stats.tool_calls,
+            "tool_errors": stats.tool_errors,
+            "partial_completions": stats.partial_completions,
+            "parse_errors": llm.stat_parse_errors if llm is not None else 0,
+            "heartbeat_timeouts": (
+                llm.stat_heartbeat_timeouts if llm is not None else 0
+            ),
+            "reconnects": llm.stat_reconnects if llm is not None else 0,
+            "input_tokens": stats.input_tokens,
+            "output_tokens": stats.output_tokens,
+            "compress_count": hist_mgr.stat_compress_count
+            if hist_mgr is not None
+            else 0,
+            "fallback_truncate_count": (
+                hist_mgr.stat_fallback_truncate_count if hist_mgr is not None else 0
+            ),
+            "workflow_count": workflow_count,
+            "task_count": task_count,
+            "retry_count": retry_count,
+            "artifacts": artifacts,
+            "counter_scopes": PROCESS_LIFETIME_COUNTER_KEYS,
+        }
+        if workflow_skipped:
+            # REQ-012: a bounded step says what it did not read instead of
+            # presenting the shortened summary as a complete one.
+            summary["partial_sections"] = ["workflow_counts"]
+        return summary
+
     async def persist_session_diagnostics(
         self,
         snapshot: SessionPersistenceSnapshot | None = None,
@@ -370,50 +421,11 @@ class SessionPersister:
         if not self._snapshot_is_live(snap, "session diagnostics"):
             return
         try:
-            stats = snap.stats
-            llm = self._ctx.services.llm if self._ctx.services is not None else None
-            services = self._ctx.services
-            hist_mgr = services.hist_mgr if services is not None else None
-            (
-                workflow_count,
-                task_count,
-                retry_count,
-                artifacts,
-                workflow_skipped,
-            ) = self._workflow_counts(session_id, deadline)
-            partial_sections = ["workflow_counts"] if workflow_skipped else []
-
-            summary = {
-                "session_id": session_id,
-                "timestamp": format_iso_utc(datetime.now(UTC)),
-                "turns": stats.turns,
-                "tool_calls": stats.tool_calls,
-                "tool_errors": stats.tool_errors,
-                "partial_completions": stats.partial_completions,
-                "parse_errors": llm.stat_parse_errors if llm is not None else 0,
-                "heartbeat_timeouts": (
-                    llm.stat_heartbeat_timeouts if llm is not None else 0
-                ),
-                "reconnects": llm.stat_reconnects if llm is not None else 0,
-                "input_tokens": stats.input_tokens,
-                "output_tokens": stats.output_tokens,
-                "compress_count": hist_mgr.stat_compress_count
-                if hist_mgr is not None
-                else 0,
-                "fallback_truncate_count": (
-                    hist_mgr.stat_fallback_truncate_count if hist_mgr is not None else 0
-                ),
-                "workflow_count": workflow_count,
-                "task_count": task_count,
-                "retry_count": retry_count,
-                "artifacts": artifacts,
-                "counter_scopes": PROCESS_LIFETIME_COUNTER_KEYS,
-            }
+            summary = self._build_diagnostics_summary(snap, session_id, deadline)
+            partial_sections = summary.get("partial_sections", [])
+            artifacts = summary["artifacts"]
 
             if partial_sections:
-                # REQ-012: a bounded step says what it did not read instead of
-                # presenting the shortened summary as a complete one.
-                summary["partial_sections"] = partial_sections
                 self._view.write_warning(
                     f"{OutputTag.NON_FATAL} Session diagnostics captured partially: "
                     f"{', '.join(partial_sections)}"

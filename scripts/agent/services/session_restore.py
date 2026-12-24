@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from agent.context import ConversationState
 from agent.history import is_conversation_summary
@@ -28,6 +28,45 @@ logger = logging.getLogger(__name__)
 INTERRUPTED_TOOL_CALL_MARKER = (
     "[interrupted] tool call did not complete before session termination"
 )
+
+
+def _scan_tool_run(
+    messages: list[LLMMessage], start: int
+) -> tuple[int, set[str], dict[str, str]]:
+    """Scan the tool rows from *start*; return the end index, answered ids, and names."""
+    answered: set[str] = set()
+    names: dict[str, str] = {}
+    end = start
+    while end < len(messages) and messages[end].get("role") == "tool":
+        tool_call_id = messages[end].get("tool_call_id")
+        if tool_call_id is not None:
+            answered.add(tool_call_id)
+            name = messages[end].get("name")
+            if name is not None:
+                names[tool_call_id] = name
+        end += 1
+    return end, answered, names
+
+
+def _interrupted_rows(
+    tool_calls: list[Any], answered: set[str], names: dict[str, str]
+) -> list[LLMMessage]:
+    """Build a marker tool row for every called id that has no answer."""
+    rows: list[LLMMessage] = []
+    for tool_call in tool_calls:
+        tool_call_id = tool_call["id"]
+        if tool_call_id in answered:
+            continue
+        row: LLMMessage = {
+            "role": "tool",
+            "tool_call_id": tool_call_id,
+            "content": INTERRUPTED_TOOL_CALL_MARKER,
+        }
+        name = names.get(tool_call_id)
+        if name is not None:
+            row["name"] = name
+        rows.append(row)
+    return rows
 
 
 def repair_orphan_tool_calls(
@@ -58,35 +97,14 @@ def repair_orphan_tool_calls(
     while i < n:
         msg = messages[i]
         if msg.get("role") == "assistant" and msg.get("tool_calls"):
-            j = i + 1
-            answered: set[str] = set()
-            names: dict[str, str] = {}
-            while j < n and messages[j].get("role") == "tool":
-                tool_call_id = messages[j].get("tool_call_id")
-                if tool_call_id is not None:
-                    answered.add(tool_call_id)
-                    name = messages[j].get("name")
-                    if name is not None:
-                        names[tool_call_id] = name
-                j += 1
+            j, answered, names = _scan_tool_run(messages, i + 1)
             repaired.append(msg)
             repaired.extend(messages[i + 1 : j])
-            for tool_call in msg["tool_calls"]:
-                tool_call_id = tool_call["id"]
-                if tool_call_id in answered:
-                    continue
-                row: LLMMessage = {
-                    "role": "tool",
-                    "tool_call_id": tool_call_id,
-                    "content": INTERRUPTED_TOOL_CALL_MARKER,
-                }
-                name = names.get(tool_call_id)
-                if name is not None:
-                    row["name"] = name
-                repaired.append(row)
-                total_synthesized += 1
-                if boundary_index is not None and j <= boundary_index:
-                    synthesized_before += 1
+            rows = _interrupted_rows(msg["tool_calls"], answered, names)
+            repaired.extend(rows)
+            total_synthesized += len(rows)
+            if boundary_index is not None and j <= boundary_index:
+                synthesized_before += len(rows)
             i = j
             continue
         repaired.append(msg)

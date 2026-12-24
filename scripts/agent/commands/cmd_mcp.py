@@ -101,8 +101,9 @@ def _format_health_interpretation(result: McpProbeResult) -> str:
         # Dependency failures
         if interp.dependency_summary:
             lines.append("  Dependencies:")
-            for dep in interp.dependency_summary:
-                lines.append(f"    - {_display_value(dep)}")
+            lines.extend(
+                f"    - {_display_value(dep)}" for dep in interp.dependency_summary
+            )
         # Details summary (masked first, then truncated, so the cut cannot open a masked value)
         if interp.details_summary:
             detail_text = _display_value("; ".join(interp.details_summary))

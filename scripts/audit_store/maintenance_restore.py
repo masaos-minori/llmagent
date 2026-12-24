@@ -28,7 +28,6 @@ has no job id.
 
 from __future__ import annotations
 
-import os
 import socket
 import sqlite3
 import time
@@ -174,13 +173,13 @@ def refuse_open_wal(store_path: Path) -> None:
 def rename_aside(store_path: Path) -> Path:
     """Move the live store to its `.pre-restore` sibling; the original is kept, not deleted."""
     aside = store_path.with_name(store_path.name + PRE_RESTORE_SUFFIX)
-    os.rename(store_path, aside)
+    Path(store_path).rename(aside)
     return aside
 
 
 def activate(candidate: Path, store_path: Path) -> None:
     """Swap the candidate into the live path atomically on the same filesystem."""
-    os.replace(candidate, store_path)
+    Path(candidate).replace(store_path)
 
 
 def verify_activated(store_path: Path) -> tuple[list[integrity.Finding], int]:
@@ -196,7 +195,7 @@ def verify_activated(store_path: Path) -> tuple[list[integrity.Finding], int]:
 
 def rollback(aside_path: Path, store_path: Path) -> Path:
     """Put the pre-restore file back at the live path."""
-    os.replace(aside_path, store_path)
+    Path(aside_path).replace(store_path)
     return store_path
 
 

@@ -13,6 +13,7 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
@@ -40,6 +41,20 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.turn_persistence import TurnPersistence
 # ── Typed guard errors ───────────────────────────────────────────────────────
+
+
+@dataclass
+class _ExecuteOutcome:
+    """The answer, error kind, and partial flag of the latest execute attempt."""
+
+    answer: str = ""
+    error_kind: str | None = None
+    is_partial: bool = False
+
+
+async def _no_op_stage() -> str | None:
+    """Stage callback for a stage with no work in this adapter."""
+    return None
 
 
 class WorkflowEngineWiringError(Exception):
@@ -116,89 +131,49 @@ class WorkflowEngineAdapter:
         (the user row, a mid-turn compression rewrite, the per-round assistant and
         tool rows, the final answer row) goes through it.
         """
-        answer: str = ""
-        error_kind: str | None = None
-        is_partial: bool = False
+        outcome = _ExecuteOutcome()
         exit_reason: str = "not-started"
         task: TaskRecord | None = None
 
         try:
-            if self._workflow_engine is None:
-                raise WorkflowEngineWiringError(
-                    "WorkflowEngine must be injected via constructor"
-                )
-            initialized, cancellation = await self._init_workflow_task_settled(
-                session_id, existing_task_id
-            )
-            if initialized is not None:
-                workflow_id, task = initialized
-            if cancellation is not None:
-                raise cancellation
-            assert (
-                task is not None
-            )  # an uncancelled init either returns a task or raises
-            self._activate_workflow(self._ctx, task)
+            workflow_id, task = await self._start_task(session_id, existing_task_id)
             exit_reason = "engine-started"
-
-            async def plan_fn() -> str | None:
-                return None
-
-            async def execute_fn() -> str | None:
-                """Run one execute-stage attempt and return its result."""
-                nonlocal answer, error_kind, is_partial
-                # Per-attempt side-effect flag reset: TurnState is not
-                # recreated per attempt, so the adapter clears it at attempt start.
-                self._ctx.turn.attempt_side_effect = False
-                answer, error_kind, is_partial = await self._run_execute_attempt(
-                    workflow_id,
-                    session_id,
-                    task.task_id,
-                    turn_started_at,
-                    boundary=boundary,
-                )
-                self._ctx.turn.turn_side_effect |= self._ctx.turn.attempt_side_effect
-                if error_kind is not None:
-                    # LLM-level failure results enter the engine as typed stage
-                    # failures of kind llm_failure (AC-5).
-                    raise WorkflowStageFailure(
-                        f"stage execute failed: {error_kind}",
-                        answer=answer,
-                        error_kind=error_kind,
-                        is_partial=is_partial,
-                    )
-                return None
-
-            async def verify_fn() -> str | None:
-                # The verify stage is required by the definition loader (_REQUIRED_STAGES
-                # in workflow_loader.py); turn-end work lives in the Orchestrator's
-                # _execute_turn bracket. No-op.
-                return None
-
+            execute_fn = self._execute_stage_fn(
+                outcome,
+                workflow_id,
+                session_id,
+                task.task_id,
+                turn_started_at,
+                boundary=boundary,
+            )
             await self._run_turn_entry(
                 line,
                 self._ctx,
                 task,
-                plan_fn,
+                _no_op_stage,
                 execute_fn,
-                verify_fn,
+                # The verify stage is required by the definition loader
+                # (_REQUIRED_STAGES in workflow_loader.py); turn-end work lives in the
+                # Orchestrator's _execute_turn bracket.
+                _no_op_stage,
                 boundary=boundary,
             )
             exit_reason = "completed"
         except WorkflowTimeoutError as exc:
             exit_reason = "halted"
-            error_kind = "workflow_timeout"
+            outcome.error_kind = "workflow_timeout"
             self._handle_workflow_halt(exc)
         except WorkflowHaltError as exc:
             exit_reason = "halted"
-            error_kind = "workflow_halted"
+            outcome.error_kind = "workflow_halted"
             self._handle_workflow_halt(exc)
         except WorkflowStageFailure as exc:
             # Terminal stage failure: the engine already wrote the task status once;
             # restore the outward typed tuple from the error attributes.
             exit_reason = "halted"
-            answer = exc.answer or ""
-            error_kind = exc.error_kind or "llm_failure"
-            is_partial = exc.is_partial
+            outcome.answer = exc.answer or ""
+            outcome.error_kind = exc.error_kind or "llm_failure"
+            outcome.is_partial = exc.is_partial
         except asyncio.CancelledError:
             exit_reason = "cancelled"
             raise
@@ -211,7 +186,70 @@ class WorkflowEngineAdapter:
             if exit_reason == "completed":
                 self._retire_offered_directives()
 
-        return answer, error_kind, is_partial
+        return outcome.answer, outcome.error_kind, outcome.is_partial
+
+    async def _start_task(
+        self, session_id: str, existing_task_id: str | None
+    ) -> tuple[str, TaskRecord]:
+        """Initialize (or resume) the workflow task and activate it."""
+        if self._workflow_engine is None:
+            raise WorkflowEngineWiringError(
+                "WorkflowEngine must be injected via constructor"
+            )
+        initialized, cancellation = await self._init_workflow_task_settled(
+            session_id, existing_task_id
+        )
+        if cancellation is not None:
+            # A task that was initialized before the cancellation is still recorded.
+            if initialized is not None:
+                self._record_exit_status("cancelled", initialized[1])
+            raise cancellation
+        assert initialized is not None  # an uncancelled init returns a task or raises
+        workflow_id, task = initialized
+        self._activate_workflow(self._ctx, task)
+        return workflow_id, task
+
+    def _execute_stage_fn(
+        self,
+        outcome: _ExecuteOutcome,
+        workflow_id: str,
+        session_id: str,
+        task_id: str,
+        turn_started_at: float,
+        *,
+        boundary: TurnPersistence,
+    ) -> Callable[[], Awaitable[str | None]]:
+        """Return the execute-stage callback, which records its result in *outcome*."""
+
+        async def execute_fn() -> str | None:
+            """Run one execute-stage attempt and return its result."""
+            # Per-attempt side-effect flag reset: TurnState is not
+            # recreated per attempt, so the adapter clears it at attempt start.
+            self._ctx.turn.attempt_side_effect = False
+            (
+                outcome.answer,
+                outcome.error_kind,
+                outcome.is_partial,
+            ) = await self._run_execute_attempt(
+                workflow_id,
+                session_id,
+                task_id,
+                turn_started_at,
+                boundary=boundary,
+            )
+            self._ctx.turn.turn_side_effect |= self._ctx.turn.attempt_side_effect
+            if outcome.error_kind is not None:
+                # LLM-level failure results enter the engine as typed stage
+                # failures of kind llm_failure (AC-5).
+                raise WorkflowStageFailure(
+                    f"stage execute failed: {outcome.error_kind}",
+                    answer=outcome.answer,
+                    error_kind=outcome.error_kind,
+                    is_partial=outcome.is_partial,
+                )
+            return None
+
+        return execute_fn
 
     async def _run_turn_entry(
         self,

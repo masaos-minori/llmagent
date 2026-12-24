@@ -25,6 +25,7 @@ import asyncio
 import logging
 import subprocess
 import time
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -263,7 +264,7 @@ class HealthChecker:
                 timeout=request_timeout, headers=cfg.auth_headers(), **client_kwargs
             ) as client:
                 response = await client.get(target_url)
-                if response.status_code == 200:
+                if response.status_code == HTTPStatus.OK:
                     logger.debug("Health check passed at %s", logged_url)
                     return True
                 logger.debug(

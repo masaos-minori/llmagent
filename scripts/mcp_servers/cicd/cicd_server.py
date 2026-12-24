@@ -27,6 +27,7 @@ import os
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 from typing import Any, cast
 
 import httpx
@@ -217,11 +218,11 @@ async def run_read_permission_probe(
             REASON_NOT_APPLICABLE,
         )
     rate_limit = _probe_rate_limit_reason(response)
-    if response.status_code == 200:
+    if response.status_code == HTTPStatus.OK:
         return ProbeOutcome(REASON_OK, REASON_OK, rate_limit)
     read = (
         REASON_AUTH_TOKEN_MISSING
-        if response.status_code in (401, 403)
+        if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN)
         and rate_limit != REASON_DEPENDENCY_UNREACHABLE
         else REASON_DEPENDENCY_UNREACHABLE
     )

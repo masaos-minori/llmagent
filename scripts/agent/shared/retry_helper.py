@@ -11,6 +11,7 @@ The caller logs its own first failure before calling the helper.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable, Callable
 
 from agent.shared.exceptions import StartupInterrupted
@@ -56,10 +57,9 @@ async def retry_once_with_delay[T](
 def _rebuild_after_retry(err: Exception, message: str) -> BaseException:
     payload = getattr(err, "failure", None)
     if payload is not None:
-        try:
+        # a rejected payload falls through to standard handling
+        with contextlib.suppress(Exception):
             return type(err)(payload)
-        except Exception:  # noqa: BLE001 — fall through to standard handling
-            pass
     try:
         return type(err)(message)
     except Exception:  # noqa: BLE001 — exotic constructor; preserve type without invoking it

@@ -34,6 +34,50 @@ class NackResult:
     consumer_failure_count: int | None = None
 
 
+def _nack_rejection(
+    conn: sqlite3.Connection, event_id: str, consumer_id: str
+) -> NackResult | None:
+    """Return why the event cannot take a NACK from this consumer, or None."""
+    # Check if event exists and is not DLQ'd
+    existing = conn.execute(
+        f"SELECT {_COL_DLQ_AT} FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
+        (event_id,),
+    ).fetchone()
+    if not existing:
+        return NackResult("not_found")
+    if existing[_COL_DLQ_AT] is not None:
+        return NackResult("invalid_state")
+
+    # Per-consumer ACK guard: reject NACK if this consumer already ACKed
+    acked = conn.execute(
+        "SELECT 1 FROM consumer_delivery "
+        "WHERE consumer_id = ? AND event_id = ? AND acked = 1",
+        (consumer_id, event_id),
+    ).fetchone()
+    if acked:
+        return NackResult("invalid_state")
+    return None
+
+
+def _current_failure_count(
+    conn: sqlite3.Connection, event_id: str, consumer_id: str
+) -> NackResult:
+    """Return the ok result carrying the stored per-consumer failure count."""
+    consumer_row = conn.execute(
+        f"SELECT {_COL_CONSUMER_DELIVERY_FAILURE_COUNT} FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
+        f"WHERE consumer_id = ? AND event_id = ?",
+        (consumer_id, event_id),
+    ).fetchone()
+    if consumer_row:
+        return NackResult(
+            "ok",
+            consumer_failure_count=int(
+                consumer_row[_COL_CONSUMER_DELIVERY_FAILURE_COUNT]
+            ),
+        )
+    return NackResult("not_found")
+
+
 def nack_event(
     conn: sqlite3.Connection,
     event_id: str,
@@ -64,24 +108,9 @@ def nack_event(
     if not consumer_id:
         raise ValueError("consumer_id must be a non-empty string")
     try:
-        # Check if event exists and is not DLQ'd
-        existing = conn.execute(
-            f"SELECT {_COL_DLQ_AT} FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
-            (event_id,),
-        ).fetchone()
-        if not existing:
-            return NackResult("not_found")
-        if existing[_COL_DLQ_AT] is not None:
-            return NackResult("invalid_state")
-
-        # Per-consumer ACK guard: reject NACK if this consumer already ACKed
-        acked = conn.execute(
-            "SELECT 1 FROM consumer_delivery "
-            "WHERE consumer_id = ? AND event_id = ? AND acked = 1",
-            (consumer_id, event_id),
-        ).fetchone()
-        if acked:
-            return NackResult("invalid_state")
+        rejection = _nack_rejection(conn, event_id, consumer_id)
+        if rejection is not None:
+            return rejection
 
         # NACK idempotency: skip if same consumer already NACKed this attempt
         last_attempt = conn.execute(
@@ -94,19 +123,7 @@ def nack_event(
             and last_attempt[_COL_CONSUMER_LAST_NACK_ATTEMPT] == last_nack_attempt
         ):
             # Idempotent: return current counts without incrementing
-            consumer_row = conn.execute(
-                f"SELECT {_COL_CONSUMER_DELIVERY_FAILURE_COUNT} FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
-                f"WHERE consumer_id = ? AND event_id = ?",
-                (consumer_id, event_id),
-            ).fetchone()
-            if consumer_row:
-                return NackResult(
-                    "ok",
-                    consumer_failure_count=int(
-                        consumer_row[_COL_CONSUMER_DELIVERY_FAILURE_COUNT]
-                    ),
-                )
-            return NackResult("not_found")
+            return _current_failure_count(conn, event_id, consumer_id)
 
         # Per-consumer model: only the per-consumer failure counter is authoritative for
         # DLQ promotion (ADR-006 INV-13); there is no events-level failure counter under
@@ -123,22 +140,52 @@ def nack_event(
         conn.commit()
 
         # Read back the per-consumer count
-        consumer_row = conn.execute(
-            f"SELECT {_COL_CONSUMER_DELIVERY_FAILURE_COUNT} FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
-            f"WHERE consumer_id = ? AND event_id = ?",
-            (consumer_id, event_id),
-        ).fetchone()
-        if consumer_row:
-            return NackResult(
-                "ok",
-                consumer_failure_count=int(
-                    consumer_row[_COL_CONSUMER_DELIVERY_FAILURE_COUNT]
-                ),
-            )
-        return NackResult("not_found")
+        return _current_failure_count(conn, event_id, consumer_id)
     except Exception:
         conn.rollback()
         raise
+
+
+def _event_seq(conn: sqlite3.Connection, event_id: str) -> int | None:
+    """Return the seq of an event, or None when it does not exist."""
+    row = conn.execute(
+        "SELECT seq FROM events WHERE event_id = ?",
+        (event_id,),
+    ).fetchone()
+    return int(row["seq"]) if row else None
+
+
+def _record_first_ack(
+    conn: sqlite3.Connection, event_id: str, consumer_id: str, now: str
+) -> int | None:
+    """Advance the offset and register the participant; the caller commits."""
+    # Get the event seq for offset tracking
+    seq = _event_seq(conn, event_id)
+    if seq is None:
+        return None
+    # Atomic monotonic offset advancement
+    conn.execute(
+        "INSERT INTO consumer_offsets(consumer_id, offset) "
+        "VALUES (?, ?) "
+        "ON CONFLICT(consumer_id) DO UPDATE SET "
+        "offset = excluded.offset "
+        "WHERE excluded.offset > consumer_offsets.offset",
+        (consumer_id, seq),
+    )
+    # Retention participant registration (ADR-006 Decision Detail 18,
+    # AAL-042): a consumer becomes an active participant in the
+    # transaction of its first successful ACK, in the same commit as
+    # the delivery row and the offset, so no consumer ever holds an
+    # offset without a registry row. DO NOTHING keeps registered_at
+    # on re-ACK and never reactivates a decommissioned participant.
+    conn.execute(
+        "INSERT INTO retention_participants "
+        "(consumer_id, status, registered_at, updated_at) "
+        "VALUES (?, 'active', ?, ?) "
+        "ON CONFLICT(consumer_id) DO NOTHING",
+        (consumer_id, now, now),
+    )
+    return seq
 
 
 def ack_event_for_consumer(
@@ -211,35 +258,7 @@ def ack_event_for_consumer(
         )
 
         if newly_acked:
-            # Get the event seq for offset tracking
-            row = conn.execute(
-                "SELECT seq FROM events WHERE event_id = ?",
-                (event_id,),
-            ).fetchone()
-            if row:
-                seq = int(row["seq"])
-                # Atomic monotonic offset advancement
-                conn.execute(
-                    "INSERT INTO consumer_offsets(consumer_id, offset) "
-                    "VALUES (?, ?) "
-                    "ON CONFLICT(consumer_id) DO UPDATE SET "
-                    "offset = excluded.offset "
-                    "WHERE excluded.offset > consumer_offsets.offset",
-                    (consumer_id, seq),
-                )
-                # Retention participant registration (ADR-006 Decision Detail 18,
-                # AAL-042): a consumer becomes an active participant in the
-                # transaction of its first successful ACK, in the same commit as
-                # the delivery row and the offset, so no consumer ever holds an
-                # offset without a registry row. DO NOTHING keeps registered_at
-                # on re-ACK and never reactivates a decommissioned participant.
-                conn.execute(
-                    "INSERT INTO retention_participants "
-                    "(consumer_id, status, registered_at, updated_at) "
-                    "VALUES (?, 'active', ?, ?) "
-                    "ON CONFLICT(consumer_id) DO NOTHING",
-                    (consumer_id, now, now),
-                )
+            seq = _record_first_ack(conn, event_id, consumer_id, now)
 
         conn.commit()
     except Exception:
@@ -250,11 +269,7 @@ def ack_event_for_consumer(
         return True, True, seq
 
     # Event exists but was already acked by this consumer
-    row = conn.execute(
-        "SELECT seq FROM events WHERE event_id = ?",
-        (event_id,),
-    ).fetchone()
-    return True, False, (int(row["seq"]) if row else None)
+    return True, False, _event_seq(conn, event_id)
 
 
 def get_consumer_offset(conn: sqlite3.Connection, consumer_id: str) -> int:

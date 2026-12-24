@@ -495,9 +495,8 @@ def build_tools_response(
     for t in tools:
         tool_dict: dict[str, Any] = {**t, "server_key": server_key}
         # Apply visibility filtering based on annotation fields
-        if not include_disabled:
-            if tool_dict.get("enabled", True) is False:
-                continue
+        if not include_disabled and tool_dict.get("enabled", True) is False:
+            continue
         result.append(tool_dict)
     return {
         "schema_version": MCP_TOOL_SCHEMA_VERSION,

@@ -660,11 +660,11 @@ def identity_child_vars(execution_user: str) -> dict[str, str]:
         return {}
     try:
         pw = pwd.getpwnam(execution_user)
-    except KeyError:
+    except KeyError as exc:
         raise ShellAuthorizationError(
             "configured execution identity cannot be applied",
             code=REASON_IDENTITY_NOT_APPLIED,
-        )
+        ) from exc
     return {
         "HOME": pw.pw_dir,
         "USER": pw.pw_name,

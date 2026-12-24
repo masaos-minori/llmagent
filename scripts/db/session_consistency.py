@@ -13,6 +13,7 @@ are added beside the referential group.
 import math
 import sqlite3
 import struct
+from collections.abc import Callable
 
 from shared.episodic_values import (
     EVENT_TYPE_VALUES,
@@ -211,6 +212,28 @@ def _check_schema_fingerprint(db: SQLiteHelper, vector_enabled: bool = True) -> 
     )
 
 
+# Result of the referential check before it has run: a count and no affected ids
+_NO_ORPHANS: tuple[int, tuple[int, ...] | None] = (0, None)
+
+
+def _probe[T](label: str, errors: list[str], default: T, probe: Callable[[], T]) -> T:
+    """Run one check group; on a database error record it and return `default`."""
+    try:
+        return probe()
+    except sqlite3.Error as e:
+        errors.append(f"{label} failed: {e}")
+        return default
+
+
+def _session_diagnostics_readable(db: SQLiteHelper) -> bool:
+    """Whether the session_diagnostics table can be read."""
+    try:
+        db.execute("SELECT COUNT(*) FROM session_diagnostics").fetchone()
+    except sqlite3.Error:
+        return False
+    return True
+
+
 def check_session_consistency(
     db: SQLiteHelper, *, vector_enabled: bool = True
 ) -> SessionConsistencyReport:
@@ -230,13 +253,29 @@ def check_session_consistency(
     # Shape gate first: drift raises, it is not reportable.
     _check_schema_fingerprint(db, vector_enabled)
 
-    # Initialize default values.
-    sessions = messages = 0
-    orphaned_message_count = 0
-    session_diagnostics_readable = False
-    read_smoke_test_ok = False
-    affected_orphaned_message_ids: tuple[int, ...] | None = None
+    sessions, messages = _probe(
+        "Basic counts collection",
+        diagnostic_errors,
+        (0, 0),
+        lambda: _collect_basic_counts(db),
+    )
+    orphaned_message_count, affected_orphaned_message_ids = _probe(
+        "Referential validity check",
+        diagnostic_errors,
+        _NO_ORPHANS,
+        lambda: _collect_referential_validity(db),
+    )
 
+    session_diagnostics_readable = _session_diagnostics_readable(db)
+
+    read_smoke_test_ok = _probe(
+        "Read smoke test",
+        diagnostic_errors,
+        False,
+        lambda: _check_read_smoke_test(db),
+    )
+
+    # Canonical relation integrity (added group; the groups above are unchanged).
     # Canonical group defaults (amem003 REQ-011): counts only, no row content.
     (
         canonical_events,
@@ -247,7 +286,14 @@ def check_session_consistency(
         canonical_fts_orphan_count,
         canonical_vec_orphan_count,
         canonical_relation_orphan_count,
-    ) = (0,) * 8
+    ) = _probe(
+        "Canonical relation check",
+        diagnostic_errors,
+        (0, 0, 0, 0, 0, 0, 0, 0),
+        lambda: _check_canonical_relations(db, vector_enabled=vector_enabled),
+    )
+
+    # Canonical value validation (added group)
     (
         invalid_event_type_count,
         invalid_resolution_state_count,
@@ -255,62 +301,12 @@ def check_session_consistency(
         importance_out_of_range_count,
         embedding_dimension_mismatch_count,
         non_finite_embedding_count,
-    ) = (0,) * 6
-
-    # Collect basic counts
-    try:
-        sessions, messages = _collect_basic_counts(db)
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Basic counts collection failed: {e}")
-
-    # Check referential validity
-    try:
-        orphaned_message_count, affected_orphaned_message_ids = (
-            _collect_referential_validity(db)
-        )
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Referential validity check failed: {e}")
-
-    # Check session diagnostics readable
-    try:
-        db.execute("SELECT COUNT(*) FROM session_diagnostics").fetchone()
-        session_diagnostics_readable = True
-    except sqlite3.Error:
-        pass
-
-    # Read smoke test
-    try:
-        read_smoke_test_ok = _check_read_smoke_test(db)
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Read smoke test failed: {e}")
-
-    # Canonical relation integrity (added group; the groups above are unchanged)
-    try:
-        (
-            canonical_events,
-            canonical_fts,
-            canonical_vec,
-            canonical_relations,
-            canonical_fts_gap,
-            canonical_fts_orphan_count,
-            canonical_vec_orphan_count,
-            canonical_relation_orphan_count,
-        ) = _check_canonical_relations(db, vector_enabled=vector_enabled)
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Canonical relation check failed: {e}")
-
-    # Canonical value validation (added group)
-    try:
-        (
-            invalid_event_type_count,
-            invalid_resolution_state_count,
-            invalid_relation_type_count,
-            importance_out_of_range_count,
-            embedding_dimension_mismatch_count,
-            non_finite_embedding_count,
-        ) = _check_canonical_values(db, vector_enabled=vector_enabled)
-    except sqlite3.Error as e:
-        diagnostic_errors.append(f"Canonical value check failed: {e}")
+    ) = _probe(
+        "Canonical value check",
+        diagnostic_errors,
+        (0, 0, 0, 0, 0, 0),
+        lambda: _check_canonical_values(db, vector_enabled=vector_enabled),
+    )
 
     report = SessionConsistencyReport(
         sessions=sessions,

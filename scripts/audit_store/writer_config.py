@@ -16,7 +16,6 @@ import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from shared.capacity_metrics import (
     HIGH_WATER,
@@ -126,13 +125,13 @@ class WriterConfig:
     maintenance_frame_bytes: int = DEFAULT_MAINTENANCE_FRAME_BYTES
 
 
-def _positive_int(key: str, value: Any) -> int:
+def _positive_int(key: str, value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         raise WriterConfigError(f"{key} must be a positive integer")
     return value
 
 
-def _positive_number(key: str, value: Any) -> float:
+def _positive_number(key: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         raise WriterConfigError(f"{key} must be a positive number")
     return float(value)
@@ -157,7 +156,7 @@ def _check_pair(pair: str, warning: float, critical: float) -> None:
         raise WriterConfigError(message)
 
 
-def _uids(key: str, value: Any) -> tuple[int, ...]:
+def _uids(key: str, value: object) -> tuple[int, ...]:
     if not isinstance(value, list):
         raise WriterConfigError(f"{key} must be a list of integers")
     for uid in value:

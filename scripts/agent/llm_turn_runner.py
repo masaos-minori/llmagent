@@ -14,6 +14,7 @@ from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any, cast
 
 from shared.json_utils import dumps, now_iso_raw
+from shared.llm_client import LLMResponse
 from shared.llm_exceptions import LLMTransportError
 from shared.otel_tracer import NoOpSpan, SpanProtocol, TracerProtocol
 from shared.types import LLMMessage
@@ -134,40 +135,9 @@ class LLMTurnRunner:
             if msg:
                 return await self._finalize_after_guard()
 
-            await ctx.conv.append_message(message)
-            await boundary.save(
-                "assistant",
-                message.get("content") or "",
-                tool_calls=message.get("tool_calls"),
-            )
-
-            errors_before = ctx.stats.stat_tool_errors
-            await execute_all_tool_calls(
-                ctx,
-                message["tool_calls"],
-                turn,
-                out_failed_keys=state.failed_calls,
-                guard=self._guard,
-                boundary=boundary,
-            )
-            n_errors = ctx.stats.stat_tool_errors - errors_before
-            state.consecutive_errors = ToolLoopGuard.update_errors(
-                state.consecutive_errors, n_errors, len(message["tool_calls"])
-            )
-            msg = self._guard.check_empty_result_repeat(message)
-            await self._guard.flush_guard_hints()
-            if msg:
-                return TurnResult(
-                    action="fail", answer=msg, reason="empty_result_repeat"
-                )
-            msg = self._guard.check_unavailable_repeat()
-            await self._guard.flush_guard_hints()
-            if msg:
-                return TurnResult(
-                    action="fail", answer=msg, reason="unavailable_repeat"
-                )
-            if msg := self._guard.check_error_limit(state.consecutive_errors):
-                return TurnResult(action="fail", answer=msg, reason="error_limit")
+            outcome = await self._run_tool_round(message, turn, state, boundary)
+            if outcome is not None:
+                return outcome
 
         logger.warning("Reached max_tool_turns=%s", ctx.cfg.tool.max_tool_turns)
         return TurnResult(
@@ -177,6 +147,47 @@ class LLMTurnRunner:
         )
 
     # ── Internal helpers ──────────────────────────────────────────────────────
+
+    async def _run_tool_round(
+        self,
+        message: LLMMessage,
+        turn: int,
+        state: TurnLoopState,
+        boundary: TurnPersistence,
+    ) -> TurnResult | None:
+        """Persist and execute one tool-call round; return a result to end the turn."""
+        ctx = self._ctx
+        await ctx.conv.append_message(message)
+        await boundary.save(
+            "assistant",
+            message.get("content") or "",
+            tool_calls=cast("list[dict[Any, Any]] | None", message.get("tool_calls")),
+        )
+
+        errors_before = ctx.stats.stat_tool_errors
+        await execute_all_tool_calls(
+            ctx,
+            cast("list[dict[Any, Any]]", message["tool_calls"]),
+            turn,
+            out_failed_keys=state.failed_calls,
+            guard=self._guard,
+            boundary=boundary,
+        )
+        n_errors = ctx.stats.stat_tool_errors - errors_before
+        state.consecutive_errors = ToolLoopGuard.update_errors(
+            state.consecutive_errors, n_errors, len(message["tool_calls"])
+        )
+        msg = self._guard.check_empty_result_repeat(message)
+        await self._guard.flush_guard_hints()
+        if msg:
+            return TurnResult(action="fail", answer=msg, reason="empty_result_repeat")
+        msg = self._guard.check_unavailable_repeat()
+        await self._guard.flush_guard_hints()
+        if msg:
+            return TurnResult(action="fail", answer=msg, reason="unavailable_repeat")
+        if msg := self._guard.check_error_limit(state.consecutive_errors):
+            return TurnResult(action="fail", answer=msg, reason="error_limit")
+        return None
 
     async def _save_diagnostic(
         self,
@@ -293,7 +304,7 @@ class LLMTurnRunner:
         await ctx.conv.append_message(message)
         return message.get("content") or ""
 
-    async def _stream_llm_final_answer(self) -> Any:
+    async def _stream_llm_final_answer(self) -> LLMResponse:
         """Call LLM with empty tool_defs to get a final answer."""
         ctx = self._ctx
         with self._span_ctx("final_answer"):
@@ -332,7 +343,7 @@ class LLMTurnRunner:
         self,
         llm_url: str,
         turn: int,
-    ) -> Any:
+    ) -> LLMResponse:
         """Stream one LLM response; raise on first-turn failure, inject on mid-turn."""
         ctx = self._ctx
         logger.debug("_stream_llm: turn=%d url=%s", turn, llm_url)

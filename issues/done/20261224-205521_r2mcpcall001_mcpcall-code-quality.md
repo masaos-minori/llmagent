@@ -1,0 +1,92 @@
+# Refactor agent MCP call handling: long functions, idiom, and error handling
+
+## Priority
+Medium
+
+## Summary
+Refactor agent MCP call handling without changing behavior.
+
+## Background
+`python-code-review` pass requested on 2026-12-24 with three criteria added to the earlier policy: split long functions and complex conditionals, use type hints and Python idiom, and make error handling explicit. Sites were measured at HEAD `fb87250b3` with `ruff check --preview --select C901,PLR0912,PLR0915,B904,S110,PTH,PERF,SIM,PLR2004,ANN401` and an AST line count (docstring excluded).
+
+## Problem
+Functions over 80 lines or over the complexity limits (split by responsibility):
+- `scripts/agent/services/mcp_health.py`: 436 C901, 436 PLR0912
+- `scripts/agent/tool_approval.py`: 201 (_decide_approval, 99 lines)
+- `scripts/agent/tool_policy.py`: 529 C901
+- `scripts/agent/tool_preparation.py`: 228 C901, 228 (_prepare_one, 95 lines)
+
+Error handling that drops the cause or swallows an exception:
+- `scripts/agent/services/mcp_status.py`: 365 S110, 420 B904
+- `scripts/agent/tool_loop_guard.py`: 124 S110
+
+Python idiom: pathlib, comprehensions, context managers, simpler conditions:
+- `scripts/agent/services/mcp_status.py`: 363 SIM105
+- `scripts/agent/tool_loop_guard.py`: 219 SIM103
+- `scripts/agent/tool_policy.py`: 77 SIM905, 99 SIM905, 111 SIM905, 146 SIM905, 154 SIM905, 371 PTH119, 374 SIM102, 376 PTH119, 557 PTH120, 567 PTH119
+- `scripts/agent/tool_runner.py`: 188 SIM102
+
+Magic numbers to name:
+- `scripts/agent/tool_loop_guard.py`: 432 PLR2004
+- `scripts/agent/tool_preparation.py`: 97 PLR2004, 97 PLR2004
+
+`Any` annotations to narrow where a concrete type exists:
+- `scripts/agent/tool_policy.py`: 321 ANN401
+
+Small module with one production importer: `scripts/shared/tool_routing_validation.py` (imported by `scripts/agent/services/mcp_tool_discovery.py`).
+
+## Reason for Change
+The owner asked for this pass; the sites above are harder to read, test, and diagnose than they need to be.
+
+## Implementation Intent
+Extract cohesive private helpers, chain causes, apply the idiom, and name constants. A site stays unchanged when the change would alter behavior, a public contract, or a test seam; the Plan records that reason.
+
+## Target Files or Areas
+- `scripts/agent/services/mcp_health.py`
+- `scripts/agent/services/mcp_status.py`
+- `scripts/agent/services/mcp_tool_discovery.py`
+- `scripts/agent/tool_approval.py`
+- `scripts/agent/tool_loop_guard.py`
+- `scripts/agent/tool_policy.py`
+- `scripts/agent/tool_preparation.py`
+- `scripts/agent/tool_runner.py`
+- `scripts/shared/tool_routing_validation.py`
+
+## Required Changes
+- Resolve each listed site, or record why it stays.
+- Keep documentation that names a moved or removed symbol in step.
+
+## Constraints
+- No behavior change: exception types, messages, log text, return values, and ordering stay as they are.
+- `TRY003`, `TRY004`, and `PLR0913` are not in scope: they would change exception types or signatures.
+
+## Acceptance Criteria
+- The listed checks report only the sites recorded as intentionally unchanged.
+- Existing tests, ruff, mypy, and lint-imports pass.
+
+## Testing Expectations
+Existing tests of the listed modules, then the full suite and diff-cover.
+
+## Documentation Impact
+Update documents only where they name a moved or removed symbol.
+
+## Out of Scope
+- New features and behavior changes.
+
+## Dependencies
+N/A: none
+
+## Unresolved Questions
+N/A: none
+
+## AI Implementation Instruction
+Read each site before changing it. Make the smallest change that resolves it.
+
+## Traceability
+- **Workflow phase**: python-code-review
+- **Source issue**: N/A: this document is the issue
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: N/A: not filed from a Plan
+- **Source implementation procedure**: N/A: not filed from an implementation procedure
+- **Generated at**: 20261224-205521
+- **Related target files**: `scripts/agent/services/mcp_health.py`, `scripts/agent/services/mcp_status.py`, `scripts/agent/services/mcp_tool_discovery.py`, `scripts/agent/tool_approval.py`, `scripts/agent/tool_loop_guard.py`, `scripts/agent/tool_policy.py`, `scripts/agent/tool_preparation.py`, `scripts/agent/tool_runner.py`, `scripts/shared/tool_routing_validation.py`

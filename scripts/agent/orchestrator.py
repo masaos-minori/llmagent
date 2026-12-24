@@ -130,6 +130,23 @@ class Orchestrator:
                 f"({WORKFLOWS_DIR / 'default.json'}): {exc}"
             ) from exc
 
+        engine = (
+            workflow_engine
+            if workflow_engine is not None
+            else self._build_workflow_engine(tracer)
+        )
+        self._workflow_adapter = WorkflowEngineAdapter(
+            ctx,
+            state_store=self._state_store,
+            workflow_engine=engine,
+            conversation_manager=self._conversation_manager,
+            llm_executor=self._llm_executor,
+            on_error=on_error,
+        )
+
+    def _build_workflow_engine(self, tracer: TracerProtocol | None) -> WorkflowEngine:
+        """Build the default workflow engine over the loaded definition."""
+
         def server_for_tool(tool_name: str) -> str | None:
             # Services and the tool registry may not be wired yet at construction, so the
             # lookup is lazy and answers None when nothing can (mcpdl004 REQ-005).
@@ -137,26 +154,14 @@ class Orchestrator:
             registry = services.runtime_tools if services is not None else None
             return registry.resolve(tool_name) if registry is not None else None
 
-        _engine = (
-            workflow_engine
-            if workflow_engine is not None
-            else WorkflowEngine(
-                self._workflow_def,
-                self._state_store,
-                pending_timeout_minutes=self._ctx.cfg.pending_timeout_minutes,
-                tracer=tracer,
-                call_state_resolver=McpCallRecoveryService(
-                    self._ctx.cfg.mcp.mcp_servers, server_for_tool
-                ),
-            )
-        )
-        self._workflow_adapter = WorkflowEngineAdapter(
-            ctx,
-            state_store=self._state_store,
-            workflow_engine=_engine,
-            conversation_manager=self._conversation_manager,
-            llm_executor=self._llm_executor,
-            on_error=on_error,
+        return WorkflowEngine(
+            self._workflow_def,
+            self._state_store,
+            pending_timeout_minutes=self._ctx.cfg.pending_timeout_minutes,
+            tracer=tracer,
+            call_state_resolver=McpCallRecoveryService(
+                self._ctx.cfg.mcp.mcp_servers, server_for_tool
+            ),
         )
 
     # ── Public entry point ────────────────────────────────────────────────────

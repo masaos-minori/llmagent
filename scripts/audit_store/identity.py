@@ -21,7 +21,6 @@ before any write.
 from __future__ import annotations
 
 import hashlib
-import os
 import sqlite3
 import time
 import uuid
@@ -79,13 +78,17 @@ def marker_path(db_path: str) -> Path:
     return Path(db_path).parent / _INSTALL_MARKER_NAME
 
 
+# The installation marker holds the store UUID and the generation, one per line
+_MARKER_LINES = 2
+
+
 def _read_marker(path: Path) -> tuple[str, int] | None:
     """Read (store_uuid, generation) from the installation marker."""
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
-    if len(lines) < 2:
+    if len(lines) < _MARKER_LINES:
         return None
     return lines[0], int(lines[1])
 
@@ -200,4 +203,4 @@ def _write_marker(store_uuid: str, generation: int, path: Path) -> None:
     """Write the installation marker atomically beside the store file."""
     tmp = path.with_suffix(".tmp")
     tmp.write_text(f"{store_uuid}\n{generation}\n", encoding="utf-8")
-    os.replace(tmp, path)
+    Path(tmp).replace(path)

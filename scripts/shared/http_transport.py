@@ -265,6 +265,117 @@ class HttpTransport:
             parts.append(f"last_error={last_error}")
         return " ".join(parts) + f" after {self._RETRY_MAX} attempts"
 
+    def _build_call_headers(self, context: ToolExecutionContext) -> dict[str, str]:
+        """Return the request headers shared by every attempt of one logical call."""
+        headers: dict[str, str] = {}
+        if self._auth_token:
+            headers["Authorization"] = f"Bearer {self._auth_token}"
+        if self._session_id:
+            headers["X-Session-Id"] = self._session_id
+        headers["X-Idempotency-Key"] = context.call_id
+        headers["X-Execution-Mode"] = context.execution_mode
+        return headers
+
+    async def _back_off_retryable_status(
+        self, name: str, resp: httpx.Response, attempt: int
+    ) -> None:
+        """Wait before the next attempt, or raise when a retry could repeat a write."""
+        if name in _WRITE_TOOLS and resp.status_code in _AMBIGUOUS_RETRY_STATUSES:
+            raise TransportError(
+                f"Transport returned {resp.status_code} for write tool '{name}' "
+                f"on attempt {attempt}; dispatch may already have executed, "
+                "retry suppressed (fail-closed, ADR-004)",
+                stage="response",
+            )
+        wait_sec = 2**attempt  # 1, 2 (increasing)
+        logger.warning(
+            "HTTP %s from %s; retrying in %.0fs (attempt %d/%d)",
+            resp.status_code,
+            self._base_url,
+            wait_sec,
+            attempt + 1,
+            self._RETRY_MAX,
+        )
+        if attempt < self._RETRY_MAX - 1:
+            await asyncio.sleep(wait_sec)
+
+    def _response_result(
+        self, resp: httpx.Response, context: ToolExecutionContext
+    ) -> ToolCallResult:
+        """Convert a non-retryable HTTP response into a result, raising on failure."""
+        if resp.status_code in self._TOOL_LEVEL_STATUSES:
+            result = self._tool_error_result(resp)
+            return dataclasses.replace(
+                result,
+                server_key=self._server_key,
+                # The parsed code, or the tool fallback the DTO derived when the
+                # server reported nothing (REQ-010). The literal here would
+                # overwrite a reported code, so the DTO's value is used.
+                error_type=result.error_type,
+                context=context,
+                dispatch_stage="response",
+            )
+        resp.raise_for_status()
+        parsed = self._parse_http_response(resp)
+        return dataclasses.replace(
+            parsed,
+            server_key=self._server_key,
+            context=context,
+            dispatch_stage="response",
+        )
+
+    def _failure_error(
+        self,
+        name: str,
+        e: httpx.TimeoutException | httpx.HTTPStatusError | ValueError,
+    ) -> TransportError:
+        """Map a non-retryable attempt failure to the transport error to raise."""
+        if isinstance(e, httpx.TimeoutException):
+            return self._transport_error(
+                name, "[TimeoutException]", str(e), break_flag=True, stage="sent"
+            )
+        if isinstance(e, httpx.HTTPStatusError):
+            req_id = e.response.headers.get("x-request-id", "")
+            detail = f"status={e.response.status_code} request_id={req_id!r}"
+            return self._transport_error(
+                name,
+                "[HTTPStatusError]",
+                detail,
+                break_flag=True,
+                health_check=False,
+                stage="response",
+            )
+        return self._transport_error(
+            name,
+            f"[{type(e).__name__}]",
+            str(e),
+            break_flag=True,
+            stage="response",
+        )
+
+    def _retryable_request_error(
+        self, name: str, e: httpx.RequestError, attempt: int
+    ) -> str:
+        """Return the cause of a retryable request error; raise when ambiguous.
+
+        Classification gate (ADR-004): for write tools, only pre-send errors
+        (_PRESEND_SAFE_ERRORS) keep the retry path, because the connection was never
+        established and nothing executed server-side. Any other RequestError is
+        post-send ambiguous and raises immediately; the server-side _duplicate_cache
+        (dispatch.py) cannot cover that window because dispatch never caches errors.
+        Reads keep the retry path. The returned cause surfaces in the exhaustion
+        message as last_error=<class>: <message>.
+        """
+        if name in _WRITE_TOOLS and not isinstance(e, _PRESEND_SAFE_ERRORS):
+            raise TransportError(
+                f"Transport failed for write tool '{name}' after attempt {attempt} "
+                f"({type(e).__name__}: {e}); server-side execution outcome is ambiguous "
+                "and client-side retry is suppressed (fail-closed, ADR-004)",
+                stage="sent",
+            ) from e
+        self._transport_error(name, f"[{type(e).__name__}]", str(e))
+        return f"{type(e).__name__}: {e}"
+
     async def call(
         self,
         name: str,
@@ -299,14 +410,7 @@ class HttpTransport:
                 context=context,
                 dispatch_stage="",
             )
-        headers: dict[str, str] = {}
-        if self._auth_token:
-            headers["Authorization"] = f"Bearer {self._auth_token}"
-        if self._session_id:
-            headers["X-Session-Id"] = self._session_id
-        headers["X-Idempotency-Key"] = context.call_id
-        headers["X-Execution-Mode"] = context.execution_mode
-
+        headers = self._build_call_headers(context)
         timeout = httpx.Timeout(self._timeout) if self._timeout > 0 else None
         last_retryable_status: int | None = None
         last_request_error: str | None = None  # last RequestError "<class>: <message>"
@@ -326,93 +430,14 @@ class HttpTransport:
                     timeout=timeout,
                 )
                 if resp.status_code in self._RETRYABLE_STATUS:
-                    if (
-                        name in _WRITE_TOOLS
-                        and resp.status_code in _AMBIGUOUS_RETRY_STATUSES
-                    ):
-                        raise TransportError(
-                            f"Transport returned {resp.status_code} for write tool '{name}' "
-                            f"on attempt {attempt}; dispatch may already have executed, "
-                            "retry suppressed (fail-closed, ADR-004)",
-                            stage="response",
-                        )
+                    await self._back_off_retryable_status(name, resp, attempt)
                     last_retryable_status = resp.status_code
-                    wait_sec = 2**attempt  # 1, 2 (increasing)
-                    logger.warning(
-                        "HTTP %s from %s; retrying in %.0fs (attempt %d/%d)",
-                        resp.status_code,
-                        self._base_url,
-                        wait_sec,
-                        attempt + 1,
-                        self._RETRY_MAX,
-                    )
-                    if attempt < self._RETRY_MAX - 1:
-                        await asyncio.sleep(wait_sec)
                     continue
-                if resp.status_code in self._TOOL_LEVEL_STATUSES:
-                    result = self._tool_error_result(resp)
-                    return dataclasses.replace(
-                        result,
-                        server_key=self._server_key,
-                        # The parsed code, or the tool fallback the DTO derived when the
-                        # server reported nothing (REQ-010). The literal here would
-                        # overwrite a reported code, so the DTO's value is used.
-                        error_type=result.error_type,
-                        context=context,
-                        dispatch_stage="response",
-                    )
-                resp.raise_for_status()
-                parsed = self._parse_http_response(resp)
-                return dataclasses.replace(
-                    parsed,
-                    server_key=self._server_key,
-                    context=context,
-                    dispatch_stage="response",
-                )
-            except httpx.TimeoutException as e:
-                raise self._transport_error(
-                    name, "[TimeoutException]", str(e), break_flag=True, stage="sent"
-                )
-            except httpx.HTTPStatusError as e:
-                req_id = e.response.headers.get("x-request-id", "")
-                detail = f"status={e.response.status_code} request_id={req_id!r}"
-                raise self._transport_error(
-                    name,
-                    "[HTTPStatusError]",
-                    detail,
-                    break_flag=True,
-                    health_check=False,
-                    stage="response",
-                )
-            except ValueError as e:
-                raise self._transport_error(
-                    name,
-                    f"[{type(e).__name__}]",
-                    str(e),
-                    break_flag=True,
-                    stage="response",
-                )
+                return self._response_result(resp, context)
+            except (httpx.TimeoutException, httpx.HTTPStatusError, ValueError) as e:
+                raise self._failure_error(name, e) from e
             except httpx.RequestError as e:
-                # classification gate (ADR-004): for write tools, only
-                # pre-send errors (_PRESEND_SAFE_ERRORS) keep the retry path —
-                # the connection was never established, so nothing executed
-                # server-side. Any other RequestError is post-send ambiguous
-                # and raises immediately; the server-side _duplicate_cache
-                # (dispatch.py) cannot cover that window because dispatch never
-                # caches errors. Reads keep the current retry path unchanged.
-                # Retried errors record their cause in last_request_error,
-                # surfaced in the exhaustion message as last_error=<class>:
-                # <message>.
-                if name in _WRITE_TOOLS and not isinstance(e, _PRESEND_SAFE_ERRORS):
-                    raise TransportError(
-                        f"Transport failed for write tool '{name}' after attempt {attempt} "
-                        f"({type(e).__name__}: {e}); server-side execution outcome is ambiguous "
-                        "and client-side retry is suppressed (fail-closed, ADR-004)",
-                        stage="sent",
-                    ) from e
-                self._transport_error(name, f"[{type(e).__name__}]", str(e))
-                last_request_error = f"{type(e).__name__}: {e}"
-                continue
+                last_request_error = self._retryable_request_error(name, e, attempt)
         msg = self._build_exhaustion_message(
             name, last_retryable_status, last_request_error
         )

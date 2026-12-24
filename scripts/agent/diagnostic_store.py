@@ -138,16 +138,15 @@ class DiagnosticStore:
         self._purge_old_diagnostics(diagnostics_cfg)
         try:
             content = self._filter_sensitive_fields(content, diagnostics_cfg)
-        except Exception:  # noqa: BLE001 — fail closed: never persist unredacted content
+        except Exception as e:  # noqa: BLE001 — fail closed: never persist unredacted content
             raise RuntimeError(
                 f"Redaction failed for {session_id} diagnostic (kind={kind}); refusing to persist."
-            )
+            ) from e
 
-        if not diagnostics_cfg.encryption_key:
-            if detects_secrets(content):
-                raise RuntimeError(
-                    "Sensitive information detected in diagnostic content without encryption enabled."
-                )
+        if not diagnostics_cfg.encryption_key and detects_secrets(content):
+            raise RuntimeError(
+                "Sensitive information detected in diagnostic content without encryption enabled."
+            )
 
         if diagnostics_cfg.encryption_key:
             content = self._encrypt_content(content, diagnostics_cfg.encryption_key)

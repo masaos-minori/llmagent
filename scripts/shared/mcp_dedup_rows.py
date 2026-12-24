@@ -146,7 +146,7 @@ class StoredResult:
             )
 
 
-def classify_result(result: Any) -> StoredResult:
+def classify_result(result: object) -> StoredResult:
     """Classify a result once at store time; redaction precedes the preview."""
     serialized = json.dumps(result, ensure_ascii=False)
     full_hash = hashlib.sha256(serialized.encode("utf-8")).hexdigest()

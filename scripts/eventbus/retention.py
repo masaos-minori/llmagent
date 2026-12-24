@@ -29,6 +29,8 @@ import sqlite3
 from collections.abc import Callable
 from typing import Any
 
+from fastapi import FastAPI
+
 from eventbus.db_conn import is_shutting_down
 from eventbus.json_utils import now_iso
 from eventbus.route_helpers import app_get_config, app_get_db, run_with_db_lock
@@ -283,7 +285,7 @@ def run_retention_cycle(
         return {"status": RESULT_FAILED, "purged_seq": None}
 
 
-async def retention_loop(app: Any) -> None:
+async def retention_loop(app: FastAPI) -> None:
     """Dedicated retention maintenance task (ADR-006 Decision Detail 20, INV-22).
 
     A separate task object from the DLQ repair loop and the authorization

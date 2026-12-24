@@ -21,8 +21,8 @@ and identical text on both paths is what AC-1 pins.
 from __future__ import annotations
 
 import dataclasses
-import os
 from collections.abc import Mapping
+from pathlib import PurePath
 from typing import TYPE_CHECKING, Any
 
 from cryptography.fernet import Fernet
@@ -469,7 +469,7 @@ def validate_allowed_root(cfg: ApprovalConfig) -> None:
         raise ValueError(
             "allowed_root must not be empty; an empty value disables the path jail"
         )
-    if not os.path.isabs(root):
+    if not PurePath(root).is_absolute():
         raise ValueError("allowed_root must be an absolute path")
 
 
@@ -672,7 +672,7 @@ def validate_repository_context_sources(cfg: RepositoryContextConfig) -> None:
                 f"config key '{position}' must be dict, got {type(entry).__name__}"
             )
         path = strict_str(_source_entry_value(entry, "path"), f"{position}.path")
-        if os.path.isabs(path):
+        if PurePath(path).is_absolute():
             raise ValueError(f"config key '{position}.path' must be a relative path")
         if path in seen:
             raise ValueError(f"config key '{position}' duplicates a configured path")

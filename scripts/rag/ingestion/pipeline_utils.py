@@ -7,7 +7,6 @@ Shared I/O utilities for the RAG ingestion pipeline.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import threading
 from collections.abc import Mapping, Sequence
@@ -516,7 +515,7 @@ def write_pointer(chunk_dir: Path, stem: str, generation_id: str) -> None:
     temp = temp_path_for(final)
     try:
         temp.write_text(generation_id, encoding="utf-8")
-        os.replace(temp, final)
+        Path(temp).replace(final)
     except OSError:
         temp.unlink(missing_ok=True)
         raise

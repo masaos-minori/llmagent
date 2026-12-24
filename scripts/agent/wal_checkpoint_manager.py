@@ -36,6 +36,7 @@ import threading
 import time
 import uuid
 from collections.abc import Iterable
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from db.helper import SQLiteHelper
@@ -343,7 +344,7 @@ class WalCheckpointManager:
                         return wal_backup_path, errors
                     wal_file = f"{db_path}-wal"
                     backup_dir = os.path.dirname(db_path) or tempfile.gettempdir()
-                    if not os.path.isdir(backup_dir) or not os.access(
+                    if not Path(backup_dir).is_dir() or not os.access(
                         backup_dir, os.W_OK
                     ):
                         logger.warning(
@@ -384,7 +385,7 @@ class WalCheckpointManager:
                     # happened to be closing (REQ-009): no session identifier in the name.
                     final_path = os.path.join(
                         backup_dir,
-                        f"{os.path.basename(db_path)}-wal-backup-{int(time.time())}-{_PROCESS_TOKEN}",
+                        f"{Path(db_path).name}-wal-backup-{int(time.time())}-{_PROCESS_TOKEN}",
                     )
                     wal_backup_path = self._publish_backup(wal_file, final_path, errors)
                     if wal_backup_path is not None:
@@ -407,12 +408,12 @@ class WalCheckpointManager:
         """
         partial_path = f"{final_path}.partial"
         try:
-            with open(wal_file, "rb") as src, open(partial_path, "wb") as dst:
+            with Path(wal_file).open("rb") as src, Path(partial_path).open("wb") as dst:
                 shutil.copyfileobj(src, dst)
                 dst.flush()
                 os.fsync(dst.fileno())
-            source_size = os.path.getsize(wal_file)
-            copied_size = os.path.getsize(partial_path)
+            source_size = Path(wal_file).stat().st_size
+            copied_size = Path(partial_path).stat().st_size
             if copied_size != source_size:
                 logger.error(
                     "WAL backup size mismatch: copied %d of %d bytes",
@@ -426,12 +427,12 @@ class WalCheckpointManager:
                     )
                 )
                 return None
-            os.replace(partial_path, final_path)
+            Path(partial_path).replace(final_path)
             return final_path
         finally:
-            if os.path.exists(partial_path):
+            if Path(partial_path).exists():
                 try:
-                    os.unlink(partial_path)
+                    Path(partial_path).unlink()
                 except OSError as unlink_err:
                     logger.error(
                         "could not remove the partial backup %s: %s",

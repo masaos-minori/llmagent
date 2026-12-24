@@ -268,10 +268,7 @@ async def fetch_browser(
         raise BrowserUnsupportedContentError(str(exc), exc.encoding) from exc
 
     text = _decode_body(fetched.body, fetched.charset)
-    if fetched.content_type == "text/html":
-        text = _extract_text(text)
-    else:
-        text = text.strip()
+    text = _extract_text(text) if fetched.content_type == "text/html" else text.strip()
     text, truncated = _truncate(text, max_response_kb)
 
     return BrowserFetchResponse(

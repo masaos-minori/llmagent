@@ -99,8 +99,8 @@ class BackupResult:
 def ensure_backup_root(root: str) -> Path:
     """Create the backup root with owner-only permissions, or confirm the existing one."""
     root_path = Path(root)
-    os.makedirs(root_path, mode=DIRECTORY_MODE, exist_ok=True)
-    os.chmod(root_path, DIRECTORY_MODE)
+    Path(root_path).mkdir(mode=DIRECTORY_MODE, exist_ok=True, parents=True)
+    Path(root_path).chmod(DIRECTORY_MODE)
     return root_path
 
 
@@ -272,7 +272,7 @@ def run_backup(
         # different filesystems, where rename raises EXDEV. The staged file carries the mode the
         # copy connection created it with, so the mode is set again after the move.
         shutil.move(str(staged), str(generation))
-        os.chmod(generation, FILE_MODE)
+        Path(generation).chmod(FILE_MODE)
         write_manifest(root / f"{run_id}{MANIFEST_SUFFIX}", manifest)
         removed = enforce_retention(root, config.backup_generations)
         result = BackupResult(

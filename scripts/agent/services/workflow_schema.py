@@ -5,7 +5,6 @@ Workflow schema validation functions.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -69,7 +68,7 @@ def check_workflow_schema(
     # Check DB existence first — sqlite3.connect() creates files automatically.
     # The guard runs on the resolved path (db.DB_PATH) so the default-path case
     # is covered too: it previously checked only the explicit db_path argument.
-    if not os.path.exists(db.DB_PATH):
+    if not Path(db.DB_PATH).exists():
         return SchemaCheckResult(
             valid=False, error=f"Workflow DB not found: {db.DB_PATH}"
         )

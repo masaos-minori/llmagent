@@ -52,6 +52,13 @@ logger = logging.getLogger(__name__)
 _ALLOWED_LOG_CONTENT_TYPES = frozenset({"text/plain"})
 
 
+# UTF-8 byte ranges: continuation bytes start at 0x80, lead bytes at 0xC0, and
+# four-byte lead bytes at 0xF0
+_CONTINUATION_MIN = 0x80
+_LEAD_MIN = 0xC0
+_FOUR_BYTE_LEAD_MIN = 0xF0
+
+
 def trusted_log_host(url: str) -> str:
     """Return the hop's hostname, rejecting a host outside the trusted log hosts.
 
@@ -95,12 +102,16 @@ def _utf8_cut(data: bytes, limit: int) -> bytes:
     end = limit
     start = end
     # Continuation bytes (0x80..0xBF) cannot start a character.
-    while start > 0 and 0x80 <= data[start - 1] < 0xC0:
+    while start > 0 and _CONTINUATION_MIN <= data[start - 1] < _LEAD_MIN:
         start -= 1
     if start == 0:
         return data[:end]
     lead = data[start - 1]
-    width = 1 if lead < 0x80 else (2 if lead < 0xC0 else (3 if lead < 0xF0 else 4))
+    width = (
+        1
+        if lead < _CONTINUATION_MIN
+        else (2 if lead < _LEAD_MIN else (3 if lead < _FOUR_BYTE_LEAD_MIN else 4))
+    )
     # The character that straddles the cut point is dropped.
     return data[: start - 1] if start - 1 + width > end else data[:end]
 

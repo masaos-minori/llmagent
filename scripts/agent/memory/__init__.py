@@ -9,7 +9,6 @@ Sub-modules:
   injection         : MemoryInjectionService (inject snippets into context)
   mapper            : SQLite row conversion + shared utils
   models            : Frozen DTOs (HistoryMessage, MemorySnippet, etc.)
-  retrieval_helpers : FTS query builder and rank fusion for retrieval
   retriever         : FTS5/KNN/Hybrid search
   scoring           : canonical event scoring functions for FTS5 search results
   services          : MemoryServices facade

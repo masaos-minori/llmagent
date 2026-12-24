@@ -2,6 +2,7 @@
 """scripts/eventbus/replay_route.py — Replay endpoint handler."""
 
 import logging
+import sqlite3
 from collections.abc import AsyncGenerator
 from typing import Any, Literal
 
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _count_events_since(conn: Any, since_seq: int) -> int:
+def _count_events_since(conn: sqlite3.Connection, since_seq: int) -> int:
     """Return the total count of events with seq > since_seq."""
     row = conn.execute(
         "SELECT COUNT(*) FROM events WHERE seq > ?", (since_seq,)

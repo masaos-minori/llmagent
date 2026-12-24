@@ -21,7 +21,7 @@ from eventbus.auth import (
     publish_generation_if_current,
     require_role,
 )
-from eventbus.config import authorization_baseline_hash
+from eventbus.config import EventBusConfig, authorization_baseline_hash
 from eventbus.json_utils import now_iso
 from eventbus.route_helpers import get_db, run_with_db_lock
 
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _validate_consumer_authorization(value: Any) -> dict[str, list[str]]:
+def _validate_consumer_authorization(value: object) -> dict[str, list[str]]:
     """Validate a `consumer_authorization` value per EventBusConfig's own rules
     (`scripts/eventbus/config.py::EventBusConfig.__post_init__()`): string
     keys, list values of strings.
@@ -59,7 +59,7 @@ def _validate_consumer_authorization(value: Any) -> dict[str, list[str]]:
     return value
 
 
-def _validate_ttl_seconds(value: Any, max_ttl_seconds: int) -> int | float | None:
+def _validate_ttl_seconds(value: object, max_ttl_seconds: int) -> int | float | None:
     """Validate the optional `ttl_seconds` value against the config TTL bound.
 
     Returns the value unchanged, or `None` when absent. Rejects non-numeric
@@ -89,12 +89,92 @@ def _changed_count[T](old: dict[str, T], new: dict[str, T]) -> int:
     return sum(1 for k in set(old) | set(new) if old.get(k) != new.get(k))
 
 
-def _authorization_pairs(cfg: Any) -> set[tuple[str, str]]:
+def _authorization_pairs(cfg: EventBusConfig) -> set[tuple[str, str]]:
     """Return the set of (consumer_id, topic) pairs a config grants."""
     pairs: set[tuple[str, str]] = set()
     for consumer_id, consumer_topics in (cfg.consumer_authorization or {}).items():
         pairs.update((consumer_id, topic) for topic in consumer_topics)
     return pairs
+
+
+def _parse_authorization_update(
+    body: dict[str, Any],
+) -> tuple[dict[str, list[str]], int]:
+    """Return the new authorization map and expected generation, or raise 422."""
+    # Reject empty/no-op bodies — no keys means nothing to do
+    if not body:
+        raise HTTPException(
+            status_code=422,
+            detail="request body must contain consumer_authorization (expected_generation is mandatory)",
+        )
+
+    # consumer_authorization is mandatory: a body carrying only generation or
+    # TTL metadata is rejected rather than treated as a 200 no-op
+    if "consumer_authorization" not in body:
+        raise HTTPException(
+            status_code=422, detail="consumer_authorization is required"
+        )
+    new_consumer_authorization = _validate_consumer_authorization(
+        body["consumer_authorization"]
+    )
+
+    # expected_generation is mandatory and must be a plain integer
+    expected_generation = body.get("expected_generation")
+    if expected_generation is None:
+        raise HTTPException(status_code=422, detail="expected_generation is required")
+    if not isinstance(expected_generation, int) or isinstance(
+        expected_generation, bool
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=f"expected_generation must be int, got {type(expected_generation).__name__}",
+        )
+    return new_consumer_authorization, expected_generation
+
+
+def _generation_conflict(expected: int, current: int | None) -> JSONResponse:
+    """Build the 409 reply for a stale or lost authorization generation."""
+    return JSONResponse(
+        status_code=409,
+        content={
+            "error": "generation_conflict",
+            "expected_generation": expected,
+            "current_generation": current,
+        },
+    )
+
+
+def _next_generation(
+    current_gen: AuthzGeneration,
+    new_config: EventBusConfig,
+    ttl_seconds: int | float | None,
+) -> AuthzGeneration:
+    """Build the generation that follows `current_gen`, without publishing it."""
+    try:
+        new_principals = _build_principal_map(new_config)
+    except SharedConsumerTokenError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    effective_at = time.time()
+    new_pairs = _authorization_pairs(new_config)
+    # Expiry entries for pairs this update newly grants get effective_at + ttl;
+    # pairs carried over keep their previous expiry entries.
+    expiries: set[tuple[str, str, float]] = {
+        entry for entry in current_gen.expiries if (entry[0], entry[1]) in new_pairs
+    }
+    if ttl_seconds is not None:
+        previous_pairs = _authorization_pairs(current_gen.config)
+        expiries.update(
+            (consumer_id, topic, effective_at + ttl_seconds)
+            for consumer_id, topic in new_pairs - previous_pairs
+        )
+    return AuthzGeneration(
+        generation=current_gen.generation + 1,
+        config=new_config,
+        principals=new_principals,
+        effective_at=effective_at,
+        baseline_hash=authorization_baseline_hash(new_config),
+        expiries=frozenset(expiries),
+    )
 
 
 @router.post("/admin/topics/authorization", response_model=None)
@@ -125,35 +205,7 @@ async def update_topics_authorization(
     (no file write).
     """
     body: dict[str, Any] = await request.json()
-
-    # Reject empty/no-op bodies — no keys means nothing to do
-    if not body:
-        raise HTTPException(
-            status_code=422,
-            detail="request body must contain consumer_authorization (expected_generation is mandatory)",
-        )
-
-    # consumer_authorization is mandatory: a body carrying only generation or
-    # TTL metadata is rejected rather than treated as a 200 no-op
-    if "consumer_authorization" not in body:
-        raise HTTPException(
-            status_code=422, detail="consumer_authorization is required"
-        )
-    new_consumer_authorization = _validate_consumer_authorization(
-        body["consumer_authorization"]
-    )
-
-    # expected_generation is mandatory and must be a plain integer
-    expected_generation = body.get("expected_generation")
-    if expected_generation is None:
-        raise HTTPException(status_code=422, detail="expected_generation is required")
-    if not isinstance(expected_generation, int) or isinstance(
-        expected_generation, bool
-    ):
-        raise HTTPException(
-            status_code=422,
-            detail=f"expected_generation must be int, got {type(expected_generation).__name__}",
-        )
+    new_consumer_authorization, expected_generation = _parse_authorization_update(body)
 
     current_gen = current_generation()
     if current_gen is None:
@@ -169,14 +221,7 @@ async def update_topics_authorization(
     )
 
     if expected_generation != current_gen.generation:
-        return JSONResponse(
-            status_code=409,
-            content={
-                "error": "generation_conflict",
-                "expected_generation": expected_generation,
-                "current_generation": current_gen.generation,
-            },
-        )
+        return _generation_conflict(expected_generation, current_gen.generation)
 
     # The generation in force is the only authority for the authorization map:
     # the read, the build, and the publish all concern this one snapshot.
@@ -214,45 +259,15 @@ async def update_topics_authorization(
     # failed build leaves the previous config and principal generation fully
     # active.
     new_config = dataclasses.replace(config, **replacements)
-    try:
-        new_principals = _build_principal_map(new_config)
-    except SharedConsumerTokenError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    effective_at = time.time()
-    new_pairs = _authorization_pairs(new_config)
-    # Expiry entries for pairs this update newly grants get effective_at + ttl;
-    # pairs carried over keep their previous expiry entries.
-    expiries: set[tuple[str, str, float]] = {
-        entry for entry in current_gen.expiries if (entry[0], entry[1]) in new_pairs
-    }
-    if ttl_seconds is not None:
-        previous_pairs = _authorization_pairs(current_gen.config)
-        expiries.update(
-            (consumer_id, topic, effective_at + ttl_seconds)
-            for consumer_id, topic in new_pairs - previous_pairs
-        )
-    new_gen = AuthzGeneration(
-        generation=current_gen.generation + 1,
-        config=new_config,
-        principals=new_principals,
-        effective_at=effective_at,
-        baseline_hash=authorization_baseline_hash(new_config),
-        expiries=frozenset(expiries),
-    )
+    new_gen = _next_generation(current_gen, new_config, ttl_seconds)
     if not publish_generation_if_current(current_gen, new_gen):
         # Another writer published while this request built its generation, so
         # this one loses the race: no publish, no audit record.
         competitor = current_generation()
         logger.info("admin: topics authorization publish lost a generation race")
-        return JSONResponse(
-            status_code=409,
-            content={
-                "error": "generation_conflict",
-                "expected_generation": expected_generation,
-                "current_generation": (
-                    competitor.generation if competitor is not None else None
-                ),
-            },
+        return _generation_conflict(
+            expected_generation,
+            competitor.generation if competitor is not None else None,
         )
     new_generation_number = new_gen.generation
     baseline_hash = new_gen.baseline_hash
@@ -280,12 +295,12 @@ async def update_topics_authorization(
         "previous_generation": current_gen.generation,
         "new_generation": new_generation_number,
         "changed_count": sum(counts.values()),
-        "effective_at": effective_at,
+        "effective_at": new_gen.effective_at,
         "baseline_hash": baseline_hash,
     }
 
 
-def _validate_decommission_body(body: Any) -> None:
+def _validate_decommission_body(body: object) -> None:
     """Validate the decommission request body: a JSON object with no keys.
 
     The route takes no body data — the path names the consumer and the

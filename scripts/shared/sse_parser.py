@@ -69,16 +69,14 @@ class RobustSSEParser:
 
     def _is_keepalive(self, line: str) -> bool:
         """Return True for blank lines and SSE comments (keepalive)."""
-        if not line or line.startswith(":"):
-            return True
-        return False
+        return bool(not line or line.startswith(":"))
 
     def _is_valid_json(self, payload: str) -> bool:
         """Validate that payload is valid JSON; track malformed count."""
         try:
             orjson.loads(payload)
             return True
-        except ValueError:
+        except ValueError as exc:
             self._malformed_count += 1
             self.stat_parse_errors += 1
             if self._malformed_count > self._malformed_retry:
@@ -88,7 +86,7 @@ class RobustSSEParser:
                     url="",
                     retryable=False,
                     detail=f"malformed SSE frame (count={self._malformed_count})",
-                )
+                ) from exc
             return False
 
 

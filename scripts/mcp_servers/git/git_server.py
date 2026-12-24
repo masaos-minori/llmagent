@@ -92,6 +92,10 @@ _service = build_service(_cfg)
 GIT_SERVER_KEY = "git"
 
 
+# A path with this many components or fewer is redacted entirely in logs
+_FULLY_REDACTED_PARTS = 3
+
+
 def _git_security_view(cfg: GitConfig) -> dict[str, object]:
     """Build the non-secret view the posture fingerprint is computed from.
 
@@ -213,7 +217,7 @@ def _sanitize_for_audit(value: str) -> str:
     if not value:
         return ""
     parts = value.split("/")
-    if len(parts) <= 3:
+    if len(parts) <= _FULLY_REDACTED_PARTS:
         return "***"
     return "/".join(["***"] + parts[-2:])
 

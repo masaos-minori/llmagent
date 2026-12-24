@@ -22,14 +22,15 @@ import asyncio
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from typing import Any
 
 _STORE_OFFLOAD_EXECUTOR = ThreadPoolExecutor(
     max_workers=1, thread_name_prefix="store-offload"
 )
 
 
-async def run_store_call[R](func: Callable[..., R], /, *args: Any, **kwargs: Any) -> R:
+async def run_store_call[R](
+    func: Callable[..., R], /, *args: object, **kwargs: object
+) -> R:
     """Run one store operation on the dedicated single worker and await its result.
 
     Call sites must await the result and must never run a store operation inside the worker, so a

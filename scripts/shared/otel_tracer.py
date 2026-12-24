@@ -29,7 +29,7 @@ class NoOpTracer:
     Returns a NoOpSpan from start_as_current_span().
     """
 
-    def start_as_current_span(self, name: str, **kwargs: Any) -> NoOpSpan:
+    def start_as_current_span(self, name: str, **kwargs: object) -> NoOpSpan:
         """Return a no-op span without recording any telemetry."""
         return NoOpSpan()
 
@@ -50,7 +50,7 @@ class NoOpSpan:
         """Exit the span context manager (no-op)."""
         pass
 
-    def set_attribute(self, _key: str, _value: Any) -> None:
+    def set_attribute(self, _key: str, _value: object) -> None:
         """Set an attribute on this no-op span (no-op)."""
         pass
 
@@ -70,7 +70,7 @@ class SpanProtocol(Protocol):
         """Exit the span context manager."""
         ...
 
-    def set_attribute(self, key: str, value: Any) -> None:
+    def set_attribute(self, key: str, value: object) -> None:
         """Set an attribute on the span."""
         ...
 
@@ -82,8 +82,16 @@ class SpanProtocol(Protocol):
 class TracerProtocol(Protocol):
     """Minimal protocol for OTel-compatible tracers used by the agent pipeline."""
 
-    def start_as_current_span(self, name: str, **kwargs: Any) -> SpanProtocol:
+    def start_as_current_span(self, name: str, **kwargs: object) -> SpanProtocol:
         """Start a new span with the given name."""
+        ...
+
+
+class _ProcessorHost(Protocol):
+    """The part of an SDK TracerProvider that exporter attachment uses."""
+
+    def add_span_processor(self, span_processor: object) -> None:
+        """Register a span processor."""
         ...
 
 
@@ -108,7 +116,7 @@ def build_tracer(
     return cast(TracerProtocol, provider.get_tracer(service_name))
 
 
-def _import_sdk() -> Any | None:
+def _import_sdk() -> SimpleNamespace | None:
     """Lazy-import the OpenTelemetry SDK; returns None on ImportError."""
     try:
         from opentelemetry.sdk.resources import (
@@ -132,7 +140,9 @@ def _import_sdk() -> Any | None:
         return None
 
 
-def _attach_exporter(provider: Any, otlp_endpoint: str, service_name: str) -> None:
+def _attach_exporter(
+    provider: _ProcessorHost, otlp_endpoint: str, service_name: str
+) -> None:
     """Attach either OTLP or Console exporter to the given provider."""
     if not otlp_endpoint:
         _attach_console_exporter(provider, service_name)
@@ -141,7 +151,7 @@ def _attach_exporter(provider: Any, otlp_endpoint: str, service_name: str) -> No
 
 
 def _attach_console_processor(
-    provider: Any, log_fn: Callable[..., None], message: str, *args: Any
+    provider: _ProcessorHost, log_fn: Callable[..., None], message: str, *args: object
 ) -> None:
     """Attach a ConsoleSpanExporter-backed processor and log the given message."""
     processor = _ConsoleProcessor()
@@ -149,7 +159,7 @@ def _attach_console_processor(
     log_fn(message, *args)
 
 
-def _attach_console_exporter(provider: Any, service_name: str) -> None:
+def _attach_console_exporter(provider: _ProcessorHost, service_name: str) -> None:
     """Attach ConsoleSpanExporter to the given provider."""
     _attach_console_processor(
         provider,
@@ -159,7 +169,9 @@ def _attach_console_exporter(provider: Any, service_name: str) -> None:
     )
 
 
-def _attach_otlp_exporter(provider: Any, otlp_endpoint: str, service_name: str) -> None:
+def _attach_otlp_exporter(
+    provider: _ProcessorHost, otlp_endpoint: str, service_name: str
+) -> None:
     """Attach OTLP exporter to the given provider."""
     otlp = _import_otlp()
     if otlp is None:
@@ -179,7 +191,7 @@ def _attach_otlp_exporter(provider: Any, otlp_endpoint: str, service_name: str) 
     )
 
 
-def _import_otlp() -> Any | None:
+def _import_otlp() -> SimpleNamespace | None:
     """Lazy-import the OTLP exporter; returns None on ImportError."""
     try:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import (

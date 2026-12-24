@@ -138,6 +138,91 @@ def _verify_workflow(isolated: Path) -> dict:
     return verification
 
 
+def _new_artifact(domain: str, drill_start_epoch: float) -> dict[str, Any]:
+    """Return the drill artifact of one domain before any stage has run."""
+    return {
+        "domain": domain,
+        "archive_path": None,
+        "archive_ts": None,
+        "drill_ts": format_timestamp(),
+        "drill_start_ts": drill_start_epoch,
+        "archive_ts_epoch": None,
+        "restore_start_ts": None,
+        "restore_end_ts": None,
+        "rto_seconds": None,
+        "backup_duration_seconds": None,
+        "rpo_seconds": None,
+        "integrity": None,
+        "verification": {},
+        "policy": "recreate",  # current-schema-only policy for every domain (compatrm001)
+        "error": None,
+    }
+
+
+def _archive_recovery_point(
+    artifact: dict[str, Any],
+    domain: str,
+    live_path: Path,
+    archive_dir: str,
+    drill_dir: str,
+    maintenance: DbMaintenanceConfig,
+) -> Path | None:
+    """Take the recovery point; on failure persist the artifact and return None.
+
+    Uses the rotation code path (a read-only backup-API copy; the live file is never
+    rewritten). Archive-stage failures from rotation are RuntimeError (_verify_archive)
+    or sqlite3.Error (connect/backup). The artifact is persisted before returning so the
+    drill never aborts mid-loop.
+    """
+    try:
+        return archive_db_file(
+            live_path, archive_dir, target=domain, maintenance=maintenance
+        )
+    except FileNotFoundError as exc:
+        failed_stage, error = "missing_source", str(exc)
+    except (RuntimeError, sqlite3.Error) as exc:
+        failed_stage, error = "archive_failed", str(exc)
+    artifact["verification"] = {failed_stage: False}
+    artifact["error"] = error
+    logger.error("drill %s: %s", domain, error)
+    _persist_artifact(drill_dir, artifact)
+    return None
+
+
+def _verify_isolated_copy(
+    domain: str, isolated: Path, db_config: DbConfig
+) -> tuple[dict[str, Any], float]:
+    """Verify the restored copy and return the findings and the restore end time."""
+    try:
+        if domain in ("rag", "session"):
+            verification = _verify_rag_session(
+                domain,
+                isolated,
+                db_config.sqlite_vec_so,
+                db_config.session_vector_enabled,
+            )
+        else:
+            verification = _verify_workflow(isolated)
+    except (sqlite3.Error, RuntimeError) as exc:
+        # RuntimeError: the consistency layer's fingerprint refusal (session
+        # scope) is recorded here; the caller's shape gate names the drift.
+        logger.error("drill %s: restore read failed: %s", domain, exc)
+        verification = {"integrity": False, "restore_error": False}
+    finally:
+        restore_end_epoch = time.time()
+    return verification, restore_end_epoch
+
+
+def _remove_isolated_copy(isolated: Path) -> None:
+    """Delete the isolated working copy and its sidecars."""
+    for candidate in (
+        isolated,
+        isolated.with_suffix(isolated.suffix + "-wal"),
+        isolated.with_suffix(isolated.suffix + "-shm"),
+    ):
+        candidate.unlink(missing_ok=True)
+
+
 def _drill_one_domain(
     domain: str,
     db_config: DbConfig,
@@ -161,44 +246,11 @@ def _drill_one_domain(
     drill_start = time.time()
     drill_start_epoch = drill_start
 
-    artifact: dict[str, Any] = {
-        "domain": domain,
-        "archive_path": None,
-        "archive_ts": None,
-        "drill_ts": format_timestamp(),
-        "drill_start_ts": drill_start_epoch,
-        "archive_ts_epoch": None,
-        "restore_start_ts": None,
-        "restore_end_ts": None,
-        "rto_seconds": None,
-        "backup_duration_seconds": None,
-        "rpo_seconds": None,
-        "integrity": None,
-        "verification": {},
-        "policy": "recreate",  # current-schema-only policy for every domain (compatrm001)
-        "error": None,
-    }
-
-    # Take the recovery point through the rotation code path (a read-only
-    # backup-API copy; the live file is never rewritten).
-    try:
-        recovery_point = archive_db_file(
-            live_path, archive_dir, target=domain, maintenance=maintenance
-        )
-    except FileNotFoundError as exc:
-        artifact["verification"] = {"missing_source": False}
-        artifact["error"] = str(exc)
-        logger.error("drill %s: %s", domain, exc)
-        _persist_artifact(drill_dir, artifact)
-        return artifact
-    except (RuntimeError, sqlite3.Error) as exc:
-        # Archive-stage failures from rotation (_verify_archive raises
-        # RuntimeError; connect/backup raise sqlite3.Error). The artifact is
-        # persisted before continuing so the drill never aborts mid-loop.
-        artifact["verification"] = {"archive_failed": False}
-        artifact["error"] = str(exc)
-        logger.error("drill %s: %s", domain, exc)
-        _persist_artifact(drill_dir, artifact)
+    artifact = _new_artifact(domain, drill_start_epoch)
+    recovery_point = _archive_recovery_point(
+        artifact, domain, live_path, archive_dir, drill_dir, maintenance
+    )
+    if recovery_point is None:
         return artifact
 
     artifact["archive_path"] = str(recovery_point)
@@ -217,23 +269,7 @@ def _drill_one_domain(
     started = time.time()
     shutil.copy2(recovery_point, isolated)
 
-    try:
-        if domain in ("rag", "session"):
-            verification = _verify_rag_session(
-                domain,
-                isolated,
-                db_config.sqlite_vec_so,
-                db_config.session_vector_enabled,
-            )
-        else:
-            verification = _verify_workflow(isolated)
-    except (sqlite3.Error, RuntimeError) as exc:
-        # RuntimeError: the consistency layer's fingerprint refusal (session
-        # scope) is recorded here; the shape gate below names the drift.
-        logger.error("drill %s: restore read failed: %s", domain, exc)
-        verification = {"integrity": False, "restore_error": False}
-    finally:
-        restore_end_epoch = time.time()
+    verification, restore_end_epoch = _verify_isolated_copy(domain, isolated, db_config)
 
     artifact["restore_start_ts"] = started
     artifact["restore_end_ts"] = restore_end_epoch
@@ -264,12 +300,7 @@ def _drill_one_domain(
     _persist_artifact(drill_dir, artifact)
     # The artifact persists; the isolated working copy and the sidecars
     # verification left behind no longer serve any purpose.
-    for candidate in (
-        isolated,
-        isolated.with_suffix(isolated.suffix + "-wal"),
-        isolated.with_suffix(isolated.suffix + "-shm"),
-    ):
-        candidate.unlink(missing_ok=True)
+    _remove_isolated_copy(isolated)
     return artifact
 
 

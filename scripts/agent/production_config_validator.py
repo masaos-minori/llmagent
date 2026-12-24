@@ -30,6 +30,12 @@ logger = logging.getLogger(__name__)
 _VALID_PRODUCTION_KEYS: frozenset[str] | None = None
 
 
+_PENDING_TIMEOUT_MIN = 1
+_PENDING_TIMEOUT_MAX = 1440
+_GRANT_TTL_MIN_SEC = 60.0
+_GRANT_TTL_MAX_SEC = 3600.0
+
+
 def _resolve_known_tools(known_tools: set[str] | None) -> set[str]:
     """Resolve the known tool name set, falling back to the tool registry.
 
@@ -231,7 +237,7 @@ def _pending_timeout_error(value: object) -> str | None:
     """
     if type(value) is not int:
         return "pending_timeout_minutes must be an integer"
-    if not 1 <= value <= 1440:
+    if not _PENDING_TIMEOUT_MIN <= value <= _PENDING_TIMEOUT_MAX:
         return f"pending_timeout_minutes out of range 1..1440: {value!r}"
     return None
 
@@ -251,6 +257,77 @@ def _mdq_rag_mode_error(value: object) -> str | None:
     if value not in _MDQ_RAG_MODES:
         return f"mdq_rag_mode must be one of 'auto', 'mdq', 'rag': {value!r}"
     return None
+
+
+def _check_required_paths(config: Mapping[str, object]) -> list[str]:
+    """Return errors for the path settings that must not be empty or absent."""
+    errors: list[str] = []
+    # allowed_root: an empty or absent root would disable the path jail
+    allowed_root = config.get("allowed_root")
+    if not (isinstance(allowed_root, str) and allowed_root.strip()):
+        errors.append(
+            "allowed_root is empty or absent (the path jail would be disabled; "
+            "set an absolute directory)"
+        )
+
+    # sqlite_vec_so: processes that open rag.sqlite or session.sqlite need the
+    # sqlite-vec library path; an empty or absent value breaks those processes.
+    sqlite_vec_so = config.get("sqlite_vec_so")
+    if not (isinstance(sqlite_vec_so, str) and sqlite_vec_so.strip()):
+        errors.append(
+            "sqlite_vec_so is empty or absent (required for processes that open "
+            "rag.sqlite or session.sqlite; set the sqlite-vec library path in "
+            "agent.toml)"
+        )
+    return errors
+
+
+def _grant_ttl_error(grant_ttl: object) -> str | None:
+    """Return the production error for an approval grant TTL, or None."""
+    if isinstance(grant_ttl, bool) or not isinstance(grant_ttl, (int, float)):
+        return "approval_grant_ttl_seconds must be a number"
+    if not _GRANT_TTL_MIN_SEC <= float(grant_ttl) <= _GRANT_TTL_MAX_SEC:
+        return f"approval_grant_ttl_seconds out of range 60..3600: {grant_ttl!r}"
+    return None
+
+
+def _check_optional_settings(config: Mapping[str, object]) -> list[str]:
+    """Return errors for settings checked only when the key is present.
+
+    An absent key reports nothing and the dataclass default applies.
+    """
+    checks = (
+        # Approval grant horizon (mcpdl003 REQ-002/REQ-006): production posture
+        # rejects a degenerate near-zero or absurdly long grant TTL.
+        ("approval_grant_ttl_seconds", _grant_ttl_error),
+        # Stale-pending window (flowrev017 REQ-003/REQ-006): checked at config load,
+        # so the engine and the builder never see an out-of-range window.
+        ("pending_timeout_minutes", _pending_timeout_error),
+        # Mode override (replrev006 REQ-008): an out-of-set value is rejected at load.
+        ("mdq_rag_mode", _mdq_rag_mode_error),
+    )
+    found = (check(config[key]) for key, check in checks if key in config)
+    return [error for error in found if error is not None]
+
+
+def _describe_unknown_keys(unknown_keys: list[str]) -> list[str]:
+    """Return one error per removed key, plus one combined error for the rest.
+
+    Agentcfg006 REQ-003 (AC-4): a mapped key names its replacement; the prefix is
+    kept so message-substring assertions stay valid.
+    """
+    errors: list[str] = []
+    unmapped: list[str] = []
+    for key in unknown_keys:
+        replacement = _REMOVED_KEY_REPLACEMENTS.get(key)
+        if replacement is None:
+            unmapped.append(key)
+            continue
+        errors.append(f"Unknown config keys: {key!r} — replaced by {replacement}")
+    if unmapped:
+        unknown_list = ", ".join(repr(k) for k in unmapped)
+        errors.append(f"Unknown config keys: {unknown_list}")
+    return errors
 
 
 class ProductionConfigValidator:
@@ -288,81 +365,25 @@ class ProductionConfigValidator:
             msg = f"Declared risk below floor for git tools: {tool_list}"
             errors.append(msg)
 
-        # allowed_root: an empty or absent root would disable the path jail
-        allowed_root = config.get("allowed_root")
-        if not (isinstance(allowed_root, str) and allowed_root.strip()):
-            msg = (
-                "allowed_root is empty or absent (the path jail would be disabled; "
-                "set an absolute directory)"
-            )
-            errors.append(msg)
-
-        # sqlite_vec_so: processes that open rag.sqlite or session.sqlite need the
-        # sqlite-vec library path; an empty or absent value breaks those processes.
-        sqlite_vec_so = config.get("sqlite_vec_so")
-        if not (isinstance(sqlite_vec_so, str) and sqlite_vec_so.strip()):
-            msg = (
-                "sqlite_vec_so is empty or absent (required for processes that open "
-                "rag.sqlite or session.sqlite; set the sqlite-vec library path in "
-                "agent.toml)"
-            )
-            errors.append(msg)
-
-        # Approval grant horizon (mcpdl003 REQ-002/REQ-006): production posture
-        # rejects a degenerate near-zero or absurdly long grant TTL; an absent
-        # key keeps the 300.0 default.
-        if "approval_grant_ttl_seconds" in config:
-            grant_ttl = config["approval_grant_ttl_seconds"]
-            if isinstance(grant_ttl, bool) or not isinstance(grant_ttl, (int, float)):
-                msg = "approval_grant_ttl_seconds must be a number"
-                errors.append(msg)
-            elif not 60.0 <= float(grant_ttl) <= 3600.0:
-                msg = f"approval_grant_ttl_seconds out of range 60..3600: {grant_ttl!r}"
-                errors.append(msg)
-
-        # Stale-pending window (flowrev017 REQ-003/REQ-006): the value is checked here at
-        # config load, so the engine and the builder never see an out-of-range window; an
-        # absent key reports nothing and the dataclass default applies.
-        if "pending_timeout_minutes" in config:
-            pending_err = _pending_timeout_error(config["pending_timeout_minutes"])
-            if pending_err is not None:
-                errors.append(pending_err)
-
-        # Mode override (replrev006 REQ-008): an out-of-set mdq_rag_mode is rejected
-        # at load; an absent key reports nothing and the dataclass default applies.
-        if "mdq_rag_mode" in config:
-            mode_err = _mdq_rag_mode_error(config["mdq_rag_mode"])
-            if mode_err is not None:
-                errors.append(mode_err)
+        errors.extend(_check_required_paths(config))
+        errors.extend(_check_optional_settings(config))
 
         # Refiner keys: after _build_rag_config() was removed this is the only
         # path that can see the top-level refiner keys, and it is the path that
         # keeps the asserted message instead of a generic unknown-key error, so
         # the unknown-key pass skips the keys this rule already reported.
         errors.extend(check_agent_refiner_keys(config))
-
-        # Unknown top-level key rejection. Agentcfg006 REQ-003 (AC-4): a mapped key
-        # gets a per-key error naming its replacement; the prefix is kept so the
-        # existing message-substring assertions stay valid. Unmapped keys keep the
-        # generic combined message.
-        unknown_keys = [
-            key
-            for key in ProductionConfigValidator._check_unknown_production_keys(config)
-            if key not in _AGENT_REFINER_KEYS
-        ]
-        if unknown_keys:
-            unmapped: list[str] = []
-            for key in unknown_keys:
-                replacement = _REMOVED_KEY_REPLACEMENTS.get(key)
-                if replacement is None:
-                    unmapped.append(key)
-                    continue
-                errors.append(
-                    f"Unknown config keys: {key!r} — replaced by {replacement}"
-                )
-            if unmapped:
-                unknown_list = ", ".join(repr(k) for k in unmapped)
-                errors.append(f"Unknown config keys: {unknown_list}")
+        errors.extend(
+            _describe_unknown_keys(
+                [
+                    key
+                    for key in ProductionConfigValidator._check_unknown_production_keys(
+                        config
+                    )
+                    if key not in _AGENT_REFINER_KEYS
+                ]
+            )
+        )
 
         return ConfigValidationResult(errors=errors, warnings=warnings)
 

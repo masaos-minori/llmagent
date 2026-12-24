@@ -22,7 +22,6 @@ from unittest.mock import patch
 import pytest
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import EpisodicEvent, EpisodicHit
-from agent.memory.retrieval_helpers import build_fts_query, rrf_merge
 from agent.memory.retriever import (
     _BRANCH_FILTER,
     _REPO_FILTER,
@@ -30,6 +29,8 @@ from agent.memory.retriever import (
     VectorRetriever,
     _build_exclusion,
     _build_query_params,
+    build_fts_query,
+    rrf_merge,
 )
 from agent.memory.scoring import recency_boost as _recency_boost
 from agent.memory.scoring import score as _score

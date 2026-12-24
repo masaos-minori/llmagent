@@ -9,7 +9,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from agent.commands.cmd_tooling import _ToolingMixin
+from agent.commands.registry import _ToolingMixin
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 

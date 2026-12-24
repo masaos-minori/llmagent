@@ -41,6 +41,10 @@ MAX_ALLOWLIST_SIZE = 100
 CICD_OWN_CONFIG_FILE = "cicd_mcp_server.toml"
 
 
+# A repository slug has an owner part and a repository part
+_SLUG_PARTS = 2
+
+
 class CicdAuthorizationError(RuntimeError):
     """Raised when authentication/authorization fails."""
 
@@ -163,7 +167,7 @@ def canonical_repo_key(repo: str) -> str:
     Raises CicdValidationError when the slug is not `owner/repo`.
     """
     parts = repo.split("/", 1)
-    if len(parts) != 2 or not parts[0] or not parts[1]:
+    if len(parts) != _SLUG_PARTS or not parts[0] or not parts[1]:
         raise CicdValidationError(
             f"Invalid repo slug {repo!r}: expected 'owner/repo' format"
         )

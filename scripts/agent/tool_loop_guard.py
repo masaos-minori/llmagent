@@ -7,6 +7,7 @@ and consecutive error limiting.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import logging
 from collections.abc import Iterator
@@ -83,6 +84,10 @@ UNAVAILABLE_REPEAT_HINT = (
 )
 
 
+# A round with fewer distinct tools cannot show stagnation.
+_MIN_TOOLS_FOR_STAGNATION = 2
+
+
 @dataclass
 class TurnLoopState:
     """Mutable per-turn loop state passed through each inner turn."""
@@ -115,15 +120,14 @@ class ToolLoopGuard:
         global _STARTUP_REPORTED
         if not _STARTUP_REPORTED:
             _STARTUP_REPORTED = True
-            try:
+            # emit must never propagate a logging failure: an unavailable logger must
+            # not fail startup.
+            with contextlib.suppress(Exception):
                 state = self.report_effective_state()
                 if "empty_result_detection=off" in state:
                     logger.warning("%s startup diagnostic: %s", __name__, state)
                 else:
                     logger.info("%s startup diagnostic: %s", __name__, state)
-            except Exception:  # noqa: BLE001 — emit must never propagate a logging failure
-                # an unavailable logger must not fail startup.
-                pass
         self._empty_result_counts: dict[str, int] = {}
         self._round_fired: bool = False
         self._unavailable_counts: dict[str, int] = {}
@@ -216,9 +220,7 @@ class ToolLoopGuard:
             return True
         if isinstance(result, str) and result == "":
             return True
-        if isinstance(result, (dict, list)) and len(result) == 0:
-            return True
-        return False
+        return isinstance(result, (dict, list)) and len(result) == 0
 
     def record_tool_result(self, tool_name: str, result: object) -> None:
         """Record a tool result for empty-result repeat detection."""
@@ -429,7 +431,7 @@ class ToolLoopGuard:
                 tool_names |= {name}
 
         # Skip if no tool calls or single tool (can't stagnate with one tool)
-        if len(tool_names) < 2:
+        if len(tool_names) < _MIN_TOOLS_FOR_STAGNATION:
             return None
 
         # Check against recent rounds' tool name sets

@@ -17,6 +17,7 @@ Module family: shared leaf, never imports mcp_servers.
 
 from __future__ import annotations
 
+import dataclasses
 import sqlite3
 import threading
 import time
@@ -30,6 +31,39 @@ from shared.mcp_dedup_rows import (
     DedupRow,
     _row_from_record,
 )
+
+
+@dataclasses.dataclass(frozen=True)
+class _Claim:
+    """The values one acquisition request brings to the ledger."""
+
+    key: str
+    tool_name: str
+    args_hash: str
+    snapshot: Mapping[str, str]
+    owner_id: str
+    now: float
+    lease_expires_epoch: float
+
+    def result(
+        self, status: str, attempt: int, *, stored: DedupRow | None = None
+    ) -> AcquisitionResult:
+        """Build the result for `status`, preferring the stored row's values."""
+        return AcquisitionResult(
+            status=status,
+            key=self.key,
+            tool_name=stored.tool_name if stored else self.tool_name,
+            args_hash=stored.args_hash if stored else self.args_hash,
+            owner_id=self.owner_id
+            if status == "acquired"
+            else (stored.owner_id if stored else None),
+            attempt_number=stored.attempt_number if stored else attempt,
+            lease_expires_epoch=(
+                self.lease_expires_epoch if status == "acquired" else None
+            ),
+            snapshot=dict(stored.snapshot) if stored else dict(self.snapshot),
+            result=stored.result if stored and status == "replay_completed" else None,
+        )
 
 
 class DedupClaim:
@@ -126,112 +160,119 @@ class DedupClaim:
         *,
         allow_interrupted_recovery: bool = True,
     ) -> AcquisitionResult:
-        def result(
-            status: str, attempt: int, *, stored: DedupRow | None = None
-        ) -> AcquisitionResult:
-            return AcquisitionResult(
-                status=status,
-                key=key,
-                tool_name=stored.tool_name if stored else tool_name,
-                args_hash=stored.args_hash if stored else args_hash,
-                owner_id=owner_id
-                if status == "acquired"
-                else (stored.owner_id if stored else None),
-                attempt_number=stored.attempt_number if stored else attempt,
-                lease_expires_epoch=(
-                    now + self._lease_seconds if status == "acquired" else None
-                ),
-                snapshot=dict(stored.snapshot) if stored else dict(snapshot),
-                result=stored.result
-                if stored and status == "replay_completed"
-                else None,
-            )
-
+        claim = _Claim(
+            key=key,
+            tool_name=tool_name,
+            args_hash=args_hash,
+            snapshot=snapshot,
+            owner_id=owner_id,
+            now=now,
+            lease_expires_epoch=now + self._lease_seconds,
+        )
         if row is None:
-            self._conn.execute(
-                "INSERT INTO dedup_call_state (key, tool_name, args_hash, status,"
-                " owner_id, lease_expires_epoch, attempt_number, snapshot_json,"
-                " created_epoch, updated_epoch, result_json)"
-                " VALUES (?, ?, ?, 'pending', ?, ?, 1, ?, ?, ?, NULL)",
-                (
-                    key,
-                    tool_name,
-                    args_hash,
-                    owner_id,
-                    now + self._lease_seconds,
-                    snapshot_json(snapshot),
-                    now,
-                    now,
-                ),
-            )
-            self._conn.execute(
-                *self._append_history(key, 1, owner_id, "attempt", None, now)
-            )
-            return result("acquired", 1)
+            return self._insert_claim(claim)
 
         if row.tool_name != tool_name or row.args_hash != args_hash:
-            return result("contract_mismatch", row.attempt_number, stored=row)
+            return claim.result("contract_mismatch", row.attempt_number, stored=row)
 
         if row.status == "pending":
-            if row.lease_expires_epoch is not None and row.lease_expires_epoch > now:
-                return result("in_progress", row.attempt_number, stored=row)
-            if row.attempt_number >= self._max_attempts:
-                return result("outcome_unknown", row.attempt_number, stored=row)
-            # Expired lease: classification only; a further attempt requires the
-            # reconciliation path (reconcile_execution), never this call (AC-3).
-            return result("reconciliation_required", row.attempt_number, stored=row)
+            return self._classify_pending(claim, row)
 
         if row.status == "interrupted":
-            if row.attempt_number >= self._max_attempts:
-                return result("outcome_unknown", row.attempt_number, stored=row)
-            if not allow_interrupted_recovery:
-                # Recovery outside the caller's declared retry policy is refused
-                # here: no mutation, no history entry, attempt stays as stored
-                # (REQ-004, AC-3).
-                return result("reconciliation_required", row.attempt_number, stored=row)
-            attempt = row.attempt_number + 1
-            # The recovery path re-opens the ledger row for a new attempt; the
-            # terminal snapshot_json is deliberately left untouched (REQ-004:
-            # it is only rewritten when the new attempt finalizes as completed).
-            self._conn.execute(
-                "UPDATE dedup_call_state SET status='pending', owner_id=?, "
-                "lease_expires_epoch=?, attempt_number=?, "
-                "updated_epoch=? WHERE key=? AND status='interrupted'",
-                (owner_id, now + self._lease_seconds, attempt, now, key),
+            return self._recover_interrupted(
+                claim, row, allow_recovery=allow_interrupted_recovery
             )
-            self._conn.execute(
-                *self._append_history(
-                    key, attempt, owner_id, "attempt", "post-recovery", now
-                )
-            )
-            reopened = self._fetch_locked(key)
-            return result("acquired", attempt, stored=reopened)
 
         if row.status == "completed":
-            truncated = isinstance(row.result, dict) and bool(
-                row.result.get("truncated")
-            )
-            if (
-                row.result is not None
-                and not truncated
-                and snapshots_equal(row.snapshot, snapshot)
-            ):
-                out = result("replay_completed", row.attempt_number, stored=row)
-                return AcquisitionResult(
-                    status=out.status,
-                    key=out.key,
-                    tool_name=out.tool_name,
-                    args_hash=out.args_hash,
-                    owner_id=None,
-                    attempt_number=out.attempt_number,
-                    lease_expires_epoch=None,
-                    snapshot=out.snapshot,
-                    result=row.result,
-                )
-            return result("replay_unavailable", row.attempt_number, stored=row)
+            return self._replay_completed(claim, row)
 
         # failed: terminal evidence, never re-attempted through the store.
-        return result("replay_unavailable", row.attempt_number, stored=row)
+        return claim.result("replay_unavailable", row.attempt_number, stored=row)
+
+    def _insert_claim(self, claim: _Claim) -> AcquisitionResult:
+        """Record the first attempt of a key that has no ledger row."""
+        self._conn.execute(
+            "INSERT INTO dedup_call_state (key, tool_name, args_hash, status,"
+            " owner_id, lease_expires_epoch, attempt_number, snapshot_json,"
+            " created_epoch, updated_epoch, result_json)"
+            " VALUES (?, ?, ?, 'pending', ?, ?, 1, ?, ?, ?, NULL)",
+            (
+                claim.key,
+                claim.tool_name,
+                claim.args_hash,
+                claim.owner_id,
+                claim.lease_expires_epoch,
+                snapshot_json(claim.snapshot),
+                claim.now,
+                claim.now,
+            ),
+        )
+        self._conn.execute(
+            *self._append_history(
+                claim.key, 1, claim.owner_id, "attempt", None, claim.now
+            )
+        )
+        return claim.result("acquired", 1)
+
+    def _classify_pending(self, claim: _Claim, row: DedupRow) -> AcquisitionResult:
+        """Classify a pending row without mutating it."""
+        if row.lease_expires_epoch is not None and row.lease_expires_epoch > claim.now:
+            return claim.result("in_progress", row.attempt_number, stored=row)
+        if row.attempt_number >= self._max_attempts:
+            return claim.result("outcome_unknown", row.attempt_number, stored=row)
+        # Expired lease: classification only; a further attempt requires the
+        # reconciliation path (reconcile_execution), never this call (AC-3).
+        return claim.result("reconciliation_required", row.attempt_number, stored=row)
+
+    def _recover_interrupted(
+        self, claim: _Claim, row: DedupRow, *, allow_recovery: bool
+    ) -> AcquisitionResult:
+        """Re-open an interrupted row for a new attempt when the policy allows it."""
+        if row.attempt_number >= self._max_attempts:
+            return claim.result("outcome_unknown", row.attempt_number, stored=row)
+        if not allow_recovery:
+            # Recovery outside the caller's declared retry policy is refused
+            # here: no mutation, no history entry, attempt stays as stored
+            # (REQ-004, AC-3).
+            return claim.result(
+                "reconciliation_required", row.attempt_number, stored=row
+            )
+        attempt = row.attempt_number + 1
+        # The recovery path re-opens the ledger row for a new attempt; the
+        # terminal snapshot_json is deliberately left untouched (REQ-004:
+        # it is only rewritten when the new attempt finalizes as completed).
+        self._conn.execute(
+            "UPDATE dedup_call_state SET status='pending', owner_id=?, "
+            "lease_expires_epoch=?, attempt_number=?, "
+            "updated_epoch=? WHERE key=? AND status='interrupted'",
+            (claim.owner_id, claim.lease_expires_epoch, attempt, claim.now, claim.key),
+        )
+        self._conn.execute(
+            *self._append_history(
+                claim.key,
+                attempt,
+                claim.owner_id,
+                "attempt",
+                "post-recovery",
+                claim.now,
+            )
+        )
+        reopened = self._fetch_locked(claim.key)
+        return claim.result("acquired", attempt, stored=reopened)
+
+    def _replay_completed(self, claim: _Claim, row: DedupRow) -> AcquisitionResult:
+        """Replay a completed row only when its stored result is whole and current."""
+        truncated = isinstance(row.result, dict) and bool(row.result.get("truncated"))
+        if (
+            row.result is not None
+            and not truncated
+            and snapshots_equal(row.snapshot, claim.snapshot)
+        ):
+            out = claim.result("replay_completed", row.attempt_number, stored=row)
+            return dataclasses.replace(
+                out, owner_id=None, lease_expires_epoch=None, result=row.result
+            )
+        return claim.result("replay_unavailable", row.attempt_number, stored=row)
 
     # --- lease renewal ---------------------------------------------------
     def renew_lease(

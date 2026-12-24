@@ -26,6 +26,9 @@ from shared.types import AccumulatedToolCall, LLMMessage, LLMResponse
 
 logger = logging.getLogger(__name__)
 
+# finish_reason, content parts, tool calls by index, parse error count
+type _Received = tuple[str | None, list[str], dict[int, AccumulatedToolCall], int]
+
 
 class LlmPayloadHandler:
     """Construct LLM request payloads and parse responses."""
@@ -107,7 +110,7 @@ class LlmReconnectHandler:
         return should_retry, heartbeat_timeout_count
 
     @staticmethod
-    async def stream(
+    async def _receive_with_reconnect(
         http: httpx.AsyncClient,
         url: str,
         history: list[LLMMessage],
@@ -122,8 +125,11 @@ class LlmReconnectHandler:
         llm_stream_retry_on_malformed_chunk: bool,
         on_token: Callable[[str], None] | None = None,
         on_usage: Callable[[int, int], None] | None = None,
-    ) -> tuple[LLMResponse, int, int, int]:
-        """Stream a chat completion via SSE; returns (LLMResponse, reconnect_count, heartbeat_timeout_count, parse_errors); raises LLMTransportError with partial_text on failure."""
+    ) -> tuple[_Received, int, int]:
+        """Read one stream, reconnecting on retryable transport errors.
+
+        Returns the received parts, the reconnect count, and the heartbeat timeout count.
+        """
         content_parts: list[str] = []
         tool_calls_map: dict[int, AccumulatedToolCall] = {}
         finish_reason: str | None = None
@@ -179,6 +185,49 @@ class LlmReconnectHandler:
                 await asyncio.sleep(delay)
                 content_parts.clear()
                 tool_calls_map.clear()
+
+        received = (finish_reason, content_parts, tool_calls_map, parse_errors)
+        return received, reconnect_count, heartbeat_timeout_count
+
+    @staticmethod
+    async def stream(
+        http: httpx.AsyncClient,
+        url: str,
+        history: list[LLMMessage],
+        tool_defs: list[dict[str, Any]],
+        temperature: float,
+        max_tokens: int,
+        malformed_retry: int,
+        heartbeat_timeout: float,
+        reconnect_max: int,
+        retry_base_delay: float,
+        llm_stream_retry_on_heartbeat_timeout: bool,
+        llm_stream_retry_on_malformed_chunk: bool,
+        on_token: Callable[[str], None] | None = None,
+        on_usage: Callable[[int, int], None] | None = None,
+    ) -> tuple[LLMResponse, int, int, int]:
+        """Stream a chat completion via SSE; returns (LLMResponse, reconnect_count, heartbeat_timeout_count, parse_errors); raises LLMTransportError with partial_text on failure."""
+        (
+            received,
+            reconnect_count,
+            heartbeat_timeout_count,
+        ) = await LlmReconnectHandler._receive_with_reconnect(
+            http,
+            url,
+            history,
+            tool_defs,
+            temperature,
+            max_tokens,
+            malformed_retry,
+            heartbeat_timeout,
+            reconnect_max,
+            retry_base_delay,
+            llm_stream_retry_on_heartbeat_timeout,
+            llm_stream_retry_on_malformed_chunk,
+            on_token=on_token,
+            on_usage=on_usage,
+        )
+        finish_reason, content_parts, tool_calls_map, parse_errors = received
 
         if content_parts and on_token:
             on_token("\n")

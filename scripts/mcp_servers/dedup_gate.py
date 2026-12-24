@@ -14,6 +14,7 @@ like the store (Plan D-4).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import secrets
 import sqlite3
@@ -247,6 +248,63 @@ def _no_auto_retry_refusal(
     )
 
 
+def _reused_key_refusal(key: str, name: str) -> DispatchResult:
+    """Refuse a key reused with different content; durable rows honor the same rule."""
+    logger.warning(
+        "Idempotency key reused with different content: key=%s tool=%s",
+        key,
+        name,
+    )
+    return DispatchResult(
+        output=(
+            f"Idempotency key {key!r} reused with different content for tool {name!r}"
+        ),
+        is_error=True,
+        error_type="idempotency_key_reused",
+    )
+
+
+def _in_progress_refusal(key: str, name: str) -> DispatchResult:
+    """Refuse a call whose key another attempt still holds."""
+    logger.warning(
+        "Tool call already in progress for idempotency key: key=%s tool=%s",
+        key,
+        name,
+    )
+    return DispatchResult(
+        output=(
+            f"Call for idempotency key {key!r} is already in progress for tool {name!r}"
+        ),
+        is_error=True,
+        error_type="dedup_in_progress",
+        dedup_state="in_progress",
+    )
+
+
+def _terminal_refusal(key: str, name: str, attempt_number: int) -> DispatchResult:
+    """Refuse replay of terminal evidence.
+
+    The row completed with a snapshot mismatch or a truncated payload, or failed.
+    It is refused in every retry class; the force-reset path is gone (mcpdl002 D-5).
+    """
+    logger.warning(
+        "Terminal dedup row refuses replay: key=%s tool=%s attempt=%d",
+        key,
+        name,
+        attempt_number,
+    )
+    return DispatchResult(
+        output=(
+            f"Prior call for idempotency key {key!r} is terminal (completed "
+            f"with a different execution snapshot, or failed); replay refused "
+            f"for tool {name!r}"
+        ),
+        is_error=True,
+        error_type="dedup_unreplayable",
+        dedup_state="replay_unavailable",
+    )
+
+
 def _dedup_decision(
     store: DedupStore,
     config: DedupStoreConfig,
@@ -281,23 +339,7 @@ def _dedup_decision(
     if acq.status == "acquired":
         return None, ""
     if acq.status == "contract_mismatch":
-        # durable rows honor the same reuse rejection.
-        logger.warning(
-            "Idempotency key reused with different content: key=%s tool=%s",
-            key,
-            name,
-        )
-        return (
-            DispatchResult(
-                output=(
-                    f"Idempotency key {key!r} reused with "
-                    f"different content for tool {name!r}"
-                ),
-                is_error=True,
-                error_type="idempotency_key_reused",
-            ),
-            "",
-        )
+        return _reused_key_refusal(key, name), ""
     persisted = _persisted_outcome(store, key)
     if persisted in NO_AUTO_RETRY_OUTCOMES:
         # REQ-012 precedence: the outcome the row recorded is checked before any state
@@ -318,23 +360,7 @@ def _dedup_decision(
         )
         return served, "duplicate_hit"
     if acq.status == "in_progress":
-        logger.warning(
-            "Tool call already in progress for idempotency key: key=%s tool=%s",
-            key,
-            name,
-        )
-        return (
-            DispatchResult(
-                output=(
-                    f"Call for idempotency key {key!r} is already in progress "
-                    f"for tool {name!r}"
-                ),
-                is_error=True,
-                error_type="dedup_in_progress",
-                dedup_state="in_progress",
-            ),
-            "in_progress",
-        )
+        return _in_progress_refusal(key, name), "in_progress"
     if acq.status == "reconciliation_required":
         if retryable:
             # Canonical replay for retryable tools: reconcile the expired lease
@@ -360,28 +386,7 @@ def _dedup_decision(
         return _no_auto_retry_refusal(
             store, key, name, acq.status, acq.attempt_number, attempt_cap=True
         )
-    # replay_unavailable: terminal evidence (completed with a snapshot
-    # mismatch or a truncated payload, or failed). Refused in every retry
-    # class; the force-reset path is gone (mcpdl002 D-5).
-    logger.warning(
-        "Terminal dedup row refuses replay: key=%s tool=%s attempt=%d",
-        key,
-        name,
-        acq.attempt_number,
-    )
-    return (
-        DispatchResult(
-            output=(
-                f"Prior call for idempotency key {key!r} is terminal (completed "
-                f"with a different execution snapshot, or failed); replay refused "
-                f"for tool {name!r}"
-            ),
-            is_error=True,
-            error_type="dedup_unreplayable",
-            dedup_state="replay_unavailable",
-        ),
-        "replay_unavailable",
-    )
+    return _terminal_refusal(key, name, acq.attempt_number), "replay_unavailable"
 
 
 # dedup_state values whose dispatch is owner-scoped (the row was acquired by
@@ -420,10 +425,8 @@ class _LeaseHeartbeat:
         if self._task is None:
             return
         self._task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await self._task
-        except asyncio.CancelledError:
-            pass
         self._task = None
 
     async def _renew_during_dispatch(self) -> None:

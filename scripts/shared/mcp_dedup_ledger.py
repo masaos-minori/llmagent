@@ -56,7 +56,7 @@ class DedupLedger(DedupClaim):
         self,
         key: str,
         snapshot: Mapping[str, str],
-        result: Any,
+        result: object,
         owner_id: str,
         *,
         outcome: str = "",

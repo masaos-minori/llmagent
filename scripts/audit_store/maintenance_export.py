@@ -117,9 +117,9 @@ def resolve_export_path(root: str, run_id: str, fmt: str) -> Path:
 def ensure_export_root(root: str) -> Path:
     """Create the export root with owner-only permissions, or confirm the existing one."""
     root_path = Path(root)
-    os.makedirs(root_path, mode=DIRECTORY_MODE, exist_ok=True)
+    Path(root_path).mkdir(mode=DIRECTORY_MODE, exist_ok=True, parents=True)
     # `os.makedirs` applies the process umask, so the mode is set explicitly.
-    os.chmod(root_path, DIRECTORY_MODE)
+    Path(root_path).chmod(DIRECTORY_MODE)
     return root_path
 
 

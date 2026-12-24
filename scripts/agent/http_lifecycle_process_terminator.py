@@ -13,6 +13,7 @@ observation of the exit gives up early, reported as an unconfirmed exit (OD-05).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import signal
@@ -96,10 +97,8 @@ def _reap(proc: object) -> None:
     poll = getattr(proc, "poll", None)
     if poll is None:
         return
-    try:
+    with contextlib.suppress(OSError, AttributeError, TypeError):
         poll()
-    except OSError, AttributeError, TypeError:
-        pass
 
 
 def _signal_via_proc(proc: object) -> bool:
@@ -235,23 +234,42 @@ class ProcessTerminator:
         pid = getattr(proc, "pid", None)
         pgid = _resolve_pgid(proc)
         if pgid is None:
-            if _already_exited(proc):
-                logger.info("Process %s already exited", server_key)
-                return TerminationOutcome.ALREADY_EXITED
-            # No group to signal or probe: proc-level SIGTERM, exit cannot be observed
-            logger.warning(
-                "Lifecycle: %r pid=%s has no pgid; proc.terminate() fallback, exit not observed",
-                server_key,
-                pid,
-            )
-            if _signal_via_proc(proc):
-                return TerminationOutcome.EXIT_UNCONFIRMED
-            return TerminationOutcome.SIGNAL_NOT_DELIVERED
-
+            return self._terminate_without_group(proc, server_key, pid)
         if _already_exited(proc):
             logger.info("Process %s already exited", server_key)
             return TerminationOutcome.ALREADY_EXITED
+        outcome = self._send_sigterm(proc, server_key, pid, pgid)
+        if outcome is not None:
+            return outcome
+        if await self._wait_for_group_exit(
+            proc, server_key, pid, pgid, timeout, budget=budget
+        ):
+            return TerminationOutcome.EXITED
+        return await self._escalate_to_sigkill(
+            proc, server_key, pid, pgid, budget=budget
+        )
 
+    def _terminate_without_group(
+        self, proc: object, server_key: str, pid: object
+    ) -> TerminationOutcome:
+        """Handle a process with no group to signal or probe."""
+        if _already_exited(proc):
+            logger.info("Process %s already exited", server_key)
+            return TerminationOutcome.ALREADY_EXITED
+        # No group to signal or probe: proc-level SIGTERM, exit cannot be observed
+        logger.warning(
+            "Lifecycle: %r pid=%s has no pgid; proc.terminate() fallback, exit not observed",
+            server_key,
+            pid,
+        )
+        if _signal_via_proc(proc):
+            return TerminationOutcome.EXIT_UNCONFIRMED
+        return TerminationOutcome.SIGNAL_NOT_DELIVERED
+
+    def _send_sigterm(
+        self, proc: object, server_key: str, pid: object, pgid: int
+    ) -> TerminationOutcome | None:
+        """Send SIGTERM to the group; return an outcome only when no wait should follow."""
         try:
             os.killpg(pgid, signal.SIGTERM)  # nosec B603 — process-group signal to terminate an admin-started MCP server subprocess, not user input
         except ProcessLookupError:
@@ -269,7 +287,19 @@ class ProcessTerminator:
             if _signal_via_proc(proc):
                 return TerminationOutcome.EXIT_UNCONFIRMED
             return TerminationOutcome.SIGNAL_NOT_DELIVERED
+        return None
 
+    async def _wait_for_group_exit(
+        self,
+        proc: object,
+        server_key: str,
+        pid: object,
+        pgid: int,
+        timeout: float,
+        *,
+        budget: ShutdownBudget | None,
+    ) -> bool:
+        """Return True when the group exits before the bound, the deadline, or an interrupt."""
         deadline = _clamped_deadline(timeout, budget)
         while time.monotonic() < deadline:
             if _interrupt_requested(budget):
@@ -287,8 +317,19 @@ class ProcessTerminator:
                 await asyncio.sleep(self._terminate_poll_interval_sec)
             except ProcessLookupError:
                 logger.info("Process group %d exited within timeout", pgid)
-                return TerminationOutcome.EXITED
+                return True
+        return False
 
+    async def _escalate_to_sigkill(
+        self,
+        proc: object,
+        server_key: str,
+        pid: object,
+        pgid: int,
+        *,
+        budget: ShutdownBudget | None,
+    ) -> TerminationOutcome:
+        """Force-kill the group and report whether its exit was observed."""
         # Escalate to SIGKILL
         try:
             os.killpg(pgid, signal.SIGKILL)  # nosec B603 — process-group signal to force-kill an admin-started MCP server subprocess after a graceful-termination timeout

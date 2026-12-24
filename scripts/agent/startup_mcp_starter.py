@@ -50,63 +50,69 @@ class McpServerStarter:
 
     async def start_servers(self) -> None:
         """Spawn subprocesses for HTTP subprocess MCP servers."""
-        ctx = self._ctx
         last_startup_time = 0.0
-        for key, cfg in ctx.cfg.mcp.mcp_servers.items():
+        for key, cfg in self._ctx.cfg.mcp.mcp_servers.items():
             if self._shutdown_event is not None and self._shutdown_event.is_set():
                 raise StartupInterrupted(
                     f"shutdown requested before starting MCP subprocess {key!r}"
                 )
-            if is_http_subprocess_server(cfg):
-                if last_startup_time > 0 and cfg.startup_stagger_delay_sec > 0:
-                    elapsed = time.monotonic() - last_startup_time
-                    stagger_delay = max(0.0, cfg.startup_stagger_delay_sec - elapsed)
-                    if stagger_delay > 0:
-                        if await interruptible_sleep(
-                            shutdown_event=self._shutdown_event, delay=stagger_delay
-                        ):
-                            raise StartupInterrupted(
-                                f"shutdown requested during startup stagger delay for {key!r}"
-                            )
-                        logger.info(
-                            "Staggering startup by %.1fs for %r", stagger_delay, key
-                        )
+            if not is_http_subprocess_server(cfg):
+                continue
+            await self._stagger_startup(key, cfg, last_startup_time)
+            started_at = await self._start_with_retry(key, cfg)
+            if started_at is not None:
+                last_startup_time = started_at
 
-                try:
-                    started_at = await self._start_http_subprocess_once(key, cfg)
-                    if started_at is not None:
-                        last_startup_time = started_at
-                except StartupInterrupted:
-                    raise
-                except (
-                    OSError,
-                    RuntimeError,
-                    TimeoutError,
-                    ConnectionRefusedError,
-                    ConnectionResetError,
-                    BrokenPipeError,
-                ) as e:
-                    # First attempt failure — use retry helper
-                    logger.warning(
-                        "First attempt failed for MCP subprocess %r: %s",
-                        key,
-                        mask_secrets(str(e)),
-                    )
+    async def _stagger_startup(
+        self, key: str, cfg: McpServerConfig, last_startup_time: float
+    ) -> None:
+        """Wait out the remaining stagger delay since the previous start."""
+        if last_startup_time <= 0 or cfg.startup_stagger_delay_sec <= 0:
+            return
+        elapsed = time.monotonic() - last_startup_time
+        stagger_delay = max(0.0, cfg.startup_stagger_delay_sec - elapsed)
+        if stagger_delay <= 0:
+            return
+        if await interruptible_sleep(
+            shutdown_event=self._shutdown_event, delay=stagger_delay
+        ):
+            raise StartupInterrupted(
+                f"shutdown requested during startup stagger delay for {key!r}"
+            )
+        logger.info("Staggering startup by %.1fs for %r", stagger_delay, key)
 
-                    result = await retry_once_with_delay(
-                        lambda: self._start_http_subprocess_once(key, cfg),
-                        delay=RETRY_DELAY_SEC,
-                        shutdown_event=self._shutdown_event,
-                        interrupt_msg=f"shutdown requested during startup retry delay for {key!r}",
-                        fatal_prefix=f"{OutputTag.FATAL} MCP subprocess {key!r} failed to start after retry:",
-                    )
-                    if result is not None:
-                        last_startup_time = result
-                    else:
-                        # Subprocess start failed — fail closed (required=true always for subprocess servers)
-                        raise RuntimeError(
-                            f"MCP subprocess {key!r} failed to start after retry"
-                        )
+    async def _start_with_retry(self, key: str, cfg: McpServerConfig) -> float | None:
+        """Start one server, retrying once after a failed first attempt."""
+        try:
+            return await self._start_http_subprocess_once(key, cfg)
+        except StartupInterrupted:
+            raise
+        except (
+            OSError,
+            RuntimeError,
+            TimeoutError,
+            ConnectionRefusedError,
+            ConnectionResetError,
+            BrokenPipeError,
+        ) as e:
+            logger.warning(
+                "First attempt failed for MCP subprocess %r: %s",
+                key,
+                mask_secrets(str(e)),
+            )
+            result = await retry_once_with_delay(
+                lambda: self._start_http_subprocess_once(key, cfg),
+                delay=RETRY_DELAY_SEC,
+                shutdown_event=self._shutdown_event,
+                interrupt_msg=f"shutdown requested during startup retry delay for {key!r}",
+                fatal_prefix=f"{OutputTag.FATAL} MCP subprocess {key!r} failed to start after retry:",
+            )
+            if result is None:
+                # Fail closed: required=true always holds for subprocess servers
+                raise RuntimeError(
+                    f"MCP subprocess {key!r} failed to start after retry"
+                ) from e
+            return result
 
     async def verify_health(self) -> None:
         """Verify health of all MCP subprocess servers after startup."""

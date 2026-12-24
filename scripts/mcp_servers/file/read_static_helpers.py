@@ -8,6 +8,7 @@ These helpers have no instance state — they operate purely on their arguments.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import logging
 from pathlib import Path
@@ -79,10 +80,8 @@ def build_tree(
         except PermissionError as e:
             logger.debug("Permission denied listing directory %s: %s", path, e)
     else:
-        try:
+        with contextlib.suppress(PermissionError):
             node.depth_limited = any(path.iterdir())
-        except PermissionError:
-            pass
     return node
 
 
@@ -116,8 +115,7 @@ def fmt_tree_node(node: TreeNode, indent: int = 0) -> str:
     else:
         line = f"{prefix}[FILE] {node.name} ({fmt_size(node.size)})"
     lines: list[str] = [line]
-    for child in node.children:
-        lines.append(fmt_tree_node(child, indent + 1))
+    lines.extend(fmt_tree_node(child, indent + 1) for child in node.children)
     return "\n".join(lines)
 
 

@@ -293,10 +293,8 @@ class RuntimeToolRegistry:
         explicit = tool_policy_mode == "explicit_allowlist"
         for name, tool in list(self._tools.items()):
             resolved_llm_visibility_base = _or_default(tool.llm_visibility_base, True)
-            if explicit:
-                allowed_alone = name in allowed_tools
-            else:  # discovered: base visibility applies to every registered tool
-                allowed_alone = True
+            # discovered mode: base visibility applies to every registered tool
+            allowed_alone = name in allowed_tools if explicit else True
             if name in disabled_tools:
                 allowed_alone = False
             if explicit and not resolved_llm_visibility_base and allowed_alone:

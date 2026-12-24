@@ -215,24 +215,18 @@ class SubprocessRunner:
         """
         if kill_policy == "sigkill_only":
             steps.append("forced_kill")
-            try:
+            with contextlib.suppress(OSError):
                 os.killpg(proc.pid, signal.SIGKILL)
-            except OSError:
-                pass
         else:
             steps.append("graceful_signal")
-            try:
+            with contextlib.suppress(OSError):
                 os.killpg(proc.pid, signal.SIGTERM)
-            except OSError:
-                pass
             try:
                 await asyncio.wait_for(proc.wait(), timeout=grace)
             except TimeoutError:
                 steps.append("forced_kill")
-                try:
+                with contextlib.suppress(OSError):
                     os.killpg(proc.pid, signal.SIGKILL)
-                except OSError:
-                    pass
 
         steps.append("final_wait")
         try:

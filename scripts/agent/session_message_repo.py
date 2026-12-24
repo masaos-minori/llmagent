@@ -267,35 +267,36 @@ class SessionMessageRepository:
         if session_id is None:
             return 0
         rows, _ = image
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            with db.begin_immediate():
-                deleted = db.execute(
-                    "DELETE FROM messages WHERE session_id = ?",
-                    (session_id,),
-                ).rowcount
-                db.executemany(
-                    _INSERT_MESSAGE_SQL_WITH_IDS,
-                    [
-                        (
-                            message_id,
-                            session_id,
-                            role,
-                            content,
-                            tool_calls,
-                            tool_call_id,
-                            created_at,
-                        )
-                        for message_id, role, content, tool_calls, tool_call_id, created_at in rows
-                        if message_id <= marker
-                    ],
-                )
-                db.execute(
-                    "UPDATE sessions SET undo_floor_message_id = ?"
-                    " WHERE session_id = ?",
-                    (undo_floor, session_id),
-                )
+        with (
+            SQLiteHelper("session", db_config=self._db_config).open(
+                write_mode=True
+            ) as db,
+            db.begin_immediate(),
+        ):
+            deleted = db.execute(
+                "DELETE FROM messages WHERE session_id = ?",
+                (session_id,),
+            ).rowcount
+            db.executemany(
+                _INSERT_MESSAGE_SQL_WITH_IDS,
+                [
+                    (
+                        message_id,
+                        session_id,
+                        role,
+                        content,
+                        tool_calls,
+                        tool_call_id,
+                        created_at,
+                    )
+                    for message_id, role, content, tool_calls, tool_call_id, created_at in rows
+                    if message_id <= marker
+                ],
+            )
+            db.execute(
+                "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?",
+                (undo_floor, session_id),
+            )
         # sqlite3.Error propagates: the failed transaction rolls back atomically
         return int(deleted)
 
@@ -378,11 +379,13 @@ class SessionMessageRepository:
             )
         if not rows:
             return 0
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            with db.begin_immediate():
-                db.executemany(_INSERT_MESSAGE_SQL, rows)
+        with (
+            SQLiteHelper("session", db_config=self._db_config).open(
+                write_mode=True
+            ) as db,
+            db.begin_immediate(),
+        ):
+            db.executemany(_INSERT_MESSAGE_SQL, rows)
         # sqlite3.Error propagates to the boundary, which wraps and compensates
         return len(rows)
 

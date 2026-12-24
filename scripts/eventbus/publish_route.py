@@ -49,7 +49,7 @@ async def publish(
             body, request.app.state.envelope_schema, format_checker=_FORMAT_CHECKER
         )
     except jsonschema.ValidationError as e:
-        raise HTTPException(status_code=422, detail=e.message)
+        raise HTTPException(status_code=422, detail=e.message) from e
 
     event_id: str = body["event_id"]
     topic: str = body["topic"]

@@ -198,6 +198,39 @@ def _approval_request(risk: RiskLevel, operation_id: str) -> InputRequest:
     )
 
 
+async def _preview_or_deny(
+    ctx: AgentContext,
+    tool_name: str,
+    args: dict[str, Any],
+    risk: RiskLevel,
+    idempotency_key: str,
+) -> PreviewResult | None:
+    """Return the approval preview, or None after recording a fail-closed denial."""
+    required = risk == RiskLevel.HIGH
+    try:
+        return await _build_preview_with_dry_run(ctx, tool_name, args, required)
+    except ApprovalPreviewError as e:
+        blocking = isinstance(e, ApprovalPreviewBlockingError)
+        reason = "dry_run_error" if blocking else "dry_run_failed"
+        fallback_allowed = ctx.cfg.approval.approval_medium_preview_fallback
+        if required or not fallback_allowed:
+            await audit_approval(
+                ctx,
+                tool_name,
+                risk,
+                args,
+                "denied_dry_run_error" if blocking else "denied_preview_failed",
+                idempotency_key=idempotency_key,
+                fallback_reason=reason,
+            )
+            emit_denied(f"{tool_name}: approval preview unavailable ({reason})")
+            return None
+        logger.warning("Dry-run preview unavailable for %r: %s", tool_name, reason)
+        return PreviewResult(
+            _static_preview(ctx, tool_name, args), "static", False, reason
+        )
+
+
 async def _decide_approval(
     ctx: AgentContext,
     tool_name: str,
@@ -262,29 +295,9 @@ async def _decide_approval(
         )
         return ApprovalDecisionType.AUTO
 
-    required = risk == RiskLevel.HIGH
-    try:
-        preview = await _build_preview_with_dry_run(ctx, tool_name, args, required)
-    except ApprovalPreviewError as e:
-        blocking = isinstance(e, ApprovalPreviewBlockingError)
-        reason = "dry_run_error" if blocking else "dry_run_failed"
-        fallback_allowed = ctx.cfg.approval.approval_medium_preview_fallback
-        if required or not fallback_allowed:
-            await audit_approval(
-                ctx,
-                tool_name,
-                risk,
-                args,
-                "denied_dry_run_error" if blocking else "denied_preview_failed",
-                idempotency_key=idempotency_key,
-                fallback_reason=reason,
-            )
-            emit_denied(f"{tool_name}: approval preview unavailable ({reason})")
-            return None
-        logger.warning("Dry-run preview unavailable for %r: %s", tool_name, reason)
-        preview = PreviewResult(
-            _static_preview(ctx, tool_name, args), "static", False, reason
-        )
+    preview = await _preview_or_deny(ctx, tool_name, args, risk, idempotency_key)
+    if preview is None:
+        return None
 
     request = _approval_request(risk, idempotency_key)
     emit_approval_prompt(

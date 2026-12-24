@@ -189,12 +189,12 @@ class WebCrawler:
         are exempt. This converts a silent per-URL collapse into one loud startup error.
         """
         urls = [url for url, _ in (targets or self._target_urls)]
-        if any(url.startswith(("http://", "https://")) for url in urls):
-            if not self._rag_db_path:
-                raise RuntimeError(
-                    "rag_db_path is not configured in crawler.toml; "
-                    "set rag_db_path before crawling HTTP URLs"
-                )
+        needs_cache = any(url.startswith(("http://", "https://")) for url in urls)
+        if needs_cache and not self._rag_db_path:
+            raise RuntimeError(
+                "rag_db_path is not configured in crawler.toml; "
+                "set rag_db_path before crawling HTTP URLs"
+            )
 
 
 # ──────────────────────────────────────────────────────────────────────────────

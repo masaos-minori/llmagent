@@ -8,6 +8,7 @@ acceptance refusal once the shutdown budget stops accepting work.
 """
 
 import asyncio
+import contextlib
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -255,10 +256,8 @@ class ReplInputLoop:
             # branch; only the waiter's cleanup lives in the helper.
             if shutdown_won:
                 input_coro.cancel()
-                try:
+                with contextlib.suppress(asyncio.CancelledError):
                     await input_coro
-                except asyncio.CancelledError:
-                    pass
                 self._abort_input()
                 return None
             try:
@@ -303,9 +302,7 @@ class ReplInputLoop:
         if ctx.conv.shutdown_requested:
             self._view.write_warning("Shutdown requested, exiting...")
             return True
-        if line == "/exit":
-            return True
-        return False
+        return line == "/exit"
 
     async def _dispatch_line(self, line: str, ctx: AgentContext) -> None:
         """Dispatch a non-empty, non-exit line to commands or the orchestrator."""
@@ -449,20 +446,22 @@ class ReplInputLoop:
                 continue
             if self._should_exit(line, ctx):
                 break
-            # Warn once per degraded period; the turn step sets `memory_disabled` when a
-            # memory injection attempt fails and clears both flags on recovery.
-            if ctx.conv.memory_disabled and not ctx.conv.memory_warning_shown:
-                ctx.conv.memory_warning_shown = True
-                self._view.write_warning(
-                    f"{OutputTag.NON_FATAL} Memory is disabled for this session."
-                )
-            if ctx.session.is_degraded and not self._is_degraded_exit(line):
-                flow = self._report_degraded_refusal()
-            else:
-                flow = await self._guarded_turn(line, ctx)
-            if flow is _TurnFlow.BREAK:
+            if await self._process_line(line, ctx) is _TurnFlow.BREAK:
                 break
-            if flow is _TurnFlow.CONTINUE:
-                continue
-            if ctx.conv.shutdown_requested:
-                break
+
+    async def _process_line(self, line: str, ctx: AgentContext) -> _TurnFlow:
+        """Run or refuse one input line; BREAK ends the REPL loop."""
+        # Warn once per degraded period; the turn step sets `memory_disabled` when a
+        # memory injection attempt fails and clears both flags on recovery.
+        if ctx.conv.memory_disabled and not ctx.conv.memory_warning_shown:
+            ctx.conv.memory_warning_shown = True
+            self._view.write_warning(
+                f"{OutputTag.NON_FATAL} Memory is disabled for this session."
+            )
+        if ctx.session.is_degraded and not self._is_degraded_exit(line):
+            flow = self._report_degraded_refusal()
+        else:
+            flow = await self._guarded_turn(line, ctx)
+        if flow is _TurnFlow.NEXT and ctx.conv.shutdown_requested:
+            return _TurnFlow.BREAK
+        return flow

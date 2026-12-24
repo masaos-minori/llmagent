@@ -8,11 +8,13 @@ Owning stderr log rotation logic enables independent unit testing of log managem
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import shutil
 import tempfile
 import threading
+from pathlib import Path
 from typing import IO
 
 from shared.mcp_config import validate_server_key
@@ -89,7 +91,7 @@ class StderrLogManager:
                     reason=f"Cannot create log directory '{log_dir}': {e}",
                     stderr_full="",
                 )
-            )
+            ) from e
 
         # REQ-006 (AC-3): stderr content can carry credentials, so the log file is
         # created with mode 0o600; the directory stays 0o700.
@@ -112,7 +114,7 @@ class StderrLogManager:
 
         log_file_path = self._log_paths[server_key]
         try:
-            with open(log_file_path, "rb") as f:
+            with Path(log_file_path).open("rb") as f:
                 f.seek(0, 2)  # Seek to end
                 file_size = f.tell()
                 if file_size <= self._stderr_tail_bytes:
@@ -155,14 +157,17 @@ class StderrLogManager:
         limit = max_bytes if max_bytes is not None else self._max_log_size_bytes
         with self._rotate_lock:
             try:
-                if os.path.getsize(log_file_path) <= limit:
+                if Path(log_file_path).stat().st_size <= limit:
                     return False
 
                 # Derived from disk, so generations from an earlier run are not
                 # overwritten.
                 generation = max(self._generation_numbers(log_file_path), default=0) + 1
                 rotated_path = f"{log_file_path}.{generation}"
-                with open(log_file_path, "rb") as src, open(rotated_path, "wb") as dst:
+                with (
+                    Path(log_file_path).open("rb") as src,
+                    Path(rotated_path).open("wb") as dst,
+                ):
                     shutil.copyfileobj(src, dst)
                 os.truncate(log_file_path, 0)
                 logger.info("Rotated stderr log for %s", server_key)
@@ -194,20 +199,19 @@ class StderrLogManager:
 
         removed = 0
         for number in numbers[: max(0, len(numbers) - keep)]:
-            try:
-                os.remove(f"{log_file_path}.{number}")
+            with contextlib.suppress(OSError):
+                Path(f"{log_file_path}.{number}").unlink()
                 removed += 1
-            except OSError:
-                pass
         return removed
 
     @staticmethod
     def _generation_numbers(log_file_path: str) -> list[int]:
         """Return the generation suffixes of the rotated files present on disk."""
-        prefix = f"{os.path.basename(log_file_path)}."
+        log_path = Path(log_file_path)
+        prefix = f"{log_path.name}."
         return [
             int(name[len(prefix) :])
-            for name in os.listdir(os.path.dirname(log_file_path))
+            for name in (entry.name for entry in log_path.parent.iterdir())
             if name.startswith(prefix) and name[len(prefix) :].isdigit()
         ]
 

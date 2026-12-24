@@ -526,6 +526,39 @@ def _escalate_for_github_branch(
     return None
 
 
+def _shell_run_risk(cfg: AgentConfig, args: dict[str, Any]) -> RiskLevel:
+    """Classify a shell_run call by its normalized argument vector; deny by default."""
+    # The classification reads the normalized vector, not raw text: the operator approves the
+    # tokens that run (REQ-011, AC-14). An absent or non-list vector is unvalidated, so the
+    # highest tier stays the default.
+    argv = args.get("argv")
+    if not isinstance(argv, list) or not argv:
+        return RiskLevel.HIGH
+    # fail closed on any shell metacharacter in a token of the vector
+    if any(_has_metacharacters(token) for token in argv):
+        return RiskLevel.HIGH
+    # A request-supplied environment can redirect what a read-only command runs
+    # (GIT_EXTERNAL_DIFF, GIT_CONFIG_*, PATH), so it is never auto-approved.
+    if args.get("env"):
+        return RiskLevel.HIGH
+    if os.path.dirname(argv[0]) not in _TRUSTED_EXECUTABLE_DIRS:
+        return RiskLevel.HIGH
+    if match := _match_executable_identity(
+        argv, cfg.approval.approval_shell_safe_prefixes
+    ):
+        # route positional args through path/argument checks
+        if escalated := _check_positional_args(cfg, argv, match):
+            return escalated
+        # one normalized executable name gates both the prefix match
+        # (basename-matched in _match_executable_identity) and this rule lookup
+        exe = os.path.basename(argv[0])
+        # safe-shape rule decides auto-approval; deny by default
+        if _safe_shape_violation(exe, argv[1:]):
+            return RiskLevel.HIGH
+        return match
+    return RiskLevel.HIGH
+
+
 def _special_case_risk(
     cfg: AgentConfig,
     tool_name: str,
@@ -541,35 +574,7 @@ def _special_case_risk(
         if args.get(flag) is True:
             return RiskLevel.HIGH
     if tool_name == "shell_run":
-        # The classification reads the normalized vector, not raw text: the operator approves the
-        # tokens that run (REQ-011, AC-14). An absent or non-list vector is unvalidated, so the
-        # highest tier stays the default.
-        argv = args.get("argv")
-        if not isinstance(argv, list) or not argv:
-            return RiskLevel.HIGH
-        # fail closed on any shell metacharacter in a token of the vector
-        if any(_has_metacharacters(token) for token in argv):
-            return RiskLevel.HIGH
-        # A request-supplied environment can redirect what a read-only command runs
-        # (GIT_EXTERNAL_DIFF, GIT_CONFIG_*, PATH), so it is never auto-approved.
-        if args.get("env"):
-            return RiskLevel.HIGH
-        if os.path.dirname(argv[0]) not in _TRUSTED_EXECUTABLE_DIRS:
-            return RiskLevel.HIGH
-        if match := _match_executable_identity(
-            argv, cfg.approval.approval_shell_safe_prefixes
-        ):
-            # route positional args through path/argument checks
-            if escalated := _check_positional_args(cfg, argv, match):
-                return escalated
-            # one normalized executable name gates both the prefix match
-            # (basename-matched in _match_executable_identity) and this rule lookup
-            exe = os.path.basename(argv[0])
-            # safe-shape rule decides auto-approval; deny by default
-            if _safe_shape_violation(exe, argv[1:]):
-                return RiskLevel.HIGH
-            return match
-        return RiskLevel.HIGH
+        return _shell_run_risk(cfg, args)
     return None
 
 

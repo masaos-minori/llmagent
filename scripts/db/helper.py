@@ -11,11 +11,11 @@ a target with no supplied configuration raises ValueError at construction.
 """
 
 import logging
-import os
+import pathlib
 import sqlite3
 import threading
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from enum import StrEnum
 from typing import Any, Protocol
 from urllib.request import pathname2url
@@ -262,7 +262,7 @@ class SQLiteHelper:
         self._ro_residue = [
             self._db_path + suffix
             for suffix in ("-wal", "-shm")
-            if not os.path.exists(self._db_path + suffix)
+            if not pathlib.Path(self._db_path + suffix).exists()
         ]
         uri = f"file:{pathname2url(self._db_path)}?mode=ro"
         try:
@@ -284,7 +284,10 @@ class SQLiteHelper:
         and the caller preserves everything.
         """
         try:
-            return os.path.exists(wal_path) and os.stat(wal_path).st_size > 0
+            return (
+                pathlib.Path(wal_path).exists()
+                and pathlib.Path(wal_path).stat().st_size > 0
+            )
         except OSError:
             return True
 
@@ -303,8 +306,8 @@ class SQLiteHelper:
             if wal_hot or (path == wal_path and self._wal_is_hot(path)):
                 continue  # a hot WAL is live, or another connection wrote it
             try:
-                if os.path.exists(path):
-                    os.remove(path)
+                if pathlib.Path(path).exists():
+                    pathlib.Path(path).unlink()
             except OSError as exc:
                 logger.warning(
                     "Failed to remove read-only probe residue %s: %s", path, exc
@@ -505,10 +508,8 @@ class SQLiteHelper:
             yield
             conn.execute("COMMIT")
         except Exception:
-            try:
+            with suppress(sqlite3.OperationalError):
                 conn.execute("ROLLBACK")
-            except sqlite3.OperationalError:
-                pass
             raise
 
     @contextmanager
@@ -627,7 +628,7 @@ class SQLiteHelper:
             raise
 
 
-def count_table(db: Any, table: str) -> int:
+def count_table(db: SQLiteHelper, table: str) -> int:
     """Return row count for a single table.
 
     Args:

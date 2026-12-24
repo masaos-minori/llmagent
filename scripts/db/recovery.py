@@ -14,7 +14,6 @@ configuration file, so no path is resolved here.
 """
 
 import logging
-import os
 import shutil
 import sqlite3
 from collections.abc import Sequence
@@ -265,7 +264,7 @@ def _activate_candidate(
     raises for the caller's OSError handler; each completed step is recorded in
     progress for mid-activation rollback (REQ-001).
     """
-    os.replace(temp_restore, db_path)
+    Path(temp_restore).replace(db_path)
     progress.replaced = True
     for suffix, staged_path in staged.items():
         if not staged_path.exists():
@@ -321,7 +320,7 @@ def _rollback_or_non_serviceable(
                 "Failed to remove moved sidecar %s during rollback: %s", moved, exc
             )
     try:
-        os.replace(corrupt_archive, db_path)
+        Path(corrupt_archive).replace(db_path)
     except OSError as exc:
         logger.error("Rollback of the archived original failed: %s", exc)
         return RecoveryResult(
@@ -341,6 +340,41 @@ def _rollback_or_non_serviceable(
         logical_ok=False,
         active_db_state="preserved_original",
     )
+
+
+def _candidate_rejection(
+    db_config: DbConfig, candidate: Path, target: str, dry_run: bool
+) -> RecoveryResult | None:
+    """Verify the staged candidate and return the failure that rejects it, or None."""
+    condition, integrity_detail, logical_ok, logical_detail = _verify_candidate(
+        db_config, candidate, target
+    )
+    if condition != DbCondition.HEALTHY:
+        msg = integrity_detail or f"candidate integrity check failed: {condition.value}"
+        logger.error("Candidate integrity check failed: %s", msg)
+        return _failure(
+            "restore_verify_failed",
+            msg,
+            dry_run,
+            logical_ok=False,
+            active_db_state="preserved_original",
+        )
+    if not logical_ok:
+        action_value = (
+            "verification_unavailable"
+            if logical_detail == "verification_unavailable"
+            else "logical_verify_failed"
+        )
+        err_detail = logical_detail or f"logical verification failed: {target}"
+        logger.error("Candidate logical verification failed: %s", err_detail)
+        return _failure(
+            action_value,
+            err_detail,
+            dry_run,
+            logical_ok=False,
+            active_db_state="preserved_original",
+        )
+    return None
 
 
 def _restore_from_backup(
@@ -385,41 +419,11 @@ def _restore_from_backup(
             db_path, backup, corrupt_archive, temp_restore, quarantine_dir
         )
 
-        condition, integrity_detail, logical_ok, logical_detail = _verify_candidate(
-            db_config, temp_restore, target
-        )
-        if condition != DbCondition.HEALTHY:
+        rejected = _candidate_rejection(db_config, temp_restore, target, dry_run)
+        if rejected is not None:
             _cleanup_staged(temp_restore, staged)
             _restore_quarantine_sidecars(quarantine_records, quarantine_dir)
-            msg = (
-                integrity_detail
-                or f"candidate integrity check failed: {condition.value}"
-            )
-            logger.error("Candidate integrity check failed: %s", msg)
-            return _failure(
-                "restore_verify_failed",
-                msg,
-                dry_run,
-                logical_ok=False,
-                active_db_state="preserved_original",
-            )
-        if not logical_ok:
-            action_value = (
-                "verification_unavailable"
-                if logical_detail == "verification_unavailable"
-                else "logical_verify_failed"
-            )
-            err_detail = logical_detail or f"logical verification failed: {target}"
-            logger.error("Candidate logical verification failed: %s", err_detail)
-            _cleanup_staged(temp_restore, staged)
-            _restore_quarantine_sidecars(quarantine_records, quarantine_dir)
-            return _failure(
-                action_value,
-                err_detail,
-                dry_run,
-                logical_ok=False,
-                active_db_state="preserved_original",
-            )
+            return rejected
 
         _activate_candidate(db_path, temp_restore, staged, progress)
 

@@ -92,10 +92,7 @@ class CrawlPersister:
             logger.error("Failed to read local file %s: %s", path, e)
             return 0
         # Resolve "auto" hint by CJK-ratio detection on the file content
-        if lang == "auto":
-            resolved_lang = resolve_auto_lang(content)
-        else:
-            resolved_lang = lang
+        resolved_lang = resolve_auto_lang(content) if lang == "auto" else lang
         if resolved_lang not in _SUPPORTED_LANGS:
             logger.warning(
                 "lang=%r not supported, skipping local file: %s", resolved_lang, path

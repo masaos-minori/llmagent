@@ -227,17 +227,20 @@ def build_call_state(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
     return 200, model.model_dump()
 
 
-def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
-    """Reconcile one call; the request carries no payload and nothing is re-executed."""
-    try:
-        view = store.call_state_view(key)
-    except Exception:  # noqa: BLE001 — a store failure must not become a 500 vector
-        logger.warning(
-            f"control read failed for server={_control_server} (store_unavailable)"
-        )
-        return 503, _error_payload(key, "store_unavailable")
-    if view is None:
-        return 404, _error_payload(key, "unknown_key")
+def _review_reply(view: CallStateView, code: str) -> tuple[int, dict[str, Any]]:
+    """Report that the row stays as it is and needs operator review."""
+    return 200, _reconcile_payload(
+        view,
+        decision="operator_review",
+        outcome="none",
+        review=True,
+        digest="",
+        code=code,
+    )
+
+
+def _settled_reply(view: CallStateView) -> tuple[int, dict[str, Any]] | None:
+    """Return the reply decided by the ledger state alone, or None to reconcile."""
     if view.ledger_status == "completed":
         # A completed call is never re-executed or mutated by a control path.
         return 200, _reconcile_payload(
@@ -273,30 +276,18 @@ def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
             digest="",
             code="attempts_exhausted",
         )
-
     if _reconciliation_policies.get(view.tool_name) == "not_required":
         # The declared policy is read before the registry (REQ-005): a tool that
         # declares nothing to resolve is reported without consulting the registry and
         # without moving the row.
-        return 200, _reconcile_payload(
-            view,
-            decision="operator_review",
-            outcome="none",
-            review=True,
-            digest="",
-            code="not_reconcilable",
-        )
+        return _review_reply(view, "not_reconcilable")
+    return None
 
-    reconciler = _reconcilers.get(view.tool_name)
-    if reconciler is None:
-        # No per-tool reconciler: the row moves as the existing reconciliation path
-        # governs, and the response reports that operator review is needed.
-        return _move_and_report(
-            store,
-            view,
-            decision="operator_review",
-            code="not_reconcilable",
-        )
+
+def _apply_reconciler(
+    store: DedupStore, view: CallStateView, reconciler: Reconciler, key: str
+) -> tuple[int, dict[str, Any]]:
+    """Ask the tool's reconciler for evidence and move the row accordingly."""
     try:
         row = store.get_execution(key)
         if row is None:
@@ -307,23 +298,9 @@ def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
             f"control reconcile failed for server={_control_server} "
             f"tool={view.tool_name} key={key[:12]} ({type(exc).__name__})"
         )
-        return 200, _reconcile_payload(
-            view,
-            decision="operator_review",
-            outcome="none",
-            review=True,
-            digest="",
-            code="reconciler_failed",
-        )
+        return _review_reply(view, "reconciler_failed")
     if evidence.outcome not in RECONCILE_OUTCOMES:
-        return 200, _reconcile_payload(
-            view,
-            decision="operator_review",
-            outcome="none",
-            review=True,
-            digest="",
-            code="reconciler_failed",
-        )
+        return _review_reply(view, "reconciler_failed")
     if evidence.outcome in ("evidence_found", "no_evidence"):
         return _move_and_report(
             store,
@@ -339,6 +316,34 @@ def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
         review=True,
         evidence=evidence,
     )
+
+
+def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
+    """Reconcile one call; the request carries no payload and nothing is re-executed."""
+    try:
+        view = store.call_state_view(key)
+    except Exception:  # noqa: BLE001 — a store failure must not become a 500 vector
+        logger.warning(
+            f"control read failed for server={_control_server} (store_unavailable)"
+        )
+        return 503, _error_payload(key, "store_unavailable")
+    if view is None:
+        return 404, _error_payload(key, "unknown_key")
+    settled = _settled_reply(view)
+    if settled is not None:
+        return settled
+
+    reconciler = _reconcilers.get(view.tool_name)
+    if reconciler is None:
+        # No per-tool reconciler: the row moves as the existing reconciliation path
+        # governs, and the response reports that operator review is needed.
+        return _move_and_report(
+            store,
+            view,
+            decision="operator_review",
+            code="not_reconcilable",
+        )
+    return _apply_reconciler(store, view, reconciler, key)
 
 
 def _move_and_report(

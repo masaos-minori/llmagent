@@ -93,7 +93,7 @@ def encode_frame(
     return _HEADER.pack(len(body)) + body
 
 
-def ok_reply(**fields: Any) -> dict[str, Any]:
+def ok_reply(**fields: object) -> dict[str, Any]:
     """Build a success reply."""
     return {"ok": True, **fields}
 

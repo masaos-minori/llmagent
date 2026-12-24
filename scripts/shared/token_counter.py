@@ -70,8 +70,7 @@ def _serialise_for_tokenize(history: list[LLMMessage]) -> str:
         content = content_raw if isinstance(content_raw, str) else ""
         if content:
             parts.append(f"{role}: {content}")
-        for tc in msg.get("tool_calls") or []:
-            parts.append(_json_dumps(tc))
+        parts.extend(_json_dumps(tc) for tc in msg.get("tool_calls") or [])
     return "\n".join(parts)
 
 

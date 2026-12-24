@@ -9,6 +9,7 @@ FATAL paths in the validation pipeline; environment name must not weaken them.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable
 from typing import TYPE_CHECKING, TypeVar
 
@@ -137,10 +138,8 @@ class StartupOrchestrator:
         if stage_task in done:
             return stage_task.result()
         stage_task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await stage_task
-        except asyncio.CancelledError:
-            pass
         raise StartupInterrupted(f"shutdown requested during {name}")
 
     async def _rollback_servers(self, cause: str) -> None:

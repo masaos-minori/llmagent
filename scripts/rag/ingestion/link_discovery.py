@@ -84,9 +84,8 @@ class LinkDiscovery:
                 rel = rel.split()
             if rel and "nofollow" in rel:
                 return None
-        if self._skip_external:
-            if not same_origin(next_url, start_url):
-                return None
+        if self._skip_external and not same_origin(next_url, start_url):
+            return None
         if self._robots_cache is not None and not self._robots_cache.is_allowed(
             next_url
         ):

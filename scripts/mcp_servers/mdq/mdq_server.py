@@ -354,8 +354,8 @@ async def _dispatch_mdq_tool(
         )
     try:
         token = _mdq_metadata_var.set({})
-    except Exception:  # noqa: BLE001 — set() failure must not corrupt state
-        raise RuntimeError("Failed to set mdq metadata ContextVar")
+    except Exception as exc:  # noqa: BLE001 — set() failure must not corrupt state
+        raise RuntimeError("Failed to set mdq metadata ContextVar") from exc
     try:
         result = await dispatch_tool(_DISPATCH_TABLE, name, args, context=context)
         metadata = _mdq_metadata_var.get() or {}

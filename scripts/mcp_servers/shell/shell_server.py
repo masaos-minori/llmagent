@@ -284,14 +284,16 @@ def _error_body(exc: BaseException) -> dict[str, str]:
 
 
 @app.exception_handler(ShellAuthorizationError)
-async def _on_shell_auth_error(_req: Any, exc: ShellAuthorizationError) -> JSONResponse:
+async def _on_shell_auth_error(
+    _req: Request, exc: ShellAuthorizationError
+) -> JSONResponse:
     """Handle authorization errors by returning a 403 response that carries the stable code."""
     return JSONResponse(_error_body(exc), status_code=403)
 
 
 @app.exception_handler(ShellValidationError)
 async def _on_shell_validation_error(
-    _req: Any, exc: ShellValidationError
+    _req: Request, exc: ShellValidationError
 ) -> JSONResponse:
     """Handle validation errors by returning a 422 response that carries the stable code."""
     return JSONResponse(_error_body(exc), status_code=422)

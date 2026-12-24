@@ -176,9 +176,9 @@ def _split_sections(content: str, suffix: str) -> list[tuple[str, str]]:
         if body:
             sections.append((heading, "\n".join(body)))
         return sections
-    for paragraph in content.split("\n\n"):
-        if paragraph.strip():
-            sections.append(("", paragraph))
+    sections.extend(
+        ("", paragraph) for paragraph in content.split("\n\n") if paragraph.strip()
+    )
     return sections
 
 

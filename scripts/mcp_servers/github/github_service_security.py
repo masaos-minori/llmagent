@@ -174,7 +174,7 @@ class GitHubSecurityGuards:
                 f"File '{path}' exceeds max_file_read_size_kb: {size_kb:.1f} KB > {max_kb} KB"
             )
 
-    def _write_github_audit_log(self, op: str, **kwargs: Any) -> None:
+    def _write_github_audit_log(self, op: str, **kwargs: object) -> None:
         """Append one structured audit record through the client (Plan row 31, REQ-001).
 
         The bound call identity supplies the correlation fields: `op` is `tool_name`, `call` is
@@ -237,7 +237,7 @@ class GitHubSecurityGuards:
         except AuditUnavailableError as exc:
             raise GitHubAuditError(f"Audit append failed: {exc}") from exc
 
-    def _write_intent_audit(self, op: str, **fields: Any) -> None:
+    def _write_intent_audit(self, op: str, **fields: object) -> None:
         """Write the intent audit record before the API call (fail closed).
 
         A failure raises GitHubAuditError before anything is applied, so an
@@ -245,7 +245,7 @@ class GitHubSecurityGuards:
         """
         self._write_github_audit_log(op, phase="intent", **fields)
 
-    def _complete_write_audit(self, op: str, **fields: Any) -> None:
+    def _complete_write_audit(self, op: str, **fields: object) -> None:
         """Append the completion audit record after an applied write.
 
         A refusal does not undo the applied write: it is reported as applied_audit_failed
@@ -460,6 +460,20 @@ def _max_file_read_size_check(cfg: GitHubConfig) -> SecurityCheckResult:
     )
 
 
+def _presence_check(
+    check_id: str,
+    satisfied: bool,
+    ok_message: str,
+    otherwise: tuple[SecurityCheckStatus, str],
+    otherwise_message: str,
+) -> SecurityCheckResult:
+    """OK when `satisfied`, else the given status and reason code."""
+    if satisfied:
+        return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
+    status, reason = otherwise
+    return _check(check_id, status, reason, otherwise_message)
+
+
 def validate_github_security(cfg: GitHubConfig) -> list[SecurityCheckResult]:
     """GitHub's own policy checks, in the fixed order the posture contract expects.
 
@@ -470,119 +484,59 @@ def validate_github_security(cfg: GitHubConfig) -> list[SecurityCheckResult]:
     Messages name the setting and its state. Repository identifiers and denylist patterns are
     raw allowlist values, so only their counts may appear.
     """
-    if cfg.allowed_repos:
-        repo_check = _check(
-            "server.repo_allowlist",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "configured repository allowlist is non-empty",
-        )
-    else:
-        repo_check = _check(
-            "server.repo_allowlist",
-            SecurityCheckStatus.FAILED,
-            REASON_ALLOWLIST_EMPTY,
-            "allowed_repos is empty so every repository operation is denied",
-        )
-
-    if cfg.allow_force_push:
-        force_push_check = _check(
-            "server.force_push_policy",
-            SecurityCheckStatus.WARNING,
-            REASON_FORCE_PUSH_ENABLED,
-            "allow_force_push=true so destructive pushes are permitted",
-        )
-    else:
-        force_push_check = _check(
-            "server.force_push_policy",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "allow_force_push=false so force pushes are refused",
-        )
-
-    if cfg.require_pr_review:
-        pr_review_check = _check(
-            "server.pr_review_required",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "require_pr_review=true so the review guard is enforced",
-        )
-    else:
-        pr_review_check = _check(
-            "server.pr_review_required",
-            SecurityCheckStatus.WARNING,
-            REASON_DESTRUCTIVE_GUARD_MISSING,
-            "require_pr_review=false so no review guard is configured",
-        )
-
-    if cfg.protected_branches:
-        branch_check = _check(
-            "server.protected_branches",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            f"protected_branches is configured with {len(cfg.protected_branches)} patterns",
-        )
-    else:
-        branch_check = _check(
-            "server.protected_branches",
-            SecurityCheckStatus.FAILED,
-            REASON_CONFIG_INVALID,
-            "protected_branches is empty; at least one protected branch pattern is required",
-        )
-
-    if cfg.path_denylist:
-        path_check = _check(
-            "server.path_denylist",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            f"path_denylist is configured with {len(cfg.path_denylist)} patterns",
-        )
-    else:
-        path_check = _check(
-            "server.path_denylist",
-            SecurityCheckStatus.NOT_APPLICABLE,
-            REASON_NOT_APPLICABLE,
-            "path_denylist is empty so no path is denied by pattern",
-        )
-
-    if cfg.max_file_size_kb > 0:
-        size_check = _check(
-            "server.max_file_size",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "max_file_size_kb is positive so oversized writes are refused",
-        )
-    else:
-        size_check = _check(
-            "server.max_file_size",
-            SecurityCheckStatus.NOT_APPLICABLE,
-            REASON_NOT_APPLICABLE,
-            "max_file_size_kb is zero or negative so the size limit is disabled",
-        )
-
-    if cfg.max_per_page <= 0 or cfg.default_per_page > cfg.max_per_page:
-        per_page_check = _check(
-            "server.per_page_bounds",
-            SecurityCheckStatus.FAILED,
-            REASON_CONFIG_INVALID,
-            "max_per_page must be positive and default_per_page must not exceed it",
-        )
-    else:
-        per_page_check = _check(
-            "server.per_page_bounds",
-            SecurityCheckStatus.OK,
-            REASON_OK,
-            "default_per_page is within max_per_page so clamping never hides a reversed bound",
-        )
-
+    failed = SecurityCheckStatus.FAILED
+    warning = SecurityCheckStatus.WARNING
+    not_applicable = SecurityCheckStatus.NOT_APPLICABLE
     return [
-        repo_check,
-        force_push_check,
-        pr_review_check,
-        branch_check,
-        path_check,
-        size_check,
-        per_page_check,
+        _presence_check(
+            "server.repo_allowlist",
+            bool(cfg.allowed_repos),
+            "configured repository allowlist is non-empty",
+            (failed, REASON_ALLOWLIST_EMPTY),
+            "allowed_repos is empty so every repository operation is denied",
+        ),
+        _presence_check(
+            "server.force_push_policy",
+            not cfg.allow_force_push,
+            "allow_force_push=false so force pushes are refused",
+            (warning, REASON_FORCE_PUSH_ENABLED),
+            "allow_force_push=true so destructive pushes are permitted",
+        ),
+        _presence_check(
+            "server.pr_review_required",
+            bool(cfg.require_pr_review),
+            "require_pr_review=true so the review guard is enforced",
+            (warning, REASON_DESTRUCTIVE_GUARD_MISSING),
+            "require_pr_review=false so no review guard is configured",
+        ),
+        _presence_check(
+            "server.protected_branches",
+            bool(cfg.protected_branches),
+            f"protected_branches is configured with {len(cfg.protected_branches or [])} patterns",
+            (failed, REASON_CONFIG_INVALID),
+            "protected_branches is empty; at least one protected branch pattern is required",
+        ),
+        _presence_check(
+            "server.path_denylist",
+            bool(cfg.path_denylist),
+            f"path_denylist is configured with {len(cfg.path_denylist or [])} patterns",
+            (not_applicable, REASON_NOT_APPLICABLE),
+            "path_denylist is empty so no path is denied by pattern",
+        ),
+        _presence_check(
+            "server.max_file_size",
+            cfg.max_file_size_kb > 0,
+            "max_file_size_kb is positive so oversized writes are refused",
+            (not_applicable, REASON_NOT_APPLICABLE),
+            "max_file_size_kb is zero or negative so the size limit is disabled",
+        ),
+        _presence_check(
+            "server.per_page_bounds",
+            cfg.max_per_page > 0 and cfg.default_per_page <= cfg.max_per_page,
+            "default_per_page is within max_per_page so clamping never hides a reversed bound",
+            (failed, REASON_CONFIG_INVALID),
+            "max_per_page must be positive and default_per_page must not exceed it",
+        ),
         _global_search_check(cfg),
         _max_file_read_size_check(cfg),
     ]

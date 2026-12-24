@@ -26,7 +26,7 @@ from agent.memory.models import (
     EpisodicHit,
     MemorySnippet,
 )
-from agent.memory.retrieval_helpers import rrf_merge
+from agent.memory.retriever import rrf_merge
 from shared.memory_defaults import MEMORY_MAX_SUMMARY_CHARS
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

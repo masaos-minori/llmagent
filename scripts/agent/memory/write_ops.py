@@ -133,9 +133,11 @@ def save_event(
     memory store reports `critical`, before any connection is opened (REQ-005).
     """
     _refuse_if_critical("save_event", capacity)
-    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
-        with own.begin_immediate():
-            _insert_event(own, event, embedding, embed_dim)
+    with (
+        SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own,
+        own.begin_immediate(),
+    ):
+        _insert_event(own, event, embedding, embed_dim)
     logger.debug("write_ops.save_event event_id=%r", event.event_id)
 
 
@@ -195,9 +197,11 @@ def write_relation(
     """
     params = (source_event_id, target_event_id, relation_type.value, now_iso())
     try:
-        with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
-            with db.begin_immediate():
-                db.execute(_RELATION_INSERT_SQL, params)
+        with (
+            SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db,
+            db.begin_immediate(),
+        ):
+            db.execute(_RELATION_INSERT_SQL, params)
     except sqlite3.Error as exc:
         raise MemoryStorageError(
             f"relation write failed ({relation_type.value}): "
@@ -212,6 +216,8 @@ def increment_recurrence(
 ) -> None:
     """Increment the recurrence counter of one canonical event."""
     sql = "UPDATE episodic_events SET recurrence = recurrence + 1 WHERE event_id = ?"
-    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
-        with own.begin_immediate():
-            own.execute(sql, (event_id,))
+    with (
+        SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own,
+        own.begin_immediate(),
+    ):
+        own.execute(sql, (event_id,))

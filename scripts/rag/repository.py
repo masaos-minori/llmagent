@@ -149,7 +149,7 @@ class RagRepository:
         """Initialize with a database helper instance."""
         self._db = db
 
-    def _validate_top_k(self, top_k: Any) -> None:
+    def _validate_top_k(self, top_k: object) -> None:
         if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
             raise ValueError(
                 f"Invalid top_k: {top_k}. Must be an integer greater than zero."

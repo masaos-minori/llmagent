@@ -6,8 +6,6 @@ reload transaction uses to undo an applied LLM change, and `apply_one` returns t
 undo token captured at the point of mutation (REQ-006).
 """
 
-from typing import Any
-
 from shared.config_undo import ServiceSnapshot, UndoToken
 
 
@@ -52,7 +50,7 @@ class LlmHotConfigHandler:
                 setattr(instance, attr, snapshot.values[attr])
 
     @staticmethod
-    def apply_one(instance: object, field: str, value: Any) -> UndoToken:
+    def apply_one(instance: object, field: str, value: object) -> UndoToken:
         """Set a single config field on an instance and return the token that undoes it.
 
         The previous value is captured before the `setattr`, so the token restores

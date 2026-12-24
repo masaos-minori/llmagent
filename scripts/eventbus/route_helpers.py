@@ -2,11 +2,13 @@
 
 import asyncio
 import logging
+import sqlite3
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 from weakref import WeakKeyDictionary
 
-from fastapi import Request
+from fastapi import FastAPI, Request
 from prometheus_client import Counter, Histogram
 
 if TYPE_CHECKING:
@@ -103,6 +105,10 @@ def get_counter_value(counter: Counter) -> int:
         return 0
 
 
+# A lock wait longer than this counts as contention
+_LOCK_CONTENTION_SECONDS = 0.001
+
+
 # -- Reusable error messages -------------------------------------------------
 
 ERR_EVENT_NOT_FOUND = "event not found"
@@ -114,7 +120,7 @@ ERR_CONSUMER_ALREADY_CONNECTED = "consumer already connected"
 ERR_EVENT_CONFLICT = "event already exists with different content"
 
 
-def _require_state(app: Any, attr: str) -> Any:
+def _require_state(app: FastAPI, attr: str) -> Any:
     """Get an attribute from app.state or raise RuntimeError."""
     val = getattr(app.state, attr, None)
     if val is None:
@@ -143,12 +149,12 @@ def get_broker(request: Request) -> EventBroker:
 # -- Background-task helpers (no Request available) --------------------------
 
 
-def app_get_db(app: Any) -> Any:
+def app_get_db(app: FastAPI) -> Any:
     """Return app.state.db or raise RuntimeError."""
     return _require_state(app, "db")
 
 
-def app_get_config(app: Any) -> Any:
+def app_get_config(app: FastAPI) -> Any:
     """Return app.state.config or raise RuntimeError."""
     return _require_state(app, "config")
 
@@ -160,14 +166,14 @@ class EventBusDrainingError(RuntimeError):
     """The EventBus is shutting down and accepts no new database work."""
 
 
-async def run_with_db_lock(func: Any) -> Any:
+async def run_with_db_lock[T](func: Callable[[], T]) -> T:
     """Execute a function inside get_db_lock() via asyncio.to_thread."""
     from eventbus.db_conn import (  # noqa: PLC0415
         get_db_lock,
         is_shutting_down,
     )
 
-    def _locked() -> Any:
+    def _locked() -> T:
         """Execute func while holding the DB lock.
 
         Lock wait is the time from submit to acquisition; query duration is the time
@@ -178,7 +184,7 @@ async def run_with_db_lock(func: Any) -> Any:
             acquired = time.monotonic()
             lock_wait = acquired - start_time
             _db_lock_wait_time.observe(lock_wait)
-            if lock_wait > 0.001:
+            if lock_wait > _LOCK_CONTENTION_SECONDS:
                 _db_lock_contention.inc()
             # A worker admitted before shutdown can reach the lock after the
             # connection was closed; refuse before it touches SQL.
@@ -206,7 +212,7 @@ async def run_with_db_lock(func: Any) -> Any:
 # -- Event row helpers -------------------------------------------------------
 
 
-def _row_to_dict(row: Any) -> dict[str, Any]:
+def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     """Convert a SQLite row proxy to a dictionary mapping column names to values."""
     import orjson  # noqa: PLC0415
 

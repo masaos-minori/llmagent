@@ -23,6 +23,7 @@ Custom logic retained in this class:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import subprocess  # nosec B404 — used to launch admin-controlled MCP server processes
 import time
@@ -159,10 +160,8 @@ class HttpServerLifecycleManager:
         """Remove health check timestamps, stderr file handles, and paths for a server."""
         fh = self._stderr_files.pop(server_key, None)
         if fh is not None:
-            try:
+            with contextlib.suppress(OSError):
                 fh.close()
-            except OSError:
-                pass
         self._stderr_log_manager.forget(server_key)
         self._last_health_check.pop(server_key, None)
         self._last_health_result.pop(server_key, None)

@@ -158,90 +158,85 @@ class FileRouter:
             self._moved_cache = self._journal_moved_sources(journal_path)
         already_moved = self._moved_cache
 
-        results: list[RoutingResult] = []
-        for path in successful_paths:
-            dest = self._registered_dir / path.name
-            if str(path) in already_moved:
-                results.append(RoutingResult(path, dest, RoutingStatus.MOVED, None))
-                continue
-            if dest.exists():
-                results.append(
-                    self._record_attempt(
-                        journal_path,
-                        RoutingResult(path, dest, RoutingStatus.SKIPPED_CONFLICT, None),
-                    )
-                )
-                continue
+        results = [
+            self._route_registered(path, journal_path, already_moved)
+            for path in successful_paths
+        ]
+        results.extend(
+            self._route_failed(entry, failed_dir, journal_path, already_moved)
+            for entry in failed_paths
+        )
+        return results
+
+    def _route_registered(
+        self, path: Path, journal_path: Path, already_moved: set[str]
+    ) -> RoutingResult:
+        """Move one committed chunk file into the registered directory."""
+        dest = self._registered_dir / path.name
+        if str(path) in already_moved:
+            return RoutingResult(path, dest, RoutingStatus.MOVED, None)
+        if dest.exists():
+            return self._record_attempt(
+                journal_path,
+                RoutingResult(path, dest, RoutingStatus.SKIPPED_CONFLICT, None),
+            )
+        try:
+            shutil.move(str(path), str(dest))
+        except OSError as e:
+            chunk_url = ""
             try:
-                shutil.move(str(path), str(dest))
-            except OSError as e:
-                chunk_url = ""
-                try:
-                    chunk_data = self._read_chunk(path)
-                    chunk_url = chunk_data.url
-                except ChunkFormatError:
-                    pass
-                logger.error(
-                    "move failed %s → %s: %s",
+                chunk_data = self._read_chunk(path)
+                chunk_url = chunk_data.url
+            except ChunkFormatError:
+                pass
+            logger.error(
+                "move failed %s → %s: %s",
+                path,
+                dest,
+                e,
+                extra={
+                    "url": chunk_url,
+                    "source_type": "file",
+                    "stage_name": "ingester",
+                },
+            )
+            return self._record_attempt(
+                journal_path,
+                RoutingResult(
                     path,
                     dest,
-                    e,
-                    extra={
-                        "url": chunk_url,
-                        "source_type": "file",
-                        "stage_name": "ingester",
-                    },
-                )
-                results.append(
-                    self._record_attempt(
-                        journal_path,
-                        RoutingResult(
-                            path,
-                            dest,
-                            RoutingStatus.DB_COMMITTED_ROUTING_PENDING,
-                            map_failure_class(e).value,
-                            detail=str(e),
-                        ),
-                    )
-                )
-                continue
-            results.append(
-                self._record_attempt(
-                    journal_path, RoutingResult(path, dest, RoutingStatus.MOVED, None)
-                )
+                    RoutingStatus.DB_COMMITTED_ROUTING_PENDING,
+                    map_failure_class(e).value,
+                    detail=str(e),
+                ),
             )
+        return self._record_attempt(
+            journal_path, RoutingResult(path, dest, RoutingStatus.MOVED, None)
+        )
 
-        for path, reason, detail in failed_paths:
-            dest = failed_dir / path.name
-            if str(path) in already_moved:
-                results.append(
-                    RoutingResult(
-                        path, dest, RoutingStatus.MOVED, reason, detail=detail
-                    )
-                )
-                continue
+    def _route_failed(
+        self,
+        entry: FailedEntry,
+        failed_dir: Path,
+        journal_path: Path,
+        already_moved: set[str],
+    ) -> RoutingResult:
+        """Write the error sidecar of one failed chunk and move it to failed/."""
+        path, reason, detail = entry
+        dest = failed_dir / path.name
+        if str(path) in already_moved:
+            return RoutingResult(path, dest, RoutingStatus.MOVED, reason, detail=detail)
 
-            error_metadata = self.build_error_metadata(path, reason, detail)
-            sidecar_error = self._write_error_sidecar(path, failed_dir, error_metadata)
+        error_metadata = self.build_error_metadata(path, reason, detail)
+        sidecar_error = self._write_error_sidecar(path, failed_dir, error_metadata)
 
-            if not _is_known_reason(reason):
-                logger.warning("Unknown ingest failure reason %s for %s", reason, path)
+        if not _is_known_reason(reason):
+            logger.warning("Unknown ingest failure reason %s for %s", reason, path)
 
-            if dest.exists():
-                results.append(
-                    self._record_attempt(
-                        journal_path,
-                        RoutingResult(
-                            path,
-                            dest,
-                            RoutingStatus.SKIPPED_CONFLICT,
-                            reason,
-                            sidecar_error,
-                            detail=detail,
-                        ),
-                    )
-                )
-                continue
+        status = RoutingStatus.MOVED
+        if dest.exists():
+            status = RoutingStatus.SKIPPED_CONFLICT
+        else:
             try:
                 shutil.move(str(path), str(dest))
             except OSError as e:
@@ -252,35 +247,11 @@ class FileRouter:
                     e,
                     extra={"stage_name": "ingester"},
                 )
-                results.append(
-                    self._record_attempt(
-                        journal_path,
-                        RoutingResult(
-                            path,
-                            dest,
-                            RoutingStatus.FAILED,
-                            reason,
-                            sidecar_error,
-                            detail=detail,
-                        ),
-                    )
-                )
-                continue
-            results.append(
-                self._record_attempt(
-                    journal_path,
-                    RoutingResult(
-                        path,
-                        dest,
-                        RoutingStatus.MOVED,
-                        reason,
-                        sidecar_error,
-                        detail=detail,
-                    ),
-                )
-            )
-
-        return results
+                status = RoutingStatus.FAILED
+        return self._record_attempt(
+            journal_path,
+            RoutingResult(path, dest, status, reason, sidecar_error, detail=detail),
+        )
 
     def _journal_path(self) -> Path:
         """Return the append-only routing journal path under rag-src/, next to failed/."""
@@ -323,9 +294,12 @@ class FileRouter:
         A successful ``moved`` append extends the per-run moved-set cache; a failed
         append records nothing, so the source is not skipped on the next call.
         """
-        if append_journal_entry(journal_path, _journal_entry(result)):
-            if result.status is RoutingStatus.MOVED and self._moved_cache is not None:
-                self._moved_cache.add(str(result.source))
+        if (
+            append_journal_entry(journal_path, _journal_entry(result))
+            and result.status is RoutingStatus.MOVED
+            and self._moved_cache is not None
+        ):
+            self._moved_cache.add(str(result.source))
         return result
 
     def _write_error_sidecar(

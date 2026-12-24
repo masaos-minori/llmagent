@@ -182,10 +182,10 @@ class DeleteFileService(FileSecurityMixin):
         try:
             target.unlink()
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
             logger.error("delete_file: OS error deleting '%s': %s", target, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         self._verify_deleted(target)
 
@@ -290,9 +290,9 @@ class DeleteFileService(FileSecurityMixin):
                 target.rmdir()
         except PermissionError as e:
             # PermissionError is a subclass of OSError, so catch it first
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         self._verify_deleted(target)
 

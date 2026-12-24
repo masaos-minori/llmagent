@@ -113,16 +113,8 @@ def _require_dict(value: object, label: str) -> dict[str, object]:
     return value
 
 
-def _validate(data: _WorkflowJson) -> tuple[str, ...]:
-    """Raise WorkflowLoadError for missing keys, wrong shapes, wrong numeric types, or out-of-range values.
-
-    This is what makes the total=True TypedDicts true, and it owns retry-kind
-    validation: it returns the validated retry_on tuple.
-    """
-    for key in ("name", "version", "stages", "retry_policy"):
-        if key not in data:
-            raise WorkflowLoadError(f"missing required key: {key!r}")
-    stages_data = data["stages"]
+def _validate_stages(stages_data: list[_StageJson]) -> None:
+    """Raise WorkflowLoadError for a malformed, duplicated, or missing stage."""
     if not isinstance(stages_data, list) or not stages_data:
         raise WorkflowLoadError("'stages' must be a non-empty list")
     for index, stage in enumerate(stages_data):
@@ -150,7 +142,10 @@ def _validate(data: _WorkflowJson) -> tuple[str, ...]:
                 f"stages[{i}].retryable must be a bool, "
                 f"got {type(stage['retryable']).__name__}: {stage['retryable']!r}"
             )
-    retry_policy_data = data["retry_policy"]
+
+
+def _validate_retry_policy(retry_policy_data: _RetryPolicyJson) -> tuple[str, ...]:
+    """Raise WorkflowLoadError for a malformed retry policy; return retry_on."""
     _require_dict(retry_policy_data, "retry_policy")
     missing_p = _REQUIRED_POLICY_KEYS - retry_policy_data.keys()
     if missing_p:
@@ -158,7 +153,20 @@ def _validate(data: _WorkflowJson) -> tuple[str, ...]:
     policy = retry_policy_data
     _require_int(policy["max_attempts"], "retry_policy.max_attempts", 1)
     _require_int(policy["retry_wait_sec"], "retry_policy.retry_wait_sec", 0)
-    retry_on = _validate_retry_on(policy)
+    return _validate_retry_on(policy)
+
+
+def _validate(data: _WorkflowJson) -> tuple[str, ...]:
+    """Raise WorkflowLoadError for missing keys, wrong shapes, wrong numeric types, or out-of-range values.
+
+    This is what makes the total=True TypedDicts true, and it owns retry-kind
+    validation: it returns the validated retry_on tuple.
+    """
+    for key in ("name", "version", "stages", "retry_policy"):
+        if key not in data:
+            raise WorkflowLoadError(f"missing required key: {key!r}")
+    _validate_stages(data["stages"])
+    retry_on = _validate_retry_policy(data["retry_policy"])
     if "require_approval" in data:
         raise WorkflowLoadError(
             "require_approval is no longer supported: the workflow has no approval "

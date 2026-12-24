@@ -521,7 +521,7 @@ entries:
 - file: scripts/eventbus/route_helpers.py
   kind: async function
   name: run_with_db_lock
-  signature: async def run_with_db_lock(func) -> Any
+  signature: async def run_with_db_lock(func) -> T
   summary: Execute a function inside get_db_lock() via asyncio.to_thread.
 - file: scripts/eventbus/subscribe_route.py
   kind: async function

@@ -87,6 +87,11 @@ _NUMERIC_FLOAT_FIELDS: tuple[str, ...] = (
 )
 
 
+# Accepted listen ports: the unprivileged range
+_MIN_PORT = 1024
+_MAX_PORT = 65535
+
+
 @dataclass(frozen=True)
 class EventBusConfig:
     """Immutable configuration for the Event Bus service.
@@ -152,7 +157,14 @@ class EventBusConfig:
     retention_purge_lag_critical_seconds: float = 604800.0
 
     def __post_init__(self) -> None:
-        """Validate configuration values after initialization."""
+        self._check_numeric_types()
+        self._check_network()
+        self._check_delivery_limits()
+        self._check_consumer_credentials()
+        self._check_retention_thresholds()
+
+    def _check_numeric_types(self) -> None:
+        """Strict type gate for every numeric field."""
         # Strict type gate ahead of the range checks: bool is an int subclass, and
         # a non-finite float fails every '<' / '>' comparison below, so both would
         # otherwise surface as a misleading range or cross-field error. Messages
@@ -172,8 +184,11 @@ class EventBusConfig:
                 raise ValueError(f"{_field} must be float, got bool")
             if not math.isfinite(_value):
                 raise ValueError(f"{_field} must be finite, got {_value!r}")
-        if not 1024 <= self.port <= 65535:
-            raise ValueError(f"port must be 1024-65535, got {self.port}")
+
+    def _check_network(self) -> None:
+        """Check the port, retry count, bind address, and shared token."""
+        if not _MIN_PORT <= self.port <= _MAX_PORT:
+            raise ValueError(f"port must be {_MIN_PORT}-{_MAX_PORT}, got {self.port}")
         if self.max_retry < 1:
             raise ValueError(f"max_retry must be >= 1, got {self.max_retry}")
         if _is_public_host(self.host):
@@ -183,6 +198,9 @@ class EventBusConfig:
             )
         if not self.auth_token:
             raise ValueError("auth_token is required but not configured")
+
+    def _check_delivery_limits(self) -> None:
+        """Check the queue, outbox, authorization, and SSE limits."""
         if self.slow_consumer_threshold >= self.subscriber_queue_maxsize:
             raise ValueError(
                 "slow_consumer_threshold must be less than subscriber_queue_maxsize"
@@ -234,6 +252,8 @@ class EventBusConfig:
                 f"sse_heartbeat_interval ({self.sse_heartbeat_interval})"
             )
 
+    def _check_consumer_credentials(self) -> None:
+        """Check the consumer tokens and the authorization mapping."""
         # A credential that resolves to an empty string would accept no caller
         for consumer_id, token in self.consumer_tokens.items():
             if not isinstance(token, str) or not token:
@@ -258,6 +278,8 @@ class EventBusConfig:
                             f"consumer_authorization topic must be string, got {type(topic).__name__}"
                         )
 
+    def _check_retention_thresholds(self) -> None:
+        """Check the retention thresholds and their warning/critical order."""
         # Retention threshold validation (adrr004): positive values and
         # direction-aware warning/critical pairs — the high-water pairs (db size,
         # WAL size, purge lag) require warning strictly below critical; the

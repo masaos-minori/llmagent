@@ -134,12 +134,12 @@ class TestFullIngestionPipeline:
         ingester = RagIngester(mock_cfg)
 
         # Verify the move logic exists in the codebase.
-        # The actual move happens in FileRouter.route() (file_routing.py) using
+        # The actual move happens in FileRouter._route_registered() (file_routing.py) using
         # shutil.move — extracted out of RagIngester's own _move_to_registered().
         import inspect
 
         from rag.ingestion.file_routing import FileRouter
 
-        source = inspect.getsource(FileRouter.route)
+        source = inspect.getsource(FileRouter._route_registered)
         assert "shutil.move" in source
         ingester.close()

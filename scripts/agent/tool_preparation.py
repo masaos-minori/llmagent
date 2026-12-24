@@ -65,6 +65,8 @@ class ReplayDirective:
 
 
 _MAX_TOOL_CALL_ID_LEN = 256  # LLM-supplied tool-call ids are short opaque tokens
+_FIRST_PRINTABLE = 0x20
+_DELETE_CHAR = 0x7F
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,10 @@ def _malformed_id_reason(tc_id: str) -> str:
     """
     if len(tc_id) > _MAX_TOOL_CALL_ID_LEN:
         return f"tool call id exceeds {_MAX_TOOL_CALL_ID_LEN} characters: {tc_id[:64]!r}..."
-    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in tc_id):
+    if any(
+        ch.isspace() or ord(ch) < _FIRST_PRINTABLE or ord(ch) == _DELETE_CHAR
+        for ch in tc_id
+    ):
         return f"tool call id contains whitespace or control characters: {tc_id[:64]!r}"
     return ""
 
@@ -225,8 +230,10 @@ def _reject(
     )
 
 
-def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | ToolExecutionResult:
-    """Prepare one raw tool call, returning a `PreparedToolCall` or a failure result."""
+def _parse_raw_call(
+    tc: dict,
+) -> tuple[str, str, dict[str, Any]] | ToolExecutionResult:
+    """Return (id, name, decoded arguments), or the rejection of a malformed call."""
     tc_id = tc.get("id")
     func = tc.get("function") or {}
     name = func.get("name")
@@ -267,6 +274,16 @@ def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | ToolExecutio
             "validation",
             "arguments must decode to a JSON object",
         )
+
+    return tc_id, name, args
+
+
+def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | ToolExecutionResult:
+    """Prepare one raw tool call, returning a `PreparedToolCall` or a failure result."""
+    parsed = _parse_raw_call(tc)
+    if isinstance(parsed, ToolExecutionResult):
+        return parsed
+    tc_id, name, args = parsed
 
     registry = ctx.services_required.runtime_tools
     if registry is None:

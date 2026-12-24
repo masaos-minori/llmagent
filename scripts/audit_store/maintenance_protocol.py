@@ -209,7 +209,7 @@ def parse_maintenance_request(payload: dict[str, Any]) -> MaintenanceRequest:
     )
 
 
-def maintenance_reply(kind: str, **fields: Any) -> dict[str, Any]:
+def maintenance_reply(kind: str, **fields: object) -> dict[str, Any]:
     """Build the ok reply for one maintenance kind with the result fields.
 
     Counts are ints and `findings` is a list of objects carrying the finding fields; the

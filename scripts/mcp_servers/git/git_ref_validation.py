@@ -34,9 +34,13 @@ _REF_FORBIDDEN_TOKENS: tuple[str, ...] = (
 )
 
 
+# Code points below this one are ASCII control characters
+_FIRST_PRINTABLE = 32
+
+
 def _has_forbidden_char(ref: str) -> bool:
     """Return True when *ref* carries whitespace or a control character."""
-    return any(ch.isspace() or ord(ch) < 32 for ch in ref)
+    return any(ch.isspace() or ord(ch) < _FIRST_PRINTABLE for ch in ref)
 
 
 def _is_simple_ref_name(ref: str) -> bool:

@@ -51,6 +51,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# Markdown defines heading levels 1 to 6
+_MAX_HEADING_LEVEL = 6
+
+
 async def parse_markdown(
     service: MdqService, req: ParseMarkdownRequest
 ) -> tuple[list[ParsedSection], list[str], dict[str, Any]]:
@@ -278,7 +282,7 @@ def _parse_atx_heading(line: str) -> tuple[int, str] | None:
             level += 1
         else:
             break
-    if level <= 6 and len(line) > level and line[level] == " ":
+    if level <= _MAX_HEADING_LEVEL and len(line) > level and line[level] == " ":
         text = line[level + 1 :].strip()
         return (level, text)
     return None

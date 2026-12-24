@@ -15,7 +15,6 @@ Pipeline position: crawler → chunk_splitter → ingester
 
 import argparse
 import logging
-import os
 import re
 import sys
 from collections.abc import Iterator
@@ -122,7 +121,7 @@ def _require_int(cfg: dict, key: str, *, default: int | None = None) -> int:
     code error, not a config error, so the literal default is assumed to be an int.
     A ``bool`` is rejected explicitly because it subclasses ``int``.
     """
-    raw = cfg[key] if key in cfg else default
+    raw = cfg.get(key, default)
     if isinstance(raw, bool) or not isinstance(raw, int):
         raise PipelineValidationError(f"{key} must be an integer, got {raw!r}")
     return raw
@@ -589,7 +588,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             manifest_temp.write_bytes(
                 orjson.dumps(manifest, option=orjson.OPT_INDENT_2)
             )
-            os.replace(manifest_temp, manifest_final)
+            Path(manifest_temp).replace(manifest_final)
             validate_generation(self._chunk_dir, stem, generation_id)
             write_pointer(self._chunk_dir, stem, generation_id)
         except OSError, ChunkFormatError:
@@ -612,7 +611,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         for temp_path, final_path in sorted(
             pairs, key=lambda pair: pair[1].name, reverse=True
         ):
-            os.replace(temp_path, final_path)
+            Path(temp_path).replace(final_path)
             published.append(final_path)
         return len(published)
 

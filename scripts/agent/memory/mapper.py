@@ -71,8 +71,8 @@ def _require(d: Mapping[str, object], key: str) -> object:
     """Retrieve a required field from the mapping, raising MemorySchemaError if missing."""
     try:
         return d[key]
-    except KeyError:
-        raise MemorySchemaError(f"Memory row missing required field: {key!r}")
+    except KeyError as e:
+        raise MemorySchemaError(f"Memory row missing required field: {key!r}") from e
 
 
 def _opt_int(d: Mapping[str, object], key: str) -> int | None:

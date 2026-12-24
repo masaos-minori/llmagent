@@ -28,7 +28,7 @@ import contextlib
 import dataclasses
 import hashlib
 import logging
-import os
+import pathlib
 import queue
 import socket
 import struct
@@ -107,7 +107,7 @@ def ensure_store_not_lost(store_path: str) -> None:
     `AuditStore` would silently stamp an empty file as a new store; ADR-018 INV-05
     forbids recreating a lost store automatically, so the Writer checks first.
     """
-    if not os.path.exists(store_path) and marker_path(store_path).exists():
+    if not pathlib.Path(store_path).exists() and marker_path(store_path).exists():
         raise AuditStoreIdentityError(
             "lost",
             "the store file is missing while its installation marker exists; "
@@ -312,11 +312,11 @@ class AuditWriterServer:
         self._server = await asyncio.start_unix_server(
             self._handle_connection, path=self._socket_path
         )
-        os.chmod(self._socket_path, 0o600)
+        pathlib.Path(self._socket_path).chmod(0o600)
         self._maintenance_server = await asyncio.start_unix_server(
             self._handle_maintenance_connection, path=self._maintenance_socket_path
         )
-        os.chmod(self._maintenance_socket_path, 0o600)
+        pathlib.Path(self._maintenance_socket_path).chmod(0o600)
 
     async def stop(self) -> None:
         """Stop accepting on both sockets, drain queued jobs, then close the connections.
@@ -350,7 +350,7 @@ class AuditWriterServer:
         # The maintenance socket file is removed here; the runtime socket file is removed
         # by the entry point, which owns the lifecycle for both paths.
         with contextlib.suppress(FileNotFoundError):
-            os.unlink(self._maintenance_socket_path)
+            pathlib.Path(self._maintenance_socket_path).unlink()
 
     def status_snapshot(self) -> dict[str, Any]:
         """Store state and queue depth, as served to a `status` request."""

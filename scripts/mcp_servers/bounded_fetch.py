@@ -49,6 +49,10 @@ TRUNCATED_BY_DECODED = "decoded"
 TRUNCATED_BY_PARSER_INPUT = "parser_input"
 
 
+# Highest status code of the server-error class
+_LAST_SERVER_ERROR = 599
+
+
 @dataclass(frozen=True)
 class FetchLimits:
     """Independent byte limits of one download.
@@ -128,9 +132,9 @@ class _Redirect:
 def _status_category(status: int) -> str:
     if status == HTTPStatus.TOO_MANY_REQUESTS:
         return "rate_limited"
-    if 400 <= status < 500:
+    if HTTPStatus.BAD_REQUEST <= status < HTTPStatus.INTERNAL_SERVER_ERROR:
         return "client_error"
-    if 500 <= status < 600:
+    if HTTPStatus.INTERNAL_SERVER_ERROR <= status <= _LAST_SERVER_ERROR:
         return "server_error"
     return "other"
 
@@ -263,7 +267,7 @@ async def _request_once(
             if urlsplit(target).scheme not in _DEFAULT_PORTS:
                 raise FetchRedirectError("redirect to a non-http(s) scheme")
             return _Redirect(target)
-        if not 200 <= status < 300:
+        if not HTTPStatus.OK <= status < HTTPStatus.MULTIPLE_CHOICES:
             raise FetchStatusError(status, _status_category(status))
         media, charset = _media_type(response.headers.get("content-type", ""))
         if media not in allowed_content_types:

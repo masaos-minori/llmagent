@@ -9,9 +9,9 @@ Dependency direction: file_write_mcp_models → file_write_mcp_service → file_
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import difflib
 import logging
-import os
 import shutil
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -97,10 +97,8 @@ class WriteFileService(FileSecurityMixin):
     @staticmethod
     def _cleanup_tmp(tmp: Path) -> None:
         """Remove tmp file if it exists."""
-        try:
+        with contextlib.suppress(OSError):
             tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
 
     @staticmethod
     def _write_if_changed(
@@ -231,14 +229,14 @@ class WriteFileService(FileSecurityMixin):
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             tmp.write_text(content, encoding="utf-8")
-            os.replace(str(tmp), str(target))
+            Path(str(tmp)).replace(str(target))
         except PermissionError as e:
             WriteFileService._cleanup_tmp(tmp)
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
             WriteFileService._cleanup_tmp(tmp)
             logger.error("write_file: OS error writing '%s': %s", target, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         return target.stat().st_size
 
@@ -286,10 +284,12 @@ class WriteFileService(FileSecurityMixin):
                     content,
                     True,
                 )
-            except UnicodeDecodeError:
-                raise FileValidationError("Existing file cannot be decoded as UTF-8")
+            except UnicodeDecodeError as exc:
+                raise FileValidationError(
+                    "Existing file cannot be decoded as UTF-8"
+                ) from exc
             except PermissionError as e:
-                raise FileAuthorizationError(str(e))
+                raise FileAuthorizationError(str(e)) from e
         return WriteFileResponse(
             path=str(target),
             size=size,
@@ -304,12 +304,12 @@ class WriteFileService(FileSecurityMixin):
         before_state = self._fs_state(target)
         try:
             original = target.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+        except UnicodeDecodeError as exc:
             raise FileValidationError(
                 "File cannot be decoded as UTF-8",
-            )
+            ) from exc
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         modified = WriteFileService._apply_text_edits(original, req.edits)
         modified_bytes = len(modified.encode("utf-8"))
         if modified_bytes > self._max_write_bytes:
@@ -352,10 +352,10 @@ class WriteFileService(FileSecurityMixin):
         try:
             target.mkdir(parents=True, exist_ok=True)
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
             logger.error("create_directory: OS error creating '%s': %s", target, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         created = not already_exists
         if created:
@@ -399,10 +399,10 @@ class WriteFileService(FileSecurityMixin):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(src), str(dest))
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
             logger.error("move_file: OS error moving '%s' to '%s': %s", src, dest, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         self._verify_moved(src, dest)
 

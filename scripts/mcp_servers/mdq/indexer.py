@@ -15,6 +15,7 @@ Import from here:  from mcp_servers.mdq.indexer import index_paths, refresh_path
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import sqlite3
 import time
@@ -72,10 +73,8 @@ logger = logging.getLogger(__name__)
 
 def _rollback_quietly(conn: sqlite3.Connection) -> None:
     """Roll back an open transaction, ignoring a second failure."""
-    try:
+    with contextlib.suppress(sqlite3.Error):
         conn.execute("ROLLBACK")
-    except sqlite3.Error:
-        pass
 
 
 def delete_file_from_index(

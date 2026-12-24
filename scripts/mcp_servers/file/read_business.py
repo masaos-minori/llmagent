@@ -125,7 +125,7 @@ class ReadFileService(ReadSecurityGuards):
                     ),
                 )
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
 
         return ListDirectoryResponse(path=str(target), entries=entries)
 
@@ -150,10 +150,10 @@ class ReadFileService(ReadSecurityGuards):
 
         try:
             raw_content = target.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            raise FileValidationError("File cannot be decoded as UTF-8")
+        except UnicodeDecodeError as exc:
+            raise FileValidationError("File cannot be decoded as UTF-8") from exc
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
 
         content = slice_lines(raw_content, req.head, req.tail)
         return ReadTextFileResponse(path=str(target), content=content, size=size)
@@ -177,10 +177,10 @@ class ReadFileService(ReadSecurityGuards):
         try:
             return target.read_bytes()
         except PermissionError as e:
-            raise FileAuthorizationError(str(e))
+            raise FileAuthorizationError(str(e)) from e
         except OSError as e:
             logger.error("read_media_file: OS error reading '%s': %s", target, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
     @staticmethod
     def _guess_mime_type(target: Path) -> str:
@@ -350,7 +350,7 @@ class ReadFileService(ReadSecurityGuards):
         try:
             compiled = re.compile(req.pattern)
         except re.error as e:
-            raise FileValidationError(f"Invalid regular expression: {e}")
+            raise FileValidationError(f"Invalid regular expression: {e}") from e
 
         matches, truncated, reason = self._collect_grep_matches(
             base,
@@ -375,7 +375,7 @@ class ReadFileService(ReadSecurityGuards):
             st = target.stat()
         except OSError as e:
             logger.error("get_file_info: stat failed for '%s': %s", target, e)
-            raise FileValidationError(str(e))
+            raise FileValidationError(str(e)) from e
 
         perms = format_permissions(st.st_mode)
         info = FileInfo(

@@ -219,7 +219,7 @@ class RagConfigValidator:
         return None
 
     @staticmethod
-    def _is_number(value: Any) -> bool:
+    def _is_number(value: object) -> bool:
         """Return True when a configured capacity value is a usable quantity."""
         return isinstance(value, int | float) and not isinstance(value, bool)
 

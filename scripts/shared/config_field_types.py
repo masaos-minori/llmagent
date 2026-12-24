@@ -243,7 +243,7 @@ def apply_field_rule(
     field_path: str,
     *,
     allow_empty: bool = False,
-) -> Any:
+) -> object:
     """Run one declared ``FieldRule`` against one value and return the typed value.
 
     Lets a caller that stores a declared rule (the config field registry) run it

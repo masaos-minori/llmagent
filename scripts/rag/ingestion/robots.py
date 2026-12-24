@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection
+from http import HTTPStatus
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -181,7 +182,7 @@ class RobotsCache:
     def _parser_for_status(self, url: str, response: httpx.Response) -> RobotFileParser:
         """Apply the outcome table to a non-redirect response."""
         status = response.status_code
-        if status == 200:
+        if status == HTTPStatus.OK:
             parser = RobotFileParser()
             try:
                 parser.parse(response.text.splitlines())
@@ -190,7 +191,10 @@ class RobotsCache:
                 logger.warning("Failed to parse %s; disallowing all", url)
                 return _disallow_all_parser()
             return parser
-        if status in _DISALLOW_ALL_STATUSES or status >= 500:
+        if (
+            status in _DISALLOW_ALL_STATUSES
+            or status >= HTTPStatus.INTERNAL_SERVER_ERROR
+        ):
             logger.warning(
                 "Failed to fetch %s (status %d); disallowing all", url, status
             )

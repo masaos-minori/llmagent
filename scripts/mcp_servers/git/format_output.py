@@ -9,6 +9,7 @@ Import from here:  from mcp_servers.git.format_output import format_status, form
 
 from __future__ import annotations
 
+import contextlib
 import os
 import signal
 import subprocess  # nosec B404 — the write path runs the git CLI in its own process group
@@ -65,22 +66,18 @@ def _terminate_group(
     bounded final wait. The recorded value names which step confirmed the stop; the signal
     forms the plan names are returncode -15 for the term step and -9 for the kill step.
     """
-    try:
+    # A group that is already gone cannot be terminated, so the recorded value comes
+    # from what the waits can confirm.
+    with contextlib.suppress(OSError):
         os.killpg(proc.pid, signal.SIGTERM)
-    except OSError:
-        # A group that is already gone cannot be terminated, so the recorded value comes
-        # from what the waits can confirm.
-        pass
     try:
         proc.wait(timeout=grace)
     except subprocess.TimeoutExpired:
         pass
     else:
         return EXITED_AFTER_TERM
-    try:
+    with contextlib.suppress(OSError):
         os.killpg(proc.pid, signal.SIGKILL)
-    except OSError:
-        pass
     try:
         proc.wait(timeout=final_wait)
     except subprocess.TimeoutExpired:
@@ -147,12 +144,9 @@ def format_status(repo: git.Repo) -> str:
     lines.append(f"On branch {repo.active_branch.name}")
     if repo.is_dirty(untracked_files=True):
         lines.append("Changes present:")
-        for item in repo.index.diff(None):
-            lines.append(f"  modified: {item.a_path}")
-        for item in repo.index.diff("HEAD"):
-            lines.append(f"  staged:   {item.a_path}")
-        for path in repo.untracked_files:
-            lines.append(f"  untracked: {path}")
+        lines.extend(f"  modified: {item.a_path}" for item in repo.index.diff(None))
+        lines.extend(f"  staged:   {item.a_path}" for item in repo.index.diff("HEAD"))
+        lines.extend(f"  untracked: {path}" for path in repo.untracked_files)
     else:
         lines.append("Nothing to commit, working tree clean")
     return "\n".join(lines)

@@ -5,6 +5,7 @@ McpStatusService — probe all MCP servers and format the status table.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import logging
 from http import HTTPStatus
@@ -360,10 +361,9 @@ class McpStatusService:
         )
         sandbox = ""
         interpretation: HealthInterpretation | None = None
-        try:
+        # any interpretation error leaves the status row without health details
+        with contextlib.suppress(Exception):
             interpretation = interpret_health_body(probe_result.body)
-        except Exception:  # noqa: BLE001 — non-crashing on interpretation error
-            pass
         if probe_result.body and isinstance(probe_result.body, dict):
             details = probe_result.body.get("details", {})
             if isinstance(details, dict):
@@ -416,8 +416,8 @@ def _tier_for_server(declared_tiers: list[str]) -> McpTier:
     for raw in declared_tiers:
         try:
             tier = McpTier(raw)
-        except ValueError:
-            raise McpProbeError(f"Unknown declared tier {raw!r}")
+        except ValueError as e:
+            raise McpProbeError(f"Unknown declared tier {raw!r}") from e
         if _TIER_PRIORITY.get(tier, 0) > _TIER_PRIORITY.get(best, 0):
             best = tier
     return best

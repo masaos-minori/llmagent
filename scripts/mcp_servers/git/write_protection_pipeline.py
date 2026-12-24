@@ -183,6 +183,67 @@ class WriteProtectionPipeline:
     def state(self) -> RepositoryState:
         return self._state
 
+    def _reconcile_timeout(
+        self,
+        exc: subprocess.TimeoutExpired,
+        tool_name: str,
+        *,
+        protected_branches: list[str] | None,
+        requested_branch: str | None,
+        requested_remote: str,
+        expected_sha: str | None,
+        query_timeout: float | None,
+    ) -> PipelineResult:
+        """Decide what a timed-out write left behind.
+
+        Called inside the repository lock, before release (AC-5): the decision reads
+        only captured facts plus one bounded query, so a racing writer cannot change
+        the evidence after the fact. Stage 6 is not recorded because `stages` holds
+        only stages that ran.
+        """
+        termination_result = getattr(exc, "termination_result", STOP_UNCONFIRMED)
+        with RepositoryState.snapshot(
+            self._state.path,
+            protected_branches=protected_branches,
+            active_ref=requested_branch or "",
+        ) as post_state:
+            postcondition = reconcile_write(
+                self._state,
+                post_state,
+                tool_name,
+                remote_name=requested_remote,
+                branch=requested_branch or "",
+                expected_sha=(
+                    self._state.head_commit_hexsha
+                    if expected_sha is None
+                    else expected_sha
+                ),
+                query_timeout=query_timeout,
+                interrupted=True,
+            )
+            # The recorded step is read as data, not inferred from the message. An
+            # unconfirmed stop means the child may still be running, so the captured
+            # facts and the query answer are not trustworthy evidence: the step
+            # itself is the decision, the outcome is the mapped unconfirmed member,
+            # and the condition is the evidence gap. A confirmed stop reports the
+            # verdict the component attributed, with the unknown member when the
+            # verdict passed and nothing was attributed.
+            if termination_result == STOP_UNCONFIRMED:
+                outcome: WriteOutcome | None = TERMINATION_UNCONFIRMED
+                condition = "postcondition_unverifiable"
+            else:
+                outcome = postcondition.outcome or OUTCOME_UNKNOWN
+                condition = postcondition.condition
+            return PipelineResult.reject(
+                self._state,
+                "Stage 6",
+                f"{tool_name} timed out before the write could be confirmed",
+                post_state=post_state,
+                outcome=outcome,
+                condition=condition,
+                termination_result=termination_result,
+            )
+
     def run(
         self,
         tool_name: str,
@@ -251,55 +312,15 @@ class WriteProtectionPipeline:
             try:
                 output = self._execute(tool_name, op)
             except subprocess.TimeoutExpired as exc:
-                # Reconciled inside the lock, before release (AC-5): the decision
-                # reads only captured facts plus one bounded query, so a racing
-                # writer cannot change the evidence after the fact. Stage 6 is not
-                # recorded because `stages` holds only stages that ran.
-                termination_result = getattr(
-                    exc, "termination_result", STOP_UNCONFIRMED
-                )
-                with RepositoryState.snapshot(
-                    self._state.path,
+                return self._reconcile_timeout(
+                    exc,
+                    tool_name,
                     protected_branches=protected_branches,
-                    active_ref=requested_branch or "",
-                ) as post_state:
-                    postcondition = reconcile_write(
-                        self._state,
-                        post_state,
-                        tool_name,
-                        remote_name=requested_remote,
-                        branch=requested_branch or "",
-                        expected_sha=(
-                            self._state.head_commit_hexsha
-                            if expected_sha is None
-                            else expected_sha
-                        ),
-                        query_timeout=query_timeout,
-                        interrupted=True,
-                    )
-                    # The recorded step is read as data, not inferred from the
-                    # message. An unconfirmed stop means the child may still be
-                    # running, so the captured facts and the query answer are not
-                    # trustworthy evidence: the step itself is the decision, the
-                    # outcome is the mapped unconfirmed member, and the condition is
-                    # the evidence gap. A confirmed stop reports the verdict the
-                    # component attributed, with the unknown member when the verdict
-                    # passed and nothing was attributed.
-                    if termination_result == STOP_UNCONFIRMED:
-                        outcome: WriteOutcome | None = TERMINATION_UNCONFIRMED
-                        condition = "postcondition_unverifiable"
-                    else:
-                        outcome = postcondition.outcome or OUTCOME_UNKNOWN
-                        condition = postcondition.condition
-                    return PipelineResult.reject(
-                        self._state,
-                        "Stage 6",
-                        f"{tool_name} timed out before the write could be confirmed",
-                        post_state=post_state,
-                        outcome=outcome,
-                        condition=condition,
-                        termination_result=termination_result,
-                    )
+                    requested_branch=requested_branch,
+                    requested_remote=requested_remote,
+                    expected_sha=expected_sha,
+                    query_timeout=query_timeout,
+                )
 
             # A dry run performs no write, so there is no postcondition to verify:
             # the pre-operation snapshot is the only state this path has.

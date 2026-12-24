@@ -71,6 +71,32 @@ class _ContextMixin(MixinBase):
             ]
         )
 
+    def _print_budget_breakdown(self, state: ContextStateView, total_bd: int) -> None:
+        """Print the per-category char shares, and token estimates when not exact."""
+        breakdown = state.breakdown
+        self._out.write("Budget breakdown:")
+        for cat, n in [
+            ("system", breakdown.system),
+            ("history", breakdown.history),
+            ("tool_messages", breakdown.tool_messages),
+        ]:
+            pct = n * 100 // total_bd
+            self._out.write(f"  {cat:<14}: {n:>8,} chars ({pct:>3}%)")
+        if not state.token_is_exact:
+            ts = breakdown.token_system
+            th = breakdown.token_history
+            tt = breakdown.token_tool_messages
+            if ts is not None and th is not None and tt is not None:
+                total_tokens = ts + th + tt
+                self._out.write("Token estimate:")
+                for cat, n in [
+                    ("system", ts),
+                    ("history", th),
+                    ("tool_messages", tt),
+                ]:
+                    pct = n * 100 // total_tokens if total_tokens > 0 else 0
+                    self._out.write(f"  {cat:<14}: {n:>8,} tokens ({pct:>3}%)")
+
     def _cmd_context(self) -> None:
         """Print runtime conversation context state."""
         ctx = self._ctx
@@ -117,28 +143,7 @@ class _ContextMixin(MixinBase):
                 ("Git             ", git_str),
             ]
         )
-        self._out.write("Budget breakdown:")
-        for cat, n in [
-            ("system", breakdown.system),
-            ("history", breakdown.history),
-            ("tool_messages", breakdown.tool_messages),
-        ]:
-            pct = n * 100 // total_bd
-            self._out.write(f"  {cat:<14}: {n:>8,} chars ({pct:>3}%)")
-        if not state.token_is_exact:
-            ts = breakdown.token_system
-            th = breakdown.token_history
-            tt = breakdown.token_tool_messages
-            if ts is not None and th is not None and tt is not None:
-                total_tokens = ts + th + tt
-                self._out.write("Token estimate:")
-                for cat, n in [
-                    ("system", ts),
-                    ("history", th),
-                    ("tool_messages", tt),
-                ]:
-                    pct = n * 100 // total_tokens if total_tokens > 0 else 0
-                    self._out.write(f"  {cat:<14}: {n:>8,} tokens ({pct:>3}%)")
+        self._print_budget_breakdown(state, total_bd)
         # Reserve and margin are the rest of the budget, so the two values the view resolved are
         # printed as they are; nothing is calculated here. An unresolved value keeps the empty form,
         # because a zero would read as a zero-size budget.

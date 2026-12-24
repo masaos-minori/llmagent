@@ -156,7 +156,7 @@ attach_auth_middleware(
 
 @app.exception_handler(RagPipelineServiceError)
 async def _handle_rag_service_error(
-    _req: Any, exc: RagPipelineServiceError
+    _req: Request, exc: RagPipelineServiceError
 ) -> JSONResponse:
     """Handle RAG pipeline service errors with a 503 Service Unavailable response."""
     return JSONResponse(

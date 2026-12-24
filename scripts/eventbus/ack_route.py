@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """scripts/eventbus/ack_route.py — Ack/Nack endpoint handlers."""
 
+import contextlib
 import logging
 import sqlite3
-from typing import Any
+from typing import Any, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from prometheus_client import Counter
@@ -14,6 +15,7 @@ from eventbus.auth import (
     authorize_consumer_access,
     require_role,
 )
+from eventbus.config import EventBusConfig
 from eventbus.delivery_repo import nack_event as _nack_event
 from eventbus.event_repo import get_event_topic
 from eventbus.json_utils import now_iso
@@ -37,7 +39,7 @@ router = APIRouter()
 
 async def authorize_event_pair(
     request: Request,
-    db: Any,
+    db: sqlite3.Connection,
     principal: Principal | None,
     event_id: str,
     consumer_id: str,
@@ -56,8 +58,8 @@ async def authorize_event_pair(
 
 
 async def _do_ack(
-    db: Any,
-    cfg: Any,
+    db: sqlite3.Connection,
+    cfg: EventBusConfig,
     event_id: str,
     consumer_id: str,  # Required — no default
     *,
@@ -106,14 +108,12 @@ async def _do_ack(
     # writes nothing for it) or this consumer already acked it. dlq_at is read
     # here, as on the NACK path, rather than inferred from the returned seq.
     row = None
-    try:
+    with contextlib.suppress(sqlite3.Error, TypeError):
         row = await run_with_db_lock(
             lambda: db.execute(
                 "SELECT seq, dlq_at FROM events WHERE event_id = ?", (event_id,)
             ).fetchone()
         )
-    except sqlite3.Error, TypeError:
-        pass
     if row is not None and row["dlq_at"] is not None:
         raise HTTPException(status_code=409, detail=ERR_EVENT_IN_DLQ)
     # Already-acked: still include seq for idempotent consumers that expect it
@@ -137,6 +137,63 @@ async def ack_event(
     return await _do_ack(
         db, cfg, event_id, consumer_id, request=request, _principal=_principal
     )
+
+
+def _reject_invalid_nack(
+    db: sqlite3.Connection, event_id: str, consumer_id: str
+) -> NoReturn:
+    """Raise the 409 that explains why the NACK transition is invalid.
+
+    Reads in the same transaction as the refused NACK, per-consumer ACK first.
+    """
+    consumer_row = db.execute(
+        "SELECT acked FROM consumer_delivery WHERE consumer_id = ? AND event_id = ?",
+        (consumer_id, event_id),
+    ).fetchone()
+    if consumer_row and consumer_row["acked"] == 1:
+        raise HTTPException(status_code=409, detail=ERR_EVENT_ALREADY_ACKED)
+    # Then check events-level DLQ state only (dlq_at is the authoritative DLQ indicator)
+    row = db.execute(
+        "SELECT dlq_at FROM events WHERE event_id = ?", (event_id,)
+    ).fetchone()
+    if row and row["dlq_at"] is not None:
+        raise HTTPException(status_code=409, detail=ERR_EVENT_IN_DLQ)
+    raise HTTPException(status_code=409, detail="invalid NACK transition")
+
+
+def _nack_and_promote(
+    db: sqlite3.Connection,
+    event_id: str,
+    consumer_id: str,
+    idempotency_key: str,
+    max_retry: int,
+) -> tuple[str, int | None, bool]:
+    """Nack an event and promote to DLQ if max retries exceeded.
+
+    DLQ promotion is gated on consumer_failure_count (the per-consumer
+    failure counter), not the shared per-event counter.
+    """
+    # use the caller-supplied idempotency key, not a per-request UUID
+    nack_result = _nack_event(
+        db, event_id, consumer_id, last_nack_attempt=idempotency_key
+    )
+    status = nack_result.status
+    if status == "not_found":
+        return ("not_found", None, False)
+    if status == "invalid_state":
+        _reject_invalid_nack(db, event_id, consumer_id)
+    promoted = False
+    # Use per-consumer failure count for DLQ promotion. ADR-006 INV-13:
+    # promote only when every attempting consumer has exhausted its retries and
+    # none has ACKed, so one consumer's NACKs never promote a shared event.
+    consumer_failure_count = nack_result.consumer_failure_count
+    if consumer_failure_count is not None and consumer_failure_count >= max_retry:
+        from eventbus.dlq import is_promotable, promote_single  # noqa: PLC0415
+
+        promoted = is_promotable(db, event_id, max_retry) and promote_single(
+            db, event_id, consumer_failure_count
+        )
+    return ("ok", consumer_failure_count, promoted)
 
 
 @router.post("/nack")
@@ -171,53 +228,11 @@ async def nack(
     # Extract idempotency_key value outside the closure to avoid capturing the Query object
     _idempotency_key = idempotency_key
 
-    def _nack_and_promote() -> tuple[str, int | None, bool]:
-        """Nack an event and promote to DLQ if max retries exceeded.
-
-        DLQ promotion is gated on consumer_failure_count (the per-consumer
-        failure counter), not the shared per-event counter.
-        """
-        # use the caller-supplied idempotency key, not a per-request UUID
-        nack_result = _nack_event(
-            db, event_id, consumer_id, last_nack_attempt=_idempotency_key
+    status, consumer_failure_count, promoted = await run_with_db_lock(
+        lambda: _nack_and_promote(
+            db, event_id, consumer_id, _idempotency_key, cfg.max_retry
         )
-        status = nack_result.status
-        if status == "not_found":
-            return ("not_found", None, False)
-        if status == "invalid_state":
-            # Determine the invalid-state atomically within the same
-            # transaction. Check per-consumer ACK first
-            consumer_row = db.execute(
-                "SELECT acked FROM consumer_delivery "
-                "WHERE consumer_id = ? AND event_id = ?",
-                (consumer_id, event_id),
-            ).fetchone()
-            if consumer_row and consumer_row["acked"] == 1:
-                raise HTTPException(status_code=409, detail=ERR_EVENT_ALREADY_ACKED)
-            # Then check events-level DLQ state only (dlq_at is the authoritative DLQ indicator)
-            row = db.execute(
-                "SELECT dlq_at FROM events WHERE event_id = ?", (event_id,)
-            ).fetchone()
-            if row and row["dlq_at"] is not None:
-                raise HTTPException(status_code=409, detail=ERR_EVENT_IN_DLQ)
-            raise HTTPException(status_code=409, detail="invalid NACK transition")
-        promoted = False
-        # Use per-consumer failure count for DLQ promotion. ADR-006 INV-13:
-        # promote only when every attempting consumer has exhausted its retries and
-        # none has ACKed, so one consumer's NACKs never promote a shared event.
-        consumer_failure_count = nack_result.consumer_failure_count
-        if (
-            consumer_failure_count is not None
-            and consumer_failure_count >= cfg.max_retry
-        ):
-            from eventbus.dlq import is_promotable, promote_single  # noqa: PLC0415
-
-            promoted = is_promotable(db, event_id, cfg.max_retry) and promote_single(
-                db, event_id, consumer_failure_count
-            )
-        return ("ok", consumer_failure_count, promoted)
-
-    status, consumer_failure_count, promoted = await run_with_db_lock(_nack_and_promote)
+    )
     if status == "not_found":
         raise HTTPException(status_code=404, detail=ERR_EVENT_NOT_FOUND)
     _nack_counter.inc()

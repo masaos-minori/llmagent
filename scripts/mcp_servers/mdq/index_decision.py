@@ -31,6 +31,7 @@ Import from here:  from mcp_servers.mdq.index_decision import DECISION_LABELS, W
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -136,6 +137,26 @@ def _validated_indexable_path(
     return p
 
 
+def _is_unchanged(
+    conn: sqlite3.Connection,
+    path: Path,
+    recorded_mtime: str | None,
+    current_stat: os.stat_result,
+) -> bool:
+    """Whether the file matches what the writer stored for the path.
+
+    The three factors are the recorded mtime, the size from the current stat, and the
+    hash of the current bytes.
+    """
+    stored = stored_document_snapshot(conn, path)
+    return (
+        stored is not None
+        and recorded_mtime == str(current_stat.st_mtime_ns)
+        and stored[0] == current_stat.st_size
+        and stored[1] == compute_source_content_hash(path)
+    )
+
+
 async def decide_file(
     service: MdqService,
     conn: sqlite3.Connection,
@@ -190,15 +211,7 @@ async def decide_file(
         if state_value is None:
             state_value = current_mtime
         if current_state is not None:
-            stored = stored_document_snapshot(conn, path)
-            # The three factors are the recorded mtime, the size from the current stat, and the
-            # hash of the current bytes, compared with the row the writer stored for the path.
-            if (
-                stored is not None
-                and current_state.get(state_key) == current_mtime
-                and stored[0] == current_stat.st_size
-                and stored[1] == compute_source_content_hash(path)
-            ):
+            if _is_unchanged(conn, path, current_state.get(state_key), current_stat):
                 return FileDecision(
                     label="skip",
                     outcome=FileOutcome(
