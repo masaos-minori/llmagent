@@ -131,8 +131,8 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 - The `[diagnostics]` settings (`encryption_key`, `retention_days`,
   `sensitive_fields`) are read once at startup: `DiagnosticStore` keeps the
   snapshot it was constructed with, so edits to `config/agent.toml` take effect
-  only after a restart. Known gap: `/reload` still reports such a change as
-  `[LIVE]`; until the restart, a newly added `encryption_key` is not used.
+  only after a restart. `/reload` reports such a change as a
+  `[STARTUP-ONLY]` pending change; until the restart, a newly added `encryption_key` is not used.
 
 ## Keywords
 

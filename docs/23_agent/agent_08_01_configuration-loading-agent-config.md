@@ -1,6 +1,7 @@
 ---
 title: "Agent Configuration - Loading and AgentConfig Structure"
 area: agent
+class: Reference
 tags:
   - agent
   - configuration
@@ -35,7 +36,7 @@ Documents the `AgentConfig` structure, configuration file ownership, the classif
 
 | File | Responsibility | Hot-Reloadable |
 |---|---|---|
-| `config/agent.toml` | Agent process settings | Mostly possible; `use_memory_layer`/`memory_embed_enabled` are startup-only; `diagnostics.*` is not applied by `/reload` and requires a restart (known gap: `/reload` reports it as `[LIVE]`) |
+| `config/agent.toml` | Agent process settings | Mostly possible; `use_memory_layer`/`memory_embed_enabled` are startup-only; `diagnostics.*` is not applied by `/reload` and requires a restart (`/reload` reports it as `[STARTUP-ONLY]`) |
 | `config/*_mcp_server.toml` | MCP server specific settings | Requires restart (on add/remove/rename) |
 
 ### Settings Requiring Restart
@@ -69,8 +70,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `wal_size_critical_mb`, `free_disk_warning_mb`, `free_disk_critical_mb`,
   `growth_rate_warning_mb_per_hour`, `growth_rate_critical_mb_per_hour`, `backup_age_warning_days`,
   `backup_age_critical_days`, `retention_lag_warning_seconds`, `retention_lag_critical_seconds`.
-  Known gap: `CapacityMonitor` keeps the thresholds it was built with, so a reloaded value does not
-  reach it until restart.
+  `CapacityMonitor` reads the current thresholds on each refresh and re-measures when they changed.
 
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
 `ConfigReloadRequest.masked_fields`.
@@ -89,7 +89,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
 
 ### Operational Impact of Changes
 
-Check the `[OK]` / `[RESTART]` / `[STARTUP-ONLY]` / `[LIVE]` categories reported after `/reload`; their meaning is defined in [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md).
+Check the `[OK]` / `[RESTART]` / `[STARTUP-ONLY]` categories reported after `/reload`; their meaning is defined in [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md).
 
 ### Security-Related Settings
 
@@ -118,11 +118,10 @@ Reading rules:
   `agent/services/config_reload.py` performs:
   - `[OK]` - `CONFIG_FIELD_REGISTRY` entry, applied by `/reload`.
   - `[STARTUP-ONLY]` - `CONFIG_FIELD_REGISTRY` entry with `hot_reloadable=False`; reported as
-    startup-only.
+    startup-only. `diagnostics.*` is reported the same way although it is not a registry entry,
+    because `DiagnosticStore` keeps its construction-time settings.
   - `[RESTART]` - key is not a `CONFIG_FIELD_REGISTRY` entry, so `/reload` reports nothing for it and
     the running object keeps the value read at build time.
-  - `[LIVE]` - `diagnostics.*`. Known gap: the tag is reported, but the value takes effect only after a
-    restart because `DiagnosticStore` keeps its construction-time settings.
 - `masked_fields` is not a registry entry; it reaches the tool section through
   `ConfigReloadRequest.masked_fields`, so it is reported as applied.
 - A key read by another process is scoped to that process's own configuration file. The RAG Pipeline MCP
@@ -142,10 +141,6 @@ the code cannot disagree, and a difference is accepted only as an explicit, comm
 recorded in the file itself. Stating a value that equals the default records the deployed posture without
 creating a second source, so this reference holds the code default and never the deployed value. Auditing
 the policy means comparing each key the file states with the Code default column below.
-
-Known gap: the shipped file states several values that differ from the code default without such a comment
-(for example `history_protect_turns`, `llm_max_tokens`, `http_timeout`, `sqlite_retention_max_age_days`,
-`sse_heartbeat_timeout`, `sse_reconnect_max`, `context_token_limit`).
 
 ### Database and retention
 
@@ -172,14 +167,14 @@ Known gap: the shipped file states several values that differ from the code defa
 | `sqlite_quarantine_max_age_days` | _sweep_quarantine_dirs() | integer | days | `90` | [RESTART] |
 | `pending_timeout_minutes` | WorkflowEngine | integer (1..1440) | minutes | `10` | [RESTART] |
 | `mdq_rag_mode` | mode_classification.classify_and_inject_mode | string (`auto`, `mdq`, `rag`) | n/a | `auto` | [RESTART] |
-| `db_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `db_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `wal_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `wal_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `free_disk_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `free_disk_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
-| `growth_rate_warning_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] (see the capacity known gap above) |
-| `growth_rate_critical_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] (see the capacity known gap above) |
+| `db_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `db_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `wal_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `wal_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `free_disk_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `free_disk_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] |
+| `growth_rate_warning_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] |
+| `growth_rate_critical_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] |
 
 ### LLM and context
 
@@ -273,8 +268,8 @@ Known gap: the shipped file states several values that differ from the code defa
 
 | Key name | Reading component | Value type | Unit | Code default | Reload class |
 |---|---|---|---|---|---|
-| `diagnostics.encryption_key` | DiagnosticStore | string | key | `''` | [LIVE] |
-| `diagnostics.retention_days` | DiagnosticStore | integer | days | `30` | [LIVE] |
+| `diagnostics.encryption_key` | DiagnosticStore | string | key | `''` | [STARTUP-ONLY] |
+| `diagnostics.retention_days` | DiagnosticStore | integer | days | `30` | [STARTUP-ONLY] |
 
 ### MCP server definitions
 

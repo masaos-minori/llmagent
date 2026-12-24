@@ -26,7 +26,7 @@ The persistence decisions (single system of record, publish success is the SQLit
 
 ## SQLite Database
 
-Primary store for all events. WAL mode is enabled to allow concurrent reads. Database operations are serialized within the process by a database lock, with one known gap: `/subscribe` reads the resume position and the replay floor from the shared connection without it.
+Primary store for all events. WAL mode is enabled to allow concurrent reads. Database operations are serialized within the process by a database lock.
 
 ## Schema
 

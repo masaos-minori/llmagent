@@ -91,14 +91,14 @@ ADR-013 owns the authorization decisions. This section is the operator view of h
 Temporary authorization grants expire on their own; no operator action is required.
 
 - An admin update may attach a TTL to newly granted pairs, bounded by `authz_max_ttl_seconds`; carried-over pairs keep their previous expiry.
-- A periodic sweep removes expired grants by publishing an atomic removal generation, and writes one authorization-change audit record for each cycle that changed the authorization map. Authorization-change audit records carry the previous and the new generation, so an operator can read any sweep or admin update as an explicit generation transition. These records, like every privileged-action record, are not currently output (known gap): they are logged at INFO, and the EventBus configures no log handler for them. Authentication-failure records (WARNING) are output.
+- A periodic sweep removes expired grants by publishing an atomic removal generation, and writes one authorization-change audit record for each cycle that changed the authorization map. Authorization-change audit records carry the previous and the new generation, so an operator can read any sweep or admin update as an explicit generation transition. These records, like every privileged-action record, are logged at INFO to the service log; the `python -m eventbus.app` entry point configures the handler. Authentication-failure records are logged at WARNING.
 - A concurrent admin update that bumps the generation while a cycle is building makes that cycle abort; the sweep retries on the next interval. No authorization state is lost and nothing is published twice.
 - The sweep is the only mechanism that removes an expired grant. When a cycle fails, the previous generation stays in force, so an expired grant stays effective until a later cycle succeeds. How `/health` reports this is described in [eventbus_10_health_endpoint.md](eventbus_10_health_endpoint.md).
 
 #### Restart and Authorization Baseline
 
 - Runtime authorization overrides (admin updates and their TTL grants) are never persisted. After a restart the authorization map is exactly the configured baseline.
-- Each startup publishes the baseline generation (generation numbering restarts from the baseline; numbers are not carried over) and writes one privileged-action audit record, identified as a startup baseline marker, that carries the loaded baseline hash. The record is a marker, not a security event, and audit records correlate across restarts through the hash, which is an opaque fingerprint and not configuration content. The marker is logged at INFO and is therefore not currently output (known gap, see above).
+- Each startup publishes the baseline generation (generation numbering restarts from the baseline; numbers are not carried over) and writes one privileged-action audit record, identified as a startup baseline marker, that carries the loaded baseline hash. The record is a marker, not a security event, and audit records correlate across restarts through the hash, which is an opaque fingerprint and not configuration content. The marker is logged at INFO to the service log.
 
 ---
 

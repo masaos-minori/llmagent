@@ -28,7 +28,7 @@ Documents the structure and constraints of LLM and RAG configurations.
 
 The Agent-owned LLM settings cover generation parameters, HTTP/connection, SSE streaming, token counting, history compression, and the budget warning (schema: `LLMConfig`; values: `config/agent.toml`). The settings below carry semantics that the schema alone does not show:
 
-- `tokenize_url = ""` leaves only the category-aware estimate in `shared/token_estimation.py`, which is used for display. History-compression token decisions and the pre-send budget check require an exact count and fail closed without one. Known gap: the shipped `config/agent.toml` leaves `tokenize_url` empty, so the pre-send check refuses LLM calls (`REASON_TOKENIZER_FAILURE`) and token-based compression does not run.
+- `tokenize_url = ""` leaves only the category-aware estimate in `shared/token_estimation.py`, which is used for display. History-compression token decisions and the pre-send budget check require an exact count and fail closed without one. The shipped value is the llama-server `/tokenize` endpoint on the `llm_url` host, and it is posted to as written. Startup aborts when `llm_url` is set and `tokenize_url` yields no exact count.
 - `context_token_limit = 0` disables token-based compression; `context_char_limit` is the character-count threshold that remains the fallback-truncation trigger.
 - `sse_heartbeat_timeout = 0` disables the SSE idle timeout.
 - `llm_stream_retry_on_heartbeat_timeout` / `llm_stream_retry_on_malformed_chunk` select whether the corresponding stream error classes reconnect, bounded by `sse_reconnect_max`.

@@ -44,7 +44,6 @@ definitions — are recorded as pending restart instead of being applied.
 | Hot-reloadable | `[OK]` | Applied immediately to the running process |
 | Requires restart | `[RESTART]` | MCP server definition change. A full restart of the agent is required |
 | Startup-only | `[STARTUP-ONLY]` | Loaded only once at startup. Recorded as pending restart, never applied by reload |
-| Always live | `[LIVE]` | Reported for `diagnostics.*` changes. Known gap: they take effect only after a restart |
 
 ### Reload Stages
 

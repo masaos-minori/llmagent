@@ -80,7 +80,7 @@ Resolves `tool_name` → `server_key` using `RuntimeToolRegistry` as sole author
 
 ## 5. `token_counter` (`shared/token_counter.py`)
 
-Calls `POST {tokenize_url}/tokenize` for exact counts (`is_exact=True`); otherwise, it falls back to category-based character-to-token estimation (per-category ratios defined in the token counter implementation), returning an estimated count (`is_exact=False`). Connection errors fail silently to the fallback.
+Calls `POST {tokenize_url}` (the configured value is the full endpoint URL, including `/tokenize`) for exact counts (`is_exact=True`); otherwise, it falls back to category-based character-to-token estimation (per-category ratios defined in the token counter implementation), returning an estimated count (`is_exact=False`). Connection errors fail silently to the fallback.
 
 Category-based estimation improves accuracy for multilingual text and structured tool payloads. Token estimation returns `(total_tokens, breakdown: dict[str, int])` including category-specific counts.
 

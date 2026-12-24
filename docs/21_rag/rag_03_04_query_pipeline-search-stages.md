@@ -73,7 +73,7 @@ With `use_rrf=False`, a chunk seen in 3 queries scores the same as a chunk seen 
 
 **Observability:**
 - `get_diagnostics()["fusion_mode"]` returns `"rrf"` or `"dedup_only"`.
-- The stage issues an INFO log in dedup-only mode, but it is currently not emitted (known gap: the logger has no handler).
+- The stage issues an INFO log in dedup-only mode (in the rag-pipeline server it is written to `rag-mcp.log`).
 - Startup: a WARNING that `use_rrf=false` degrades retrieval quality and is for diagnostics only (`RagConfigValidator.validate()`, logged in `RagPipeline.__init__`).
 
 Note: No quantitative benchmark data (recall@k/precision@k or other metrics) comparing `use_rrf=True`/`False` exists in this repository, nor does any ADR document specific thresholds for when disabling RRF is acceptable. If RRF is disabled for latency reasons, measure the actual quality impact for your specific use case rather than relying on this qualitative warning alone.

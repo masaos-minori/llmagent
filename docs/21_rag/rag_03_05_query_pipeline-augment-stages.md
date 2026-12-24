@@ -93,7 +93,7 @@ If summarization fails with `use_refiner=true`, `augment()` falls back to raw ch
 
 Both reasons can be verified as follows:
 
-- An INFO record (augment: refiner fallback (reason=...)) is issued, but is currently not emitted (known gap: the logger has no handler)
+- An INFO record (augment: refiner fallback (reason=...)) is issued (in the rag-pipeline server it is written to `rag-mcp.log`)
 - Available via `pipeline.get_diagnostics()["fallback_reasons"]`, `["refiner_fallback_count"]`, and `["refiner_exception_count"]`
 
 **Refiner counters in `get_diagnostics()` (`scripts/rag/pipeline.py`):**

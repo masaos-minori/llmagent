@@ -68,7 +68,7 @@ A hybrid model combining replay and push, streaming events to the caller.
 
 **SSE Event IDs:** Each event frame includes `id:<seq>` where `seq` is the monotonic sequence number. This enables `EventSource`-based clients to auto-reconnect by sending the `Last-Event-ID` header.
 
-**Reconnection with `Last-Event-ID`:** `EventSource` clients resume by sending the `Last-Event-ID` header. The start position of a subscription is resolved by one rule, defined in [Subscribe Start Position](#subscribe-start-position): a non-zero `since_seq` first, then the resume position of the `consumer_id`, then `Last-Event-ID`, then the beginning of the retained history (except for the resume position `1`, see that section).
+**Reconnection with `Last-Event-ID`:** `EventSource` clients resume by sending the `Last-Event-ID` header. The start position of a subscription is resolved by one rule, defined in [Subscribe Start Position](#subscribe-start-position): a non-zero `since_seq` first, then the resume position of the `consumer_id`, then `Last-Event-ID`, then the beginning of the retained history.
 
 If `Last-Event-ID` exceeds the current max seq in SQLite, the server returns HTTP 412 Precondition Failed with the current max seq in the response body.
 
@@ -99,7 +99,7 @@ A subscription starts at one resolved position, the first event it delivers. Tha
 | `since_seq` omitted or `0`, no stored offset, `Last-Event-ID = L` | `L + 1` |
 | `since_seq` omitted or `0`, no stored offset, no header | `1` (the beginning of the retained history) |
 
-An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. Known gap: when the resume position is `1` (the event with `seq` 1 is unacknowledged), a `Last-Event-ID` header overrides it, so unacknowledged events up to that ID are skipped. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
+An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A resume position of `1` also takes precedence over `Last-Event-ID`. A client that supplies a `consumer_id` with a stored offset therefore cannot request a full replay through `since_seq=0`; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
 
 ### Consumer Identity Authorization
 

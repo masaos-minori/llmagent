@@ -815,12 +815,6 @@ entries:
   name: classify_startup_only_fields
   signature: def classify_startup_only_fields(ctx, candidate) -> list[PendingChange]
   summary: Return pending records for startup-only fields the candidate changes.
-- file: scripts/agent/services/config_outcome_classification.py
-  kind: function
-  name: detect_diagnostics_live_fields
-  signature: def detect_diagnostics_live_fields(ctx, new_cfg) -> list[str]
-  summary: Return names of diagnostics.* fields that differ between new_cfg and running
-    cfg.
 - file: scripts/agent/services/config_pending_state.py
   kind: class
   name: PendingMcpRecord

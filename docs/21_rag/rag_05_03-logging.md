@@ -14,9 +14,10 @@ related:
 
 | Script | Log file | Log levels |
 |---|---|---|
-| `crawler.py` | crawl log file (configured via logging setup) + stderr | INFO: per-URL start/done; WARNING: refused `file://` target; ERROR: crawl failure (with traceback). Other crawler modules: see below |
+| `crawler.py` | crawl log file (configured via logging setup) + stderr | INFO: per-URL start/done; WARNING: refused `file://` target; ERROR: crawl failure (with traceback); plus the records of the other crawler modules (page save, not-modified, `BFS stop`, HTTP warnings) |
 | `chunk_splitter.py` | chunk log file (configured via logging setup) + stderr | INFO: File Count/Chunk Count, Size-rule Discard Summary; ERROR: File Failure including Sudachi tokenization errors (with traceback) |
 | `ingester.py` | ingest log file (configured via logging setup) + stderr | INFO: Chunk Count/Insert Count/Move Count; WARNING: Embedding Error/Retry/Skip; ERROR: Read/Move/Grouping Failure (with traceback) |
+| rag-pipeline MCP server | `rag-mcp.log` + stderr | the server's own records, plus `INFO` and higher records of the `rag` query modules, including the FTS query text logged by `RagRepository.fts_search` |
 
 The `ingester.py` per-group result line (`inserted N/M chunks …`) passes `doc_id` through `extra=`: the real `documents` row id the commit wrote for the group, or the id of the existing document the group reused; `-1` when no `documents` row backs the group. The JSON formatter does not serialize it, so it does not appear in the log line.
 
@@ -28,9 +29,9 @@ availability choice, not a silent failure mode.
 
 ## Implementation Notes
 
-JSON-lines output (`structured_log=True`) is enabled on `crawler.py`, `chunk_splitter.py`, and `ingester.py`. `chunk.log` and `ingest.log` are also written by helper modules that use text format (`chunk_japanese.py`; `chunk_grouping.py`, `document_manager.py`, `transaction_commit.py`, `embedding.py`, `file_routing.py`), so those two files contain a mix of text-format and JSON-lines entries — an accepted, owner-confirmed property, not a defect. `crawl.log` is written only by `crawler.py` and is JSON-lines only.
+JSON-lines output (`structured_log=True`) is enabled on `crawler.py`, `chunk_splitter.py`, and `ingester.py`. `chunk.log` and `ingest.log` are also written by helper modules that use text format (`chunk_japanese.py`; `chunk_grouping.py`, `document_manager.py`, `transaction_commit.py`, `embedding.py`, `file_routing.py`), so those two files contain a mix of text-format and JSON-lines entries — an accepted, owner-confirmed property, not a defect. `crawl.log` is JSON-lines only.
 
-**Known gap:** the other crawler modules (`orchestrator.py`, `http_fetcher.py`, `robots.py`, `crawl_persister.py`, `link_discovery.py`, `crawler_utils.py`) use plain standard-library `logging` loggers with no handler. Their `INFO` records (including page save, not-modified and `BFS stop` lines) are dropped, and their `WARNING` and higher records go to stderr only, not to `crawl.log`.
+The other modules under `scripts/rag/` use plain `logging.getLogger` loggers with no handler of their own. The `crawler.py` and rag-pipeline server entry points attach their log handlers to the `rag` package logger at `INFO` level (`_route_package_logs()`), so those records reach `crawl.log` and `rag-mcp.log`. Modules that own a `Logger` (for example `rag/stages/search.py`, writing `search.log`) are unaffected. A process that imports the `rag` modules without this routing emits only their `WARNING` and higher records, to stderr.
 
 ### Discard Summary
 
@@ -48,7 +49,7 @@ observable without treating them as failures.
   The message carries the count and combined character length only; it never
   contains document content.
   `discarded_count` is approximate for the code path, where the dropped-block
-  count is a best-effort estimate. `discarded_chars` sums the drops that are reported; a short buffer dropped when the next block starts a new chunk is not reported (known gap).
+  count is a best-effort estimate. `discarded_chars` is the sum of the lengths of the dropped buffers.
   The size-rule measurement basis differs per path: English text discards are
   measured on the post-filter (stopword-stripped) length, while heading-path
   discards are measured on the raw section length.

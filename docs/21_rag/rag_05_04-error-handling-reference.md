@@ -59,11 +59,11 @@ continues to the next file, so a single bad source never stops the rest of the b
 failure maps to a fixed reason:
 
 - Write/publish `OSError` → `STORAGE_FAILED`
-- `ChunkFormatError` → `PARSE_FAILED` (except when reading the source crawl JSON, below)
+- `ChunkFormatError` → `PARSE_FAILED` (including an unreadable or invalid source crawl JSON)
 - `PipelineValidationError` → `VALIDATION_FAILED`
 - `TokenizationError` and any other exception → `UNEXPECTED_FAILURE`
 
-**Known gap:** an unreadable or invalid crawl JSON does not fail the run. `_read_source_data()` catches `ChunkFormatError`, logs an `ERROR`, and the file is counted as `skipped`, so the exit code stays `0`.
+A source that is skipped because its active generation is still valid is not read, so it is counted as `skipped` even if the crawl JSON has since become invalid.
 
 ## Pipeline Utils — Artifact Validation (`read_crawl_json()` / `read_chunk_json()`)
 

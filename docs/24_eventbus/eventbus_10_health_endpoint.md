@@ -51,7 +51,7 @@ Current behavior of expired grants: the sweep is the only mechanism that removes
 | `dlq_sweep_failing` | The last DLQ cycle failed |
 | `authz_sweep_task_stopped` | The authorization sweep task has stopped; expired grants stay effective until the service restarts |
 | `authz_sweep_failing` | The last authorization sweep cycle failed; expired grants stay effective until a later cycle succeeds |
-| `broker_unavailable` | The event broker is not initialized. Known gap: this reason is never reported, because `/health` raises an error first when the broker is missing |
+| `broker_unavailable` | The event broker is not initialized |
 | `broker_queue_backlog_high` | The queue backlog exceeds the configured backlog threshold |
 | `slow_consumers_detected` | One or more subscribers are slow |
 | `subscribers_at_capacity` | Active subscribers are at the configured capacity |

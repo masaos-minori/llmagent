@@ -84,7 +84,7 @@ Per-tool base risk comes from the tool's declared `agent_safety_tier` mapped thr
 
 - `none`: tools whose declared tier maps to none (`READ_ONLY` and `WRITE_SAFE` tiers) — the local file write/edit/create-directory/move tools, `git_add`, `git_commit`, and the lower-impact GitHub changes (branch create, issue create, issue comment). A tier-derived `none` is never raised by escalation.
 - `medium`: tools declaring `WRITE_DANGEROUS` — the local file and directory deletion tools, the git write tools (`git_checkout`/`git_pull`/`git_push`), and the GitHub content/merge changes (file create/update/delete, multi-file push, pull request create/update/merge). A protected path or high-risk branch escalates them to `high` (see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`).
-- `high`: tools declaring `ADMIN` (for example `shell_run`), and any tool absent from the registry (fail-safe). `shell_run` matching the safe-shape rule resolves to `none` via the special override instead; that rule does not guarantee a read-only command (known gap, see [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md)).
+- `high`: tools declaring `ADMIN` (for example `shell_run`), and any tool absent from the registry (fail-safe). `shell_run` matching the safe-shape rule resolves to `none` via the special override instead; its scope and its git-configuration limitation are described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md).
 
 `ProductionConfigValidator` rejects a configuration where the git write tools `git_checkout`/`git_pull`/`git_push` declare a tier whose mapped risk is `none` (Explicit in code — scripts/agent/production_config_validator.py `_check_approval_risk_floor()`); the escalation from `medium` to `high` via `approval_protected_paths` remains a runtime decision.
 
@@ -94,7 +94,7 @@ The evaluation order itself is canonical in [agent_06_02](agent_06_02_tool-execu
 
 - `approval_protected_paths` and `approval_high_risk_branches` escalate an operation to high risk (values: `config/agent.toml`).
 - Protected-path escalation only ever sees paths inside `allowed_root`: a path outside the jail is denied at the pre-check stage before risk classification runs (see the Protected-path scope note in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md)). The list does not discriminate between paths inside the jail.
-- `approval_shell_safe_prefixes` defines auto-approval prefixes for `shell_run`.
+- `approval_shell_safe_prefixes` defines auto-approval prefixes for `shell_run`. `git` is not in the shipped list or the code default, so `git` shell commands prompt.
 - Tools declaring `preview_capability="dry_run"` are executed in advance with `dry_run=True` (Explicit in code — `agent/tool_approval.py`).
 
 #### Safety Tiers
@@ -129,7 +129,7 @@ OpenTelemetry and structured logging are configured in `config/agent.toml`. An e
 - A config naming a removed per-tool map (`tool_safety_tiers`, `approval_risk_rules`, `approval_resource_keys`, `approval_dry_run_tools`) is rejected at load as an unknown key (see Risk Rules and Safety Tiers).
 - `allowed_tools=[]` is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is not a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
 - `approval_github_allowed_repos=[]` means "deny all".
-- `cfg.diagnostics.*` changes are reported by `/reload` under the `[LIVE]` category but take effect only after a restart, because `DiagnosticStore` keeps the settings it was constructed with (known gap).
+- `cfg.diagnostics.*` changes take effect only after a restart; `/reload` reports them as `[STARTUP-ONLY]` pending changes.
 
 ## Known Limitations
 

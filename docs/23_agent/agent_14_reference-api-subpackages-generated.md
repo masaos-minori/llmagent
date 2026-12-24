@@ -76,7 +76,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/config_outcome_classification.py` | `PendingChange` | `class PendingChange` | One startup-only configuration change `/reload` records instead of applying live. |
 |  | `diff_mcp_definitions` | `def diff_mcp_definitions(live_mcp, candidate_mcp) -> list[PendingMcpRecord]` | Return one record per MCP server the candidate redefines. |
 |  | `classify_startup_only_fields` | `def classify_startup_only_fields(ctx, candidate) -> list[PendingChange]` | Return pending records for startup-only fields the candidate changes. |
-|  | `detect_diagnostics_live_fields` | `def detect_diagnostics_live_fields(ctx, new_cfg) -> list[str]` | Return names of diagnostics.* fields that differ between new_cfg and running cfg. |
 | `scripts/agent/services/config_pending_state.py` | `PendingMcpRecord` | `class PendingMcpRecord` | One MCP server definition change `/reload` recorded instead of applying. |
 |  | `PendingConfigState` | `class PendingConfigState` | Restart-pending configuration records and the degraded-reload guard. |
 |  | `pending_state_for` | `def pending_state_for(ctx) -> PendingConfigState \| None` | Return the pending state the context's container carries, or None. |

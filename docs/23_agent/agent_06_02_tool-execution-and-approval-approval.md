@@ -76,12 +76,14 @@ If base risk is anything other than `none`, the following are evaluated before e
 |---|---|
 | `delete_directory` and `recursive=True` | `high` |
 | Any of `force` / `overwrite` / `clobber` argument is `True` | `high` |
-| `shell_run` whose executable is in `approval_shell_safe_prefixes` and whose parsed arguments match the agent-side safe-shape rule (`git` subcommands `log`, `status`, `show`, `diff`, and `branch` without denied flags; `cat`, `echo`, `ls`, `pwd`, `grep`, `find` without denied flags) | `none` |
+| `shell_run` whose executable is in `approval_shell_safe_prefixes` and whose arguments match the agent-side safe-shape rule (see below) | `none` |
 | `shell_run` and does not match above | `high` |
 
 **Note**: These are overrides of `RiskLevel`, not rejections. If it becomes `high`, it proceeds to the standard approval prompt; execution is not completely blocked. `shell_run` auto-approval requires both conditions: `approval_shell_safe_prefixes` gates the executable, and the agent-side safe-shape rule decides subcommand and flag acceptability. An executable without a defined read-only shape is `high` even when the config list matches it, so interpreters and test runners (`python`, `pytest`, `uv run`) always take the approval prompt.
 
-**Known gap**: the safe-shape rule does not guarantee a read-only command. For example `git branch <name>`, `git branch -f <name> <commit>`, `find . -execdir ...` and `find . -fprint <file>` pass it and can run without a prompt (positional path checks still apply).
+**Safe-shape rule** (deny by default, `agent/tool_policy.py`): `ls`, `cat`, `echo`, and `pwd` accept any flag; `grep` and `find` accept only listed flags (no recursive `grep`, no `grep -f`, no `find` action that runs a program, deletes, writes a file, or follows links); `git` accepts only `log`, `status`, `show`, `diff`, and list-only `branch` (a branch name argument needs `--list`), each with listed flags. A non-empty `env` argument, or an `argv[0]` path outside `/bin`, `/usr/bin`, and `/usr/local/bin`, is also `high`.
+
+**`git` is not auto-approved by default**: neither `config/agent.toml` nor the code default lists it, because the rule inspects the command line only and `git` runs programs named in the repository's own git configuration (`diff.external`, textconv, clean filters, `core.fsmonitor`, pager, signature verification). Every `git` command therefore prompts. A deployment that adds `git` to `approval_shell_safe_prefixes` opts in to the `git` safe shapes above and accepts that risk.
 
 ### Risk Escalation
 

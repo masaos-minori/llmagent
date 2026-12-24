@@ -56,8 +56,8 @@ The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embeddi
 - Single authorized exception: a connection intentionally reused across
   threads must be opened with `check_same_thread=False` and used
   sequentially only, never concurrently. Four instances ship this exception: the two below,
-  `shared/mcp_dedup.py`'s `DedupStore`, and the EventBus connection (`eventbus/db_conn.py`), whose
-  `/subscribe` start-position reads bypass its database lock (known gap).
+  `shared/mcp_dedup.py`'s `DedupStore`, and the EventBus connection (`eventbus/db_conn.py`), which
+  serializes its use through its database lock.
   The two below are described here:
   `agent/workflow/state_store.py`'s `StateStore` holds its per-instance operation lock per
   connection operation on the workflow turn path; `audit_store/store.py`'s `AuditStore` holds its

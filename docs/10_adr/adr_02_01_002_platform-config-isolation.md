@@ -78,7 +78,7 @@ When multiple processes (Agent, MCP servers, crawler, ingester, chunk_splitter, 
 
 ### Per-Process Required Files and Keys
 
-File isolation and key validation are separate. File isolation: every process in the table except EventBus and the Audit Writer restricts itself to its OWN configuration file via `ConfigLoader.restrict_to()`; EventBus uses its local path handling (see Exceptions). Key validation: "Required Keys" lists only keys that the process's loader or validator fails on when absent; keys with built-in defaults are not listed. "Empty-Allowed Keys" lists keys whose empty value is preserved rather than replaced by a default.
+File isolation and key validation are separate. File isolation: every process in the table except EventBus restricts the loader to its OWN configuration file via `ConfigLoader.restrict_to()`; EventBus uses its local path handling (see Exceptions). Key validation: "Required Keys" lists only keys that the process's loader or validator fails on when absent; keys with built-in defaults are not listed. "Empty-Allowed Keys" lists keys whose empty value is preserved rather than replaced by a default.
 
 | Process | Required Config File | Required Keys | Empty-Allowed Keys |
 |---|---|---|---|
@@ -88,7 +88,7 @@ File isolation and key validation are separate. File isolation: every process in
 | Chunk Splitter | `config/chunk_splitter.toml` | `rag_src_dir`, `min_chunk`, `max_chunk`, `en_stopwords`, `ja_stop_pos` | — |
 | Ingester | `config/ingester.toml` | `rag_src_dir`, `embed_url`, `embed_retry` | — |
 | EventBus | `config/eventbus.toml` by default, overridable through `EVENTBUS_CONFIG_PATH` (loaded through `ConfigLoader` without `restrict_to()`; see Exceptions) | `port`, `db_path`, `storage_dir`, `deadletter_dir`, `max_retry`, `auth_token` (enforced by `load_config()` in `scripts/eventbus/config.py`) | — |
-| Audit Writer | `config/audit_writer.toml` by default, overridable through `AUDIT_WRITER_CONFIG_PATH` (read with `tomllib`, not through `ConfigLoader`; `scripts/audit_store/writer_config.py`) | — (every key has a default; a missing file or an unknown key aborts startup) | — |
+| Audit Writer | `config/audit_writer.toml` by default, overridable through `AUDIT_WRITER_CONFIG_PATH` (the entry points call `ConfigLoader.restrict_to("audit_writer.toml")`; the file itself is read with `tomllib` in `scripts/audit_store/writer_config.py`) | — (every key has a default; a missing file or an unknown key aborts startup) | — |
 
 (Explicit in code — `scripts/agent/config_builders.py`, `scripts/agent/production_config_validator.py`, `scripts/mcp_servers/server.py`, `scripts/rag/ingestion/crawler.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/rag/ingestion/ingester.py`, `scripts/eventbus/config.py`)
 
@@ -188,7 +188,7 @@ Because each process's configuration is managed independently, data corruption f
 
 For the Agent, MCP server, crawler, chunk_splitter, and ingester entry points the loader enforces the restriction: each calls `ConfigLoader.restrict_to()` with its own configuration file (the Agent with `agent.toml`, an MCP server with its `own_config_file`, the other three with their own files), no environment variable disables the restriction, and reading a non-permitted file is rejected.
 
-Known gap: some other entry points do not call `ConfigLoader.restrict_to()` and are not listed as exceptions above. The Audit Writer reads its own file with `tomllib` (path overridable through `AUDIT_WRITER_CONFIG_PATH`), and `scripts/db/create_schema.py` and `scripts/db/recovery_drill.py` load `agent.toml` through an unrestricted `ConfigLoader`.
+The Audit Writer entry points (`scripts/audit_store/writer_main.py` and `scripts/audit_store/maintenance_cli.py`) restrict the loader to `audit_writer.toml` and read that file with `tomllib`, so the operator can override its path through `AUDIT_WRITER_CONFIG_PATH` while any other `ConfigLoader` read in those processes is rejected. The database entry points `scripts/db/create_schema.py` and `scripts/db/recovery_drill.py` restrict the loader to `agent.toml` (`tests/audit_store/test_entry_point_config_isolation.py`, `tests/db/test_entry_point_config_isolation.py`).
 
 ## Failure Policy
 

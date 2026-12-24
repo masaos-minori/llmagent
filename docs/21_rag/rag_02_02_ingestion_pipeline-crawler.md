@@ -49,7 +49,7 @@ schedules up to `2 * max_pages` URLs per `crawl_site` call (fixed internal
 scheduling headroom). A not-modified page below `max_depth` costs one extra
 request for link discovery, and that request consumes scheduling headroom only,
 never the persisted budget. The BFS logs a `BFS stop: scheduled=%d persisted=%d
-max_pages=%d` summary line when the crawl stops (at `INFO`, on a logger with no handler, so it is not emitted: see the known gap in [rag_05_03-logging.md](rag_05_03-logging.md#implementation-notes)). See
+max_pages=%d` summary line when the crawl stops (at `INFO`, written to `crawl.log`; see [rag_05_03-logging.md](rag_05_03-logging.md#implementation-notes)). See
 [Configuration Reference, `config/crawler.toml`](rag_05_01-configuration-reference.md)
 for the current operational values. No historical rationale for the
 specific limit values is recorded in this repository; `config/crawler.toml`'s

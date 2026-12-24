@@ -10,7 +10,7 @@ related:
   - governance_04_documentation-checks.md
   - governance_01_documentation-policy.md
 status: draft
-class: Report
+class: Note
 ---
 
 # Test Audit Report — Test Harness and Config Test Modules
