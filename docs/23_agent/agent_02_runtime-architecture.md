@@ -156,7 +156,7 @@ Each managed HTTP subprocess is owned by exactly one `ManagedProcessRecord` (`ag
 
 A failed HTTP subprocess start is recorded in router state per server key. While the cooldown window after that failure is open, `ensure_ready` raises `ServerCooldownError` reporting the remaining cooldown, and a manual `restart` is ignored until the window elapses; a successful start clears the recorded failure. Rejections are surfaced in operations: [agent_10_05](agent_10_05_operations-and-observability-monitoring.md) Troubleshooting.
 
-Termination ownership is process-level: each HTTP subprocess is started in its own process group/session, and shutdown terminates it with `os.killpg` using the group ID recorded per server key in `_http_pgids`. This covers the subprocess only, not in-process threads or async tasks.
+Termination ownership is process-level: each HTTP subprocess is started in its own process group/session, and shutdown terminates it with `os.killpg` using the group ID (`pgid`) held in that server's `ManagedProcessRecord`. This covers the subprocess only, not in-process threads or async tasks.
 
 ## Keywords
 

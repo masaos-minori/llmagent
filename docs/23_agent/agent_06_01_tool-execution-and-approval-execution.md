@@ -55,7 +55,7 @@ Grouping is performed by `agent/tool_scheduler.py::build_execution_groups()` usi
 
 Argument parsing, resolution, and validation run in a dedicated preparation phase before the approval phase (via `agent/tool_preparation.py::prepare_tool_calls()` within `execute_all_tool_calls()` before `_run_approval_gate()`).
 
-For each call, the following steps are performed in order; failure in any step results in a fail-closed outcome (no `PreparedToolCall` is created, and a composite error is returned immediately):
+For each call, the following steps are performed in order; failure in any step results in a fail-closed outcome (no `PreparedToolCall` is created, and the call is answered with its rejection reason as described below):
 - Existence check for `id`/`function.name`
 - JSON parsing of `arguments` (once only) and dict type check
 - Resolution via `RuntimeToolRegistry` — rejected without fallback if disconnected or if the target tool is unregistered

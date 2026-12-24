@@ -77,7 +77,7 @@ The former `execution_snapshots` table is retired: no code path ever wrote it, f
 
 Each database must only be accessed by its owner module. Direct access to other databases is prohibited.
 
-Once an `audit.sqlite` domain is approved, this document may describe only the Agent-to-Audit-Writer access boundary; audit schema, recovery, retention, and capacity belong to the DB documentation.
+For `audit.sqlite`, this document describes only the Agent-to-Audit-Writer access boundary; audit schema, recovery, retention, and capacity belong to the DB documentation.
 
 ## Canonical DB documentation references
 

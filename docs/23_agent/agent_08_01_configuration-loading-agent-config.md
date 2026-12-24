@@ -41,7 +41,7 @@ Documents the `AgentConfig` structure, configuration file ownership, the classif
 
 ### Settings Requiring Restart
 
-- Changes to MCP server URL, authentication tokens, startup modes, commands, or environment variables, and to allowlists/denylists.
+- Changes to MCP server URL, authentication tokens, startup modes, commands, or environment variables, and to MCP server-side allowlists/denylists.
 - `diagnostics.*` — `DiagnosticStore` keeps the settings it was constructed with (`/reload` reports it as `[STARTUP-ONLY]`).
 - `use_memory_layer` — Enabling/disabling the memory subsystem (startup only).
 - `memory_embed_enabled` — Enabling/disabling embedding generation and KNN search (startup only).
@@ -237,7 +237,7 @@ the policy means comparing each key the file states with the Code default column
 | `memory_episodic_retention_batch_size` | episodic retention engine | integer | rows | `500` | [OK] |
 | `memory_episodic_retention_max_rows_per_cycle` | episodic retention engine | integer | rows | `1000` | [OK] |
 | `memory_episodic_retention_importance_threshold` | episodic retention engine | float | importance score | `0.8` | [OK] |
-| `memory_episodic_retention_recurrence_step` | episodic retention engine | integer | days | `0` (no extension; the candidate value is unapproved, NC-005) | [OK] |
+| `memory_episodic_retention_recurrence_step` | episodic retention engine | integer | days | `0` (no extension; the candidate value is unapproved, NC-013) | [OK] |
 
 ### Repository Context
 

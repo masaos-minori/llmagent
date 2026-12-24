@@ -38,20 +38,6 @@ supported CLI contract.
 
 Episodic Memory has no user-facing add, list, search, pin, delete, prune, or rebuild operation: it is generated and managed internally. Its diagnostics belong to `/stats`, `/context`, `/debug verbose`, and `/reload`, and Repository Context reload belongs to `/reload` (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)).
 
-The usage forms below have no documented effect; they are kept as the historical record until the code removal lands
-(SHARED-003).
-
-| Legacy usage form | Status |
-|---|---|
-| `/memory status` | Legacy |
-| `/memory list [n] [--type semantic\|episodic] [--pinned] [--query <text>]` | Legacy (default 20) |
-| `/memory delete <memory_id>` | Legacy |
-| `/memory pin <memory_id>` | Legacy |
-| `/memory unpin <memory_id>` | Legacy |
-| `/memory prune [--days <n>]` | Legacy |
-| `/memory reindex [--fts\|--vec]` | Legacy |
-| `/memory rebuild [--confirm] [--allow-loss]` | Legacy |
-
 ### Other Category
 
 `/help` displays this help output.
