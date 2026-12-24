@@ -163,7 +163,11 @@ Yes (`REQ-005`, `REQ-006`). Update the Agent operations and observability docume
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Tests first: create the failing tests and record that they fail | In Progress | — | — |  |
+| 2 | Shared helper and the lifecycle writers in `scripts/agent/tool_audit.py` | In Progress | — | — |  |
+| 3 | Emitters and session title: `scripts/agent/audit_event_emitter.py`, `scripts/agent/commands/session_title.py` | In Progress | — | — |  |
+| 4 | Documentation: the agent_10_02 section and the ADR-018 approval-record entry | In Progress | — | — |  |
+| 5 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -173,7 +177,12 @@ Yes (`REQ-005`, `REQ-006`). Update the Agent operations and observability docume
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-175020_1_tests_agent_test_lifecycle_audit_best_effort.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-175020_2_scripts_agent_tool_audit.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261224-175020_3_scripts_agent_audit_event_emitter.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-175020_4_scripts_agent_commands_session_title.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-175020_5_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175020_6_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -201,3 +210,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes (session-title count) | `scripts/agent/commands/session_title.py` | 3 | AC-5 | `tests/agent/test_lifecycle_audit_best_effort.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Documentation Impact | `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | 4 | AC-6 | uv run python tools/run_validation_gates.py | Explicit in issue |
 | REQ-006 | Issue Required Changes (ADR-018 amendment) | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | 4 | AC-6 | uv run python tools/run_validation_gates.py | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-175020 -->
