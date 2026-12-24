@@ -7,7 +7,8 @@ High
 ## Scope
 - **In-Scope**: reduction state and assembly function; append-only compression; reduction stages with watermarks; token limits; memory extraction before coverage; assembly report; tests and documents; closing AGENT-014.
 - **Out-of-Scope**: database schema changes; tool group selection; memory ranking; retention periods.
-- **Dependencies**: `issues/20261224-231222_cmdrm001_remove-undo-history-commands.md`, which removes `/undo` and the undo boundary bookkeeping, is implemented first; the rows of this Plan that cite `undo_floor` or floor handling are re-verified after it. The working-tree changes still uncommitted must be committed before implementation starts. The open issue on preserving original messages (ltm003) overlaps this Plan and should be reconciled with it, not implemented separately.
+- **Dependencies**: the cmdrm001 Plan, which removes `/undo` and the undo boundary bookkeeping, is implemented first; the rows of this Plan that cite `undo_floor` or floor handling are re-verified after it. The working-tree changes still uncommitted must be committed before implementation starts. The open issue on preserving original messages (ltm003) overlaps this Plan and should be reconciled with it, not implemented separately.
+  - **Depends on**: plans/20261224-233303_cmdrm001_remove-undo-history-commands.md | phase all | it removes `/undo` and the boundary bookkeeping that this Plan assumes are gone
 
 ## Background
 ADR-021 was accepted on 2026-12-24. Request-level token measurement, the chat template rendering, and the refused-turn rollback are committed (`a9327a0de`).
