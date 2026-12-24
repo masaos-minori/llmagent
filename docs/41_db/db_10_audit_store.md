@@ -28,8 +28,8 @@ canonical source for the audit query interface, whose read path is current behav
 Audit Writer process are current behavior in `scripts/audit_store/`. The Writer
 (`scripts/audit_store/writer_main.py`) is a separate process and the only writer of the store. It serves a
 Unix domain socket at a fixed path, authenticates callers by kernel peer credentials against an allow-list,
-queues appends in a bounded queue, and acknowledges an event only after its commit, reporting the outcome as
-unknown when the request was sent and the acknowledgement was lost. It reads its own
+queues appends in a bounded queue, and acknowledges an event only after its commit (outcomes:
+[Writer outage evidence](#writer-outage-evidence)). It reads its own
 settings from `config/audit_writer.toml`, which no client reads. The bounded read path, the export writer,
 the verified backup path, and the offline restore path are current behavior, described below.
 
@@ -40,8 +40,7 @@ separation) belong to
 [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and are reached by link,
 not restated here. The recovery-policy comparison stays in ADR-020's Recovery Policy Matrix, and the
 recovery procedure itself is owned by [db_07](db_07_api_and_operations-recovery-and-reference.md)
-section 9. The store inventory and its per-store attributes are owned by
-[db_08](db_08_active_databases.md), which this section reaches through a link.
+section 9. Store inventory and per-store attributes: [db_08](db_08_active_databases.md).
 
 ## The `audit.sqlite` store
 
@@ -151,9 +150,8 @@ states how the audit store behaves in them:
   refusal that only the operator runbook resolves.
 
 The identity parts are the store UUID, the generation, `PRAGMA user_version`, the schema fingerprint, and
-the installation marker beside the store file. The stamp, the generation, and the marker naming are the same
-parts the vocabulary above records for the dedup store, so one reader-facing rule applies to both stores: a
-state that is not `healthy` is a refusal, and a refusal changes no file.
+the installation marker beside the store file. These are the same
+parts the vocabulary above records for the dedup store, and a refusal changes no file.
 
 - the stamp is written only at creation, and `PRAGMA user_version` holds the first stamped value; there is no
   migration runner for this store, so any other value is `schema_mismatch`,
@@ -173,9 +171,7 @@ state that is not `healthy` is a refusal, and a refusal changes no file.
 2. Refused states: every non-`healthy` classification is a refusal reported to the caller as a typed
    error, and the audit-required operation is treated as denied.
 3. Resolution: archive-and-recreate is the only resolution path, and it runs as an operator action
-   under the runbook, recorded with the previous generation and the new generation. The runbook entry
-   belongs to the store inventory row in [db_08](db_08_active_databases.md), and the corruption
-   boundary is owned by [db_07](db_07_api_and_operations-recovery-and-reference.md) section 9.
+   under the [runbook](#operator-resolution-runbook), recorded with the previous generation and the new generation.
 
 The store is an authoritative record, so a lost file is not rebuilt from any source: resolution
 creates an empty generation only when the operator runs the runbook, and the audit evidence in the
@@ -265,8 +261,8 @@ new generation, and log the decision line. For the audit store two conditions ar
 - no automatic action runs: an empty or missing file alone resolves nothing, and no process may create
   a generation on its own.
 
-Runbook ownership: [db_08](db_08_active_databases.md) holds the inventory row and the runbook entry for
-this store; the integrity-check and restoration sequence stays in
+Runbook ownership: [db_08](db_08_active_databases.md) holds the inventory row for
+this store and this section holds its runbook; the integrity-check and restoration sequence stays in
 [db_07](db_07_api_and_operations-recovery-and-reference.md) section 9.
 
 The commands that read, copy, and restore this store are the operator path for those operations: `query`,
@@ -312,8 +308,7 @@ A no-auto-retry outcome (`applied_audit_failed`, `outcome_unknown`) is resolved 
    is append-only and no code path rewrites a stored outcome: the resolution is a new record, not a change
    to the stored one.
 
-The lookup is auditable: a query run appends one `maintenance_op` record, as stated in
-[Maintenance socket](#maintenance-socket).
+The lookup is itself audited ([Maintenance socket](#maintenance-socket)).
 
 ## Append-only guarantees
 
@@ -338,8 +333,8 @@ The lookup is auditable: a query run appends one `maintenance_op` record, as sta
 - Retention, backup, restore, and integrity verification sit behind a separate authenticated maintenance
   connection and are outside this contract. That connection's authorizer grants `DELETE` on `audit_events`,
   writes on the retention tables, and reads on the audit tables plus `store_meta`, and refuses every DDL action;
-  the runtime authorizer keeps its denials. The two connections are never shared, so a maintenance run does not
-  use the runtime connection and an append does not use the maintenance one.
+  the runtime authorizer keeps its denials. The two connections are never shared
+  ([Maintenance socket](#maintenance-socket)).
 - The runtime connection is one of the instances that ship the documented cross-thread exception
   (see [db_04, Threading boundary](db_04_api_and_operations-module-boundaries-and-helper.md)): it is opened
   `check_same_thread=False` and used sequentially under one per-instance operation lock held for the whole

@@ -33,8 +33,7 @@ This document owns their current contract: bootstrap, store identity, configurat
 acquisition, replay, reconciliation, result storage, retention, and the column contract.
 Transport-facing semantics: [mcp_03_03](../22_mcp/mcp_03_03_transport-and-health.md).
 Agent-facing semantics: [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md).
-The SQLite-store inventory and its per-store attributes are maintained by
-[db_08](db_08_active_databases.md), which this document reaches by link.
+Store inventory and per-store attributes: [db_08](db_08_active_databases.md).
 
 ## Purpose and ownership
 
@@ -95,8 +94,7 @@ and stamps its identity as a three-part handshake:
 - `PRAGMA user_version`, as [db_08](db_08_active_databases.md) records it,
 - an external installation marker file (`.mcp_dedup_installed`) next to the database.
 
-Automatic migration is not supported: a schema change lands as a new canonical DDL and an
-existing file matching the previous shape is archived and recreated (see Recovery below). The
+Automatic migration is not supported (see Recovery below). The
 fingerprint written at first initialization is compared on every reopen.
 
 Every open classifies the file before any write:
@@ -182,7 +180,7 @@ the dispatcher logs it and never re-dispatches the call. Proven by
 
 The state machine is `pending -> completed`, `pending -> failed`,
 `pending -> pending -> interrupted` through the audited reconciliation transition, plus an
-owner's explicit `mark_interrupted`. Terminal rows are immutable evidence and repeats append to
+owner's explicit `mark_interrupted`. Terminal rows (`completed`, `failed`, `interrupted`) are immutable evidence and repeats append to
 `call_attempt_history`. There is no force-reset path.
 
 Branch labels below are the shipped `dedup_state` values on `DispatchResult` and the `error_type`
@@ -304,15 +302,12 @@ than the retention window, and separately deletes `call_attempt_history` entries
 the same cutoff. It deletes rows only and never rewrites a row's state. The dispatcher purges at
 most once per process on first use (`_purge_once` in `scripts/mcp_servers/dispatch.py`).
 
-The legal hold protects matching parent state rows only. `legal_hold_states` is an optional
-`[dedup]` entry listing stored state names excluded from the parent-row sweep; a held row is
-reported as held rather than as retained at large (`held_past_retention`). Configuration-based
-only: no schema change and no fingerprint change.
-
-Attempt history has no legal-hold clause: entries past the cutoff are deleted regardless of the
-parent row's state, including the history of a held parent row. Preserving attempt history under
-legal hold would need a separate approved design change. Keeping the history rule
-state-independent is the current specification; preserving it per state is not implemented.
+`legal_hold_states` is an optional `[dedup]` entry listing stored state names excluded from the
+parent-row sweep; a held row is reported as held rather than as retained at large
+(`held_past_retention`). Configuration-based only: no schema change and no fingerprint change.
+Attempt history has no legal-hold clause, including the history of a held parent row. This is the
+current specification; preserving history under legal hold is not implemented and would need a
+separate approved design change.
 
 Retention eligibility per stored state:
 
@@ -422,18 +417,15 @@ case rather than for an identity change. Proven by
 
 ## Recovery
 
-Recovery of this store is recreating it. `mcp_dedup.sqlite` is a disposable cache in the scope
-[db_08](db_08_active_databases.md) classifies it: its operational state (owner leases) and
-reconciliation evidence (`call_attempt_history`) are archive-only, so it is never rebuilt from a
-source, and a fresh empty store only means the next call of each key runs for real.
+Recovery of this store is recreating it: a fresh empty store only means the next call of each key
+runs for real (why it is never rebuilt from a source: Purpose and ownership).
 
 A schema change lands as a new canonical DDL in `scripts/shared/mcp_dedup_schema.py`, and an
-existing file matching the previous shape is refused and archived. Identity refusals (`lost`,
-`replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) follow the same
-operator resolution: `resolve_store` (`scripts/shared/mcp_dedup.py`) archives the file as
-`<path>.corrupt-<ts>`, rolls the generation, and refreshes the marker. A healthy store refuses
-resolution. For `identity_mismatch` the resolution is not a store action: correct the server's
-`[dedup]` values. Proven by `tests/shared/test_mcp_dedup_identity.py`
+existing file matching the previous shape is refused. Identity refusals (`lost`, `replaced`,
+`legacy_or_unverified`, `schema_mismatch`) are resolved by the operator with `resolve_store`
+([db_08 runbook](db_08_active_databases.md#operator-resolution-runbook-mcp_dedup)). For
+`identity_mismatch` the resolution is not a store action: correct the server's `[dedup]` values.
+Proven by `tests/shared/test_mcp_dedup_identity.py`
 (`test_resolution_rolls_generation_and_logs_decision`,
 `test_resolution_archives_the_old_file`, `test_resolution_refused_for_healthy_store`).
 
@@ -454,8 +446,6 @@ a claim has no test, it is stated as code behavior and marked as uncovered:
   (`test_terminal_rows_are_immutable`, `test_non_owner_finalization_raises`,
   `test_reconcile_then_reacquire_advances_attempt`, `test_max_attempts_gate_reaches_outcome_unknown`,
   `test_attempt_history_records_each_decision`).
-- Retention and hold scope: `tests/shared/test_mcp_dedup.py`, listed in the retention section.
-- Store identity and recovery: `tests/shared/test_mcp_dedup_identity.py`.
 - Config contract: `tests/shared/test_mcp_dedup.py` config rows (`test_unknown_dedup_key_rejected`,
   the out-of-range tests), and `tests/shared/test_tool_constants.py` for the reference-data drift.
 - Uncovered behavior: the redaction-before-preview ordering in

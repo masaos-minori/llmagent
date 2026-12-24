@@ -16,23 +16,23 @@ related:
 
 ## 1. Purpose
 
-To document the `SQLiteHelper` behavior contract, the embedding helpers in `shared/vector_validation.py`, memory-related table operations, maintenance functions, recovery procedures in case of corruption, error handling, and operational verification plans.
+DB store module boundaries, the `SQLiteHelper` behavior contract, and its threading boundary. Embedding helpers and memory operations: [db_05](db_05_api_and_operations-protocol-and-backend.md); maintenance: [db_06](db_06_api_and_operations-maintenance-and-rotation.md); recovery, error handling, and verification: [db_07](db_07_api_and_operations-recovery-and-reference.md).
 
 ---
 
 ## 1a. DB Store Module Boundaries
 
-The DB store layer is split into modules with clear import boundaries. `shared/vector_validation.py` holds the embedding vector contract (element count, numeric element type rejecting booleans, finiteness, float32 range), the single definition of the embedding dimension, and the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) — import helpers from there. It lives in `shared` because `db` must not import `rag` and `shared` is the leaf layer both may import. **Rule:** Helpers come from `shared.vector_validation`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
+The DB store layer is split into modules with clear import boundaries. `shared/vector_validation.py` holds the embedding vector contract (element count, numeric element type rejecting booleans, finiteness, float32 range), the single definition of the embedding dimension, and the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`). It lives in `shared` because `db` must not import `rag` and `shared` is the leaf layer both may import. **Rule:** import helpers from `shared.vector_validation`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
 
 ### How to extend the DB store
 
-The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embedding helpers to `shared/vector_validation.py` only, without recreating a protocol/implementation pair. Caller code imports helpers from `shared.vector_validation`.
+The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embedding helpers to `shared/vector_validation.py` only, without recreating a protocol/implementation pair.
 
 ---
 
 ## 2. `SQLiteHelper` (`db/helper.py`)
 
-`SQLiteHelper` resolves its DB file from `target` (`DbTarget` member or string; an invalid target raises `ValueError`). Path and settings come from `build_db_config()` unless `db_path` is passed explicitly, in which case `build_db_config()` is bypassed entirely and `sqlite_vec_so` / `sqlite_timeout` / `sqlite_busy_timeout_ms` are taken from the arguments, so MCP servers can self-contain DB configuration without reading `agent.toml`. Connection options (`write_mode`, `row_factory`, `load_vec`, `reuse_connection`, `check_same_thread`) and the PRAGMAs applied on every open are specified in [db_01 section 4](db_01_architecture_and_schema-overview-and-config.md#4-db-file-structure-and-sqlitehelper); the `load_vec` default depends on the target and `sqlite_vec_so`. `open()` owns the single connection teardown: a post-connect failure closes the connection it was configuring before the exception propagates, an explicit `load_vec=True` without a configured `sqlite_vec_so` raises before connecting, and a re-open without `reuse_connection` closes the connection it replaces. `check_same_thread` can be set per instance (`__init__`) and per open (`open()`); an explicit value passed to `open()` also carries over as the instance setting for subsequent opens.
+`SQLiteHelper` resolves its DB file from `target` (`DbTarget` member or string; an invalid target raises `ValueError`). Path resolution and the `db_path` bypass of `build_db_config()`, connection options (`write_mode`, `row_factory`, `load_vec`, `reuse_connection`), PRAGMAs, and connection teardown are specified in [db_01 section 4](db_01_architecture_and_schema-overview-and-config.md#4-db-file-structure-and-sqlitehelper). `check_same_thread` can be set per instance (`__init__`) and per open (`open()`); an explicit value passed to `open()` also carries over as the instance setting for subsequent opens.
 
 ### Threading boundary
 
@@ -63,7 +63,8 @@ The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embeddi
   connection operation on the workflow turn path; `audit_store/store.py`'s `AuditStore` holds its
   per-instance operation lock for the whole append transaction, so an append reaching the store from
   `agent.tool_audit`'s dedicated append worker is serialized rather than concurrent — the append
-  ordering contract depends on the transaction being held as one unit. Every other turn-boundary
+  ordering contract depends on the transaction being held as one unit
+  ([db_10](db_10_audit_store.md#append-only-guarantees)). Every other turn-boundary
   write keeps the per-call pattern inside the worker thread.
 - Audit appends use one dedicated single-worker executor owned by
   `agent.tool_audit`. The sync writer entry submits the blocking client exchange to that worker
@@ -82,8 +83,8 @@ Error semantics:
 - `execute()` raises `RuntimeError` when no connection is open and `ValueError` for an empty `sql`.
 - `executescript()` commits pending transactions before execution.
 - `commit()` logs `ERROR` and re-raises `sqlite3.OperationalError`.
-- `close()` is idempotent; close errors are logged as `WARNING` and not raised.
-- Context-manager methods such as `begin_immediate()` provide atomic transaction control.
+- `close()` is idempotent; close errors are logged as `WARNING` and not raised ([db_01 section 4e](db_01_architecture_and_schema-overview-and-config.md#4e-failed-close)).
+- Transaction helpers such as `begin_immediate()`: [db_01 section 4c](db_01_architecture_and_schema-overview-and-config.md#4c-transaction-helpers).
 
 ---
 

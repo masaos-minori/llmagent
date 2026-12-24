@@ -30,8 +30,7 @@ related:
 - All statements in create-only DDL use `IF NOT EXISTS` — idempotent and safe to run multiple times.
 - **No automatic migration and no version stamping of existing databases exist for any domain.** A database that does not match the current schema is refused at startup or by a health/deploy gate and is never mutated, archived, or deleted by the software. The operator archives it and recreates it from the current canonical DDL.
 - Refusal wording (identical policy, per-domain wording): "The database does not match the current schema. Automatic migration and version stamping are not supported. Stop the service, archive the existing database if required, remove or rename it, and create a new database using the current schema."
-- `create_schema()` is a wrapper that calls the three per-database initializers in order: `create_rag_schema()` and `create_session_schema()` run create-only DDL; `create_workflow_schema()` runs the create-only DDL without recording any version; eventbus.sqlite is created by the EventBus-owned tool and the service from `scripts/eventbus/schema.sql` (section 8b). Against an existing matching file all three change nothing.
-- The embedding dimension is a fixed code-level constant (`get_embedding_dims()`), not a config key.
+- `create_schema()` calls the three per-database initializers in order: `create_rag_schema()`, `create_session_schema()`, and `create_workflow_schema()` (which records no version). Against an existing matching file all three change nothing.
 
 ### Recreating `session.sqlite`: Session and Memory Recovery
 
@@ -39,16 +38,16 @@ Recreating `session.sqlite` physically removes both sessions and Episodic Memory
 
 1. Export any conversation worth keeping with `/session export` before recreating.
 2. Recreate `session.sqlite` (Archive → Delete → Recreate).
-3. To keep Episodic Memory, restore a verified backup of the whole Session DB instead of recreating; destructive recreation, without carrying Episodic Memory over, is the final policy (ADR-020 DD-09).
+3. To keep Episodic Memory, restore a verified backup of the whole Session DB instead of recreating.
 4. Past session history is not restored into the database, and `/session export` output is for human reference only.
 
 ### 8a. Startup Validation for `workflow.sqlite`
 
-`workflow.sqlite` is accepted only when its whole shape matches the canonical workflow DDL (`scripts/db/schema_sql.py::build_workflow_schema_sql()`) by the shared fingerprint (`scripts/shared/schema_fingerprint.py`). `check_workflow_schema()` (agent startup) and the deploy pre-flight (`deploy/init_db.sh`) enforce this gate. Any other shape — including legacy migration-era files carrying `schema_migrations` or `workflow_schema_version` — is refused with the explicit archive-and-recreate error, and the file is left untouched for manual archive-and-recreate. The workflow domain has no version identifier and no migration path.
+`workflow.sqlite` is accepted only when its whole shape matches the canonical workflow DDL (`scripts/db/schema_sql.py::build_workflow_schema_sql()`) by the shared fingerprint (`scripts/shared/schema_fingerprint.py`). `check_workflow_schema()` (agent startup) and the deploy pre-flight (`deploy/init_db.sh`) enforce this gate. Any other shape — including legacy migration-era files carrying `schema_migrations` or `workflow_schema_version` — is refused (section 8). The workflow domain has no version identifier.
 
 ### 8b. Startup Validation for `eventbus.sqlite`
 
-The EventBus service (`open_db()`) and the EventBus-owned tool (`python -m eventbus.db_tools ensure`) both create the schema from the single DDL definition in `scripts/eventbus/schema.sql`. Validation gates:
+Schema creation from `scripts/eventbus/schema.sql` by the EventBus service (`open_db()`) and its tool is described in [db_02 section 7a](db_02_architecture_and_schema-schema-reference.md#7a-eventbussqlite-schema). Validation gates:
 
 - An existing database is accepted only when its shape matches the canonical DDL by the shared fingerprint (`scripts/shared/schema_fingerprint.py`) computed from `schema.sql` at runtime.
 - Any shape difference is refused. Every refusal names the database path and leaves the file unmodified.
@@ -57,19 +56,19 @@ The EventBus service (`open_db()`) and the EventBus-owned tool (`python -m event
 
 ### 8c. RAG Consistency Verification
 
-`db/rag_consistency.py::check_rag_consistency()` is a read-only verification function that compares row counts of `chunks`, `chunks_fts`, and `chunks_vec`, returning a `RagConsistencyReport` (`db/models.py`). See code for details on consistency conditions and error message generation logic.
+`db/rag_consistency.py::check_rag_consistency()` is a read-only verification; see [db_06 section 8](db_06_api_and_operations-maintenance-and-rotation.md#8-rag-consistency-checks-dbrag_consistencypy).
 
 ### 8d. Create-Only Tables for `mdq.sqlite`
 
 `scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` creates the `mdq.sqlite` tables, triggers, and index state with `IF NOT EXISTS` statements every time the MDQ service starts; nothing is dropped or rewritten. An existing `mdq.sqlite` is accepted only when each stored definition matches the canonical DDL after normalization — the tables, the FTS5 table, and the three `chunks` trigger bodies — so a name-only match is not acceptance, and a mismatch is refused. The canonical text the stored definitions are compared against has one source, `scripts/shared/mdq_schema.py`, and its shape identity is the value the health body and the execution snapshot publish. `mdq.sqlite` is a derived store: a store older than the supported baseline is recovered by deleting the file and re-indexing the Markdown files (section 8e).
 
-The `chunks_vec` (`rag.sqlite`) and `episodic_events_vec` (`session.sqlite`) tables defined in `db/schema_sql.py` are unrelated to the MDQ schema and are unaffected. `memories_vec` is the legacy name of the session vector table and `db/schema_sql.py` declares no such table.
+The `chunks_vec` (`rag.sqlite`) and `episodic_events_vec` (`session.sqlite`) tables defined in `db/schema_sql.py` are unrelated to the MDQ schema and are unaffected. `memories_vec` is a legacy name ([db_02 section 6](db_02_architecture_and_schema-schema-reference.md#6-sessionsqlite-schema)).
 
 ### 8e. Supported Baseline and Archive-and-Recreate Runbook
 
-This document owns the schema baseline, the change policy, archive-and-recreate, data loss, and rollback; the store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
+This document owns the schema baseline, the change policy, archive-and-recreate, data loss, and rollback; store inventory: [db_08](db_08_active_databases.md).
 
-The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused; `mcp_dedup` classifies its file at open (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) and refuses a store whose identity stamp, as [db_08](db_08_active_databases.md) records it, is missing or drifted, or whose reopened config fingerprint no longer matches the installed store (`identity_mismatch`) — it is never silently recreated empty. The operator archives such a file and the next creation issues a new store generation (see the [db_08](db_08_active_databases.md) runbook). The rule, scoped as [db_08](db_08_active_databases.md) defines it — the platform databases plus the stores outside that scope (`mdq.sqlite` and `mcp_dedup.sqlite`) — is ADR-020 DD-09. The audit store is outside this scope for the shared-fingerprint rule: its schema-mismatch and identity behavior is stated by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and by [db_10](db_10_audit_store.md), which are reached by link here, and no migration rule for it is stated in this document.
+The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused. `mcp_dedup` classifies its file at open and refuses a missing or drifted identity, including a drifted config fingerprint (`identity_mismatch`); it is never silently recreated empty (states: [db_09](db_09_mcp_dedup_and_execution_snapshot.md#store-identity)). The rule, for the platform databases [db_08](db_08_active_databases.md) defines plus the stores outside that scope (`mdq.sqlite` and `mcp_dedup.sqlite`), is ADR-020 DD-09. The audit store is outside this shared-fingerprint rule: its schema-mismatch and identity behavior is stated by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and [db_10](db_10_audit_store.md), and no migration rule for it is stated here.
 
 | Database | Accepted schema | Recovery when not accepted | Owner |
 |---|---|---|---|
@@ -84,11 +83,11 @@ Recreation impact when a database is not accepted (full procedure: [db_07 sectio
 | Database | Data loss possible | Backup before recreation | Rollback |
 |---|---|---|---|
 | `workflow.sqlite` | Yes — task history is not carried over | Required: `rotate_all_dbs()` archives it (db_07 section 11, step 1) | Restore the archived file |
-| `eventbus.sqlite` | Yes — events and delivery state are not carried over | Required: `python -m eventbus.db_tools rotate` archives it (for a shape-mismatched file it keeps the copy but exits non-zero) | Restore the archived file manually; no automated restoration path exists (db_07 section 9) |
-| `mdq.sqlite` | No lasting loss — derived store, rebuilt from the Markdown files | Not required | Restore the archived file, confirm the recreated store is accepted by the shared fingerprint and the re-indexed counts match the Markdown sources, and re-run the re-index (section 8d, db_07 section 11) |
+| `eventbus.sqlite` | Yes — events and delivery state are not carried over | Required: `python -m eventbus.db_tools rotate` archives it (see runbook step 2) | Restore the archived file manually; no automated restoration path exists (db_07 section 9) |
+| `mdq.sqlite` | No lasting loss — derived store, rebuilt from the Markdown files | Not required | Restore the archived file and re-run the re-index, with the acceptance checks in the table above |
 | `session.sqlite` | Yes — sessions and Episodic Memory are lost; the only recovery source is a verified backup | Required: export conversations with `/session export`; `rotate_all_dbs()` archives the file | Restore the archived file |
 | `rag.sqlite` | Yes — the corpus is re-ingested | Required: `rotate_all_dbs()` archives it | Restore the archived file |
-| `mcp_dedup.sqlite` | No lasting loss — disposable cache; its operational state (owner leases) and reconciliation evidence (`call_attempt_history`) are archive-only, so non-retryable tools are rejected until the operator resolves the state | Not required | Operator resolution: `resolve_store` archives the file as `.corrupt-<ts>` and creates a new generation ([db_08](db_08_active_databases.md) runbook) |
+| `mcp_dedup.sqlite` | No lasting loss — disposable cache; its operational state (owner leases) and reconciliation evidence (`call_attempt_history`) are archive-only, so non-retryable tools are rejected until the operator resolves the state | Not required | Operator resolution with `resolve_store` ([db_08](db_08_active_databases.md) runbook) |
 
 Archive-and-recreate runbook (operator procedure; details in [db_07 section 11](db_07_api_and_operations-recovery-and-reference.md#11-db-recreation-procedure)):
 
@@ -104,7 +103,7 @@ How to read a database's current schema without changing it: [DB API and Operati
 
 ## 9. Schema Evolution
 
-Schema evolution rules per database are defined in sections 8 through 8d. A canonical DDL change (workflow `schema_sql.py`, eventbus `schema.sql`, rag/session create-only DDL) lands as a new current shape: databases matching the previous shape stop matching and must be archived and recreated by the operator; there is no registered migration path to bridge shapes. The minimum supported source schema is always the current release (section 8e).
+A canonical DDL change (workflow `schema_sql.py`, eventbus `schema.sql`, rag/session create-only DDL) lands as a new current shape: databases matching the previous shape are refused and must be archived and recreated by the operator (sections 8 and 8e).
 
 ---
 
@@ -146,7 +145,7 @@ The following indicators suggest a need for re-evaluation.
 
 ### Operational Complexity Indicators
 
-- Backups and point-in-time recovery become more complex as file sizes increase.
+- Point-in-time recovery becomes more complex as file sizes increase.
 - Sharing the same DB file across multiple environments is not supported (SQLite is a single-file system).
 - Resolving issues with `/session rag-consistency` becomes harder as scale increases.
 
@@ -181,7 +180,6 @@ Before performing a schema change task, answer all of the following:
 - [ ] Is database recreation required for existing databases? (No migration path exists; recreation is the only recovery)
 - [ ] Is there a possibility of data loss?
 - [ ] Are tests updated to reflect the schema behavior?
-- [ ] Which component is affected: RAG, session, workflow, eventbus, or MDQ?
 
 ## Keywords
 
