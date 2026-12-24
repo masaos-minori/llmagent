@@ -30,7 +30,7 @@ Accepted
 
 ## Summary
 
-The Agent, each MCP server, the RAG ingestion processes, and the EventBus own their own configuration files and read only the files they are permitted to read (see Decision). No new shared configuration file is created, and Secrets are minimally exposed.
+The Agent, each MCP server, the RAG ingestion processes, and the EventBus own their own configuration files and read only the files they are permitted to read (see Decision).
 
 ## Context
 
@@ -111,7 +111,7 @@ File isolation and key validation are separate. File isolation: every process in
 
 ### 1. Primary Reason for Adoption — Security
 
-Minimal exposure of Secrets prevents configuration leakage across process boundaries. The loader rejects a restricted process's attempt to load another process's configuration file, which guards against accidental cross-reading; it does not stop a process from reading other files by other means.
+Minimal exposure of Secrets prevents configuration leakage across process boundaries. The loader rejects a restricted process's attempt to load another process's configuration file, which guards against accidental cross-reading; it is an application-level guard, not an operating-system boundary, and does not stop a process from reading other files by other means.
 
 ### 2. Second Reason for Adoption — Operability
 
@@ -127,7 +127,7 @@ Because each process's configuration is managed independently, data corruption f
 
 - **Advantages:** Centralized configuration management; Duplication of the same values can be avoided
 - **Disadvantages:** Excessive exposure of Secrets; Configuration interdependence; Unclear impact scope of configuration changes; Bloated configuration files
-- **Reason for Rejection:** Rejected to prioritize Security and Operability and to prevent the excessive Secret exposure and configuration interdependence caused by a shared configuration file.
+- **Reason for Rejection:** Security and Operability take priority.
 - **Reconsideration Conditions:** The operational scale grows and centralized configuration management becomes necessary; Introducing an external configuration store makes Secret separation possible
 
 ### Alternative B: Dynamic config resolution at runtime
@@ -141,17 +141,14 @@ Because each process's configuration is managed independently, data corruption f
 
 - **Advantages:** Simple structure; Low complexity
 - **Disadvantages:** Excessive exposure of Secrets; Configuration interdependence; Unclear impact scope of configuration changes; Security risk
-- **Reason for Rejection:** Rejected to prioritize Security and prevent configuration leakage across process boundaries.
+- **Reason for Rejection:** Security takes priority.
 - **Reconsideration Conditions:** The trust boundary changes significantly; The system moves to a single-process configuration
 
 ## Consequences
 
 ### Positive Consequences
 
-- Minimal exposure of Secrets is ensured
-- The impact scope of a configuration change becomes clear
-- Each process's configuration is managed independently
-- Configuration file ownership becomes clear
+- Secret exposure, change impact, and configuration ownership are bounded per process (see Rationale)
 
 ### Negative Consequences
 
@@ -161,18 +158,12 @@ Because each process's configuration is managed independently, data corruption f
 
 ### Operational Consequences
 
-- The existence of each process's configuration file must be confirmed at startup
 - A configuration change requires restarting the owning process, except that fields which the config field registry (`registry/manifests/config_ownership.yaml`) lists as hot-reloadable are applied by the agent process's `/reload` without a restart; fields it lists as startup-only, and every change to another process's configuration file, still require restarting the owning process
 - Incident response requires investigating configuration files
 
 ### Security Consequences
 
-- Trust boundary: privileges are granted only within each process
-- Trust boundary: an MCP server's security settings are read and validated only by that server, and the Agent consumes the posture that server publishes instead of holding a copy of the settings
 - Authentication and authorization: permission decisions based on configuration files
-- Secret handling: follow the principle of minimal exposure
-- The loader check is an application-level guard, not an operating-system boundary
-- Audit Log: `ConfigLoader` emits no configuration-loading audit event
 
 ## Invariants
 
@@ -186,7 +177,7 @@ Because each process's configuration is managed independently, data corruption f
 - EventBus does not call `ConfigLoader.restrict_to()`; it reads `config/eventbus.toml` by default, the operator can override the path through `EVENTBUS_CONFIG_PATH`, and its path handling is described in Implementation Notes.
 - The Agent also reads `config/tool_catalog.toml` as data through `scripts/shared/tool_catalog.py`, outside `ConfigLoader`, so no `ConfigPermissionError` check runs for that read. The catalog is a static ownership and capability registry: it carries static ownership and capability declarations (including the `required_capability` that the ADR-004 startup check uses) and no tunable runtime parameters, and it crosses no import boundary. The per-process ownership contract is unchanged for every other file.
 
-For the Agent, MCP server, crawler, chunk_splitter, and ingester entry points the loader enforces the restriction: each calls `ConfigLoader.restrict_to()` with its own configuration file (the Agent with `agent.toml`, an MCP server with its `own_config_file`, the other three with their own files), no environment variable disables the restriction, and reading a non-permitted file is rejected.
+The Agent, MCP server, crawler, chunk_splitter, and ingester entry points each call `ConfigLoader.restrict_to()` with their own configuration file (the Agent with `agent.toml`, an MCP server with its `own_config_file`), and no environment variable disables the restriction.
 
 The Audit Writer entry points (`scripts/audit_store/writer_main.py` and `scripts/audit_store/maintenance_cli.py`) restrict the loader to `audit_writer.toml` and read that file with `tomllib`, so the operator can override its path through `AUDIT_WRITER_CONFIG_PATH` while any other `ConfigLoader` read in those processes is rejected. The database entry points `scripts/db/create_schema.py` and `scripts/db/recovery_drill.py` restrict the loader to `agent.toml` (`tests/audit_store/test_entry_point_config_isolation.py`, `tests/db/test_entry_point_config_isolation.py`).
 
@@ -243,8 +234,7 @@ Not applicable (this ADR defines no retry policy of its own)
 
 ### Deployment Validation
 
-- Check the SHA256 checksum of `config/workflows/default.json` before and after deployment (`deploy/deploy.sh`)
-- Whether the deployed configuration files match the source (deploy/deploy.sh verifies the workflow definition `config/workflows/default.json` by SHA256 before and after deployment; per-process `*.toml` files are copied without a checksum)
+- Whether the deployed configuration files match the source: `deploy/deploy.sh` verifies the workflow definition `config/workflows/default.json` by SHA256 before and after deployment; per-process `*.toml` files are copied without a checksum
 
 ### Runtime Monitoring
 
@@ -260,7 +250,6 @@ Not applicable (this ADR defines no retry policy of its own)
 
 - EventBus does not call `ConfigLoader.restrict_to()`, so no `ConfigLoader` permission check runs for it. `get_config_path()` in `scripts/eventbus/config.py` returns the `EVENTBUS_CONFIG_PATH` operator override when set and the default path otherwise; `load_config()` does not itself restrict the path, and `tests/eventbus/test_eventbus_config.py` locks both call sites in `scripts/eventbus/app.py` to pass `get_config_path()`.
 - The Agent calls `ConfigLoader.restrict_to("agent.toml")` in `AgentContext.create()` (`scripts/agent/context.py`); `AgentContext.__init__` takes an already-loaded configuration and performs no I/O.
-- The required-file/required-key table in the Per-Process Required Files and Keys subsection of Decision lets operators audit configuration completeness without reading dataclass definitions.
 - `scripts/shared/tool_catalog.py` reads `config/tool_catalog.toml` with `tomllib` directly (the Exceptions entry for the catalog). No test pins the single-reader contract; the tests that exercise the catalog read patch the shared reader symbol at each call site (`tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`). The two readiness call sites resolve the catalog through the shared `required_capability_or_none` helper, so their tests patch the shared reader through that helper (`tests/agent/test_http_lifecycle_health_check.py`, `tests/agent/test_startup_mcp_starter.py`).
 
 ## Known Deviations
@@ -332,24 +321,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
+All acceptance conditions are met except the unchecked items below (no Known Issue is open for implementation discrepancies; the `config/tool_catalog.toml` read is an approved Exception).
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
 - [ ] Each Invariant has a corresponding Verification (INV-04 is Partial; see the Verification section for the covered configuration-key boundary, empty-token startup failure, and control-path closure, and for the remaining Agent-side MCP transport gap)
 - [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial: automated evidence covers the three boundary tests named in the Verification section; the remaining Agent-side MCP transport paths that could carry server-owned settings are not covered)
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues (no open discrepancy remains; the `config/tool_catalog.toml` read is an approved Exception)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas

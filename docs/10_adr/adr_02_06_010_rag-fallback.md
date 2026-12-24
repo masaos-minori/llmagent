@@ -29,7 +29,7 @@ Withdrawn
 
 ADR-010 contributes no authority target and no edge in `config/adr_authority.toml`, so it intentionally has no node in the generated graph sections of `adr_01_index.md` (ADR-016 status rules: a Withdrawn ADR owns no decision target or non-`Reference` edge).
 
-RAG is reached only through the rag-pipeline MCP server over the common MCP transport, and no remote delegation or fallback to another execution path exists. The text below remains as the record of the withdrawn decision. The corpus-identity passages (Decision Details 11 and 14, the two identity rows of the failure-outcome table, INV-09, one Negative Consequence, and one Review Trigger) are marked as withdrawn history and written in the past tense. The whole text below this section is that record: it carries no normative authority and states no current rule, obligation, or applicability.
+RAG is reached only through the rag-pipeline MCP server over the common MCP transport, and no remote delegation or fallback to another execution path exists. The text below remains as the record of the withdrawn decision. The whole text below this section is that record: it carries no normative authority and states no current rule, obligation, or applicability.
 
 ## Summary
 
@@ -312,22 +312,4 @@ This ADR's former `Accepted` status used the task-level approval decision define
 
 Acceptance conditions and their current state.
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues (no confirmed deviations)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Invariant coverage gaps are listed in Verification > Manual Review.

@@ -29,7 +29,7 @@ Accepted
 
 ## Summary
 
-This ADR fixes how a damaged or mismatched SQLite store is handled: the safety boundary for recovery from physical corruption (ADR-020 DD-01 to ADR-020 DD-08) and the schema-mismatch rule (ADR-020 DD-09). The stores, their ownership, backup, retention, and capacity policy are owned by [ADR-008](adr_02_05_008_db-sqlite-store-separation.md). These decisions were ADR-008 decisions until the split of 2026-12-24.
+This ADR fixes how a damaged or mismatched SQLite store is handled: the safety boundary for recovery from physical corruption (ADR-020 DD-01 to ADR-020 DD-08) and the schema-mismatch rule (ADR-020 DD-09). The stores, their ownership, backup, retention, and capacity policy are owned by [ADR-008](adr_02_05_008_db-sqlite-store-separation.md).
 
 ## Context
 
@@ -41,7 +41,7 @@ Without an explicit safety contract, recovery across several SQLite files is dan
 
 - Single host with multiple processes execution
 - operator-restore is currently a manual, operator-initiated CLI operation, not an automatic process at startup
-- `rag.sqlite` and `session.sqlite` are recreated on a schema change (recreate policy). `workflow.sqlite` and `eventbus.sqlite` follow the same current-only policy: the startup gate accepts only the current canonical schema, refuses any file whose shape does not match the current canonical schema by the shared fingerprint, and a refused file is archived and recreated by the operator (see `db_03_architecture_and_schema-migration-and-scaling.md` section 8). Migration mechanism design and schema-version mappings are out of scope for this ADR; no migration mechanism exists.
+- Every store follows the current-only schema policy of ADR-020 DD-09 (see `db_03_architecture_and_schema-migration-and-scaling.md` section 8). Migration mechanism design and schema-version mappings are out of scope for this ADR; no migration mechanism exists.
 
 ## Assumptions
 
@@ -168,8 +168,7 @@ Not applicable. physical-recovery is designed as a Fail-Closed domain. When in d
 
 ### Retry Policy
 
-- No automatic retry of recovery
-- operator-restore is a single, operator-initiated attempt; no automatic retry loop
+- No automatic retry of recovery: operator-restore is a single, operator-initiated attempt
 
 ### Fallback Policy
 
@@ -178,7 +177,7 @@ Not applicable (no Fallback exists: a failed restore or an unclassifiable failur
 ## Data Ownership and Persistence
 
 - **System of Record**: defined by ADR-008; this ADR owns no data
-- **Recovery Source**: for `rag.sqlite`/`session.sqlite`, verified backup files supplied by the operator. `workflow.sqlite`/`eventbus.sqlite` are not subject to automatic restore and are handled manually by the operator. `mcp_dedup.sqlite` is recreated empty by the operator and `mdq.sqlite` is rebuilt from the Markdown files; neither has a backup source.
+- **Recovery Source**: per store, see the Recovery Policy Matrix (Supported recovery source)
 
 ## Verification
 
@@ -211,8 +210,6 @@ Not applicable (no Fallback exists: a failed restore or an unclassifiable failur
 ## Implementation Notes
 
 - `recover_corruption()` rejects `workflow` with `no_recovery_allowed` and `eventbus` with `unsupported_target` (the Event Bus service owns `eventbus.sqlite`; `DbConfig` has no path for it), both before any integrity check, classifies the other targets through `_run_integrity_check()` and `_classify_error()`, and restores from a verified backup through `_restore_from_backup()`.
-
-See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
@@ -257,24 +254,4 @@ N/A: no known deviation is registered for these decisions.
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Invariant verification gaps are listed under Verification > Manual Review.

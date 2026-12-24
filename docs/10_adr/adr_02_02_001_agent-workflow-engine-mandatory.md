@@ -91,7 +91,7 @@ This system executes tasks planned by the LLM. Some tools have side effects, som
 
 ### 1. Primary Reason for Adoption — Correctness
 
-Every operation with side effects must be traceable (see Context). A direct execution path makes auditing and recovery difficult.
+Every operation with side effects must be traceable (see Context). A direct execution path does not provide that.
 
 ### 2. Second Reason for Adoption — Recoverability
 
@@ -103,7 +103,7 @@ Tool execution should not depend solely on the LLM conversation state. Workflow 
 
 ### 4. Why the Workflow Has No Approval Stage
 
-An approval stage placed after the `execute` stage cannot prevent anything: when it is reached, every Tool of the turn has already run, and rejecting only halts the Task without reverting its effects. Nothing runs only after approval, because the `verify` stage records the turn end. Requiring an approval on every turn also trains operators to approve without reading, which weakens the tool-level approval that does prevent operations. Approval is therefore decided only before a Tool executes, and the decision is traced through the audit log.
+An approval stage placed after the `execute` stage cannot prevent anything: when it is reached, every Tool of the turn has already run, and rejecting only halts the Task without reverting its effects. Nothing runs only after approval, because the `verify` stage records the turn end. Requiring an approval on every turn also trains operators to approve without reading, which weakens the tool-level approval that does prevent operations.
 
 ## Alternatives Considered
 
@@ -111,7 +111,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 
 - **Advantages:** Simple structure; reduced overhead for low-risk operations
 - **Disadvantages:** Auditing and recovery become difficult; no persistent state for retry logic; partially completed tasks cannot be inspected
-- **Reason for Rejection:** To prioritize Correctness and Recoverability and to ensure auditability and recoverability.
+- **Reason for Rejection:** To prioritize Correctness and Recoverability and to ensure auditability.
 - **Reconsideration Conditions:** Audit requirements are significantly relaxed; Recoverability is no longer needed
 
 ### Alternative B: Optional workflow mode
@@ -146,20 +146,16 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 
 ### Positive Consequences
 
-- Every operation with side effects is traceable
 - Human approval is requested only where it can prevent an operation, and turns without side effects complete without operator action
 - Retry and idempotency behavior are managed centrally
-- Partially completed tasks can be inspected
-- Persistent task and attempt state required for recovery is available
+- Partially completed tasks can be inspected, and the persisted task and attempt state supports recovery
 - Workflow failures are treated as platform failures
-- Workflow events, tool-level approval decisions, and error events are logged
 
 ### Negative Consequences
 
-- Deployment requires the workflow definition file, and startup fails when workflow artifacts are missing (INV-01)
-- The workflow schema must be initialized before service startup
+- Deployment requires the workflow definition file and an initialized workflow schema before service startup (INV-01, INV-06)
 - Simple chat and tool-based tasks share the same execution control plane
-- Startup requires checking consistency between the workflow definition file and the DB Schema, and incident response requires investigating workflow state
+- Incident response requires investigating workflow state
 - There is no human checkpoint for the combined result of a turn; reviewing a turn relies on the audit log, and no command presents the combined result of a turn
 
 ## Invariants
@@ -184,9 +180,9 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 | Startup-failure test when the workflow definition is invalid | INV-05 | Integration | Yes | `tests/agent/test_startup_workflow_preflight.py::TestComponentInitializerWorkflowPreflight::test_aborts_on_invalid_workflow_json`, `tests/agent/test_repl_health.py::TestCheckWorkflowDefinition` |
 | Startup-failure test when the required DB Schema is inconsistent | INV-06 | Integration | Yes | `tests/agent/test_startup_workflow_preflight.py::TestComponentInitializerWorkflowPreflight::test_aborts_on_invalid_workflow_schema`, `tests/agent/test_repl_health.py::TestCheckWorkflowSchema` |
 | Test that no external state-change path bypasses the Workflow Engine | INV-02 | Regression | Yes | `tests/agent/workflow/test_no_workflow_bypass.py::TestNoCallPathOutsideTheEngine`. Recorded scope: the tool-execution and LLM-turn chain (`handle_llm_turn`, `LLMTurnRunner`, `execute_all_tool_calls`); slash commands and MCP lifecycle start and stop are allowlisted. The allowlist is data in the test, so a scope amendment changes data only. |
-| `test_execute_success_verify_failure_marks_task_failed` (confirms that when verify fails after a successful execute, the task state becomes `failed`, not `completed`) | INV-03 | Unit | Yes | `tests/agent/workflow/test_workflow_engine.py::TestRunStageWithRetryGeneralization::test_execute_success_verify_failure_marks_task_failed` |
+| A verify failure after a successful execute marks the task `failed`, not `completed` | INV-03 | Unit | Yes | `tests/agent/workflow/test_workflow_engine.py::TestRunStageWithRetryGeneralization::test_execute_success_verify_failure_marks_task_failed` |
 | Optimistic-locking and recovery behavior test for `recover_stale_attempts()`, including guarded task reconciliation (`tasks_reconciled` counts reconciled `running` orphan tasks to `failed` and never reconciles `halted`/`completed` or live-attempt tasks) | INV-07 | Unit | Yes | `tests/agent/workflow/test_state_store.py`, `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_stale_recovery_lease.py` |
-| `test_begin_stage_if_new_idempotent` (confirms that a double start of `begin_stage_if_new()` with the same event_id is rejected, passing) | INV-08 | Unit | Yes | `tests/agent/workflow/test_workflow_stage_persistence.py` |
+| A double start of `begin_stage_if_new()` with the same event_id is rejected | INV-08 | Unit | Yes | `tests/agent/workflow/test_workflow_stage_persistence.py` |
 | The loader rejects a workflow definition that contains the `require_approval` key, for any value | INV-10 | Unit | Yes | `tests/agent/workflow/test_workflow_loader.py::TestRequireApprovalKeyRejected` |
 | A tool-level approval decision, approved or denied, is written as a `tool_approval` event with the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id` | INV-11 | Unit | Yes | `tests/agent/test_tool_audit.py::TestAuditApprovalInv11` |
 
@@ -220,12 +216,10 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 
 - Startup preflight checks for the workflow definition file and the workflow DB schema run before `Orchestrator` construction and abort startup on failure (Explicit in code — `scripts/agent/startup_component_init.py`).
 - `Orchestrator` construction raises when the workflow definition fails to load, so no fallback mode exists; turns are routed only through the `WorkflowEngine` built from that definition (Explicit in code — `scripts/agent/orchestrator.py`; verified by `tests/agent/test_orchestrator.py::TestWorkflowLoadFailureIsFatal`).
-- The workflow has no approval stage and `workflow.sqlite` has no `approvals` table. A task is complete only after its `verify` stage runs (Explicit in code — `scripts/db/schema_sql.py` workflow schema DDL).
+- `workflow.sqlite` has no `approvals` table. A task is complete only after its `verify` stage runs (Explicit in code — `scripts/db/schema_sql.py` workflow schema DDL).
 - The `tool_approval` audit event is written only inside a workflow context, which guarantees INV-11's workflow linkage (Explicit in code — `scripts/agent/tool_audit.py`).
 - "The audit log" in Decision Detail 10 and INV-11 is written through the Audit Writer boundary of ADR-018 (implemented; see `docs/41_db/db_10_audit_store.md`), and the content rule of INV-11 stays as stated here.
 - Invariant IDs are not contiguous: `INV-04`, `INV-09`, and `INV-12` are absent from the list. The present IDs are stable and referenced by the invariant verification matrix in `adr_01_index.md`; do not renumber them.
-
-See Implementation References for the file/symbol list.
 
 ## Known Deviations
 
@@ -289,20 +283,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] Verifiable Invariants are defined
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined (the task-level approval decision defined by `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard is used as acceptance evidence; no individual Approval Record [approver, approval date, approval reference] has been created)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.

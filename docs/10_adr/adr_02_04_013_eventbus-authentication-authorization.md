@@ -33,34 +33,32 @@ Accepted
 
 ## Summary
 
-EventBus API establishes a fail-closed security boundary by adding Bearer-token authentication resolved by per-route dependencies, a five-role authorization model (publisher/consumer/operator/monitoring/admin) bound to caller identity, Consumer routes limited to Consumer-scoped principals bound to explicit `consumer_id` and topic authorizations (the shared `auth_token` and `admin_token` hold no Consumer role and have no Consumer bypass), structured audit logging of authorization failures and privileged actions, and fail-closed configuration-key validation — while leaving the already-strict loopback-only bind enforcement untouched.
+This ADR establishes a fail-closed security boundary for the EventBus API: Bearer-token authentication, a five-role authorization model bound to caller identity, per-consumer and per-topic authorization on Consumer routes, audit logging, and fail-closed configuration validation. Loopback-only binding enforcement is left unchanged.
 
 ## Context
 
 ### Problem
 
-EventBus routes in `scripts/eventbus/` are intended to authenticate callers by Bearer token and authorize them by role. Roles are resolved by per-route dependencies and the HTTP middleware only assigns a request ID. Startup rejects a `consumer_token` configured without `consumer_authorization`. The accepted design admits to Consumer routes only a principal that holds the Consumer role and explicit `consumer_id` and topic authorizations; the shared `auth_token` and `admin_token` hold no Consumer role. `require_consumer_identity` rejects any principal without the Consumer role or without explicit bindings, and an empty `consumer_authorization` mapping resolves to deny-all. `load_config()` enforces fail-closed validation for unknown keys, missing required keys, and wrong-type keys, implemented locally, not via `ConfigLoader`.
+The EventBus routes in `scripts/eventbus/` need caller authentication and role-based authorization: loopback-only binding alone does not limit which caller performs an action, or as which consumer, and configuration mistakes must not be accepted silently.
 
 ### Current State
 
-`attach_request_id_middleware(app)` (request-ID assignment only) is attached in `scripts/eventbus/app.py`. Each route is registered once, by its route module's router, with `Depends(require_role(...))` on that handler. Consumer routes (/subscribe, /ack, /nack) also authorize the `(consumer_id, topic)` pair: /subscribe in a dependency, /ack and /nack in the handler.
+Each route is registered once, by its route module's router, with `Depends(require_role(...))` on that handler. Consumer routes (/subscribe, /ack, /nack) also authorize the `(consumer_id, topic)` pair: /subscribe in a dependency, /ack and /nack in the handler. `attach_request_id_middleware(app)` is attached in `scripts/eventbus/app.py`.
 
 ### Constraints
 
 - The `.importlinter` `eventbus-is-isolated` contract forbids importing `agent`/`mcp_servers`/`rag`/`db` from `eventbus` — confirmed via `PYTHONPATH=scripts uv run lint-imports`, contract `KEPT`.
 - The existing `scripts/mcp_servers/server.py::attach_auth_middleware()` and `scripts/audit_store/events.py::AuditEvent` patterns must be mirrored conceptually but reimplemented locally, not imported.
-- EventBus configuration loading uses `scripts/shared/config_loader.py`'s `ConfigLoader` without `restrict_to()` (ADR-002 already documented and accepted this local-invariant exception); validating keys through a `ConfigLoader`-based schema is not adopted here.
-- Loopback-only binding (`EventBusConfig.__post_init__`, `_LoopbackVerifyingServer`) is already implemented; this ADR does not re-implement or weaken it.
+- EventBus configuration loading uses `scripts/shared/config_loader.py`'s `ConfigLoader` without `restrict_to()` (ADR-002 documents and accepts this local-invariant exception).
 
 ### Caller model status
 
-The EventBus is intentionally kept in service (keep decision recorded in `adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`, repository owner instruction 2026-11-09); its producers and consumers are not yet defined, and the component that will define them together with the integration timing are a marked pending item — "maintainer decision (pending)" — registered through `governance_03_issue-and-uncertainty-management.md` (NC-003). Until that item is resolved, no producer or consumer is named, and any first publisher or consumer client of any kind activates `Review Triggers` item 1 and must authenticate and authorize under this ADR's contract.
+The EventBus is kept in service without defined producers or consumers (ADR-006 Decision Detail 14). The component that will define them and the integration timing are a marked pending item — "maintainer decision (pending)" — registered through `governance_03_issue-and-uncertainty-management.md` (NC-003). Until that item is resolved, no producer or consumer is named, and any first publisher or consumer client of any kind activates `Review Triggers` item 1 and must authenticate and authorize under this ADR's contract.
 
 ## Assumptions
 
 - "Privileged replay" means all `/replay` calls require operator permission (all replay is treated as an operator action).
 - The token is stored in config as a `${ENV:VAR_NAME}` reference resolved at configuration load time, before any token value is validated (`scripts/shared/config_utils.py` `resolve_env_ref()`), following the existing `auth_token = "${ENV:...}"` convention used by every `*_mcp_server.toml` file; the MCP token convention is recorded in ADR-017 (`adr_02_03_017_mcp-authentication.md`).
-- Empty/missing `auth_token` must fail closed at startup.
 
 ## Decision
 
@@ -130,14 +128,13 @@ The EventBus is intentionally kept in service (keep decision recorded in `adr_02
 
 - Re-implementing or weakening loopback-only binding (`EventBusConfig.__post_init__`, `_LoopbackVerifyingServer`) — already implemented; a regression test confirms it.
 - Transactional ACK/offset redesign, backpressure handling, and DLQ requeue redesign — each outside this ADR's scope.
-- Migrating EventBus configuration loading to `scripts/shared/config_loader.py`'s `ConfigLoader` for key validation — not adopted (ADR-002 documents a local-invariant exception).
 - Choosing between static bearer token / rotatable service token / mutual TLS / reverse-proxy authentication — static bearer token is adopted.
 
 ## Rationale
 
 ### 1. Correctness / Security
 
-An HTTP API with no authentication or authorization is exposed to unrestricted access regardless of loopback-only binding. Adding authentication identifies the caller; adding authorization limits what they can do. Fail-closed configuration validation prevents silent misconfiguration.
+An HTTP API with no authentication or authorization is exposed to unrestricted access regardless of loopback-only binding. Fail-closed configuration validation prevents silent misconfiguration.
 
 ### 2. Defense in Depth
 
@@ -169,15 +166,12 @@ The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py
 
 - **Advantages:** Consistent configuration validation across the project; centralized schema management.
 - **Disadvantages:** Key validation through a `ConfigLoader`-based schema conflicts with the local-invariant exception ADR-002 documents (EventBus loads its configuration through `ConfigLoader` without `restrict_to()`).
-- **Reason for Rejection:** ADR-002 documents the exception. Equivalent fail-closed validation is implemented locally in `load_config()` instead.
+- **Reason for Rejection:** Equivalent fail-closed validation is implemented locally in `load_config()` instead.
 
 ## Consequences
 
 ### Positive Consequences
 
-- EventBus API has a fail-closed security boundary with authentication and authorization.
-- Clear separation of concerns between roles (publisher/consumer/operator/monitoring/admin).
-- Audit trail for security events without recording secrets.
 - Configuration typos and unknown keys are rejected rather than silently accepted.
 - Consumer identity binding is an exception-free contract, so a token distribution mistake does not lead directly to Consumer state changes.
 - ACK, NACK, offset, and DLQ delivery integrity is strengthened, and no manual-review ban on distributing superuser tokens is needed.
@@ -185,7 +179,6 @@ The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py
 ### Negative Consequences
 
 - Reimplementation of Bearer-token and audit patterns locally (cannot import from `mcp_servers` per isolation contract); risk of silent behavioral drift between implementations over time.
-- Requires `auth_token` to be populated in `config/eventbus.toml` before deployment.
 - Added complexity in route handlers for identity binding checks.
 - A deployment that uses a shared token alone on Consumer routes is no longer compatible; every Consumer process needs a dedicated Consumer credential with an explicit mapping, and an administrator who operates on Consumer state also needs a separate Consumer-scoped credential.
 
@@ -198,7 +191,7 @@ The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py
 ### Operational Consequences
 
 - Operators must populate `auth_token` in `config/eventbus.toml` before starting; an empty/missing token causes startup failure (see Failure Policy).
-- Operators configure a per-role token for each caller (see Decision Details #1); each Consumer process uses its own `consumer_tokens` entry (or `consumer_token` when there is only one consumer) with an explicit `consumer_authorization` mapping, and a Publisher process uses a `publisher_token`.
+- Operators configure a per-role token for each caller (see Decision Details #1 and #6); a Publisher process uses a `publisher_token`.
 
 ### Security Consequences
 
@@ -241,7 +234,7 @@ Not applicable — a rejected request MUST be reported as rejected, not silently
 
 ## Data Ownership and Persistence
 
-There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. In the current implementation each audit record is one structured JSON line emitted per call through the EventBus process logger (`scripts/eventbus/audit.py`); it is an operational log record, not EventBus data (ADR-006 INV-18), and INV-05's requirement for no secret logging covers it. The Audit Writer of ADR-018 is implemented, but EventBus does not write through it.
+There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. Ownership and restart reconstruction of runtime authorization state, and the standing of audit records, are defined by Decision Details #15 to #17. In the current implementation each audit record is one structured JSON line emitted per call through the EventBus process logger (`scripts/eventbus/audit.py`); it is an operational log record, not EventBus data (ADR-006 INV-18), and INV-05's requirement for no secret logging covers it. The Audit Writer of ADR-018 is implemented, but EventBus does not write through it.
 
 ## Verification
 
@@ -249,18 +242,18 @@ There is no persistent authorization database: this ADR governs a control-flow a
 
 | Test | Verifies | Type | Blocking | Implementation |
 |---|---|---|---|---|
-| Unauthenticated requests to protected routes return 401 (`test_publish_without_token`, `test_subscribe_without_token`, etc.) | INV-01 | Integration | Yes (the fixture-app tests are complemented by `TestProductionRouteWiring`, which checks the production app's route dependencies and the 401/403/200 behavior of `/health` and `/publish`) | `tests/eventbus/test_eventbus_auth.py::TestPublishAuth::test_publish_without_token`, `tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_without_token`, `tests/eventbus/test_eventbus_auth.py::TestProductionRouteWiring` |
-| Wrong-role caller rejected on restricted routes (`test_subscribe_as_wrong_role`, `test_nack_with_publisher_token_is_rejected`, `test_dlq_list_with_publisher_token_is_rejected`, `test_dlq_requeue_with_publisher_token_is_rejected`, `test_replay_with_publisher_token_is_rejected`) | INV-03 (operator-gated routes) | Integration | Yes | `tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_as_wrong_role`, `tests/eventbus/test_eventbus_auth.py::TestNackAuth::test_nack_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestDlqListAuth::test_dlq_list_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestDlqRequeueAuth::test_dlq_requeue_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestReplayAuth::test_replay_with_publisher_token_is_rejected` |
-| consumer topic restriction is enforced and returned by `require_consumer_identity` (`test_non_empty_topic_restriction_is_enforced_and_returned`) | INV-02 (topic access) | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestRequireConsumerIdentityTopicSemantics::test_non_empty_topic_restriction_is_enforced_and_returned` |
-| empty `consumer_authorization` mapping resolves to deny-all and reject every `consumer_id` (`test_empty_mappings_deny_all_consumers`) | INV-02 empty-mapping case | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestFailClosedConsumerAuthorization::test_empty_mappings_deny_all_consumers` |
-| `load_config()` rejects an empty `auth_token` (`test_load_config_rejects_empty_auth_token`) | Decision Details #7 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_empty_auth_token` |
-| `load_config()` rejects unknown TOML keys (`test_load_config_rejects_unknown_key`) | INV-04 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_unknown_key` |
-| `load_config()` rejects wrong-type keys (`test_load_config_rejects_wrong_type`) | INV-04 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_wrong_type` |
-| `EventBusConfig(host="0.0.0.0", ...)` raises ValueError (`test_non_loopback_host_raises_value_error`) | INV-06 | Regression | Yes | `tests/eventbus/test_eventbus_config.py::test_non_loopback_host_raises_value_error` |
-| audit records do not include token values (`test_no_credential_leakage_in_audit_records`) | INV-05 | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestAuditRecordValidation::test_no_credential_leakage_in_audit_records` |
-| `auth_token` and `admin_token` receive 403 on Subscribe, ACK, and NACK, and hold no Consumer or Publisher role (`TestSharedAndAdminTokensHaveNoConsumerBypass::test_subscribe_ack_and_nack_return_403`, `test_shared_and_admin_tokens_have_no_consumer_bypass`) | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestSharedAndAdminTokensHaveNoConsumerBypass::test_subscribe_ack_and_nack_return_403`, `tests/eventbus/test_eventbus_auth.py::TestFailClosedConsumerAuthorization::test_shared_and_admin_tokens_have_no_consumer_bypass` |
-| a Consumer token with an authorized `consumer_id` succeeds; an unauthorized `consumer_id` or topic returns 403; an empty `consumer_authorization` mapping denies every `consumer_id`; a principal without a topic binding is rejected (`TestConsumerPrincipalBinding`, `test_principal_without_topic_binding_is_rejected`) | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestConsumerPrincipalBinding`, `tests/eventbus/test_eventbus_auth.py::TestRequireConsumerIdentityTopicSemantics::test_principal_without_topic_binding_is_rejected` |
-| a rejected ACK or NACK leaves delivery state, offset, failure count, and DLQ state unchanged (`TestSharedAndAdminTokensHaveNoConsumerBypass::test_rejected_ack_and_nack_change_no_delivery_state`) | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestSharedAndAdminTokensHaveNoConsumerBypass::test_rejected_ack_and_nack_change_no_delivery_state` |
+| Unauthenticated requests to protected routes return 401 | INV-01 | Integration | Yes (the fixture-app tests are complemented by `TestProductionRouteWiring`, which checks the production app's route dependencies and the 401/403/200 behavior of `/health` and `/publish`) | `tests/eventbus/test_eventbus_auth.py::TestPublishAuth::test_publish_without_token`, `tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_without_token`, `tests/eventbus/test_eventbus_auth.py::TestProductionRouteWiring` |
+| Wrong-role caller rejected on restricted routes | INV-03 (operator-gated routes) | Integration | Yes | `tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_as_wrong_role`, `tests/eventbus/test_eventbus_auth.py::TestNackAuth::test_nack_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestDlqListAuth::test_dlq_list_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestDlqRequeueAuth::test_dlq_requeue_with_publisher_token_is_rejected`, `tests/eventbus/test_eventbus_auth.py::TestReplayAuth::test_replay_with_publisher_token_is_rejected` |
+| consumer topic restriction is enforced and returned by `require_consumer_identity` | INV-02 (topic access) | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestRequireConsumerIdentityTopicSemantics::test_non_empty_topic_restriction_is_enforced_and_returned` |
+| empty `consumer_authorization` mapping resolves to deny-all and reject every `consumer_id` | INV-02 empty-mapping case | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestFailClosedConsumerAuthorization::test_empty_mappings_deny_all_consumers` |
+| `load_config()` rejects an empty `auth_token` | Decision Details #7 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_empty_auth_token` |
+| `load_config()` rejects unknown TOML keys | INV-04 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_unknown_key` |
+| `load_config()` rejects wrong-type keys | INV-04 | Unit | Yes | `tests/eventbus/test_eventbus_config.py::test_load_config_rejects_wrong_type` |
+| `EventBusConfig(host="0.0.0.0", ...)` raises ValueError | INV-06 | Regression | Yes | `tests/eventbus/test_eventbus_config.py::test_non_loopback_host_raises_value_error` |
+| audit records do not include token values | INV-05 | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestAuditRecordValidation::test_no_credential_leakage_in_audit_records` |
+| `auth_token` and `admin_token` receive 403 on Subscribe, ACK, and NACK, and hold no Consumer or Publisher role | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestSharedAndAdminTokensHaveNoConsumerBypass::test_subscribe_ack_and_nack_return_403`, `tests/eventbus/test_eventbus_auth.py::TestFailClosedConsumerAuthorization::test_shared_and_admin_tokens_have_no_consumer_bypass` |
+| a Consumer token with an authorized `consumer_id` succeeds; an unauthorized `consumer_id` or topic returns 403; an empty `consumer_authorization` mapping denies every `consumer_id`; a principal without a topic binding is rejected | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestConsumerPrincipalBinding`, `tests/eventbus/test_eventbus_auth.py::TestRequireConsumerIdentityTopicSemantics::test_principal_without_topic_binding_is_rejected` |
+| a rejected ACK or NACK leaves delivery state, offset, failure count, and DLQ state unchanged | INV-02, INV-07 | Integration | Yes | `tests/eventbus/test_eventbus_consumer_authorization.py::TestSharedAndAdminTokensHaveNoConsumerBypass::test_rejected_ack_and_nack_change_no_delivery_state` |
 | One-generation publish: no empty-map window during principal map rebuild | Decision Details #9 (one-generation invariant) | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestAtomicPublishAndFailedRebuild::test_atomic_publish_no_empty_map_window` |
 | Failed rebuild preserves previous generation's principals | Decision Details #9 (failed rebuild keeps the previous generation) | Unit | Yes | `tests/eventbus/test_eventbus_auth.py::TestAtomicPublishAndFailedRebuild::test_failed_rebuild_preserves_previous_generation` |
 | Every operator and consumer route rejects a missing or unknown token with 401 and a wrong role with 403 | INV-01, INV-03 | Integration | Yes | `tests/eventbus/test_eventbus_route_registry.py::test_operator_route_rejects_missing_unknown_and_wrong_role`, `tests/eventbus/test_eventbus_route_registry.py::test_consumer_route_rejects_missing_token_and_wrong_role` |
@@ -275,11 +268,9 @@ There is no persistent authorization database: this ADR governs a control-flow a
 
 ## Implementation Notes
 
-See Implementation References for the current file/symbol list.
+A subscribe request without `topic` is narrowed to the topics granted to its `consumer_id`.
 
-A Consumer principal holds explicit (consumer_id, topic) grants built from `consumer_authorization`; a pair that is not listed is rejected with HTTP 403. A subscribe request without `topic` is narrowed to the topics granted to its `consumer_id`.
-
-TTL behavior is pinned by `tests/eventbus/test_authz_generation_ttl.py`. The baseline hash covers only the `(consumer_id, topic)` pairs, so expiries never change it. Expiries live only in the in-force generation, so a restart publishes the baseline with none. An update keeps the expiry of a pair it carries over, and `ttl_seconds` applies only to pairs it newly grants. The sweep changes runtime state only: a pair that `config/eventbus.toml` lists, removed and re-granted with a TTL, is removed at expiry and returns on restart.
+TTL behavior is pinned by `tests/eventbus/test_authz_generation_ttl.py`. The baseline hash covers only the `(consumer_id, topic)` pairs, so expiries never change it. Expiries live only in the in-force generation, so a restart publishes the baseline with none. The sweep changes runtime state only: a pair that `config/eventbus.toml` lists, removed and re-granted with a TTL, is removed at expiry and returns on restart.
 
 ## Known Deviations
 
@@ -334,22 +325,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined (the task-level approval decision defined by `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard is used as acceptance evidence; no individual Approval Record [approver, approval date, approval reference] has been created)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. The Owner and required Reviewers are defined through the task-level approval decision of `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard, used as acceptance evidence; no individual Approval Record (approver, approval date, approval reference) has been created.

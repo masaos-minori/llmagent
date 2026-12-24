@@ -95,7 +95,7 @@ When each layer takes over judgments beyond its own scope, judgments become dist
 
 ### 3. Third Reason for Adoption — Auditability
 
-The mandatoriness and uniqueness of the Workflow Engine defined by ADR-001 are a discipline for the layer that the Workflow Engine manages. By likewise clarifying the responsibilities of the other layers (in-turn coordination, LLM/Tool round-trips, single Tool execution, safety of external operations), this ADR increases the auditability of the Agent control plane as a whole.
+The mandatoriness and uniqueness of the Workflow Engine defined by ADR-001 are a discipline for the layer that the Workflow Engine manages. By likewise clarifying the responsibilities of the other layers, this ADR increases the auditability of the Agent control plane as a whole.
 
 ## Alternatives Considered
 
@@ -118,7 +118,6 @@ The mandatoriness and uniqueness of the Workflow Engine defined by ADR-001 are a
 ### Positive Consequences
 
 - Each component's scope of responsibility is made explicit, making it easier to avoid duplicating or taking over judgments across layers in new implementations
-- The mandatoriness and uniqueness of the Workflow Engine defined by ADR-001 are complemented consistently for the other layers
 
 ### Negative Consequences
 
@@ -161,11 +160,11 @@ Not applicable.
 - When adding a new component, or during code review of a change that alters the scope of responsibility of the Orchestrator/LlmTurnExecutor/ToolExecutor/MCP Server, confirm consistency with this ADR's responsibility boundaries
 - When new Agent-side code inspects MCP server configuration or re-implements a server-side safety decision, review it against INV-03; the known re-implementation surface is already gated automatically by `TestNoServerSideSafetyReimplementation` (`tests/agent/test_orchestrator.py`)
 
-INV-01 has no automated test and depends only on code review (Manual Review). INV-03 is gated by `TestNoServerSideSafetyReimplementation` (`tests/agent/test_orchestrator.py`, source-boundary scan) and additionally reviewed when new Agent-side code touches server-side safety decisions.
+INV-01 has no automated test and depends only on code review (Manual Review).
 
 ## Implementation Notes
 
-`Orchestrator` constructs a single `LlmTurnExecutor` instance and passes it to `WorkflowEngineAdapter`; turn handling reaches the LLM/Tool loop through that one instance (Explicit in code — `scripts/agent/orchestrator.py`). Each turn's loop body runs in a fresh `LLMTurnRunner` instance created by the `LlmTurnExecutor` and discarded at turn end; the runner holds no independent authority.
+`Orchestrator` passes its single `LlmTurnExecutor` instance to `WorkflowEngineAdapter` (Explicit in code — `scripts/agent/orchestrator.py`).
 
 See Implementation References for the current file/symbol list.
 
@@ -221,20 +220,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] Verifiable Invariants are defined
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review (INV-01 uses Manual Review; INV-02 uses an automated unit test; INV-03 uses an automated source-boundary test with secondary Manual Review)
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined (the task-level approval decision defined by `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard is used as acceptance evidence; no individual Approval Record [approver, approval date, approval reference] has been created)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.

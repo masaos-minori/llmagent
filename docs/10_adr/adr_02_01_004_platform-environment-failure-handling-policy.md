@@ -34,13 +34,13 @@ Accepted
 
 ## Summary
 
-Single common failure handling policy for every environment (Decision Group 1); environment names change no safety/validation behavior. Failures are classified as safety/integrity failures (always Fail-Fast/Fail-Closed) or availability failures. Mandatory component unavailability aborts startup; only availability failures of non-mandatory components permit continued startup in partial-availability state. Fallback is prohibited without exception.
+Single common failure handling policy for every environment. The Decision Groups below fix how failures are classified, when startup aborts, when processing is rejected, and when partial availability is permitted.
 
 ## Context
 
 ### Problem
 
-Environment names must not change startup validation or Fail-Fast/Fail-Closed boundaries. Treating every dependency uniformly as mandatory lets a temporary unavailability of a peripheral component block startup entirely. Safety/integrity failures must always be Fail-Fast/Fail-Closed; availability failures of components not compromising core safety/integrity may permit continued startup on explicit criteria.
+Environment names must not change startup validation or Fail-Fast/Fail-Closed boundaries. Treating every dependency uniformly as mandatory lets a temporary unavailability of a peripheral component block startup entirely.
 
 ### Constraints
 
@@ -84,7 +84,7 @@ Registered exception (empty `path_denylist`, GitHub server): an empty `path_deny
 12. When a component's mandatoriness is undefined or cannot be determined: do not assume non-mandatory. Do not use undefined classification as grounds for continuing startup. Treat as unresolved design/configuration error.
 13. **Division of classification responsibility**: this ADR defines classification criteria and failure handling contract. Approved classification of each MCP server is recorded in the classification table of `agent_08_04` in machine-readable form at `registry/component_mandatoriness.yaml`; the `agent_08_04` table is generated from it; the `required` field in `config/agent.toml` must match it. Configuration provides effective values only within the range that classification permits. Startup validation verifies effective classification before using it to decide whether startup continues. Configuration alone cannot weaken a mandatory component to non-mandatory without an approved architecture or Specification change.
 
-A posture `FAILED` result is a safety/integrity failure under Group 2 item 5, not an availability failure under item 7. The conditions of item 8 are therefore not all met for such a result: continuing would relax a safety control. A server configured `required = false` does not permit startup to continue past a posture failure, and the server is not treated as disabled; startup aborts.
+A posture `FAILED` result (Group 2 item 5) does not satisfy item 8, because continuing would relax a safety control: startup aborts even for a server configured `required = false`, and the server is not treated as disabled.
 
 ### Group 4: Startup Fail-Fast Boundary
 
@@ -128,7 +128,6 @@ A posture `FAILED` result is a safety/integrity failure under Group 2 item 5, no
 - **Components**: `StartupOrchestrator`, `McpToolDiscoveryService`, `ProductionConfigValidator`, `McpServerHealthRegistry`
 - **Processes**: entire Agent process
 - **Data**: startup check results, MCP server state, Tool ownership info, approval state
-- **Environments**: every environment where the system runs. No environment-specific differences.
 - **APIs/paths**: `StartupOrchestrator.run()`, `McpToolDiscoveryService.discover_all()`, `ProductionConfigValidator.validate()`
 
 ### Out of Scope
@@ -191,13 +190,7 @@ The startup validation results built by `StartupOrchestrator` are an in-memory a
 - **Reason for Rejection:** Security is the top priority; safety/integrity failures are always Fail-Fast/Fail-Closed.
 - **Reconsideration Conditions:** Not applicable (permitting continuation through safety/integrity failures is not reconsidered)
 
-### Alternative D: Allow only explicitly classified non-required components to be disabled
-
-- **Advantages:** Because the classification criteria are explicit, arbitrary continuation decisions are prevented; It can be handled independently of safety/integrity failures
-- **Disadvantages:** There is a cost to maintaining the classification of each component; A misclassification could either prevent a necessary startup abort or needlessly disable an available function
-- **Reason for Rejection:** Not rejected; this is the approach adopted by this ADR. It is listed for comparison.
-
-### Alternative E: Dynamic failure policy based on real-time risk assessment
+### Alternative D: Dynamic failure policy based on real-time risk assessment
 
 - **Advantages:** More flexible failure response
 - **Disadvantages:** Requires a complex implementation; Risk of misjudgment in real-time assessment; Unpredictable behavior
@@ -208,13 +201,7 @@ The startup validation results built by `StartupOrchestrator` are an in-memory a
 
 ### Positive Consequences
 
-- Single consistent failure handling policy across all environments
-- No safety relaxation through environment names
-- Startup and execution boundaries predictable
-- Startup can continue when only non-mandatory components unavailable
-- Unavailable functions excluded from executable exposure set
-- Partial-availability state observable
-- No Fallback path exists
+- Safety boundaries are predictable and identical in every environment, while a non-mandatory component's availability failure does not have to block startup (see Rationale)
 
 ### Negative Consequences
 
@@ -222,7 +209,6 @@ The startup validation results built by `StartupOrchestrator` are an in-memory a
 - Misclassification can cause unnecessary startup abort or inappropriate disabling of mandatory function
 - Partial availability requires support in Diagnostics, Health Checks, and logs
 - Startup validation more comprehensive
-- Every environment must meet same safety requirements
 - Operators must distinguish availability failures from safety/integrity failures when responding
 - A misconfigured non-required server now blocks startup, so operators must fix that server's own configuration rather than rely on `required = false`
 
@@ -272,16 +258,16 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
 | An availability failure of a non-mandatory component permits startup to continue and disables that component | INV-09 | Integration | Yes | Confirmed (the TestDiscoverAllUnreachableServers suite in `tests/agent/services/test_mcp_tool_discovery.py`; spawn path: see Exceptions) |
 | Safety/integrity failures not converted to partial availability | INV-10 | Regression | Yes | Partial by phase — each class yields a startup abort (Fail-Fast) or runtime reject (Fail-Closed); none permits continued partial availability. The non-mandatory availability-failure path (disable + exclude from executable exposure) is tested via `McpToolDiscoveryService.discover_all()` and the unified `required` field; the safety/integrity guarantee has no single crosscutting test. Tests: `tests/agent/test_production_config_validator.py`, `tests/agent/test_failure_handling_policy_cross_cutting.py` |
 | Calls to Tools of disabled component → rejected | INV-11, INV-12 | Unit | No | Confirmed |
-| No Fallback path | INV-15, INV-16 | Manual Review | No | Manual-release-review decision: automated fallback-path detector rejected because "fallback" appears as defensive default-value/best-effort patterns across production sources, so a pattern-based check yields unmanageable false positives. Manual audit retained as the controlling gate |
+| No Fallback path | INV-15, INV-16 | Manual Review | No | Manual release-review audit is the controlling gate (see Manual Review) |
 | A server posture `FAILED` result aborts startup even when the server is `required = false` | INV-07, INV-09, INV-10 | Integration | Yes | Confirmed (`tests/agent/test_mcp_health_posture.py`, `tests/agent/test_failure_handling_policy_cross_cutting.py`) |
-| Undefined component mandatoriness must not be treated as non-required; startup aborts (Decision #12) | INV-14 | Unit | Yes | `tests/shared/test_mcp_config.py::TestRequiredDefault`, `tests/shared/test_component_mandatoriness.py`, `tests/agent/test_startup_validation.py::TestComponentMandatorinessAbort` |
+| Undefined component mandatoriness must not be treated as non-required; startup aborts (Decision #12) | INV-14 | Unit | Yes | `tests/shared/test_mcp_config.py::TestRequiredDefault` (default `required` handling), `tests/shared/test_component_mandatoriness.py` (registry loader and its unknown-component error), `tests/agent/test_startup_validation.py::TestComponentMandatorinessAbort` (unmocked startup abort for an unknown configured server and a missing or invalid registry) |
 
 ### Startup Validation
 
 - Validation of environment configuration (the same validation items apply regardless of environment name)
 - Validation of each component's effective mandatoriness classification
 - Decision on whether startup can continue based on failure classification
-- Each MCP server's published Security Posture is read from its own `/health` before Tool Discovery and Registry construction, and a `FAILED` result is classified as a safety/integrity failure whatever the server's `required` value
+- Each MCP server's published Security Posture is read from its own `/health` before Tool Discovery and Registry construction (`FAILED` handling: Decision Group 3)
 
 ### Deployment Validation
 
@@ -300,7 +286,6 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
 - Review of changes to the failure policy
 - Review of component mandatoriness classification
 - No automated test directly verifies INV-01 (single common failure handling policy); INV-02 and INV-13 have no dedicated entry in the list above
-- INV-14 (no startup continuation with undefined mandatoriness) verified by unit tests: the default `required` handling (`tests/shared/test_mcp_config.py::TestRequiredDefault`), the registry loader and its unknown-component error (`tests/shared/test_component_mandatoriness.py`), and the unmocked startup abort for an unknown configured server and a missing or invalid registry (`tests/agent/test_startup_validation.py::TestComponentMandatorinessAbort`)
 - INV-15/INV-16 cross-cutting audit (no fallback exists in `scripts/`):
   - **Why not automated**: "fallback" appears throughout production code in defensive patterns (default-value substitution, best-effort cleanup) not Destination substitution; pattern-based detector would produce unmanageable false positives.
   - **Procedure**: search production sources for fallback paths and classify each as a Destination substitution (a violation; file a follow-up issue) or a defensive default/within-component degradation (outside this ADR's scope).
@@ -314,9 +299,7 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
 
 ## Implementation Notes
 
-- For the non-persistence of startup validation results, see "6. Non-Persistence of Startup Validation Results" in the Rationale section of this document.
-- Retry policy for an unreachable MCP server: live `/v1/tools` discovery (`scripts/agent/services/mcp_tool_discovery_fetch.py::_fetch_server_tools()`) does not retry; subprocess startup retries once after a fixed delay (`scripts/agent/startup_mcp_starter.py::McpServerStarter`, through `retry_once_with_delay()`). Subprocess readiness is polled by `HttpServerLifecycleManager._health_poll_until_ready`.
-- When a subprocess fails to start after the retry, `retry_once_with_delay()` re-raises the second failure with a `[fatal]` prefix and startup aborts regardless of `required` (Explicit in code — `scripts/agent/startup_mcp_starter.py`, `scripts/agent/shared/retry_helper.py`). This is the spawn-failure exception listed in Exceptions.
+- Retry policy for an unreachable MCP server: live `/v1/tools` discovery (`scripts/agent/services/mcp_tool_discovery_fetch.py::_fetch_server_tools()`) does not retry; subprocess startup retries once after a fixed delay (`scripts/agent/startup_mcp_starter.py::McpServerStarter`, through `retry_once_with_delay()` in `scripts/agent/shared/retry_helper.py`), and a second failure is re-raised with a `[fatal]` prefix (see Exceptions). Subprocess readiness is polled by `HttpServerLifecycleManager._health_poll_until_ready`.
 - A stamped EventBus database whose shape differs from the canonical shape, or an EventBus process that is not ready, is a safety/integrity failure: it is refused at startup and not reported as started (Fail-Fast; the mechanism is in ADR-006).
 
 ## Known Deviations
@@ -392,21 +375,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] Problem is clear
-- [x] Decision is single primary design decision
-- [x] Decision uses clear terms (mandatory/prohibited/canonical/Fallback)
-- [x] Adoption reasons from non-implementation perspectives
-- [x] Alternatives and rejection reasons recorded
-- [x] Positive consequences recorded
-- [x] Negative consequences recorded
-- [x] Invariants defined
-- [x] Each Invariant has Verification
-- [x] Automatable verification does not rely only on Manual Review (gaps: Verification > Manual Review)
-- [x] Relationship with existing ADRs recorded
-- [x] ADR does not contradict related Specifications
-- [x] Discrepancies registered as Known Issues
-- [x] Owner and required Reviewers defined
-- [x] Review Triggers recorded
-- [x] ADR registered in index and related Document Guides
+All acceptance conditions are met. Verification gaps: Verification > Manual Review.

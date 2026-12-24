@@ -70,11 +70,7 @@ The number ADR-011 is unassigned: no ADR file carries it, and it is not referenc
 
 ## ADR Dependency Graph
 
-`A → B` names a model edge from ADR-A to ADR-B. Normative edges point from the dependent ADR to the decision-owner ADR; `Reference` is informational and carries no direction claim. Normative references must appear as a model edge and in the citing ADR's front matter `related` list; model-only `Reference` edges are permitted (ADR-016 Decision 7).
-
-This graph is generated from `config/adr_authority.toml`; normative and informational edges both appear here.
-
-ADR-015 has no outgoing model edge; it cites ADR-016 only as an informational reference, because ADR-016 owns the generated index sections. ADR-018 is registered in the model (maintainer approval of 2026-12-04; see ADR-018 Approval Record) and appears in the graphs below.
+`A → B` names a model edge from ADR-A to ADR-B. Normative edges point from the dependent ADR to the decision-owner ADR; `Reference` is informational and carries no direction claim (ADR-016 Decision 7).
 
 <!-- AUTO-GENERATED: generate_adr_authority.py adr-reference-graph -->
 Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`. Do not hand-edit between the guard comments; run `python tools/generate_adr_authority.py` to refresh.
@@ -101,11 +97,9 @@ ADR-020 → ADR-006, ADR-008, ADR-018
 
 ### Authority Graph
 
-`ADR-A --Type--> ADR-B` names a normative edge (one of `Requires`, `Governs`,
-`Specializes`, `Extends`, `Exception-to`) from ADR-A's decision to ADR-B's; the
-table lists the primary authority and supplemental limits per governed decision
-target (ADR-016). This graph is acyclic and CI-enforced by
-`tools/check_adr_authority.py`.
+`ADR-A --Type--> ADR-B` names a normative edge from ADR-A's decision to ADR-B's. The
+table lists the primary authority and supplemental limits per governed decision target.
+This graph is acyclic and CI-enforced by `tools/check_adr_authority.py` (ADR-016).
 
 <!-- AUTO-GENERATED: generate_adr_authority.py adr-authority-graph -->
 Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`. Do not hand-edit between the guard comments; run `python tools/generate_adr_authority.py` to refresh.
@@ -168,11 +162,9 @@ Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`.
 <!-- END AUTO-GENERATED -->
 
 Each pair splits ownership by topic, so neither ADR's decision depends on the other's
-being changed first. The prohibition on circular dependencies in
-`governance_05_change-impact-and-dependency-graphs.md` applies to the area nodes of that
-graph (Agent, MCP, RAG, EventBus, Shared/DB), not to this ADR reference graph. The
-authority graph in the Authority Graph section above is a separate graph: its normative
-edges are acyclic by rule (ADR-016 INV-02) and CI-enforced by `tools/check_adr_authority.py`.
+being changed first. The circular-dependency prohibition in
+`governance_05_change-impact-and-dependency-graphs.md` applies only to that graph's area nodes;
+acyclicity of the ADR authority graph is ADR-016 INV-02.
 
 ## ADR Invariant Verification Matrix
 
@@ -265,17 +257,6 @@ Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-0
 | ADR-017 INV-03 | `attach_auth_middleware()` with an empty token returns 401 for every request; no accept-all mode is reintroduced | Unit Test | CI | Blocking | Confirmed (`tests/mcp_servers/test_mcp_server_base.py::TestAttachAuthMiddleware::test_empty_token_denies_request_without_credentials`, `tests/mcp_servers/test_mcp_server_base.py::TestAttachAuthMiddleware::test_empty_token_accept_all_is_not_a_supported_mode`, `tests/mcp_servers/test_mcp_server_base.py::TestAttachAuthMiddleware::test_missing_token_returns_401`, `tests/mcp_servers/test_mcp_server_base.py::TestAttachAuthMiddleware::test_wrong_token_returns_401`, passing) |
 
 **Note**: "Type" reflects the intended verification method, not whether a test currently exists; the Verification Status column states what exists.
-
-### Pipeline Mapping Summary
-
-| Pipeline Stage | Invariants Covered |
-|----------------|-------------------|
-| CI (pull request), confirmed | ADR-001 INV-01, INV-02, INV-08, INV-10 and INV-11; ADR-002 INV-01, INV-02 and INV-03; ADR-003 INV-02, INV-03, INV-04 and INV-07; ADR-004 INV-14; ADR-005 INV-02; ADR-006 INV-02, INV-05, INV-09, INV-16, INV-18, INV-19, INV-20, INV-21 and INV-22; ADR-007 INV-06, INV-09, INV-11 and INV-12; ADR-008 INV-23; ADR-013 INV-01, INV-02, INV-03, INV-05 and INV-07; ADR-015 INV-01; ADR-009 INV-07 and INV-10; ADR-012 INV-01, INV-02, INV-03 and INV-04; ADR-014 INV-02 and INV-03; ADR-016 INV-01 to INV-05; ADR-017 INV-01 to INV-05 |
-| CI (pull request), Partial | ADR-002 INV-04; ADR-004 INV-07, INV-10; ADR-008 INV-19, INV-20, INV-21 and INV-22; ADR-013 INV-04 and INV-06; ADR-009 INV-05, INV-06, INV-08 and INV-11 |
-| Startup validation | ADR-004 INV-01, INV-02, INV-07 (Partial), INV-08, INV-09, INV-10 (Partial) and INV-14; ADR-002 INV-01 and INV-02 through the Security Posture contract |
-| Pre-deployment validation | ADR-008 INV-01 to INV-05 (also enforced in CI) |
-| Manual (review) | ADR-004 INV-15 and INV-16 (release-review fallback audit); ADR-014 INV-01 |
-| Not verified | ADR-006 INV-17 |
 
 ## Keywords
 

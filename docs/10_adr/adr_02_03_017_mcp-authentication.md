@@ -27,19 +27,20 @@ Accepted
 
 ## Summary
 
-ADR-017 is the single authoritative record of MCP Bearer authentication: one tool-API environment variable per MCP server resolved identically on the Agent side and the server side (the separate Agent-only control credential is defined in Decision 1), an empty token aborts startup on both sides, the middleware is fail-closed with no bypass or accept-all mode, token changes take effect only on restart, and tokens are never logged. ADR-007 Decision 9 established that every MCP server carries Bearer authentication and deferred the details to a separate ADR; this ADR is that record. It documents rules already implemented in code; it does not introduce them.
+ADR-017 is the single authoritative record of MCP Bearer authentication for every MCP server: shared-secret resolution, fail-closed behavior, token rotation, and token redaction. ADR-007 Decision 9 requires Bearer authentication on every MCP server and leaves the details to this ADR. It documents rules already implemented in code; it does not introduce them.
+
 
 ## Context
 
 ### Problem
 
-ADR-007 Decision 9 requires a non-empty authentication token and a matching Bearer header on every MCP server endpoint, and its Out of Scope defers "detailed implementation of security authentication" to a separate ADR that did not exist. The rules lived only in code and in scattered MCP documents, which had begun to describe superseded behavior (a test-only bypass since removed and an "empty token skips the check" reading of the middleware).
+ADR-007 Decision 9 requires a non-empty authentication token and a matching Bearer header on every MCP server endpoint, and its Out of Scope leaves the detailed rules to a separate ADR. Without one record, the rules are spread across code and MCP documents.
+
 
 ### Constraints
 
 - Deployment is loopback-only (ADR-007): every MCP server binds to a loopback address and the supported caller is the single Agent process.
 - The authentication layer decides whether a caller may use the MCP API; it is separate from mdq-mcp's `allowed_dirs` resource authorization, which applies only after successful authentication (ADR-007 Decision 9).
-- The rules are already implemented; this ADR records them without changing behavior.
 
 ## Assumptions
 
@@ -102,14 +103,12 @@ Resolving the same environment variable on the Agent side and the server side re
 
 ### Positive Consequences
 - Empty-token misconfiguration fails at startup with a named server and variable instead of failing per-request or silently skipping authentication.
-- MCP documents gain one policy source to reference (INV-01..INV-05 below).
 
 ### Negative Consequences
 - Token rotation requires restarting the Agent and every affected MCP server; there is no hot reload.
-- Every new MCP server must route its token through `require_auth_token()`; a new server that bypasses it violates INV-02.
 
 ### Ongoing Risks
-- New server modules or middleware call sites must keep routing through the shared enforcement point; the completeness tests in `tests/mcp_servers/test_require_auth_token.py` guard this.
+- New server modules or middleware call sites must keep routing through the shared enforcement point, `require_auth_token()` (INV-02); the completeness tests in `tests/mcp_servers/test_require_auth_token.py` guard this.
 
 ### Operational Consequences
 - Operators set the tool-API variable and the Agent-only control variable for each server before starting the Agent; `mcp_06_14_mcp-authentication-setup.md` documents the setup.
@@ -202,22 +201,4 @@ This ADR's `Accepted` status uses the task-level approval decision of 2026-11-12
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined (the task-level approval decision defined by `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard is used as acceptance evidence; no individual Approval Record [approver, approval date, approval reference] has been created)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.

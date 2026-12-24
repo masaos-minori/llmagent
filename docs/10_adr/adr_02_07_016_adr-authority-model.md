@@ -28,7 +28,7 @@ Accepted
 
 ## Summary
 
-ADR precedence across the ADR set is today prose-based: the ADR index lists dependencies and the intentional circular pairs enumerated by the generated Intentional Circular References section, but nothing machine-checkable states which ADR is primary for a governed decision target. This ADR adopts a machine-readable authority model: `config/adr_authority.toml` records exactly one primary ADR per governed decision target (with explicitly limited supplemental ADRs), typed dependency edges, and a shared architecture-assumption registry. The informational ADR reference graph keeps allowing the intentional cycles enumerated by the generated Intentional Circular References section; the authority graph (typed edges only) must be acyclic. Index graph sections become generated artifacts under the ADR-015 generated-content discipline. ADR bodies remain the normative decisions; the model is an index of who owns what and never a second source of decision content.
+ADR precedence recorded only in prose is not machine-checkable. This ADR adopts a machine-readable authority model (`config/adr_authority.toml`): one primary ADR per governed decision target, typed dependency edges, and an architecture-assumption registry. ADR bodies remain the normative decisions.
 
 ## Context
 
@@ -63,7 +63,7 @@ Plans and checkers increasingly depend on ADR-governed contracts (DB migration w
 5. **Assumption registry**: shared architecture assumptions are registered as `[[assumption]]` entries (ID `ARCH-NNN`, name, current value, applicable ADRs, validation method `config-check` or `manual-review`, owner, review triggers). A `config-check` assumption whose recorded value no longer matches live configuration is an `ASSUMPTION_DRIFT` finding and fails CI.
 6. **Generated index sections**: the ADR index ADR Dependency Graph, Authority Graph, and Intentional Circular References sections are generated artifacts produced only by `tools/generate_adr_authority.py` between guard comments, following the ADR-015 INV-01 discipline; hand edits inside the guards are prohibited and drift is detected by `--check` (exit 1).
 7. **Front matter/model consistency**: every ADR front matter `related` entry naming another ADR file must exist in the model as an edge; every non-`Reference` model edge must appear in the owning ADR's front matter. A model-only `Reference` edge is permitted (the model is the superset the generated graph renders). Divergence in either direction is a `FRONTMATTER_DIVERGENCE` finding detected by `tools/check_adr_reference.py`.
-8. **Registration duty**: adding an ADR, changing its front matter `related`, or changing a governed target's authority requires a matching `config/adr_authority.toml` change in the same change set; dangling ADR IDs are a `DANGLING_ADR` finding and fail CI. The uniqueness rules are items 1 and 2; the coverage statement is item 9.
+8. **Registration duty**: adding an ADR, changing its front matter `related`, or changing a governed target's authority requires a matching `config/adr_authority.toml` change in the same change set; dangling ADR IDs are a `DANGLING_ADR` finding and fail CI.
 9. **Coverage**: the registry is selective in practice. It was derived from the ownership statements of the ADR index, it names a primary ADR only for the decision targets it lists, and some ADRs are the primary of no listed target. It does not claim to cover every decision of every ADR, and no per-ADR inventory is kept in this ADR; `config/adr_authority.toml` is the inventory. Inclusion criteria: a decision target is registered when more than one ADR makes or constrains a decision about it, or when contributors need one named owner to resolve a conflict between ADRs; a decision that only one ADR makes and no other ADR constrains needs no entry.
 10. **Self-governance**: the authority model has no decision target of its own. No other ADR claims authority over it, and an entry naming ADR-016 as primary of itself would be read by no consumer. Revisit when another ADR claims or limits authority over the model, or when a consumer needs every ADR to appear as an owner.
 
@@ -107,9 +107,7 @@ TOML registry (like `documentation_canonical_sources.toml`), guarded generated b
 
 ### Positive Consequences
 
-- A conflicting ADR claim fails CI when it lands (`DUP_PRIMARY`, `AUTHORITY_CYCLE`), not after documents contradict each other.
-- The index graph sections and the intentional-cycle list stop drifting from ADR front matter (`FRONTMATTER_DIVERGENCE`, generated sections).
-- Shared architecture assumptions gain one authoritative value, an applicable-ADR list, and a drift-detection path.
+- Conflicting ADR claims, index drift, and assumption drift are caught by CI when they are introduced, not after documents contradict each other.
 
 ### Negative Consequences
 
@@ -139,11 +137,8 @@ TOML registry (like `documentation_canonical_sources.toml`), guarded generated b
 
 ## Implementation Notes
 
-- Model file: `config/adr_authority.toml` (authority matrix, typed edges, assumption registry; `version = "1"`).
-- Shared validator core: `tools/_adr_authority_core.py`, imported by `tools/check_adr_authority.py` (standalone CI validator) and `tools/check_adr_reference.py` (front matter cross-check).
 - Core model validators added by plan adrchk015: `EDGE_DUPLICATE` (duplicate `(from, to)` edge rows that pair-keyed consumers would silently overwrite) and `ADR_STATUS_INVALID` (a model-referenced ADR whose Status is outside governance_01 "ADR Status Definitions", a Withdrawn ADR owning a decision target or a non-`Reference` edge, or a Proposed ADR claiming primary authority). Status values are read from the ADR's `## Status` section, not from front matter.
 - Generator: `tools/generate_adr_authority.py` writes three guarded sections into `docs/10_adr/adr_01_index.md`: ADR Dependency Graph (`adr-reference-graph`), Authority Graph (`adr-authority-graph`), Intentional Circular References (`adr-intentional-cycles`). A reference-only intentional pair renders both directions' ownership-split notes separated by ` | `.
-- The `governance_05` area-graph cycle prohibition remains limited to area nodes; the acyclicity rule of INV-02 is this ADR's own rule over the ADR authority graph.
 
 ## Known Deviations
 
@@ -187,20 +182,4 @@ This ADR reached `Accepted` via a Named Approval Record per the ADR Acceptance E
 
 Acceptance conditions and their current state.
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated (Not applicable — this ADR records governance metadata only and does not affect code or runtime)
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated (Not applicable — same as above)
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (none applicable; see Known Deviations)
-- [x] The Owner and required Reviewers are defined (see Approval Record)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Security and Operations, Monitoring, and Recovery impact is not applicable: this ADR records governance metadata only and does not affect code or runtime.

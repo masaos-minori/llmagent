@@ -37,19 +37,18 @@ Accepted
 
 ## Summary
 
-Canonicalizes SQLite (`eventbus.sqlite`) as the sole persistent store and system of record of Events and SSE as the Live delivery channel, with At-Least-Once Delivery (duplicates tolerated, losses not, when delivery starts from a position resolved by the Replay Contract start-position rule; Events not carried over under the ADR-020 schema-mismatch rule are outside the guarantee), offset monotonicity, Consumer ID conflict detection, state-aware bounded retention, and explicit replay expiration (see Decision).
+This ADR makes SQLite (`eventbus.sqlite`) the sole system of record of Events and SSE the Live delivery channel, and fixes the delivery guarantees, replay contract, DLQ handling, and state-aware bounded retention.
 
 ## Context
 
 ### Problem
 
-The EventBus has one system of record, `eventbus.sqlite`, plus derived DLQ artifacts. SQLite is the canonical store of Events; SSE delivery is independent as a low-latency channel. Replay of unprocessed Events on Subscriber reconnection must be guaranteed, and delivery guarantees for ACK/NAK/DLQ must be clarified. Without a retention contract, Events, delivery rows, DLQ outbox rows, write-ahead log files, and archives grow without bound, and without a replay floor a consumer cannot tell that its start position has been purged.
+Persistence in `eventbus.sqlite` is separate from low-latency SSE delivery. Unprocessed Events must be replayable on Subscriber reconnection, and the delivery guarantees for ACK/NAK/DLQ must be defined. Without a retention contract, Events, delivery rows, DLQ outbox rows, write-ahead log files, and archives grow without bound, and without a replay floor a consumer cannot tell that its start position has been purged.
 
 ### Constraints
 
 - EventBus events are managed in a dedicated SQLite database (`eventbus.sqlite`) under the ADR-008 per-process database separation
 - SSE delivery: real-time only to connected Subscribers
-- No `events.jsonl`: the EventBus writes no event replica outside `eventbus.sqlite`; structured security audit records are operational logs, not an EventBus data store
 - Consumer IDs: client-specified, not server-generated
 - Offsets advance by ACK; no automatic advancement
 
@@ -94,10 +93,9 @@ The EventBus has one system of record, `eventbus.sqlite`, plus derived DLQ artif
 ### Replay Contract
 
 - **`/replay` is Operator-only.** Only a caller holding the `Operator` role may read through `/replay` (`scripts/eventbus/replay_route.py`). It reads any `seq` range and advances no Consumer offset: a replay is a read-only view, so repeated replays never move a stored position.
-- **`/subscribe` start position.** The start `seq` is `since_seq` when it is non-zero, then the Consumer's stored resume position, then the `Last-Event-ID` header (`scripts/eventbus/subscribe_route.py`). `since_seq=0` means unspecified, so a `consumer_id` with a stored offset resumes from that offset and cannot replay from the start through `/subscribe`; `since_seq` greater than zero overrides the stored position. While no Event has been purged, reading from the start uses `/replay` with `since_seq=0`.
+- **`/subscribe` start position.** The start `seq` is `since_seq` when it is non-zero, then the Consumer's stored resume position, then the `Last-Event-ID` header (`scripts/eventbus/subscribe_route.py`). `since_seq=0` means unspecified, so a `consumer_id` with a stored offset resumes from that offset and cannot replay from the start through `/subscribe`; `since_seq` greater than zero overrides the stored position. Reading from the start of the retained history uses `/replay` (with `since_seq=0` while no Event has been purged).
 - **Retained history bounds.** `earliest_available_seq` is the lowest `seq` still retained and `latest_available_seq` is the highest. `/replay` takes `since_seq` as an exclusive cursor and rejects a request whose `since_seq` is below `earliest_available_seq`; before the first purge `earliest_available_seq` is zero, so `since_seq=0` reads from the beginning, and once a purge has moved it above zero, `since_seq=0` is expired.
 - **Expired position.** A `/replay` request or a `/subscribe` resume whose start position is before `earliest_available_seq` fails with HTTP 410 and the error code `replay_position_expired`. The EventBus never advances a Consumer offset silently to the retention floor.
-- **Start of history.** `/subscribe` does not replay history from the start for a Consumer with a stored offset: `since_seq=0` is unspecified, so the stored position decides. Reading from the start of the retained history uses `/replay`.
 - **Known constraint.** `/replay` takes `since_seq` as an exclusive cursor, so once a purge has moved `earliest_available_seq` to 2 or more, the oldest retained Event (the one whose `seq` equals `earliest_available_seq`) is reachable only through `/subscribe` with `since_seq` equal to `earliest_available_seq` minus one; `/replay` rejects that cursor as an expired position.
 
 ### Scope
@@ -164,14 +162,8 @@ A single system of record with state-aware retention keeps storage bounded witho
 ### Positive Consequences
 
 - Event loss is prevented, except when the database is archived and recreated under the ADR-020 schema-mismatch rule
-- At-Least-Once Delivery becomes explicit
-- Unprocessed Events are reliably Replayed on Consumer reconnection
-- Offset monotonicity is guaranteed
-- Consumer ID collisions are detected
-- DLQ promotion paths are unified
-- ACK state and Offset tracking are independent per consumer, and the ACK write and Offset advancement are committed or rolled back within a transaction
+- ACK state and Offset tracking are independent per consumer
 - The intentional-keep status is now explicit, so reviews can distinguish it from abandonment
-- Storage growth is bounded by state-aware retention, and purged history is reported through HTTP 410 instead of being missed silently
 
 ### Negative Consequences
 
@@ -184,13 +176,11 @@ A single system of record with state-aware retention keeps storage bounded witho
 
 ### Operational Consequences
 
-- DLQ promotion happens inline on `POST /nack`, with a periodic background sweep as a safety net; a DLQ event is returned to delivery through `POST /dlq/{event_id}/requeue`. Promotion is gated per consumer (see INV-13).
+- A DLQ event is returned to delivery through `POST /dlq/{event_id}/requeue`.
 - Health state (database availability, DLQ task state) is exposed through the health endpoint.
-- Capacity signals and the retention task state are defined by Decision Detail 20; critical disk shortage and a retention-invariant failure make readiness false.
 
 ### Security Consequences
 
-- Trust boundary: privileges are enforced at the EventBus HTTP authentication layer defined by ADR-013, not within SQLite
 - Secret handling: follow the principle of minimal exposure
 
 ## Invariants
@@ -245,13 +235,13 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 
 ## Data Ownership and Persistence
 
-- **System of Record**: `eventbus.sqlite` as a whole: the `events` table, consumer delivery state, consumer offsets, DLQ state (`events.dlq_at` and `dlq_outbox`), requeue lineage, retention-participant state, and retention-maintenance state
+- **System of Record**: `eventbus.sqlite` as a whole (Decision Detail 15)
 - **Derived Data**: deadletter files (copies of DLQ-promoted Events, reconstructable from SQLite); structured security audit records are operational logs, not EventBus data
 - **Ownership**: EventBus (owner of the canonical data)
 - **Persistence**: SQLite file system
 - **Transaction Boundary**: per Event
 - **Recovery Source**: SQLite (canonical store)
-- **Durable promotion record**: the `dlq_outbox` table (`scripts/eventbus/schema.sql`) records each Event promoted to the DLQ with its request time, `status` (`pending`, `done`, or `failed`), attempt count, and next attempt time; it is the outbox the background loop consumes to generate deadletter files. `done` rows are kept as the generation record; `pending` and `failed` rows are never deleted automatically.
+- **Durable promotion record**: the `dlq_outbox` table (`scripts/eventbus/schema.sql`) records each Event promoted to the DLQ with its request time, `status` (`pending`, `done`, or `failed`), attempt count, and next attempt time; it is the outbox the background loop consumes to generate deadletter files. `done` rows are kept as the generation record.
 - **Deletion Rule**: DLQ promotion marks the `events` row (`dlq_at`) and writes a deadletter file (Explicit in code — `scripts/eventbus/dlq.py` `promote_single()`). Events are deleted only by the state-aware retention purge of Decision Details 18 to 20, as one unit with their dependent delivery and outbox rows; ADR-008 refers to this ADR for the EventBus retention rule
 
 ## Verification
@@ -305,17 +295,16 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 - Investigation of DLQ promotions
 - DB Schema verification before deployment
 - INV-10 connection exclusivity is verified for `GET /subscribe`; its consumer binding is governed by ADR-013 INV-02 and verified by the ADR-013 Verification tests
-- INV-18 is verified: the two `test_publish_creates_no_events_jsonl` tests prove a successful publish creates no `events.jsonl`, and `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path` scans `scripts/`, `deploy/`, `tools/`, and `config/` for EventBus JSONL paths. INV-19 to INV-22 are verified: purge-eligibility, purge-unit, and participant-registry tests in `tests/eventbus/test_eventbus_retention.py`; HTTP 410 `replay_position_expired` tests on `/replay` and `/subscribe` in `tests/eventbus/test_eventbus_replay_floor.py`; and capacity-signal and retention-task readiness tests in `tests/eventbus/test_eventbus_health.py`. Cadence: CI. INV-17 is Not verified as a whole: the publish-failure test in the Automated Tests table covers only the failure side of commit-decides-success, and no test covers broker notification after a commit
+- The repository scan cited for INV-18 covers `scripts/`, `deploy/`, `tools/`, and `config/`. INV-18 to INV-22 are verified by the tests in the Automated Tests table. Cadence: CI. INV-17 is Not verified as a whole: the publish-failure test in that table covers only the failure side of commit-decides-success, and no test covers broker notification after a commit
 - INV-01 has no dedicated automated test (it is exercised indirectly by every persistence test); INV-06 has dedicated tests in the Automated Tests table and is bounded by the envelope schema's `event_id` format check in `tests/eventbus/test_eventbus_publish_contract.py::TestPublishEnvelopeSchemaContract`
 
 ## Implementation Notes
 
-- Offset store: `consumer_delivery` tracks per-consumer delivery progress and `consumer_offsets` stores monotonic offsets; `ack_event_for_consumer()` updates both atomically.
 - INV-06 is enforced by content comparison logic in `insert_event()`: duplicate events cannot corrupt stored data; identical retries return the original seq, conflicting retries return HTTP 409.
-- DLQ promotion threshold (INV-13): an Event promotes when every attempting consumer's `consumer_delivery_failure_count` has reached `max_retry` (`>= max_retry`, i.e. its retry budget is exhausted) and none has ACKed. This `>=` boundary is enforced in `ack_route.py` and `dlq.py` and confirmed by `test_dlq_promotion_when_consumer_delivery_failure_count_gte_max_retry`.
+- The `>=` retry-budget boundary of INV-13 is enforced in `ack_route.py` and `dlq.py` and confirmed by `test_dlq_promotion_when_consumer_delivery_failure_count_gte_max_retry`.
 - NACK idempotency: the per-consumer `consumer_delivery_failure_count` is incremented once per distinct delivery-attempt key; a NACK that repeats the same `consumer_last_nack_attempt` key is a no-op. Deduplication is latest-key-only (one remembered key per `(consumer_id, event_id)`); a non-latest key counts as a new attempt. The route passes the caller-supplied key unchanged (no per-request UUID), so genuine network/proxy retries of one attempt deduplicate rather than double-count.
 - DLQ requeue commits or rolls back as one unit, and the route runs all SQLite access inside the global database lock (INV-08, INV-16).
-- Redelivery uniqueness is enforced by the database: the partial unique index `idx_events_redelivered_from` on `events(redelivered_from)` permits at most one redelivery descendant per original; `redeliver_event()` maps the index violation to `already_redelivered`, which the requeue API returns as HTTP 409 with the error text `event is not in DLQ` (the same text as for an Event that is not in the DLQ), and the pre-insert check only classifies the sequential case. Existing databases are recreated on this schema change per ADR-020.
+- Redelivery uniqueness is enforced by the database: the partial unique index `idx_events_redelivered_from` on `events(redelivered_from)` permits at most one redelivery descendant per original; `redeliver_event()` maps the index violation to `already_redelivered`, which the requeue API returns as HTTP 409 with the error text `event is not in DLQ` (the same text as for an Event that is not in the DLQ), and the pre-insert check only classifies the sequential case.
 - Startup validates the database against the shared canonical schema shape by fingerprint and refuses a mismatch; deployment applies the same check and reports started only after a passing health check.
 - Shutdown closes the shared connection only after acquiring the global database lock within a bounded wait, and refuses to close it otherwise (INV-01).
 
@@ -396,24 +385,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Invariant verification gaps are listed under Verification > Manual Review.

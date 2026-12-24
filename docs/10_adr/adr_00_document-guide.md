@@ -56,22 +56,20 @@ Files in this directory follow `adr_NN_<name>.md`: `adr_00_` is this guide, `adr
 - `<group>-<topic>` is the group word followed by the topic slug; a leading theme word that duplicates the group word is not repeated.
 - A new ADR chooses an existing group from the registry below, or adds a new group number and word to this registry in the same change. The group is recorded in the file name and in the `Group` column of the ADR List in `adr_01_index.md`.
 
-| Group | Word | ADRs |
-|---|---|---|
-| 01 | platform | 002, 004, 018 |
-| 02 | agent | 001, 003, 014 |
-| 03 | mcp | 007, 012, 017 |
-| 04 | eventbus | 006, 013 |
-| 05 | db | 008 |
-| 06 | rag | 005, 009, 010 |
-| 07 | docs | 015, 016 |
+| Group | Word |
+|---|---|
+| 01 | platform |
+| 02 | agent |
+| 03 | mcp |
+| 04 | eventbus |
+| 05 | db |
+| 06 | rag |
+| 07 | docs |
 
 ## ADR Authority Model
 
 ADR precedence is recorded in the machine-readable model `config/adr_authority.toml` (ADR-016). Contributors maintain it alongside the ADR files:
 
-- Every governed decision target has exactly one primary ADR; supplemental ADRs carry an explicit authority limit.
-- Dependency edges are typed: `Requires`, `Governs`, `Specializes`, `Extends`, `Exception-to` are normative; `Reference` is informational. The authority graph (normative edges) must stay acyclic; the reference graph may contain documented intentional bidirectional pairs.
 - A `Related ADRs` entry names a record that the ADR depends on or amends; the link need not be reciprocal. Intentional bidirectional pairs are listed in the index section Intentional Circular References, and normative precedence is owned by the authority graph, not by these lists.
 - Adding an ADR, changing its front matter `related` list, or changing a target's authority requires a matching `config/adr_authority.toml` change in the same change set; `tools/check_adr_authority.py` (the CI `lint` job) reports `DUP_PRIMARY`, `DANGLING_ADR`, `AUTHORITY_CYCLE`, `EDGE_UNKNOWN_TYPE`, and `ASSUMPTION_DRIFT`, and `tools/check_adr_reference.py` (the `adr-reference-scoped` pre-commit hook that CI runs with `pre-commit run --all-files`) reports `FRONTMATTER_DIVERGENCE`.
 - The graph sections of `adr_01_index.md` sit between generated-content guard comments and are refreshed only by the generator; hand-editing inside the guards is prohibited and fails the CI drift check.

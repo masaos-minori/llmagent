@@ -33,31 +33,24 @@ Accepted
 ## Summary
 
 ADR-019 is the canonical record of the small-file merge policy for `scripts/agent/` and
-`scripts/mcp_servers/`: a leaf module of 2 KB or less is a merge case only when it has exactly one
-production importer, with three exemptions (recorded Path C splits, `__init__.py` package-identity
-files, and `__main__.py` entry points). The ADR records the rule and the
-per-candidate approval gate; it executes no merge and changes no source file.
+`scripts/mcp_servers/`: which small leaf modules are merge candidates, which are exempt, and the
+per-candidate approval gate.
 
 ## Context
 
 - Counts are AST-based production importers inside `scripts/` (the grimp import graph read through
   `tools/scan_import_graph.py`), not text grep, so a mention or a docstring path is not counted as an
   importer.
-- ADR-018 is the Audit Writer Process Boundary record and documents no Path C split, so Path C split
-  decisions are recorded per decision outside ADRs. The recorded precedent for this rule is the memory
-  module merge that consolidated two single-consumer helper modules and deferred a second merge for
-  blast radius.
-- Entry points are launch paths: `scripts/agent/__main__.py` is the `python -m agent` REPL entry
-  point, `scripts/mcp_servers/mdq/__main__.py` is the `python -m mcp_servers.mdq` server entry point,
-  and `scripts/mcp_servers/server.py` registers the run module as `__main__` for
-  `runpy.run_module(run_name="__main__")`.
+- Path C split decisions are recorded per decision outside ADRs. The recorded precedent for this rule
+  is the memory module merge that consolidated two single-consumer helper modules and deferred a second
+  merge for blast radius.
+- Entry points are launch paths (listed in Exceptions); `scripts/mcp_servers/server.py` registers the
+  run module as `__main__` for `runpy.run_module(run_name="__main__")`.
 - Harness risk: `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` imports tool modules
   across package boundaries, so any approved merge of a tools module must re-target that harness.
 
 ## Assumptions
 
-- Status `Accepted` records the recommended decisions; it approves the rule, not any merge. Each
-  candidate still needs owner approval before a merge is executed.
 - The target module of an approved candidate is its single production importer. Sibling
   consolidation in the shape of the memrev009 precedent remains allowed at per-candidate approval.
 
@@ -69,12 +62,10 @@ per-candidate approval gate; it executes no merge and changes no source file.
 2. Exemptions: recorded Path C splits, `__init__.py` package-identity files, and `__main__.py` entry
    points are outside the candidate rule. `agent/tool_call_identity.py` is exempt as a recorded Path C
    split with a live code-path citation in ADR-003 (`scripts/agent/tool_call_identity.py`
-   `_classify_retry_class`) and four docs citations, so it is rejected as a merge candidate and kept
-   as the recorded split.
+   `_classify_retry_class`) and four docs citations.
 3. A leaf module with zero production importers is a dead-code review case, not a merge case, because
    a merge needs an importer module as its target.
-4. Entry points are exempt (the Issue's unresolved question, resolved here as a decision): merging an
-   entry point removes the `python -m` launch path that `runpy` and the launcher depend on.
+4. Entry points are exempt.
 5. Importer counts are graph evidence read with `tools/scan_import_graph.py` when a candidate is reviewed;
    the ADR records no inventory.
 
@@ -111,11 +102,7 @@ per-candidate approval gate; it executes no merge and changes no source file.
 
 ## Consequences
 
-- Every future merge needs per-candidate owner approval, a re-run of the import-graph scan, and a
-  passing `uv run lint-imports` run before code changes.
-- Approved merges must update the docs that cite the moved path (for example, at the time of this decision `agent/mdq_rag_classifier.py`, since merged,
-  was cited by `docs/23_agent/agent_13_reference-api-generated.md`,
-  `docs/01_overview/overview_01_02-arch-pipelines.md`, and `docs/22_mcp/mcp_05_04_mdq-rag-boundary.md`).
+- Approved merges must update the docs that cite the moved path.
 - Merging a tool-catalog module must re-target the harness that imports it across package boundaries
   (`tests/mcp_servers/cicd/test_tool_server_layer_consistency.py`).
 - Dead-code flags enter a dead-code review, which can end in deletion rather than a merge, and deletion
@@ -133,22 +120,20 @@ per-candidate approval gate; it executes no merge and changes no source file.
 
 ## Exceptions
 
-- Recorded Path C splits: `agent/tool_call_identity.py` is exempt because it is a recorded split with a live ADR-003 code-path citation and four docs
-  citations.
+- Recorded Path C splits, including `agent/tool_call_identity.py` (Decision 2).
 - Package-identity files: every `__init__.py` is exempt.
 - Entry points: `scripts/agent/__main__.py` and `scripts/mcp_servers/mdq/__main__.py` are exempt as the
   `python -m` launch paths.
 
 ## Verification
 
-- No automated test covers this decision (policy decision record only).
+- No automated test covers this decision: it is a policy record that executes no merge, so INV-01 and
+  INV-02 are verified by manual review plus the graph scan.
 - The docs checker verifies the record: `uv run python tools/run_validation_gates.py` covers ADR
   structure, front matter, index registration, and that every `scripts/` path reference resolves.
 - Graph verification is the scan named in Context: `uv run python tools/scan_import_graph.py` for the
   modules named in Implementation References.
 - The import-layer condition is verified by `uv run lint-imports`, expected all contracts kept, re-run at each approved merge.
-- INV-01 and INV-02 are verified by manual review plus the graph scan; they have no test, which is the
-  expected state for a decision record that executes no merge.
 
 ## Implementation Notes
 
@@ -207,23 +192,6 @@ Candidate modules are read from the import graph (Decision 5); this ADR keeps no
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Automatable verification does not rely only on Manual Review — a decision record that executes no
-  merge has no test; the graph scan and `lint-imports` are the automatable checks named in Verification
-- [x] Discrepancies with the current implementation are registered as Known Issues (none open; the
-  front-matter edge rule is recorded in Implementation Notes)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the ADR Document Guide
+All acceptance conditions are met. No automated test exists because the record executes no merge; the
+graph scan and `lint-imports` are the automatable checks named in Verification. The front-matter edge
+rule is recorded in Implementation Notes.

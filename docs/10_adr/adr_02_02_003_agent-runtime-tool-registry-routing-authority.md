@@ -33,23 +33,11 @@ Accepted
 
 The authority that determines the target MCP server from a Tool name is consolidated into
 `RuntimeToolRegistry`, preventing duplicated routing through static definitions, configuration, and
-Discovery results.
-At startup, Tool definitions obtained from each MCP server are normalized and registered as
-`RuntimeTool`, and `ToolRouteResolver` references only `RuntimeToolRegistry`.
-The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt
-are not used for runtime Routing.
+Discovery results. At startup, each MCP server's Tool definitions are registered there, and
+`ToolRouteResolver` resolves a Tool name through it only.
+Dynamic Health and Approval are owned by separate subsystems and are not merged with LLM visibility
+into a single "enabled/disabled" flag (see Decision).
 
-`RuntimeToolRegistry` is the sole authority for Tool ownership, Routing, LLM-visibility metadata,
-and the declared values used by execution eligibility; `ToolRouteResolver` resolves a Tool name
-through it only.
-Dynamic Health is owned by the Dynamic Health Subsystem (`McpServerHealthRegistry`, `ToolExecutor`),
-which has no authority over LLM visibility.
-Approval is owned by the Approval Subsystem (`agent/tool_policy.py`, `agent/tool_approval.py`) as a
-per-call decision applied after Routing is resolved.
-These concepts are distinct and are not merged into a single "enabled/disabled" flag.
-Approval risk and execution eligibility derive from the `agent_safety_tier` and write attributes
-each tool's producer declares on its `RuntimeTool` entry, not from per-tool configuration maps
-(Decision Details #2, #8, #9, #14).
 
 ## Context
 
@@ -157,11 +145,10 @@ startup from the posture each server publishes on its own `/health`, it is not a
 state, and it is not re-evaluated until the process restarts (Decision Detail #14).
 For this rule a Security Posture that is not accepted is a `FAILED` result: ADR-004 treats a
 `FAILED` posture as a safety/integrity failure that aborts Agent startup regardless of the server's
-`required` value, and a `required = false` server does not permit startup to continue.
+`required` value.
 A server that is unreachable or not ready is also absent from `RuntimeToolRegistry`; that exclusion is not a
 `FAILED` result, and whether it aborts Agent startup follows the availability rules of ADR-004.
-This row restates only the registry-exclusion decision; ADR-004 owns the abort consequence and
-remains the single normative authority for it.
+ADR-004 is the single normative authority for the abort consequence.
 17. Dynamic health hints are advisory error metadata and do not change the static visibility contract: a
 tool is registered and exposed based on registration-time configuration (Decision 11), and a
 transient health state only annotates an error result that the runtime already produced (Decision 12).
@@ -237,10 +224,8 @@ actually has Write privileges.
 
 ### 3. Third Reason for Adoption — Operability
 
-Because the Routing authority is limited to one, it is always clear which path's value was actually
-applied.
-If both static definitions and Discovery results are referenced, it becomes unclear which path's
-value was actually applied.
+Because there is only one Routing authority, it is always clear which value was actually applied;
+referencing both static definitions and Discovery results would make this unclear.
 
 ### 4. Fourth Reason for Adoption — Correctness / Maintainability
 
@@ -298,9 +283,6 @@ making the design of gating at runtime impossible
 ### Positive Consequences
 
 - The Routing authority becomes clear and ownership conflicts are prevented
-- Execution of unregistered Tools is rejected Fail-Closed
-- Safety Tier and Write attributes are consistent across Routing, approval, and auditing
-- Duplicate Tool names across multiple MCP servers are detected at startup
 - The shared vocabulary (Defined/Discoverable/Owned/LLM-visible/Statically available/Dynamically
 available/Routable/Approved/Executable) makes misuse easier to prevent in future MCP server
 implementations and Agent-side Routing implementations
@@ -315,23 +297,13 @@ implementations and Agent-side Routing implementations
 
 ### Operational Consequences
 
-- Routing is determined at startup based on Discovery results
 - Adding or removing Tools at runtime is prohibited
-- A configuration change that affects Discovery-derived state requires a full restart of the Agent process and is not reflected by Reload
-- Impact on Health Checks: startup is aborted when Discovery fails for a required MCP server; when a
-non-mandatory MCP server is unavailable at Discovery, its Tools are disabled and startup continues
-(ADR-004 Decision Group 7, item 18); a subprocess server that fails to spawn aborts startup
-regardless of `required` (ADR-004 Exceptions)
 - Incident response: a restart is required when Discovery fails
 
 ### Security Consequences
 
-- Trust boundary: only Discovery results are the Routing authority
-- Authentication and authorization: RuntimeToolRegistry centrally manages Safety Tier
 - Secret handling: not applicable (this ADR handles no Secrets)
-- Fail-Open, Fail-Closed: unregistered Tools are Fail-Closed
 - Because static availability continues to gate LLM visibility, Config-driven Security Controls (for example, `read_only=true`) are prevented from being weakened by Dynamic Health signals
-- Audit Log: Routing, approval, and auditing reference the same Safety Tier
 
 ## Invariants
 
@@ -395,12 +367,9 @@ An unregistered Tool is rejected at runtime (Fail-Closed, ADR-004 Decision Group
 
 ### Startup Validation
 
-- Routing is determined at startup based on Discovery results
-- Startup aborts when Discovery fails for a required MCP server or a subprocess server fails to spawn (ADR-004 Exceptions); an unavailable non-mandatory server has its Tools disabled (ADR-004 item 18)
-- Each MCP server's published Security Posture is evaluated before `RuntimeToolRegistry` is built: a
-posture that is not accepted excludes that server's Tools, and a posture failure aborts startup
-through `check_service_health()` regardless of the server's `required` value (Decision Detail #16;
-ADR-004)
+- Startup aborts when Discovery fails for a required MCP server, or, regardless of `required`, when a subprocess server fails to spawn (ADR-004 Exceptions); an unavailable non-mandatory server has its Tools disabled and startup continues (ADR-004 Decision Group 7, item 18)
+- Each MCP server's published Security Posture is evaluated before `RuntimeToolRegistry` is built, and
+a posture failure aborts startup through `check_service_health()` (Decision Detail #16; ADR-004)
 
 ### Deployment Validation
 
@@ -414,10 +383,9 @@ ADR-004)
 ### Manual Review
 
 - INV-05, INV-08, and INV-09 have no dedicated automated test and are verified by review of the Registry and approval code paths.
-- The Safety Tier reference part of INV-03 (Routing, approval, and auditing referencing the same
-Safety Tier) is verified by
-`tests/agent/test_safety_tier_single_source.py::TestSafetyTierSingleSource`; review remains a
-secondary trigger for changes to the Registry, approval and audit code paths.
+- Changes to the Registry, approval, and audit code paths are a secondary review trigger for the Safety
+Tier reference part of INV-03, which is verified by
+`tests/agent/test_safety_tier_single_source.py::TestSafetyTierSingleSource`.
 - Confirm that a future PR does not re-merge static availability and Dynamic Health by writing to `enabled_for_llm` from a Dynamic Health-driven code path.
 
 ## Implementation Notes
@@ -431,8 +399,6 @@ attributes (FATAL) (Explicit in code — `scripts/agent/tool_policy.py`,
 `scripts/agent/services/mcp_tool_discovery.py`).
 - Tool discovery rejects a malformed producer entry with a finding instead of defaulting it: an entry without `config_dependent`, or with a non-string capability, is dropped, and the finding is FATAL for a required server. The readiness path keeps the legacy `ready` fallback for a server that declares no required capability, so an unreadable catalog fails open there while tool discovery stays the fail-closed point; the shipped catalog declares the capability for every server (Explicit in code —
 `scripts/agent/services/mcp_tool_discovery_fetch.py`, `scripts/shared/tool_catalog.py`).
-
-See Implementation References for the file/symbol list.
 
 ## Known Deviations
 
@@ -522,24 +488,4 @@ Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.

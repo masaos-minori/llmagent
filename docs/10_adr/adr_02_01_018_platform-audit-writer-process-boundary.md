@@ -36,19 +36,10 @@ Accepted
 
 ## Summary
 
-ADR-018 is the canonical record of the Audit Writer process boundary for `audit.sqlite`: one Writer
-process is the only write owner, every other process reaches the store only as an IPC client with no
-SQL access, Agent startup launches the Writer and the startup and shutdown ordering puts the Writer first
-and last, caller identity comes from
-kernel-supplied socket peer credentials checked against a configured allow-list, file permissions are
-a recorded convention while the no-SQL API is the enforced boundary, availability follows the
-fail-closed rule, and application logging carries no audit evidence. Store-level facts (DDL
-authority, store identity, lifecycle, operator runbook) are owned by
-[db_10](../41_db/db_10_audit_store.md); store separation and the recovery policy are owned by
-ADR-008. The maintainer approved these decisions on 2026-12-03; the Audit Writer process, its IPC
-surface, and the client call sites are implemented in `scripts/audit_store/` (see db_10), so the process
-boundary described here is current behavior, including the launch by Agent startup (Decision 3,
-approved 2026-12-09); the read path of the audit query interface is current behavior (see db_10).
+ADR-018 is the canonical record of the Audit Writer process boundary for `audit.sqlite`: who writes,
+how a client reaches the store, how a caller is authenticated, and how a refusal is reported.
+Store-level facts are owned by [db_10](../41_db/db_10_audit_store.md) (see Data Ownership and
+Persistence).
 
 ## Context
 
@@ -64,8 +55,6 @@ invent them.
 
 ### Constraints
 
-- Design and documentation only: no process, socket, DDL, client code, configuration file, or
-  service unit is created by this decision set.
 - Store separation and the recovery policy already have owners (ADR-008 and ADR-020); this ADR links to that
   owner instead of restating it.
 - The Audit Writer transport is a Unix domain socket (`scripts/audit_store/socket_writer.py`,
@@ -77,12 +66,10 @@ invent them.
 ## Assumptions
 
 - Single-operator deployment on one host; a cross-host client is out of scope (see Review Triggers).
-- The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record).
 - The Audit Writer process and its IPC surface are implemented in `scripts/audit_store/` (see db_10),
   so the process-boundary statements below describe current behavior. The bounded read path and the
   export and backup commands are served on the maintenance connection inside that same process, and
-  restore is the offline command that runs with the Writer stopped. The client still has no SQL access:
-  it reaches the store only through the Writer's API, which is decision item 2.
+  restore is the offline command that runs with the Writer stopped.
 
 ## Decision
 
@@ -205,15 +192,7 @@ so that the Writer stays up until the Agent and its MCP servers have exited.
   into a convention about who calls which function.
 - **Reason for Rejection:** It removes the boundary the decision exists to create.
 
-### Alternative D: Adding ADR-018 to the ADR authority model
-
-- **Advantages:** The relationship to ADR-008 would be machine-checkable.
-- **Disadvantages:** The model file is not part of this change set.
-- **Reason for Rejection:** Deferred by the owner (2026-12-02) as later work; the front matter names
-  no other ADR body until the model row is added. Superseded: the model row was added by the maintainer
-  approval of 2026-12-04 (see Approval Record).
-
-### Alternative E: An external launcher starts the Writer
+### Alternative D: An external launcher starts the Writer
 
 - **Advantages:** The Writer's lifetime is independent of the Agent process.
 - **Disadvantages:** The Agent depends on a process it does not start, and its startup is refused when
@@ -227,7 +206,6 @@ so that the Writer stays up until the Agent and its MCP servers have exited.
 - Audit evidence has one write path, so ordering, identity, and refusal behavior have one place to be
   verified.
 - Clients gain a stable contract: one request, one acknowledgment, typed refusals.
-- The permission and availability claims stay verifiable because each names what is actually enforced.
 
 ### Negative Consequences
 
@@ -235,23 +213,17 @@ so that the Writer stays up until the Agent and its MCP servers have exited.
   operations.
 - The extra round trip and the bounded queue add latency and a new overflow case that clients must
   handle as a refusal.
-- Permission modes cannot be presented as protection, so a reader must read the no-SQL API as the
-  boundary.
 
 ### Operational Consequences
 
 - The Writer needs startup ordering in the Agent startup path and a health entry that reports the
   capability state.
 - The Agent launcher owns the lifecycle of a Writer it started, so an Agent restart restarts that Writer
-  and interrupts audit appends meanwhile; a Writer that already answered at Agent startup is left running
-  at Agent shutdown.
-- Refused stores are resolved by the operator runbook, not by an automatic action.
+  and interrupts audit appends meanwhile.
 
 ### Security Consequences
 
-- Authentication rests on kernel-supplied peer credentials, and no trusted caller-supplied identity
-  path exists.
-- No audit evidence enters application log output.
+- The security boundary is the one INV-02, INV-03, and INV-06 state.
 
 ## Invariants
 
@@ -299,8 +271,7 @@ boundary: who writes, how a client reaches the store, and how a refusal is repor
 
 ### Automated Tests
 
-Tests exist for the decision set, but the ADR index carries no invariant-matrix row for it yet, so no
-matrix citation is claimed here. The tests are:
+The ADR index carries no invariant-matrix row for this decision set yet.
 
 - `tests/audit_store/test_writer_server.py`: INV-03 (a peer not on the allow-list is refused, identity
   is derived from peer credentials and replaces a client-stamped value), INV-01 (only the store worker
@@ -324,8 +295,7 @@ matrix citation is claimed here. The tests are:
   sits after the binary check and before the Agent launch). No automated check covers the Agent stopping
   its MCP servers before the Writer stops; that ordering follows from the launcher stopping the Writer
   only after the Agent process exits, and is verified by review.
-- INV-01, INV-03, INV-04 and INV-05 are covered by the tests above; review confirms that no other
-  process is given a write path to the store.
+- For INV-01, review also confirms that no other process is given a write path to the store.
 
 ## Implementation Notes
 
@@ -379,22 +349,4 @@ row for the Writer is later work (Decision 10).
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review — the Writer, protocol, client and integration tests cover INV-01, INV-03, INV-04 and INV-05; INV-02 and INV-06 stay under Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (none open for the Writer)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. INV-02 and INV-06 stay under Manual Review (gaps: Verification > Manual Review).

@@ -36,7 +36,7 @@ Accepted
 
 ## Summary
 
-Normalized text for search quality is separated from the readable original text presented to the LLM, and the purpose of each is fixed as an invariant. `chunks.content` is defined as the canonical source of LLM-facing text, and `chunks.normalized_content` as derived data used only for the FTS5 Index.
+Text normalized for search quality is separated from the readable original text presented to the LLM, and the purpose of each is fixed as an invariant.
 
 ## Context
 
@@ -140,8 +140,6 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 
 ### Positive Consequences
 
-- Japanese search accuracy improves
-- The quality of context presented to the LLM improves
 - A stored chunk never loses its original text to normalization (INV-05, INV-08); a file whose normalization fails is left out and counted as failed, and must be re-chunked after the cause is fixed
 
 ### Negative Consequences
@@ -157,7 +155,7 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 
 ### Security Consequences
 
-- Trust boundary: privileges are granted only within the processes of the RAG layer, not within SQLite
+- Trust boundary: as stated in Assumptions
 - Secret handling: follow the principle of minimal exposure
 
 ## Invariants
@@ -177,16 +175,12 @@ INV-09 is not used; Decision Detail numbers and invariant numbers are therefore 
 
 ### English Text Selection
 
-- **Decision.** For English, `chunks.normalized_content` is `NULL` and `chunks.content`
-  is the original crawled text region (every word retained, including stopwords).
-  English therefore follows INV-04 exactly; no exception is made.
-- **Basis.** INV-04 already dictates `NULL` for English, so this follows the documented
-  invariant without an exception. The rejected alternative is recorded in
-  Alternative D.
-- **Tradeoff.** Under this rule, FTS5 indexes the original `content` via
-  `COALESCE(normalized_content, content)` (INV-03); search-time tokenization no longer
-  drops stopwords, which may change English BM25 ranking but preserves the
-  LLM-facing original.
+- **Decision.** English follows INV-04 without exception: `chunks.normalized_content` is
+  `NULL` and `chunks.content` is the original crawled text region (every word retained,
+  including stopwords). The rejected alternative is Alternative D.
+- **Tradeoff.** FTS5 therefore indexes the original `content` (INV-03); search-time
+  tokenization no longer drops stopwords, which may change English BM25 ranking but
+  preserves the LLM-facing original.
 
 ## Failure Policy
 
@@ -241,8 +235,7 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 
 ### Deployment Validation
 
-- Check the consistency-check results before and after deployment
-- The post-deployment consistency check passes
+- Check the consistency-check results before and after deployment; the post-deployment check passes
 
 ### Runtime Monitoring
 
@@ -255,7 +248,6 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 ### Manual Review
 
 - Investigation of consistency-check mismatches
-- Consistency-check verification before deployment
 - INV-05, INV-06, INV-08, and INV-11 have partial automated coverage: the automated tests cover only
   the scenarios identified in the Automated Tests table.
 - Manual review still covers a real Sudachi dictionary failure and a SplitMode or dictionary change; these
@@ -264,7 +256,7 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 ## Implementation Notes
 
 - `ChunkSplitter` produces `(chunk_type, content, normalized_content)` triples: Japanese text is split and normalized by `ChunkJapaneseMixin`; English text, code blocks, and non-Japanese Markdown heading chunks (selected by `_is_markdown_source()`) get an empty `normalized_content`; a Japanese Markdown heading chunk is normalized.
-- The ingestion transaction stores an empty `normalized_content` as NULL in `chunks`; the chunk embedding is computed from `content`.
+- The ingestion transaction stores an empty `normalized_content` as NULL in `chunks`.
 
 See Implementation References for the current file/symbol list.
 
@@ -337,22 +329,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 Acceptance conditions and their current state.
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] No discrepancy with the current implementation is confirmed (Known Deviations records none)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Invariant coverage gaps are listed in Verification > Manual Review.

@@ -50,8 +50,6 @@ The RAG infrastructure has four data stores, `documents`, `chunks`, `chunks_fts`
 - Multiple derived-index tables coexist in `rag.sqlite`
 - `chunks_fts` is an FTS5 virtual table and does not support standard FK constraints
 - `chunks_vec` is a sqlite-vec extension and does not support standard FK constraints
-- Because `chunks_vec` has no FK, explicit deletion is the primary mechanism on delete; the `chunks_vec_ad` trigger is only a backstop
-- Consistency checks run at startup and manually
 
 ## Assumptions
 
@@ -137,10 +135,7 @@ Because the indexes can be rebuilt even if FTS5 or the Vector Engine is replaced
 
 ### Positive Consequences
 
-- A clear separation between canonical and derived data is ensured
-- The deletion-order invariant prevents orphan records
-- Consistency checks and repair procedures are unified
-- Replacing FTS5 or the Vector Engine becomes easier
+- The data-integrity, operability, and portability benefits stated in Rationale
 
 ### Negative Consequences
 
@@ -151,13 +146,12 @@ Because the indexes can be rebuilt even if FTS5 or the Vector Engine is replaced
 
 ### Operational Consequences
 
-- A consistency check runs at startup
 - Repairing a mismatch requires a manual command
 - Rebuild with `/session rag-rebuild-fts` or `ingester.py --force`
 
 ### Security Consequences
 
-- Trust boundary: privileges are granted only within the processes of the RAG layer, not within SQLite
+- Trust boundary: as stated in Assumptions
 - Secret handling: follow the principle of minimal exposure
 
 ## Invariants
@@ -223,8 +217,7 @@ Not applicable (no Fallback exists: a mismatch is reported and repaired through 
 
 ### Deployment Validation
 
-- Check the consistency-check results before and after deployment
-- The post-deployment consistency check passes
+- Check the consistency-check results before and after deployment; the post-deployment check passes
 
 ### Runtime Monitoring
 
@@ -237,14 +230,11 @@ Not applicable (no Fallback exists: a mismatch is reported and repaired through 
 ### Manual Review
 
 - Investigation of consistency-check mismatches
-- Consistency-check verification before deployment
 
 ## Implementation Notes
 
-- Schema triggers on `chunks` keep `chunks_fts` synchronized and clean `chunks_vec` as a backstop for direct `chunks` deletes; `chunks_vec` rows are written explicitly by the ingestion pipeline.
-- `delete_document_chain()` deletes the `chunks_vec` rows of a document, then the `documents` row; the cascade removes `chunks`. The rag_pipeline MCP server's `DocumentManager.delete_document()` calls this same helper, so both paths apply the order through one implementation.
-- `RagMaintenanceService.rebuild_fts()` regenerates `chunks_fts` under the ADR-009 text-selection rule, the same as the triggers.
-- `check_rag_consistency()` computes the counts and mismatches from `chunks`; the startup check and `/session rag-consistency` report them.
+- The shared deletion helper of Decision Detail 11 is `delete_document_chain()`, which the rag_pipeline MCP server's `DocumentManager.delete_document()` calls.
+- The startup check and `/session rag-consistency` report the `check_rag_consistency()` results.
 
 See Implementation References for the current file/symbol list.
 
@@ -318,22 +308,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 Acceptance conditions and their current state.
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.

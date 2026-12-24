@@ -39,9 +39,9 @@ Accepted
 
 ## Summary
 
-This ADR canonicalizes the SQLite stores listed in the Store Lifecycle Matrix and their lifecycle policy: four platform-domain databases (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`), the audit store (`audit.sqlite`, the fifth platform domain; `DbConfig` has paths only for rag, session, and workflow), and two non-domain stores (`mcp_dedup.sqlite`, `mdq.sqlite`), with per-store responsibilities, no cross-store Transactions, a limited sqlite-vec scope, and a backup method and data-retention rule per store (backup-retention policy is owned by the operations specification). Recovery from physical corruption and the schema-mismatch rule are owned by [ADR-020](adr_02_05_020_db-sqlite-store-recovery.md). ADR-008 DD-23 and ADR-008 DD-24 record the retention rule and the Agent memory model (Repository Context and Episodic Memory); ADR-008 DD-25 records the store-separation prohibitions, and ADR-008 DD-26 records the mandatory capacity policy: every store has a capacity policy with configuration-managed thresholds, and a capacity-critical store is never reported as normally available (INV-23).
+This ADR canonicalizes the SQLite stores listed in the Store Lifecycle Matrix and their lifecycle policy: per-store responsibilities and backup, cross-store consistency without cross-store Transactions, the sqlite-vec scope, retention (ADR-008 DD-23), the Agent memory persistence boundaries (ADR-008 DD-24), the store-separation prohibitions (ADR-008 DD-25), and the capacity policy (ADR-008 DD-26). Recovery from physical corruption and the schema-mismatch rule are owned by [ADR-020](adr_02_05_020_db-sqlite-store-recovery.md).
 
-`audit.sqlite` is the fifth platform domain. mdq.sqlite, owned by mdq-mcp, and mcp_dedup.sqlite, owned by the shared MCP dispatcher, are stores outside the platform domains; see "Stores Outside the Platform Domains".
+The stores are four platform-domain databases (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`; `DbConfig` has paths only for rag, session, and workflow), the audit store (`audit.sqlite`, the fifth platform domain), and two stores outside the platform domains: `mdq.sqlite`, owned by mdq-mcp, and `mcp_dedup.sqlite`, owned by the shared MCP dispatcher (see "Stores Outside the Platform Domains").
 
 ## Context
 
@@ -53,9 +53,6 @@ The RAG index, session state, workflow state, and event bus state differ in upda
 
 - Single host with multiple processes execution
 - Each DB file existence confirmed before startup in the deployment environment
-- sqlite-vec extension loaded only into the SQLite stores that own a vec0 table: `rag.sqlite`, and `session.sqlite` only when Episodic Vector support is enabled
-- Physical foreign keys, SQL JOINs, and distributed Transactions across DBs are not assumed
-- A persistence failure in Workflow or EventBus is not treated as success with only a log entry
 
 ## Assumptions
 
@@ -139,7 +136,7 @@ DD-22 is not used.
 
 - **Target components**: `DbConfig`, `SQLiteHelper`, `create_schema()`, `db/recovery.py`, `db/maintenance.py`, the `rag-pipeline-mcp` service that opens `rag.sqlite`, the shared MCP dispatcher that owns `mcp_dedup.sqlite`, the mdq-mcp server that owns `mdq.sqlite`, and the Audit Writer process that owns `audit.sqlite` (ADR-018)
 - **Target processes**: the Agent process, the ingester process, the EventBus process, the shared MCP dispatcher process, the mdq-mcp server process, the Audit Writer process
-- **Target data**: `rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`, `mcp_dedup.sqlite`, `mdq.sqlite`, `audit.sqlite`
+- **Target data**: the stores of the Store Lifecycle Matrix
 - **Target Environment Profile**: production (the only supported execution mode; ADR-004 applies one failure-handling policy to every environment)
 - **Target APIs or processing paths**: `DbConfig.rag_db_path`, `DbConfig.session_db_path`, `DbConfig.workflow_db_path`
 
@@ -199,11 +196,8 @@ Each DB can define its own Backup, Recovery, WAL Checkpoint, Health Check, and r
 
 ### Positive Consequences
 
-- The independence of each DB is ensured
-- The failure scope is localized
 - Backups become easier
 - Retention periods can be managed individually
-- The scope of sqlite-vec is limited to the SQLite stores that own a vec0 table (`rag.sqlite`, and `session.sqlite` only while Episodic Vector support is enabled)
 
 ### Negative Consequences
 
@@ -217,7 +211,6 @@ Each DB can define its own Backup, Recovery, WAL Checkpoint, Health Check, and r
 
 ### Security Consequences
 
-- Trust boundary: privileges granted only within each DB
 - Secret handling: follow the principle of minimal exposure
 
 ## Invariants
@@ -270,11 +263,11 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 ## Data Ownership and Persistence
 
 - **System of Record**: the four platform-domain databases (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`) and the audit store (`audit.sqlite`, opened by the Audit Writer process); `mcp_dedup.sqlite` (disposable ledger) and `mdq.sqlite` (derived index) are not systems of record
-- **Derived Data**: regenerable derived data (FTS5, Vector Index, the Episodic FTS and Vector indexes, deadletter JSON files, and the contents of `mdq.sqlite`)
-- **Ownership**: `rag.sqlite` by the RAG layer, `session.sqlite` by the Agent layer, `workflow.sqlite` by the workflow engine (Agent layer), `eventbus.sqlite` by the EventBus service, `mcp_dedup.sqlite` by the shared MCP dispatcher, `mdq.sqlite` by the mdq-mcp server, and `audit.sqlite` by the Audit Writer process (ADR-018)
+- **Derived Data**: the "Derived or rebuildable data" row of the Store Lifecycle Matrix
+- **Ownership**: the "Owning component" row of the Store Lifecycle Matrix
 - **Persistence**: file system (the configured DB directory)
 - **Transaction Boundary**: per DB
-- **Deletion Rule**: deletion is store-specific and is defined by the Store Lifecycle Matrix (retention rule) and by ADR-020 (schema-mismatch rule, restore sidecar handling); the stores are never deleted together. Deletion of corrupted DB copies set aside for diagnosis (`*_corrupt_<timestamp>.sqlite`) is left to the operator's manual judgment; no automatic deletion is performed.
+- **Deletion Rule**: deletion is store-specific and is defined by the Store Lifecycle Matrix (retention rule) and by ADR-020 (schema-mismatch rule, restore sidecar handling); the stores are never deleted together. Deletion of corrupted DB copies set aside for diagnosis (`*_corrupt_<timestamp>.sqlite`) follows ADR-020 DD-06.
 
 ## Verification
 
@@ -311,13 +304,11 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 
 - DB Schema verification before deployment
 - INV-06, INV-07, INV-09, INV-10, INV-11, INV-12 describe design rules without a dedicated automated test
-- INV-20 is Verified for its no-persistence and secret-rejection scope: loading a Repository Context snapshot creates no file and opens no SQLite connection (`tests/agent/repository_context/test_loader.py::TestInv20NoPersistence::test_load_creates_no_file_under_the_root`, `tests/agent/repository_context/test_loader.py::TestInv20NoPersistence::test_load_never_opens_a_database_connection`), and a snapshot with detected secret material is rejected (`tests/agent/repository_context/test_loader.py::TestStage5SecretDetection::test_secret_hit_rejects_the_whole_candidate`). INV-23 is Confirmed by `tests/integration/test_capacity_policy_invariant.py::TestInvariantPerOwningPath`, one case per store and owning reporting path; the numeric thresholds are interim pairs in each store's owner configuration file, to be revised against measured corpus growth when the ingest completes. INV-21 is Partial: state-aware retention is verified by the contract tests in `tests/db/test_episodic_retention.py`, including `tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_unresolved_state_is_protected_before_age`, `tests/db/test_episodic_retention.py::TestFailClosedUnmappedTypes::test_type_absent_from_the_mapping_is_never_deletable`, and `tests/db/test_episodic_retention.py::TestPostRunConsistency::test_completed_run_leaves_no_orphan_rows`; Episodic tables belong to `session.sqlite` only (`tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_no_other_store_declares_an_episodic_table`); a vector-disabled session database is restored from a verified SQLite backup and an invalid backup is rejected with the live database untouched (`tests/integration/test_session_recovery.py::test_e06_vector_disabled_session_is_restored_from_a_verified_backup`, `tests/integration/test_session_recovery.py::test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched`); the vector-disabled mode works FTS-only without sqlite-vec (`tests/db/test_session_vector_mode.py::TestVectorDisabledLifecycle::test_create_open_read_write_without_the_extension`). Remaining scope: no test asserts that Episodic Memory is the only persistent long-term memory or that it has no user-facing CRUD contract. INV-22 is Partial: the Agent memory half is evidenced by the repository scan `tests/tools/test_removed_memory_surface_scan.py`, which asserts the retired memory names are absent from its scan roots `scripts`, `config`, `deploy`, and `tools` and, through `tests/tools/test_removed_memory_surface_scan.py::test_retired_names_are_absent_from_live_docs_lines`, from every live line of `docs/` (a line marked as historical record is exempt). No test asserts the absence of a memory JSONL file path itself. The EventBus `events.jsonl` absence rests on ADR-006 INV-18 and is verified by `tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl`, `tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl`, and the repository scan `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path`. Cadence: CI. INV-19 is Partial (all registered stores are covered for table ownership, store-path naming and distinctness, cross-store foreign keys, `ATTACH`, and schema-qualified access by `tools/check_db_separation.py`): the remaining scope is schema-qualified access written with the `mcp_dedup.` or `audit.` alias, which `_QUALIFIED_RE` does not match, and stores opened at paths outside the six registered store-path values
+- INV-20 is Verified for its no-persistence and secret-rejection scope: loading a Repository Context snapshot creates no file and opens no SQLite connection (`tests/agent/repository_context/test_loader.py::TestInv20NoPersistence::test_load_creates_no_file_under_the_root`, `tests/agent/repository_context/test_loader.py::TestInv20NoPersistence::test_load_never_opens_a_database_connection`), and a snapshot with detected secret material is rejected (`tests/agent/repository_context/test_loader.py::TestStage5SecretDetection::test_secret_hit_rejects_the_whole_candidate`). INV-23 is Confirmed by the test in the Automated Tests table, one case per store and owning reporting path; the numeric thresholds are interim pairs in each store's owner configuration file, to be revised against measured corpus growth when the ingest completes. INV-21 is Partial: state-aware retention is verified by the contract tests in `tests/db/test_episodic_retention.py` (see the Automated Tests table); Episodic tables belong to `session.sqlite` only (`tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_no_other_store_declares_an_episodic_table`); a vector-disabled session database is restored from a verified SQLite backup and an invalid backup is rejected with the live database untouched (`tests/integration/test_session_recovery.py::test_e06_vector_disabled_session_is_restored_from_a_verified_backup`, `tests/integration/test_session_recovery.py::test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched`); the vector-disabled mode works FTS-only without sqlite-vec (`tests/db/test_session_vector_mode.py::TestVectorDisabledLifecycle::test_create_open_read_write_without_the_extension`). Remaining scope: no test asserts that Episodic Memory is the only persistent long-term memory or that it has no user-facing CRUD contract. INV-22 is Partial: the Agent memory half is evidenced by the repository scan `tests/tools/test_removed_memory_surface_scan.py`, which asserts the retired memory names are absent from its scan roots `scripts`, `config`, `deploy`, and `tools` and, through `tests/tools/test_removed_memory_surface_scan.py::test_retired_names_are_absent_from_live_docs_lines`, from every live line of `docs/` (a line marked as historical record is exempt). No test asserts the absence of a memory JSONL file path itself. The EventBus `events.jsonl` absence rests on ADR-006 INV-18 and is verified by `tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl`, `tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl`, and the repository scan `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path`. Cadence: CI. INV-19 is Partial (all registered stores are covered for table ownership, store-path naming and distinctness, cross-store foreign keys, `ATTACH`, and schema-qualified access by `tools/check_db_separation.py`): the remaining scope is schema-qualified access written with the `mcp_dedup.` or `audit.` alias, which `_QUALIFIED_RE` does not match, and stores opened at paths outside the six registered store-path values
 
 ## Implementation Notes
 
 - `SQLiteHelper` resolves one of three targets (`rag`, `session`, `workflow`) to its configured file path and loads the sqlite-vec extension by default only for `rag` and `session`, never for `workflow`; an explicit `load_vec` overrides the default. `eventbus.sqlite` is not a helper target: the Event Bus service opens it through its own connection (`open_db()` in `scripts/eventbus/db_conn.py`), which loads no extension (INV-08).
-
-See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
@@ -412,24 +403,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met. Invariant verification gaps are listed under Verification > Manual Review.

@@ -31,7 +31,7 @@ Accepted
 
 ## Summary
 
-The mechanical-content removal criteria of `docs/00_governance/governance_01_documentation-policy.md` conflict with hand-written documents of its "Reference" class (see Problem). This ADR adopts treating Reference-class documents as generated artifacts (Option B), produced from source code via `tools/generate_reference_table.py`, rather than retiring the class or accepting continued drift.
+Reference-class documents are treated as generated artifacts (Option B), produced from source code by `tools/generate_reference_table.py`, because their hand-written content conflicts with the mechanical-content removal criteria of `docs/00_governance/governance_01_documentation-policy.md` (see Problem).
 
 ## Context
 
@@ -42,8 +42,6 @@ The documentation policy's Document Classification defines a "Reference" class (
 - **Option A**: Retire the Reference class; keep only canonical-source pointers.
 - **Option B**: Treat Reference documents as generated artifacts (auto-produced from code/docstrings; hand-editing prohibited).
 - **Option C**: Keep the status quo and accept drift between Reference documents and the code they describe.
-
-`tools/generate_reference_table.py` already implements Option B's pattern through its `DOMAIN_GENERATORS` (see Implementation Notes for the current domains) (guard-commented blocks, format `<!-- AUTO-GENERATED: <generator>.py <purpose> -->`, e.g. `GUARD_START_MCP`/`GUARD_START_DEPLOYMENT`, refreshed from `config/agent.toml` and source).
 
 ### Constraints
 
@@ -120,13 +118,10 @@ A generated projection is not a competing copy: the code remains the sole canoni
 
 ## Implementation Notes
 
-The documents carrying a generated guarded block are those named by `DOMAIN_DOCS` in `tools/generate_reference_table.py`; `uv run python tools/generate_reference_table.py --check` verifies them (Explicit in code).
-
 ### Contract Manifest Extension
 
-`generate_reference_table.py` manifest mode extends this document class with machine-readable outputs: `registry/manifests/*.yaml` (schema `schemas/contract_manifest.json`) hold the entries that the guarded Markdown blocks are rendered from, so the guard-block renderers consume manifests instead of regenerating tables directly. Manifests follow the same rule as the blocks — generated from live code, never hand-edited, drift-checked by the same tool: `--check` fails when a committed manifest diverges from its live sources or a guarded block diverges from its committed manifest.
+`generate_reference_table.py` manifest mode extends this document class with machine-readable outputs: `registry/manifests/*.yaml` (schema `schemas/contract_manifest.json`) hold the entries that the guarded Markdown blocks are rendered from (the fact manifests). Manifests follow the same rule as the blocks — generated from live code, never hand-edited, drift-checked by the same tool: `--check` fails when a committed manifest diverges from its live sources or a guarded block diverges from its committed manifest.
 
-- Fact manifests are the contract manifests under `registry/manifests/` that the guarded blocks are rendered from.
 - Rendering manifests for the symbol reference documents (`agent_api`, `eventbus_api`, `memory_api`) are internal to the class mechanism; they are inputs to the guarded blocks, not separate published outputs.
 - The `component_mandatoriness` manifest renders the component-mandatoriness table of `agent_08_04`; `adr_authority` has its source (`config/adr_authority.toml`) and no manifest, and whether one is produced is a maintainer decision.
 - The `architecture_assumptions` manifest is deferred until its source module lands; its absence is an explicit deferred-state, not a pipeline failure.
@@ -179,21 +174,4 @@ This ADR reached `Accepted` via a Named Approval Record per the ADR Acceptance E
 
 Acceptance conditions and their current state.
 
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated (Not applicable — this ADR covers only the classification policy for governance documents and does not affect code or runtime)
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated (Not applicable — same as above)
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification
-- [x] Automatable verification does not rely only on Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (none applicable; see Known Deviations)
-- [x] The Owner and required Reviewers are defined (see Approval Record — review completed through a Named Approval Record)
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
-- [x] Every document carrying a generated guarded block declares `class: Reference` in its front matter
+All acceptance conditions are met, including that every document carrying a generated guarded block declares `class: Reference` in its front matter. Security and Operations, Monitoring, and Recovery impact is not applicable: this ADR covers only the classification policy for governance documents and does not affect code or runtime.

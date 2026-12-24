@@ -39,7 +39,8 @@ Accepted
 
 ## Summary
 
-This ADR makes HTTP the only Transport between the Agent and MCP servers and rejects stdio, with loopback-only binding and Bearer authentication on every MCP server, including mdq-mcp, whose `allowed_dirs` path authorization is a separate boundary applied after authentication. It distinguishes subprocess startup from the Tool Transport and assigns Timeout, Retry, and Health Check responsibilities. See Decision, Exceptions, and Failure Policy for the normative text.
+This ADR makes HTTP the only Transport between the Agent and MCP servers and rejects stdio, with loopback-only binding and Bearer authentication on every MCP server. It distinguishes subprocess startup from the Tool Transport and assigns Timeout, Retry, and Health Check responsibilities. See Decision and Failure Policy for the normative text.
+
 
 ## Context
 
@@ -165,12 +166,9 @@ Do not implement authentication; prevent external exposure with Firewall restric
 
 ### Positive Consequences
 
-- Independent lifecycle management of MCP servers becomes possible
-- Fault isolation is ensured
-- Operational monitoring becomes easier
+- Independent lifecycle management and deployment, fault isolation, and easier operational monitoring (see Rationale)
 - Per-request authentication with a Bearer token becomes possible, with one contract for every HTTP MCP server
 - The Agent-side mdq token is an effective credential, and authentication and path authorization form two defense layers
-- Independent deployment becomes possible
 
 ### Negative Consequences
 
@@ -182,15 +180,12 @@ Do not implement authentication; prevent external exposure with Firewall restric
 
 ### Operational Consequences
 
-- A Health Check of each MCP server is evaluated at startup and its liveness state is tracked at runtime
 - A configuration change requires restarting the owning process, except that fields which the config field registry (`registry/manifests/config_ownership.yaml`) lists as hot-reloadable are applied by the agent process's `/reload` without a restart; fields it lists as startup-only, and every change to an MCP server's configuration, still require restarting the owning process
 - Incident response starts from the MCP server's Health Check result and its configuration file
 
 ### Security Consequences
 
-- Trust boundary: privileges are granted only within each process
 - Secret handling: follow the principle of minimal exposure
-- The Agent holds no copy of server security settings; posture is published on the authenticated `/health` response
 
 ## Invariants
 
@@ -226,7 +221,7 @@ Not applicable
 
 ### Fail-Open or Degraded Conditions
 
-- A non-mandatory MCP server that is unavailable is disabled and startup continues in a partial-availability state (ADR-004: an availability failure of a non-mandatory component disables it and startup continues in a partial-availability state). A `FAILED` posture is a safety/integrity failure, not an availability failure, per ADR-004.
+- A non-mandatory MCP server that is unavailable is disabled and startup continues in a partial-availability state (ADR-004). A `FAILED` posture is a safety/integrity failure, not an availability failure, per ADR-004.
 
 ### Retry Policy
 
@@ -279,7 +274,7 @@ Not applicable (no Fallback exists; in particular, falling back to stdio is proh
 ### Runtime Monitoring
 
 - Health Check: MCP server liveness state managed by `McpServerHealthRegistry` (HEALTHY/DEGRADED/UNAVAILABLE/HALF_OPEN)
-- Degraded condition: a non-mandatory MCP server is unavailable (ADR-004: availability failure of a non-mandatory component)
+- Degraded condition: a non-mandatory MCP server is unavailable (see Failure Policy)
 
 ### Manual Review
 
@@ -288,12 +283,9 @@ Not applicable (no Fallback exists; in particular, falling back to stdio is proh
 
 ## Implementation Notes
 
-- Each MCP server is an independent HTTP server process started through `MCPServer.run_http()`, which enforces loopback-only binding. Every server module attaches the Bearer-token authentication middleware through `attach_auth_middleware()` with its own `auth_token`: rag-pipeline-mcp uses `MCP_RAG_PIPELINE_AUTH_TOKEN` and mdq-mcp uses `MCP_MDQ_AUTH_TOKEN`, each resolved through the `${ENV:...}` reference in its own server config and refused when empty. The mdq-mcp middleware protects `/health`, `/v1/tools`, and `/v1/call_tool`; a tool call for a path denied by `allowed_dirs` is returned as a tool-level error result (HTTP 200 with `is_error`), per the MCP tool-error contract.
-- `HttpTransport.call()` posts to `/v1/call_tool` with a bounded retry for 429/502/503/504 and for transport request errors other than timeouts (for write tools, only 429 and pre-send errors are retried); timeouts and other HTTP status errors surface as `TransportError`.
+- Each MCP server is started through `MCPServer.run_http()`. Every server module attaches the Bearer-token authentication middleware through `attach_auth_middleware()` with its own `auth_token`: rag-pipeline-mcp uses `MCP_RAG_PIPELINE_AUTH_TOKEN` and mdq-mcp uses `MCP_MDQ_AUTH_TOKEN`, each resolved through the `${ENV:...}` reference in its own server config and refused when empty. An mdq-mcp tool call for a path denied by `allowed_dirs` is returned as a tool-level error result (HTTP 200 with `is_error`), per the MCP tool-error contract.
+- `HttpTransport.call()` posts to `/v1/call_tool` and applies the Retry Policy; timeouts and other HTTP status errors surface as `TransportError`.
 - `ToolTransportInvoker.invoke()` applies the per-server Semaphore and records success or failure in `McpServerHealthRegistry`.
-- The security posture travels on the existing authenticated `/health` response.
-
-See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
@@ -363,24 +355,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-Acceptance conditions and their current state.
-
-- [x] The problem to solve is clear
-- [x] The Decision is narrowed to one primary design decision
-- [x] The Decision is stated in clear terms such as mandatory, prohibited, canonical, or Fallback conditions
-- [x] The reasons for adoption are explained from perspectives other than the current implementation
-- [x] Substantive alternatives and the reasons for rejecting them are recorded
-- [x] Positive Consequences are recorded
-- [x] Negative Consequences are recorded
-- [x] The impact on Security has been evaluated
-- [x] The impact on Operations, Monitoring, and Recovery has been evaluated
-- [x] Verifiable Invariants are defined
-- [x] Exceptions or out-of-scope cases are clear
-- [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [x] Automatable verification does not rely only on Manual Review
-- [x] The relationship with existing ADRs is recorded
-- [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues (no confirmed deviations)
-- [x] The Owner and required Reviewers are defined
-- [x] Review Triggers are recorded
-- [x] The ADR is registered in the ADR index and the Document Guides of related areas
+All acceptance conditions are met.
