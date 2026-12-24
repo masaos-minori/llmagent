@@ -12,7 +12,7 @@ methods against a real database instead of replacing the class with a mock.
 owner of maintenance operations on `session.sqlite`: `stats`, `health`, `checkpoint`, `vacuum`,
 `purge`, `run_retention`, and `recover_session`, each opening the database through `SQLiteHelper`
 and the typed `DbConfig`/`DbMaintenanceConfig` values the owning process supplies. At HEAD
-`1ccb5881b` the only test references replace the class: `rg -c 'db_session_ops.DbMaintenanceService'
+`d212a351c` the only test references replace the class: `rg -c 'db_session_ops.DbMaintenanceService'
 tests/agent/commands/test_agent_cmd_session.py tests/agent/commands/test_command_blocking_offload.py`
 reports 28 and 3 patch sites, and `rg -c -F 'DbMaintenanceService(' tests/` reports no constructor
 call anywhere in `tests/`, while `scripts/agent/commands/db_session_ops.py:43` is the only production
@@ -31,6 +31,15 @@ that `run_retention` (line 171) applies the retention policy it is handed, or th
 `tests/agent/services/` has no maintenance-service test file (`ls tests/agent/services/ | rg
 maintenance` returns only `test_maintenance_jobs.py` and `test_rag_maintenance_persistence.py`, which
 import `agent.services.maintenance_jobs` and `agent.services.rag_maintenance_service` respectively).
+The 489 command-layer tests reach 51% of the module's statements:
+
+```bash
+uv run pytest tests/agent/commands -q \
+  --cov=agent.services.db_maintenance_service --cov-report=term-missing
+```
+
+reports 46 of 94 statements uncovered (`65-67, 85-98, 113-122, 188-207, 223-235, 247-248, 253-254,
+259-262, 280`), because every method body that opens a database runs against a mock.
 
 ## Reason for Change
 Maintenance operations touch database state directly and run on operator commands; a broken
@@ -93,9 +102,15 @@ document that describes maintenance behavior; update it only if a pin contradict
 None.
 
 ## Unresolved Questions
-- Does `run_retention` need the retention participant registry to be meaningful in a unit test, or
-  is a configured policy enough to pin it? The Plan should read the retention owner's contract
-  before choosing.
+- Resolved during verification: `run_retention` needs no participant registry. The engine entry point
+  `scripts/db/episodic_retention.py` takes an `EpisodicRetentionPolicy`, and the production site builds
+  exactly one from configuration (`scripts/agent/commands/db_session_ops.py:110-116`) and passes it to
+  `run_retention` at `scripts/agent/commands/db_session_ops.py:117`. A configured policy is enough to
+  pin the method.
+- Resolved during verification: `recover_session` can be pinned through real files instead of patching
+  `scripts/db/recovery.py`. A byte-truncated database whose header is intact opens and fails
+  `integrity_check`, which is the CORRUPTION shape `tests/integration/conftest.py` already produces for
+  its integration fixtures, so the restore path is reachable in a unit-scope test.
 
 ## AI Implementation Instruction
 Construct the real service; do not patch it. Use temporary database paths and the typed config
