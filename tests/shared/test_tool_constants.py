@@ -166,6 +166,16 @@ class TestRetryClassDriftConsistency:
         assert "trigger_workflow" not in RETRYABLE_TOOLS
         assert "trigger_workflow" in ALL_SIDE_EFFECTING_TOOLS
 
+    def test_edit_file_is_explicitly_non_retryable(self) -> None:
+        """`edit_file` can match again when its replacement preserves its anchor, so a replay is not
+        a no-op: its declaration is non-retryable and the reference sets agree."""
+        policies = self._declared_policies()
+
+        assert "edit_file" in policies
+        assert not retry_policy_is_retryable(policies["edit_file"])
+        assert "edit_file" not in RETRYABLE_TOOLS
+        assert "edit_file" in ALL_SIDE_EFFECTING_TOOLS
+
     def test_mdq_write_tools_are_explicitly_non_retryable(self) -> None:
         """`index_paths` and `refresh_index` write inside a transaction, so their classifications are
         asserted here rather than implied by absence from the reference data (REQ-005)."""

@@ -117,7 +117,7 @@ Python virtual environment managed by uv; `uv.lock` tracks the dependency list. 
 
 ### Database Domains
 
-Seven isolated SQLite stores (see [db_08_active_databases.md](../41_db/db_08_active_databases.md)): four platform databases (`rag.sqlite`, `session.sqlite`, and `workflow.sqlite`, with path keys in the DB-layer configuration, and `eventbus.sqlite`, whose path is `db_path` in `config/eventbus.toml`), the audit store `audit.sqlite` owned by the Audit Writer process (ADR-018), and two stores outside the platform domains, `mcp_dedup.sqlite` (the shared MCP dispatcher's dedup ledger) and the `mdq-mcp`-owned `mdq.sqlite`. Each platform database operates in WAL mode; persistence separated by domain to isolate different write patterns, limit failure impact, and clarify ownership. See ADR-008 for the rationale behind the per-domain separation. Shared DB path builder via `DbConfig` dataclass in `config.py`.
+Isolated SQLite stores (see [db_08_active_databases.md](../41_db/db_08_active_databases.md)): four platform databases (`rag.sqlite`, `session.sqlite`, and `workflow.sqlite`, with path keys in the DB-layer configuration, and `eventbus.sqlite`, whose path is `db_path` in `config/eventbus.toml`), the audit store `audit.sqlite` owned by the Audit Writer process (ADR-018), and two stores outside the platform domains, `mcp_dedup.sqlite` (the shared MCP dispatcher's dedup ledger) and the `mdq-mcp`-owned `mdq.sqlite`. Each platform database operates in WAL mode; persistence separated by domain to isolate different write patterns, limit failure impact, and clarify ownership. See ADR-008 for the rationale behind the per-domain separation. Shared DB path builder via `DbConfig` dataclass in `config.py`.
 
 ### DB Layer Package (scripts/db/)
 

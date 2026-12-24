@@ -364,6 +364,20 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
         assert ok is False
         assert err.code == "dirty_worktree_denied"
 
+    def test_dirty_worktree_ignore_dirty_is_allowed(self, dirty_repo: str) -> None:
+        state = RepositoryState.snapshot(dirty_repo)
+        ok, err = state.verify_preconditions(dry_run=False, ignore_dirty=True)
+        assert ok is True
+        assert err is OK_REJECTION
+
+    def test_ignore_dirty_still_rejects_detached_head(self, detached_repo: str) -> None:
+        state = RepositoryState.snapshot(detached_repo)
+        ok, err = state.verify_preconditions(
+            dry_run=False, allow_detached_head=False, ignore_dirty=True
+        )
+        assert ok is False
+        assert err.code == "detached_head_denied"
+
     def test_detached_head_dry_run_true_is_allowed(self, detached_repo: str) -> None:
         state = RepositoryState.snapshot(detached_repo)
         ok, err = state.verify_preconditions(dry_run=True)
@@ -385,6 +399,45 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
         ok, err = state.verify_preconditions(dry_run=False, allow_detached_head=True)
         assert ok is True
         assert err is OK_REJECTION
+
+
+class TestStage5PerToolDirtyGuard:
+    """ADR-012 DD-05: the Dirty Worktree guard applies to git_checkout and git_pull only."""
+
+    @pytest.mark.parametrize("tool_name", ["git_checkout", "git_pull"])
+    def test_guarded_tools_rejected_on_dirty_worktree(
+        self, dirty_repo: str, tool_name: str
+    ) -> None:
+        state = RepositoryState.snapshot(dirty_repo)
+        called = False
+
+        def _op() -> str:
+            nonlocal called
+            called = True
+            return "ok"
+
+        result = WriteProtectionPipeline(state).run(tool_name, _op)
+        assert result.ok is False
+        assert result.rejected_at_stage == "Stage 5"
+        assert getattr(result.rejection_message, "code", "") == "dirty_worktree_denied"
+        assert called is False
+
+    @pytest.mark.parametrize("tool_name", ["git_add", "git_commit", "git_push"])
+    def test_unguarded_tools_pass_stage_5_on_dirty_worktree(
+        self, dirty_repo: str, tool_name: str
+    ) -> None:
+        """git_push is covered at Stage 5 only (UNK-02): its behavior beyond Stage 5 is not asserted."""
+        state = RepositoryState.snapshot(dirty_repo)
+        called = False
+
+        def _op() -> str:
+            nonlocal called
+            called = True
+            return "ok"
+
+        result = WriteProtectionPipeline(state).run(tool_name, _op)
+        assert result.rejected_at_stage != "Stage 5"
+        assert called is True
 
 
 # ── Guard integration tests ──────────────────────────────────────────────────

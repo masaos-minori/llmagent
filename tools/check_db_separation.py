@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""check_db_separation.py — Verify the ADR-008 SQLite six-store separation boundaries.
+"""check_db_separation.py — Verify the ADR-008 SQLite store separation boundaries.
 
-Statically verifies that the six logical databases — the four core ones (rag,
+Statically verifies that the logical databases — the four core ones (rag,
 session, workflow, eventbus), the disposable mcp_dedup store, and the
 Markdown-derived mdq store — stay physically and logically separated:
 
@@ -223,7 +223,8 @@ _CREATE_RE = re.compile(
 _REFERENCES_RE = re.compile(r"\bREFERENCES\s+(?P<name>\w+)", re.IGNORECASE)
 _ATTACH_RE = re.compile(r"\bATTACH\s+(?:DATABASE\s+)?\S+\s+AS\s+\w+", re.IGNORECASE)
 _QUALIFIED_RE = re.compile(
-    r"\b(?:FROM|JOIN)\s+(?:rag|session|workflow|eventbus|mdq)\.\w+", re.IGNORECASE
+    r"\b(?:FROM|JOIN)\s+(?:rag|session|workflow|eventbus|mdq|mcp_dedup|audit)\.\w+",
+    re.IGNORECASE,
 )
 _LOAD_VEC_TRUE_RE = re.compile(r"\bload_vec\s*=\s*True\b")
 _DEFAULT_LOAD_VEC_RE = re.compile(

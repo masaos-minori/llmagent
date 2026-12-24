@@ -193,7 +193,6 @@ RETRYABLE_TOOLS: frozenset[str] = frozenset(
     {
         # file_write server (file_write)
         "write_file",
-        "edit_file",
         "create_directory",
         "move_file",
         # file_delete server (file_delete)

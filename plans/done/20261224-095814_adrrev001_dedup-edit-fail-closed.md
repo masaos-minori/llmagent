@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Declaration: `edit_file` non-retryable and reference set | Pending | — | — | |
-| 2 | Tests: declaration test and store-failure dispatch test | Pending | — | — | |
-| 3 | Documentation: replay-safety criterion | Pending | — | — | |
+| 1 | Declaration: `edit_file` non-retryable and reference set | Completed | 2026-12-24 | 2026-12-24 |  |
+| 2 | Tests: declaration test and store-failure dispatch test | Completed | 2026-12-24 | 2026-12-24 |  |
+| 3 | Documentation: replay-safety criterion | Completed | 2026-12-24 | 2026-12-24 |  |
 | 4 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -139,7 +139,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-102226_01_scripts_mcp_servers_file_write_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-102226_02_scripts_shared_tool_constants.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-102226_03_tests_shared_test_tool_constants.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-102226_05_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +164,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes (regression test) | `tests/shared/test_tool_constants.py` | 2 | AC-3 | `tests/shared/test_tool_constants.py` | Derived from confirmed evidence |
 | REQ-002 | Issue Acceptance Criteria 1-2 | `tests/mcp_servers/test_mcp_dispatch.py` | 2 | AC-2 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 3 | AC-4 | N/A: documentation only | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-102226 -->

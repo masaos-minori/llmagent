@@ -1309,6 +1309,46 @@ class TestDurableDedup:
         assert len(calls) == 0
 
     @pytest.mark.asyncio
+    async def test_edit_file_declared_policy_fails_closed_on_store_error(
+        self, durable: dict, monkeypatch: Any
+    ) -> None:
+        """The policy map comes from the real `file_write` declarations: `edit_file` is declared
+        non-retryable, so a store acquisition failure refuses it, while `write_file` still
+        proceeds with the `store_error` marker."""
+        from mcp_servers.file.write_tools import TOOL_LIST
+
+        durable["mod"]._tool_retry_policies = {
+            str(t["name"]): str(t["retry_policy"]) for t in TOOL_LIST
+        }
+
+        def _boom(*a: Any, **kw: Any) -> None:
+            raise sqlite3.OperationalError("disk is locked")
+
+        monkeypatch.setattr(durable["store"], "try_acquire_execution", _boom)
+
+        edit_calls: list[int] = []
+        r = await dispatch_tool(
+            {"edit_file": self._handler(edit_calls)},
+            "edit_file",
+            {"p": "a"},
+            context=_ctx("k-edit-file"),
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_store_error"
+        assert len(edit_calls) == 0
+
+        write_calls: list[int] = []
+        r2 = await dispatch_tool(
+            {"write_file": self._handler(write_calls)},
+            "write_file",
+            {"p": "a"},
+            context=_ctx("k-write-file"),
+        )
+        assert not r2.is_error
+        assert r2.dedup_state == "store_error"
+        assert len(write_calls) == 1
+
+    @pytest.mark.asyncio
     async def test_not_configured_fails_closed_and_degrades(
         self, durable: dict, monkeypatch: Any
     ) -> None:

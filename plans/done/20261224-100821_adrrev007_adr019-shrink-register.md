@@ -104,8 +104,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-019 shrink, rewording, and ledger entry | Pending | — | — | |
-| 2 | Guide registration | Pending | — | — | |
+| 1 | ADR-019 shrink, rewording, and ledger entry | Completed | 2026-12-24 | 2026-12-24 |  |
+| 2 | Guide registration | Completed | 2026-12-24 | 2026-12-24 |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -116,7 +116,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-103241_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103241_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103241_03_docs_10_adr_adr_00_document-guide.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +139,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Constraints, Implementation Intent | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 1 | AC-1, AC-2 | N/A: documentation only | Derived from confirmed evidence |
 | REQ-002 | Issue Constraints, Implementation Intent | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-2 | N/A: documentation only | Derived from confirmed evidence |
 | REQ-003 | Issue Required Changes (guide) | `docs/10_adr/adr_00_document-guide.md` | 2 | AC-3 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-103241 -->

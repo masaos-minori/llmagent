@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Checker regex and tests | Pending | — | — | |
-| 2 | ADR-018 sentence and index summary entry | Pending | — | — | |
+| 1 | Checker regex and tests | Completed | 2026-12-24 | 2026-12-24 |  |
+| 2 | ADR-018 sentence and index summary entry | Completed | 2026-12-24 | 2026-12-24 |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -122,7 +122,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-103417_01_tools_check_db_separation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103417_03_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103417_04_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -143,3 +145,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (regex), Background | `tests/tools/test_check_db_separation.py` | 1 | AC-1 | `tests/tools/test_check_db_separation.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes (ADR-018) | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | 2 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes (summary entry), verification result | `docs/10_adr/adr_01_index.md` | 2 | AC-3 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-103417 -->

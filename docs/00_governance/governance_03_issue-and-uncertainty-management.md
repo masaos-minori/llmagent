@@ -446,6 +446,60 @@ AAL-021, AAL-022, and AAL-023 are blocked: the owner decision was requested on 2
 - **Date:** Not recorded
 - **Scope:** `audit.sqlite` column of the Recovery Policy Matrix
 
+#### AAL-045
+
+- **ID:** AAL-045
+- **ADR:** ADR-012
+- **Decision:** DD-05 and INV-05 apply the Dirty Worktree guard to `git_checkout` and `git_pull` only; `git_add`, `git_commit`, and `git_push` are not subject to it.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail #5 and INV-05
+
+#### AAL-046
+
+- **ID:** AAL-046
+- **ADR:** ADR-008
+- **Decision:** Backup-method statements of `rag.sqlite`, `session.sqlite`, and `workflow.sqlite` state the SQLite online backup API with an archive verified at archive time.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Background and the Backup method row of the Recovery Policy Matrix
+
+#### AAL-047
+
+- **ID:** AAL-047
+- **ADR:** ADR-001
+- **Decision:** INV-03 is narrowed to the state-machine distinction between execution failure and verification failure, and states that the production verify stage performs no independent verification.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** INV-03
+
+#### AAL-048
+
+- **ID:** AAL-048
+- **ADR:** ADR-006
+- **Decision:** Decision Detail 19 states the zero-participant purge eligibility and a Review Trigger for the first EventBus consumer.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 19 and Review Triggers
+
+#### AAL-049
+
+- **ID:** AAL-049
+- **ADR:** ADR-019
+- **Decision:** Decisions 3 and 5 are reworded to drop the named modules and the recorded inventory.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Details 3 and 5
+
+#### AAL-050
+
+- **ID:** AAL-050
+- **ADR:** ADR-008
+- **Decision:** ADR-008 states the store scope by the Recovery Policy Matrix and removes the store counts.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** title, Summary, DD-25, DD-26, INV-19, verification table
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:

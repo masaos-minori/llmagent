@@ -103,8 +103,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-006 amendment and ledger entry | Pending | — | — | |
-| 2 | Explicit zero-participant test | Pending | — | — | |
+| 1 | ADR-006 amendment and ledger entry | Completed | 2026-12-24 | 2026-12-24 |  |
+| 2 | Explicit zero-participant test | Completed | 2026-12-24 | 2026-12-24 |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -115,7 +115,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-103023_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103023_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +136,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes, Implementation Intent | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 1 | AC-1 | `tests/eventbus/test_eventbus_retention.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes, Implementation Intent | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes (test), Testing Expectations | `tests/eventbus/test_eventbus_retention.py` | 2 | AC-2 | `tests/eventbus/test_eventbus_retention.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-103023 -->

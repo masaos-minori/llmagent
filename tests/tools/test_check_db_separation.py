@@ -284,6 +284,38 @@ def test_detects_qualified_mdq_table_access(
     assert any("schema-qualified table access" in p for p in problems)
 
 
+@pytest.mark.parametrize(
+    "sql", ["SELECT id FROM mcp_dedup.entries", "SELECT id FROM x JOIN audit.events"]
+)
+def test_detects_qualified_dedup_and_audit_table_access(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sql: str
+) -> None:
+    """FROM/JOIN mcp_dedup.<table> and audit.<table> are schema-qualified cross-store accesses."""
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "qualified.py").write_text(f'A = "{sql}"\n', encoding="utf-8")
+    monkeypatch.setattr(mod, "SCRIPTS_DIR", scripts)
+    monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
+    problems = mod.check_cross_db_access()
+    assert any("schema-qualified table access" in p for p in problems)
+
+
+def test_qualified_check_ignores_similar_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A similarly named identifier or table is not a store-qualified access."""
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "similar.py").write_text(
+        'A = "SELECT x FROM auditing.x"\nB = "SELECT x FROM audit_log"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mod, "SCRIPTS_DIR", scripts)
+    monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
+    problems = mod.check_cross_db_access()
+    assert not any("schema-qualified table access" in p for p in problems)
+
+
 def test_detects_attach_of_mdq_store(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

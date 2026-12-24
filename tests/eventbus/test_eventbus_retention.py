@@ -278,6 +278,24 @@ class TestRetentionEligibility:
         assert result == {"status": "ok", "purged_seq": first}
         assert _row_counts(db, "evt-2")["events"] == 1
 
+    def test_event_is_purgeable_with_no_registered_participant(
+        self, db: sqlite3.Connection
+    ) -> None:
+        """ADR-006 Decision Detail 19: with no registered retention participant nothing blocks a
+        purge, so an Event is purge-eligible once no other blocker applies."""
+        from eventbus import retention
+
+        seq = _insert_event(db, "evt-solo")
+        participants = db.execute(
+            "SELECT COUNT(*) FROM retention_participants"
+        ).fetchone()[0]
+        assert participants == 0
+
+        result = retention.run_retention_cycle(db, clock=_fixed_clock())
+
+        assert result == {"status": "ok", "purged_seq": seq}
+        assert _row_counts(db, "evt-solo")["events"] == 0
+
 
 class TestNoAgeCriterion:
     """Age never gates eligibility: only the blocker set does (INV-19, UNK-04)."""

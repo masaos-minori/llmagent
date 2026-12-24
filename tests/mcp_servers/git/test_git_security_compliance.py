@@ -577,8 +577,12 @@ class TestGitSecurityCompliance:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         # The real Stage 5 rule, bound to the facts the double carries and called the way the
         # pipeline calls it: `state.verify_preconditions(dry_run, allow_detached_head)`.
-        snap.verify_preconditions.side_effect = lambda dry_run, allow_detached_head: (
-            RepositoryState.verify_preconditions(snap, dry_run, allow_detached_head)
+        snap.verify_preconditions.side_effect = (
+            lambda dry_run, allow_detached_head, **kw: (
+                RepositoryState.verify_preconditions(
+                    snap, dry_run, allow_detached_head, **kw
+                )
+            )
         )
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
@@ -2708,12 +2712,11 @@ class TestNewlyReachableToolsViaHTTP:
             ("git_commit", {"message": "probe"}),
         ],
     )
-    def test_newly_reachable_write_tool_denied_under_dirty_worktree(
+    def test_add_commit_allowed_under_dirty_worktree(
         self, client, enabled, repo_dir, tool_name, extra_args
     ):
-        """AC-2: git_add/git_commit still go through WriteProtectionPipeline —
-        denied under the same dirty-worktree condition as the pre-existing
-        write tools (git_checkout/git_pull/git_push)."""
+        """ADR-012 DD-05: git_add/git_commit are not subject to the Dirty Worktree guard,
+        so a dirty worktree is never the reason they are refused."""
         (repo_dir / "README.md").write_text("# test\nuncommitted\n")  # dirty
         response = client.post(
             "/v1/call_tool",
@@ -2723,7 +2726,35 @@ class TestNewlyReachableToolsViaHTTP:
             },
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
-        assert response.json().get("is_error") is True
+        body = response.json()
+        # git_commit with nothing staged is refused for that reason, not for the dirty worktree.
+        assert "dirty" not in str(body.get("result", "")).lower()
+        if tool_name == "git_add":
+            assert body.get("is_error") is not True
+
+    @pytest.mark.parametrize(
+        ("tool_name", "extra_args"),
+        [
+            ("git_checkout", {"branch": "main"}),
+            ("git_pull", {"remote": "origin", "branch": "develop"}),
+        ],
+    )
+    def test_checkout_pull_still_denied_under_dirty_worktree(
+        self, client, enabled, repo_dir, tool_name, extra_args
+    ):
+        """ADR-012 DD-05: the guard still applies to git_checkout and git_pull."""
+        (repo_dir / "README.md").write_text("# test\nuncommitted\n")  # dirty
+        response = client.post(
+            "/v1/call_tool",
+            json={
+                "name": tool_name,
+                "args": {"repo_path": str(repo_dir), **extra_args},
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        body = response.json()
+        assert body.get("is_error") is True
+        assert "dirty" in str(body.get("result", "")).lower()
 
     def test_read_tool_bypasses_dirty_worktree_denial(self, client, enabled, repo_dir):
         """AC-3: a read-only tool (git_status) is not denied under the same

@@ -166,7 +166,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 
 - INV-01: If the workflow definition file is missing, Agent startup is aborted.
 - INV-02: No external state-change path bypasses the Workflow Engine.
-- INV-03: Execution success and verification success are distinguished and verified independently.
+- INV-03: The Workflow state machine distinguishes execution success from verification success: a Task whose `verify` stage reports a failure after a successful `execute` ends `failed`, not `completed`; the production `verify` stage records the end of the turn and performs no independent verification.
 - INV-05: If the workflow definition file fails validation, startup is aborted.
 - INV-06: If the required DB Schema is inconsistent, startup is aborted.
 - INV-07: At process startup, interrupted Attempts are recovered as `failed` by `recover_stale_attempts()`; in the same transaction, every claimed task with no remaining live attempt is reconciled from `running` to `failed`, while terminal-status tasks and tasks with a remaining live attempt are not reconciled.
@@ -264,6 +264,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-14; individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-04)**: Adding ADR-018 (Audit Writer Process Boundary) to this ADR's Related ADRs and front matter `related`, together with the matching ADR authority model edge, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. No decision text of this ADR changes.
 - **Current Decision Approval (amendment, 2026-12-19)**: The wording of Decision Detail 10, INV-11, and its verification row is corrected so that the `tool_approval` audit event carries the turn in `turn_id` and the workflow task in `task_id`, matching the implemented and tested contract; approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-19 (owner instruction to proceed with the recommended approval of the corrected wording).
+- **Current Decision Approval (pending)**: ADR-001 INV-03 is narrowed to the state-machine distinction between execution failure and verification failure and states that the production verify stage performs no independent verification; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-047.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

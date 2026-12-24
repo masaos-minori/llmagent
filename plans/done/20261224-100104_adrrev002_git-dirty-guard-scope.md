@@ -95,8 +95,8 @@ Introduce a single table of dirty-guarded tools (`git_checkout`, `git_pull`) and
    - [ ] Add the ledger entry with the next free `AAL-NNN` and approver "Not recorded" (`REQ-001`; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
    - [ ] Ask the owner to state approver, date, and reference before Phase 2 starts (UNK-01).
 2. **Phase 2: Code**
-   - [ ] Add `DIRTY_GUARDED_TOOLS` and the `ignore_dirty` keyword (`REQ-002`; `scripts/mcp_servers/git/repository_state.py`).
-   - [ ] Pass `ignore_dirty` at the Stage 5 call (`REQ-002`; `scripts/mcp_servers/git/write_protection_pipeline.py`).
+   - [ ] Update `verify_preconditions` to add `DIRTY_GUARDED_TOOLS` and the `ignore_dirty` keyword (`REQ-002`; `scripts/mcp_servers/git/repository_state.py`).
+   - [ ] Update the Stage 5 call to pass `ignore_dirty` (`REQ-002`; `scripts/mcp_servers/git/write_protection_pipeline.py`).
 3. **Phase 3: Tests**
    - [ ] Add unit and real-repository tests (`REQ-002`, `REQ-003`; `tests/mcp_servers/git/test_repository_state.py`).
    - [ ] Rewrite the add/commit denial test and widen the pull lambda (`REQ-003`; `tests/mcp_servers/git/test_git_security_compliance.py`).
@@ -125,10 +125,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR pending amendment and ledger entry; owner approval request | Pending | — | — | |
-| 2 | Stage 5 per-tool dirty guard in code | Pending | — | — | |
-| 3 | Unit, real-repository, and compliance tests | Pending | — | — | |
-| 4 | Documentation, deployment, verification | Pending | — | — | |
+| 1 | ADR pending amendment and ledger entry; owner approval request | In Progress | — | — |  |
+| 2 | Stage 5 per-tool dirty guard in code | Completed | 2026-12-24 | 2026-12-24 |  |
+| 3 | Unit, real-repository, and compliance tests | Completed | 2026-12-24 | 2026-12-24 |  |
+| 4 | Documentation, deployment, verification | Completed | 2026-12-24 | 2026-12-24 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +138,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-102410_01_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-102410_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-102410_03_scripts_mcp_servers_git_repository_state.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-102410_04_scripts_mcp_servers_git_write_protection_pipeline.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-102410_05_tests_mcp_servers_git_test_repository_state.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-102410_07_docs_22_mcp_mcp_04_05_git.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -163,3 +168,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Acceptance Criteria, Testing Expectations | `tests/mcp_servers/git/test_repository_state.py` | 3 | AC-2, AC-3 | `tests/mcp_servers/git/test_repository_state.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria, Testing Expectations | `tests/mcp_servers/git/test_git_security_compliance.py` | 3 | AC-3 | `tests/mcp_servers/git/test_git_security_compliance.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact | `docs/22_mcp/mcp_04_05_git.md` | 4 | AC-4 | N/A: documentation only | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-102410 -->

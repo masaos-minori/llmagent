@@ -178,7 +178,7 @@ next call of each key runs for real.
 
 ## Related ADRs
 
-- [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) — Separation and Lifecycle Policy for Seven SQLite Stores
+- [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) — Separation and Lifecycle Policy for the SQLite Stores
 - [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) — Audit Writer process boundary (Accepted)
 
 ## Keywords

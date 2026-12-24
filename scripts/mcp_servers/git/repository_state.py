@@ -38,6 +38,9 @@ from mcp_servers.git.write_reconciliation import (
     reconcile_write,
 )
 
+# Tools whose Stage 5 precondition includes the Dirty Worktree guard (ADR-012 DD-05).
+DIRTY_GUARDED_TOOLS: frozenset[str] = frozenset({"git_checkout", "git_pull"})
+
 # ── Data model ────────────────────────────────────────────────────────────────
 
 
@@ -219,6 +222,7 @@ class RepositoryState:
         self,
         dry_run: bool = False,
         allow_detached_head: bool = False,
+        ignore_dirty: bool = False,
     ) -> tuple[bool, Rejection]:
         """Stage 5: precondition checks shared by every write command.
 
@@ -226,11 +230,13 @@ class RepositoryState:
 
         dirty-worktree and detached-HEAD guards apply only when dry_run is False.
         When dry_run is False, the detached-HEAD guard is skipped only when
-        allow_detached_head is True; the dirty-worktree guard remains unconditional.
+        allow_detached_head is True. The dirty-worktree guard applies unless
+        ignore_dirty is True (the pipeline sets it for tools outside DIRTY_GUARDED_TOOLS);
+        ignore_dirty never relaxes the detached-HEAD guard.
         """
         if dry_run:
             return True, OK_REJECTION
-        if self.is_dirty:
+        if self.is_dirty and not ignore_dirty:
             return False, Rejection(
                 "dirty_worktree_denied",
                 "worktree has uncommitted changes (dirty worktree)",

@@ -88,7 +88,7 @@ Git MCP enforces command-specific guards for `git_checkout`, `git_pull` and `git
 
 ### `git_checkout` policy
 
-`verify_preconditions()` rejects a dirty worktree and a detached HEAD (unless `allow_detached_head`/`dry_run` apply). There is no distinction between branch checkout and path checkout, no Forced-Checkout rejection, and no submodule-side-effect handling.
+`verify_preconditions()` rejects a dirty worktree for `git_checkout` and `git_pull` only (the pipeline passes `ignore_dirty` for every other write tool) and a detached HEAD for every write tool (unless `allow_detached_head`/`dry_run` apply). There is no distinction between branch checkout and path checkout, no Forced-Checkout rejection, and no submodule-side-effect handling.
 
 ### `git_pull` policy
 

@@ -95,7 +95,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the name token in the two approval bullets | Pending | — | — | |
+| 1 | Replace the name token in the two approval bullets | Completed | 2026-12-24 | 2026-12-24 |  |
 | 2 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -106,7 +106,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-103324_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103324_02_docs_10_adr_adr_02_07_016_adr-authority-model.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -125,3 +126,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes, Background | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 1 | AC-1 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes, Background | `docs/10_adr/adr_02_07_016_adr-authority-model.md` | 1 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-103324 -->

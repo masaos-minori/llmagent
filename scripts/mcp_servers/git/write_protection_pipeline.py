@@ -26,7 +26,7 @@ from mcp_servers.git.errors import (
     Rejection,
     TerminationResult,
 )
-from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.repository_state import DIRTY_GUARDED_TOOLS, RepositoryState
 from mcp_servers.git.write_reconciliation import reconcile_write
 
 logger = logging.getLogger(__name__)
@@ -218,7 +218,11 @@ class WriteProtectionPipeline:
         rejected = self._record_or_reject(
             "Stage 5",
             5,
-            self._state.verify_preconditions(dry_run, allow_detached_head),
+            self._state.verify_preconditions(
+                dry_run,
+                allow_detached_head,
+                ignore_dirty=tool_name not in DIRTY_GUARDED_TOOLS,
+            ),
         )
         if rejected is not None:
             return rejected

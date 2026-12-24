@@ -38,7 +38,7 @@ The SQLite-store inventory and its per-store attributes are maintained by
 
 ## Purpose and ownership
 
-- `mcp_dedup.sqlite` is one of the seven SQLite stores: a store outside the four platform
+- `mcp_dedup.sqlite` is one of the SQLite stores of ADR-008: a store outside the four platform
   databases in the scope [db_08](db_08_active_databases.md) defines.
   [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) separates stores by
   owner: this file is owned by the shared MCP dispatcher layer
@@ -232,6 +232,7 @@ distinction between the two replayable values is a policy statement, not a separ
 `same_logical_call_only` restricts replay to the same logical call, while
 `reconcile_then_retry` requires the audited reconciliation step before the additional attempt.
 `safe_read_retry` values live in the transport layer and are not dedup replay targets.
+A tool declares a replayable `retry_policy` only when re-running the same call has no additional effect or is rejected by the tool itself; an edit whose replacement can match again, such as an anchor-preserving insertion, does not qualify.
 `RETRYABLE_TOOLS` in `scripts/shared/tool_constants.py` remains reference data only,
 drift-checked against the declarations in `tests/shared/test_tool_constants.py`; there is no
 config-file `[retry_class]` mirror, and the declared policy is the sole authority.

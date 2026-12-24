@@ -118,8 +118,8 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Owner decision input for the four entries | Pending | — | — | |
-| 2 | ADR-003 and ADR-008 approval and backup edits | Pending | — | — | |
-| 3 | Ledger and index updates | Pending | — | — | |
+| 2 | ADR-003 and ADR-008 approval and backup edits | In Progress | — | — |  |
+| 3 | Ledger and index updates | In Progress | — | — |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +130,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-102849_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-102849_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-102849_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-102849_04_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +157,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Background (backup-method defect) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 3 | AC-1, AC-3 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; ledger rules | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 3 | AC-1, AC-3 | N/A: documentation only | Derived from confirmed evidence |
 | REQ-002 | Issue Required Changes (index note) | `docs/10_adr/adr_01_index.md` | 3 | AC-2 | N/A: documentation only | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-102849 -->

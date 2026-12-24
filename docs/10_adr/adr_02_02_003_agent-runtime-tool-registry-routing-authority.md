@@ -475,7 +475,7 @@ Task-level approval decision for Decision Details #10 to #15 and INV-04 (runtime
 - **Approval Date**: 2026-10-07
 - **Approval Reference**: documentation task reviewing the approval scope of ADR-003; the repository owner approved the current content, including Decision Details #10 to #15
 
-- **Current Decision Approval (amendment, 2026-11-21)**: Masao Sugimoto (repository owner) approved
+- **Current Decision Approval (amendment, 2026-11-21)**: The repository owner approved
 moving authority from per-tool configuration maps and static sets to the metadata each tool's
 producer declares: Decision Detail #2 (the declared field set `RuntimeTool` holds), Decision Detail #5
 (static definitions limited to tests, expected values, documentation generation, and Drift

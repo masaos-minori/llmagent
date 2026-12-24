@@ -133,9 +133,9 @@ Define the scope as the stores listed in the Recovery Policy Matrix and delete e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-008 amendment and ledger entry | Pending | — | — | |
-| 2 | Referencing ADR documents | Pending | — | — | |
-| 3 | Other documents and docstring | Pending | — | — | |
+| 1 | ADR-008 amendment and ledger entry | Completed | 2026-12-24 | 2026-12-24 |  |
+| 2 | Referencing ADR documents | Completed | 2026-12-24 | 2026-12-24 |  |
+| 3 | Other documents and docstring | Completed | 2026-12-24 | 2026-12-24 |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -146,7 +146,17 @@ Define the scope as the stores listed in the Recovery Policy Matrix and delete e
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-103134_01_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103134_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-103134_03_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103134_04_docs_10_adr_adr_00_document-guide.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103134_05_docs_10_adr_adr_02_01_004_platform-environment-failure-handling-policy.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103134_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103134_07_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-103134_08_docs_41_db_db_08_active_databases.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-103134_09_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-103134_10_docs_01_overview_overview_02_files.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-103134_11_tools_check_db_separation.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -174,3 +184,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Target Files (verification result) | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 3 | AC-3 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-003 | Issue Target Files (verification result) | `docs/01_overview/overview_02_files.md` | 3 | AC-3 | N/A: documentation only | Confirmed by repository evidence |
 | REQ-003 | Issue Target Files (verification result) | `tools/check_db_separation.py` | 3 | AC-3 | `tests/tools/test_check_db_separation.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-103134 -->

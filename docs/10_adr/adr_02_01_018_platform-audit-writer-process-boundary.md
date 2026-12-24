@@ -53,7 +53,7 @@ approved 2026-12-09); the read path of the audit query interface is current beha
 
 ### Problem
 
-The audit domain has a store-level decision (a seventh SQLite store) recorded in ADR-008, but no
+The audit domain has a store-level decision (an SQLite store of the Recovery Policy Matrix) recorded in ADR-008, but no
 record of who owns the write path. Without a process boundary, the audit evidence a store holds can
 be written by any process that can open the file, which makes the store's system-of-record role
 unenforceable: caller identity, write ordering, and refusal behavior would depend on which process
@@ -67,8 +67,9 @@ invent them.
   service unit is created by this decision set.
 - Store separation and the recovery policy already have an owner (ADR-008); this ADR links to that
   owner instead of restating it.
-- The repository has no Unix domain socket server or client (verified 2026-12-02), so the transport
-  is a new design rather than an existing pattern to reuse.
+- The Audit Writer transport is a Unix domain socket (`scripts/audit_store/socket_writer.py`,
+  `client.py`, `ipc_protocol.py`), a purpose-built transport and not a pattern reused from another
+  component.
 - The failure and refusal behavior must agree with the platform failure policy (ADR-004), which is
   the owner of fail-closed boundaries and the component-mandatoriness criteria.
 
