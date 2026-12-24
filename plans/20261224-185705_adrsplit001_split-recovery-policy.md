@@ -100,7 +100,7 @@ Required: the change is documentation (ADR-008, ADR-020, the index and guide, an
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether the owner approves moving these decisions into ADR-020. | No recorded approval; the request covers the Issue and this Plan only. | Phase 1 asks the owner; without approval no file is edited and the Plan stays unimplemented. It does not change which files the rows name. | False |
+| UNK-01 | Resolved: the owner approved moving these decisions into ADR-020 on 2026-12-24. | None. | Record this approval in the Approval Record of ADR-008 and ADR-020 during implementation. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -148,7 +148,7 @@ Required: the change is documentation (ADR-008, ADR-020, the index and guide, an
 
 ## Implementation steps
 1. **Phase 1: Approve and create ADR-020**
-   - [ ] Ask the owner to approve the split (`REQ-001`; UNK-01); stop if not approved.
+   - [ ] Confirm the owner approval of 2026-12-24 recorded in UNK-01 before editing (`REQ-001`).
    - [ ] Create `docs/10_adr/adr_02_05_020_db-sqlite-store-recovery.md` from the ADR-008 recovery content (`REQ-001`, `REQ-002`).
 2. **Phase 2: Reduce ADR-008**
    - [ ] Remove the moved content from `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`, declare the retired identifiers, and rename the matrix (`REQ-003`).
