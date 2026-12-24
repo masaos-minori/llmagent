@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation | Pending | — | — | |
-| 2 | Run the validation in Validation plan | Pending | — | — | |
+| 1 | Implement the change described in Implementation | Completed | 20261224-162644 | 20261224-163710 | Files: docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md |
+| 2 | Run the validation in Validation plan | Completed | 20261224-163710 | 20261224-163710 | run_validation_gates.py checkers passed; no resolve_incoming left in docs |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

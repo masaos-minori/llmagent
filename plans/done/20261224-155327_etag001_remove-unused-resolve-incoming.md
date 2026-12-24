@@ -104,8 +104,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Remove the methods and update tests | In Progress | — | — |  |
-| 2 | Update the document | In Progress | — | — |  |
+| 1 | Remove the methods and update tests | Completed | — | 20261224-163711 |  |
+| 2 | Update the document | Completed | — | 20261224-163711 |  |
 | 3 | Verify and hand off deployment | Pending | — | — |  |
 
 ### Blocker Log
@@ -116,8 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---|---|---|---|---|---|
-| implementations/20261224-160758_01_scripts_rag_ingestion_etag_manager.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261224-160758_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261224-160758_01_scripts_rag_ingestion_etag_manager.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261224-160758_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

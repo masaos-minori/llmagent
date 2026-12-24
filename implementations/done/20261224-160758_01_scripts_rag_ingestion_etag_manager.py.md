@@ -71,9 +71,9 @@ Revert the commit; no data or schema is involved.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation | Pending | — | — | |
-| 2 | Update the companion tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation | Completed | 20261224-162530 | 20261224-163710 | Files: scripts/rag/ingestion/etag_manager.py, tests/rag/ingestion/test_ingester_etag_guard.py, tests/rag/ingestion/test_ingestion_freshness.py; stale detection clean |
+| 2 | Update the companion tests | Completed | 20261224-163710 | 20261224-163710 | 666 tests under tests/rag/ingestion passed; 10 resolve_incoming tests removed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-163710 | 20261224-163710 | ruff, mypy, lint-imports, bandit, full suite, diff-cover passed; post-implementation detect_stale_references mismatches are the removed symbols |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -87,8 +87,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Rewrite the stale paragraph | In Progress | — | — |  |
-| 2 | Verify | Pending | — | — |  |
+| 1 | Rewrite the stale paragraph | Completed | — | 20261224-162456 |  |
+| 2 | Verify | Completed | — | 20261224-162456 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,7 +98,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---|---|---|---|---|---|
-| implementations/20261224-160638_01_docs_21_rag_rag_02_01_ingestion_pipeline-overview.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261224-160638_01_docs_21_rag_rag_02_01_ingestion_pipeline-overview.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -56,8 +56,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation | Pending | — | — | |
-| 2 | Run the validation in Validation plan | Pending | — | — | |
+| 1 | Implement the change described in Implementation | Completed | 20261224-161651 | 20261224-161712 | Files: docs/21_rag/rag_02_01_ingestion_pipeline-overview.md |
+| 2 | Run the validation in Validation plan | Completed | 20261224-161712 | 20261224-161712 | N/A: documentation-only change; run_validation_gates.py passed; agrees with rag_05_02; stale detection clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
