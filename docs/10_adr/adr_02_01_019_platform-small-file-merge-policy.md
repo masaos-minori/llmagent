@@ -192,6 +192,4 @@ Candidate modules are read from the import graph (Decision 5); this ADR keeps no
 
 ## Completion Checklist
 
-All acceptance conditions are met. No automated test exists because the record executes no merge; the
-graph scan and `lint-imports` are the automatable checks named in Verification. The front-matter edge
-rule is recorded in Implementation Notes.
+All acceptance conditions are met.

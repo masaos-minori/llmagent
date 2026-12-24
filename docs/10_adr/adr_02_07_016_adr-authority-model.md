@@ -133,7 +133,7 @@ TOML registry (like `documentation_canonical_sources.toml`), guarded generated b
 | The guarded graph sections are regenerated in memory and exit 1 when a section is missing or differs from the generator output, so a hand edit or an unregenerated model change is detected; runs in the CI `lint` job | INV-03 | Static Check | Yes | `uv run python tools/generate_adr_authority.py --check`, `tests/tools/test_generate_adr_authority.py::test_live_docs_and_model_have_no_drift` |
 | ADR front matter `related` edges are cross-checked against the model (`FRONTMATTER_DIVERGENCE`); runs as the `adr-reference-scoped` pre-commit hook | INV-04 | Static Check | Yes | `uv run python tools/check_adr_reference.py`, `tests/tools/test_check_adr_reference.py::TestCollectIssues::test_empty_matrix_does_not_suppress_frontmatter_cross_check` |
 
-- **Coverage**: no checker verifies coverage. The checkers above verify uniqueness (INV-01), acyclicity (INV-02), generated-section drift (INV-03) and front matter consistency (INV-04); whether a decision target is registered is a review matter.
+- **Coverage**: no checker verifies coverage; whether a decision target is registered is a review matter.
 
 ## Implementation Notes
 
@@ -179,7 +179,5 @@ This ADR reached `Accepted` via a Named Approval Record per the ADR Acceptance E
 - `tools/check_adr_reference.py` — front matter/model cross-check
 
 ## Completion Checklist
-
-Acceptance conditions and their current state.
 
 All acceptance conditions are met. Security and Operations, Monitoring, and Recovery impact is not applicable: this ADR records governance metadata only and does not affect code or runtime.

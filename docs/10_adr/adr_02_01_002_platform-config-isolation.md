@@ -249,8 +249,7 @@ Not applicable (this ADR defines no retry policy of its own)
 
 ## Implementation Notes
 
-- EventBus does not call `ConfigLoader.restrict_to()`, so no `ConfigLoader` permission check runs for it. `get_config_path()` in `scripts/eventbus/config.py` returns the `EVENTBUS_CONFIG_PATH` operator override when set and the default path otherwise; `load_config()` does not itself restrict the path, and `tests/eventbus/test_eventbus_config.py` locks both call sites in `scripts/eventbus/app.py` to pass `get_config_path()`.
-- The Agent calls `ConfigLoader.restrict_to("agent.toml")` in `AgentContext.create()` (`scripts/agent/context.py`); `AgentContext.__init__` takes an already-loaded configuration and performs no I/O.
+- For EventBus, `get_config_path()` in `scripts/eventbus/config.py` returns the `EVENTBUS_CONFIG_PATH` operator override when set and the default path otherwise; `load_config()` does not itself restrict the path, and `tests/eventbus/test_eventbus_config.py` locks both call sites in `scripts/eventbus/app.py` to pass `get_config_path()`.
 - `scripts/shared/tool_catalog.py` reads `config/tool_catalog.toml` with `tomllib` directly (the Exceptions entry for the catalog). No test pins the single-reader contract; the tests that exercise the catalog read patch the shared reader symbol at each call site (`tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`). The two readiness call sites resolve the catalog through the shared `required_capability_or_none` helper, so their tests patch the shared reader through that helper (`tests/agent/test_http_lifecycle_health_check.py`, `tests/agent/test_startup_mcp_starter.py`).
 
 ## Known Deviations
@@ -324,5 +323,5 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 All acceptance conditions are met except the unchecked items below (no Known Issue is open for implementation discrepancies; the `config/tool_catalog.toml` read is an approved Exception).
 
-- [ ] Each Invariant has a corresponding Verification (INV-04 is Partial; see the Verification section for the covered configuration-key boundary, empty-token startup failure, and control-path closure, and for the remaining Agent-side MCP transport gap)
-- [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial: automated evidence covers the three boundary tests named in the Verification section; the remaining Agent-side MCP transport paths that could carry server-owned settings are not covered)
+- [ ] Each Invariant has a corresponding Verification (INV-04 is Partial; see Verification)
+- [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial; see Verification)

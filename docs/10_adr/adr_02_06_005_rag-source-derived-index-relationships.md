@@ -236,15 +236,11 @@ Not applicable (no Fallback exists: a mismatch is reported and repaired through 
 - The shared deletion helper of Decision Detail 11 is `delete_document_chain()`, which the rag_pipeline MCP server's `DocumentManager.delete_document()` calls.
 - The startup check and `/session rag-consistency` report the `check_rag_consistency()` results.
 
-See Implementation References for the current file/symbol list.
-
 ## Known Deviations
 
 Not applicable
 
 ## Review Triggers
-
-Re-evaluate this ADR when any of the following conditions occurs.
 
 - The operational scale or concurrency changes significantly
 - The deployment changes from a single host to multiple hosts or a distributed configuration
@@ -305,7 +301,5 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - Tests — `tests/rag/ingestion/test_delete_chain.py`, `tests/rag/test_fts_sync.py`, `tests/mcp_servers/rag_pipeline/test_document_manager.py`, `tests/test_chunks_fts_invariant_lint.py`
 
 ## Completion Checklist
-
-Acceptance conditions and their current state.
 
 All acceptance conditions are met.

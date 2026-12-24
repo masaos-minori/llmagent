@@ -50,8 +50,7 @@ The documentation policy's Document Classification defines a "Reference" class (
 
 ## Assumptions
 
-- The existing generator pattern in `tools/generate_reference_table.py` is adoptable for Reference-class content in any domain.
-- The same generator pattern is reused for further domains (the generator also covers `agent`, `eventbus`, and `memory`).
+- The existing generator pattern in `tools/generate_reference_table.py` is adoptable for Reference-class content in any domain and is reused for further domains (the generator also covers `agent`, `eventbus`, and `memory`).
 
 ## Decision
 
@@ -173,7 +172,5 @@ This ADR reached `Accepted` via a Named Approval Record per the ADR Acceptance E
 - `scripts/agent/*.py` — symbol source of the `agent` and `agent-subpackages` guarded reference tables rendered by `tools/generate_reference_table.py`
 
 ## Completion Checklist
-
-Acceptance conditions and their current state.
 
 All acceptance conditions are met, including that every document carrying a generated guarded block declares `class: Reference` in its front matter. Security and Operations, Monitoring, and Recovery impact is not applicable: this ADR covers only the classification policy for governance documents and does not affect code or runtime.

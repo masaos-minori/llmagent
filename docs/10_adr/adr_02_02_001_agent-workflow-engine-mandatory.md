@@ -218,7 +218,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 - `Orchestrator` construction raises when the workflow definition fails to load, so no fallback mode exists; turns are routed only through the `WorkflowEngine` built from that definition (Explicit in code — `scripts/agent/orchestrator.py`; verified by `tests/agent/test_orchestrator.py::TestWorkflowLoadFailureIsFatal`).
 - `workflow.sqlite` has no `approvals` table. A task is complete only after its `verify` stage runs (Explicit in code — `scripts/db/schema_sql.py` workflow schema DDL).
 - The `tool_approval` audit event is written only inside a workflow context, which guarantees INV-11's workflow linkage (Explicit in code — `scripts/agent/tool_audit.py`).
-- "The audit log" in Decision Detail 10 and INV-11 is written through the Audit Writer boundary of ADR-018 (implemented; see `docs/41_db/db_10_audit_store.md`), and the content rule of INV-11 stays as stated here.
+- "The audit log" in Decision Detail 10 and INV-11 is written through the Audit Writer boundary of ADR-018 (see `docs/41_db/db_10_audit_store.md`), and the content rule of INV-11 stays as stated here.
 - Invariant IDs are not contiguous: `INV-04`, `INV-09`, and `INV-12` are absent from the list. The present IDs are stable and referenced by the invariant verification matrix in `adr_01_index.md`; do not renumber them.
 
 ## Known Deviations

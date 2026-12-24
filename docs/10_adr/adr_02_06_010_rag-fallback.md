@@ -249,8 +249,6 @@ The gaps below describe the withdrawn design and are not current review obligati
 
 - Withdrawn: the remote delegation code (the HTTP augment stage, the remote call function, and the result source and HTTP result kind diagnostics) and the fallback identity gate were removed. `RagPipeline.augment_run()` now runs the in-process pipeline only, and the rag_pipeline MCP server is the only access path to RAG. The corpus identity contract introduced by the RAGCORPUS001 amendment was also removed under Option B: the single-row `rag_corpus_meta` table, the identity reader module, the rag_pipeline MCP `corpus_identity` wire field, and the `SearchDiagnostics.corpus_generation` field are no longer part of this design.
 
-See Implementation References for the current file/symbol list.
-
 ## Known Deviations
 
 Not applicable
@@ -309,7 +307,5 @@ This ADR's former `Accepted` status used the task-level approval decision define
 - `scripts/rag/stage_lifecycle.py` — `AugmentStage.run()`, `_format_chunks()`
 
 ## Completion Checklist
-
-Acceptance conditions and their current state.
 
 All acceptance conditions are met. Invariant coverage gaps are listed in Verification > Manual Review.

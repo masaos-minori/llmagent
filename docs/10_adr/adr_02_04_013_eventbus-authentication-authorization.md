@@ -325,4 +325,4 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 ## Completion Checklist
 
-All acceptance conditions are met. The Owner and required Reviewers are defined through the task-level approval decision of `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard, used as acceptance evidence; no individual Approval Record (approver, approval date, approval reference) has been created.
+All acceptance conditions are met.

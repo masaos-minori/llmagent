@@ -258,15 +258,11 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 - `ChunkSplitter` produces `(chunk_type, content, normalized_content)` triples: Japanese text is split and normalized by `ChunkJapaneseMixin`; English text, code blocks, and non-Japanese Markdown heading chunks (selected by `_is_markdown_source()`) get an empty `normalized_content`; a Japanese Markdown heading chunk is normalized.
 - The ingestion transaction stores an empty `normalized_content` as NULL in `chunks`.
 
-See Implementation References for the current file/symbol list.
-
 ## Known Deviations
 
 Not applicable
 
 ## Review Triggers
-
-Re-evaluate this ADR when any of the following conditions occurs.
 
 - The operational scale or concurrency changes significantly
 - The deployment changes from a single host to multiple hosts or a distributed configuration
@@ -326,7 +322,5 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - Tests — `tests/rag/test_fts_sync.py`, `tests/rag/test_fts_japanese.py`, `tests/rag/test_fts_fallback.py`, `tests/rag/test_rag_pipeline.py`, `tests/rag/test_rag_pipeline_stage.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `tests/agent/services/test_rag_index_integrity.py`
 
 ## Completion Checklist
-
-Acceptance conditions and their current state.
 
 All acceptance conditions are met. Invariant coverage gaps are listed in Verification > Manual Review.

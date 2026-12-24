@@ -36,8 +36,8 @@ related:
 
 Canonical list of all Architecture Decision Records (ADRs): current status,
 dependency relationships, and invariant verification status. ADR status
-definitions, ID format rules, and section header conventions are defined once in
-`governance_01_documentation-policy.md` — not repeated here.
+definitions, ID format rules, and section header conventions are defined in
+`governance_01_documentation-policy.md`.
 
 ## Known Deviations
 
@@ -174,9 +174,7 @@ acyclicity of the ADR authority graph is ADR-016 INV-02.
 
 This matrix lists the invariants that need automated verification at CI or startup, plus selected others, and records how each is verified, where it runs and what happens if it fails. It is not exhaustive: every ADR's own `## Verification` section covers all of that ADR's invariants. Rows are identified by the ADR-local invariant ID (`ADR-NNN INV-NN`); there is no global numbering.
 
-A row whose Verification Status is "Not verified" is Non-Blocking, because a gate cannot be enforced without a verification.
-
-Verification Status values: `Confirmed` — cited automated tests or an explicit code reference cover every part of the invariant, and the Gate applies as stated. `Partial` — automated verification covers part of the invariant; the Gate is unchanged, and the row names the unverified scope, the manual review that covers it, and an Owner. `Manual` — no automated verification by design; the Gate is unchanged, and the row names the manual procedure and an Owner. `Not verified` — Non-Blocking, as stated above.
+Verification Status values: `Confirmed` — cited automated tests or an explicit code reference cover every part of the invariant, and the Gate applies as stated. `Partial` — automated verification covers part of the invariant; the Gate is unchanged, and the row names the unverified scope, the manual review that covers it, and an Owner. `Manual` — no automated verification by design; the Gate is unchanged, and the row names the manual procedure and an Owner. `Not verified` — Non-Blocking, because a gate cannot be enforced without a verification.
 
 Evidence is one of two kinds: `Static` — checks a tool makes without executing the test (cited file exists, each `::` segment names a defined class or function, no skip-family marker); and `Runtime-observed` — the pytest outcome of a cited node actually executed in CI. Cited evidence counts only when the node carries no `skip`/`skipif`/`xfail` marker and is not reported SKIPPED or XFAIL at runtime; otherwise it counts as no evidence for that part, and the affected coverage falls back to `Manual` or `Not verified` unless an approved exception (see below) is recorded in the row. `Manual` and `Partial` rows must record, inside the Verification Status cell, a `Cadence:` field naming the review interval and an `Expected evidence:` field naming what the review must show; `tools/check_adr_invariant_matrix.py` enforces both as an `ERROR`.
 

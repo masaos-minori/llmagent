@@ -301,7 +301,7 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 ## Implementation Notes
 
 - INV-06 is enforced by content comparison logic in `insert_event()`: duplicate events cannot corrupt stored data; identical retries return the original seq, conflicting retries return HTTP 409.
-- The `>=` retry-budget boundary of INV-13 is enforced in `ack_route.py` and `dlq.py` and confirmed by `test_dlq_promotion_when_consumer_delivery_failure_count_gte_max_retry`.
+- The `>=` retry-budget boundary of INV-13 is enforced in `ack_route.py` and `dlq.py`.
 - NACK idempotency: the per-consumer `consumer_delivery_failure_count` is incremented once per distinct delivery-attempt key; a NACK that repeats the same `consumer_last_nack_attempt` key is a no-op. Deduplication is latest-key-only (one remembered key per `(consumer_id, event_id)`); a non-latest key counts as a new attempt. The route passes the caller-supplied key unchanged (no per-request UUID), so genuine network/proxy retries of one attempt deduplicate rather than double-count.
 - DLQ requeue commits or rolls back as one unit, and the route runs all SQLite access inside the global database lock (INV-08, INV-16).
 - Redelivery uniqueness is enforced by the database: the partial unique index `idx_events_redelivered_from` on `events(redelivered_from)` permits at most one redelivery descendant per original; `redeliver_event()` maps the index violation to `already_redelivered`, which the requeue API returns as HTTP 409 with the error text `event is not in DLQ` (the same text as for an Event that is not in the DLQ), and the pre-insert check only classifies the sequential case.

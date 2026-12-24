@@ -16,7 +16,7 @@ related:
 
 ## Purpose
 
-This directory contains all Architecture Decision Records (ADRs). Each ADR captures a significant architectural decision with its context, options considered, and rationale. What an ADR holds and how its Amendments are marked are defined in `governance_01_documentation-policy.md` (ADR Responsibilities and Historical Content).
+This directory contains all Architecture Decision Records (ADRs). Each ADR captures a significant architectural decision with its context, options considered, and rationale.
 
 ## Known Deviations
 
@@ -95,7 +95,7 @@ Known limitations, specification gaps, and pending items are centrally managed i
 
 ## Reference API
 
-No reference APIs exist in this directory. All files are ADR documents.
+No reference APIs exist in this directory.
 
 ## Keywords
 

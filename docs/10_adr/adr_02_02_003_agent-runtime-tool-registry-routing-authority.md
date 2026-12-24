@@ -69,7 +69,6 @@ Argument validation on the registered schema also fails closed: a tool schema th
 (`agent/tool_arg_validator.py`); `allow_extra_fields` on the `RuntimeTool` is the only per-tool
 escape hatch
 - Operational requirement: Discovery results are obtained once at startup and are not re-obtained until the Agent process restarts
-- External dependencies: the `/v1/tools` endpoint of each MCP server
 
 ## Assumptions
 
