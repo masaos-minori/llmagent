@@ -49,7 +49,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `agent_config_payload` | `def agent_config_payload(cfg) -> dict[str, Any]` | Render a typed AgentConfig back into the flat payload shape the builders read. |
 | `scripts/agent/config_dataclasses.py` | `LLMConfig` | `class LLMConfig` | LLM communication and context management settings. |
 |  | `ToolConfig` | `class ToolConfig` | Tool execution, approval policy, and prompt settings. |
-|  | `MemoryConfig` | `class MemoryConfig` | Persistent semantic memory layer settings. |
+|  | `MemoryConfig` | `class MemoryConfig` | Episodic Memory layer settings. |
 |  | `RepositoryContextSourceConfig` | `class RepositoryContextSourceConfig` | One configured Repository Context source file. |
 |  | `RepositoryContextConfig` | `class RepositoryContextConfig` | Repository Context settings: read-only repository files, never persisted. |
 |  | `MCPConfig` | `class MCPConfig` | MCP server lifecycle settings. |

@@ -6,7 +6,7 @@ All configuration dataclass definitions for the agent pipeline.
 Defines:
   LLMConfig       - LLM communication and context management settings
   ToolConfig      - Tool execution, caching, approval policy, and prompt settings
-  MemoryConfig    - Persistent semantic memory layer settings
+  MemoryConfig    - Episodic Memory layer settings
   RepositoryContextConfig - Read-only repository-file context settings; its source entries are
               RepositoryContextSourceConfig
   MCPConfig       - MCP server lifecycle settings
@@ -254,7 +254,7 @@ class ToolConfig:
 
 @dataclass
 class MemoryConfig:
-    """Persistent semantic memory layer settings."""
+    """Episodic Memory layer settings."""
 
     use_memory_layer: bool = True
     memory_max_inject_episodic: int = MEMORY_MAX_INJECT_EPISODIC

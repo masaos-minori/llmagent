@@ -189,7 +189,7 @@ entries:
   kind: class
   name: MemoryConfig
   signature: class MemoryConfig
-  summary: Persistent semantic memory layer settings.
+  summary: Episodic Memory layer settings.
 - file: scripts/agent/config_dataclasses.py
   kind: class
   name: RepositoryContextSourceConfig
