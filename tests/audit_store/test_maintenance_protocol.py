@@ -397,3 +397,8 @@ class TestReplies:
     def test_reply_refuses_a_kind_outside_the_vocabulary(self) -> None:
         with pytest.raises(mod.ProtocolError, match="maintenance vocabulary"):
             mod.maintenance_reply("append", deleted=1)
+
+
+def test_a_bool_is_not_a_count() -> None:
+    with pytest.raises(ipc_protocol.ProtocolError, match="must be a count"):
+        mod.maintenance_reply(mod.KIND_HOLD, created=True)

@@ -16,6 +16,7 @@ bound. Reply codes come from the closed set in `scripts/audit_store/ipc_protocol
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from typing import Any
 
 from audit_store.ipc_protocol import ProtocolError, ok_reply
@@ -209,6 +210,56 @@ def parse_maintenance_request(payload: dict[str, Any]) -> MaintenanceRequest:
     )
 
 
+def _check_objects(
+    name: str, value: object, item_error: str, label: str, allowed: frozenset[str]
+) -> None:
+    """Refuse anything but a list of objects holding only the allowed fields."""
+    if not isinstance(value, list):
+        raise ProtocolError(f"{name} must be a list")
+    for item in value:
+        if not isinstance(item, dict):
+            raise ProtocolError(item_error)
+        unknown = sorted(set(item) - allowed)
+        if unknown:
+            raise ProtocolError(f"{label} field outside the contract: {unknown}")
+
+
+def _check_findings(name: str, value: object) -> None:
+    _check_objects(
+        name, value, "a finding must be an object", "finding", FINDING_FIELDS
+    )
+
+
+def _check_rows(name: str, value: object) -> None:
+    _check_objects(
+        name, value, "a query row must be an object", "query row", QUERY_ROW_FIELDS
+    )
+
+
+def _check_manifest(name: str, value: object) -> None:
+    if not isinstance(value, dict):
+        raise ProtocolError(f"{name} must be an object")
+
+
+def _check_truncated(name: str, value: object) -> None:
+    if not isinstance(value, bool):
+        raise ProtocolError(f"{name} must be a bool")
+
+
+def _check_count(name: str, value: object) -> None:
+    # bool is an int subclass, and True is not a count
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ProtocolError(f"reply field {name!r} must be a count")
+
+
+_REPLY_VALIDATORS: dict[str, Callable[[str, object], None]] = {
+    "findings": _check_findings,
+    "rows": _check_rows,
+    "manifest": _check_manifest,
+    "truncated": _check_truncated,
+}
+
+
 def maintenance_reply(kind: str, **fields: object) -> dict[str, Any]:
     """Build the ok reply for one maintenance kind with the result fields.
 
@@ -222,34 +273,5 @@ def maintenance_reply(kind: str, **fields: object) -> dict[str, Any]:
     for name, value in fields.items():
         if name not in REPLY_FIELDS:
             raise ProtocolError(f"reply field outside the contract: {name!r}")
-        if name == "findings":
-            if not isinstance(value, list):
-                raise ProtocolError("findings must be a list")
-            for finding in value:
-                if not isinstance(finding, dict):
-                    raise ProtocolError("a finding must be an object")
-                unknown = sorted(set(finding) - FINDING_FIELDS)
-                if unknown:
-                    raise ProtocolError(
-                        f"finding field outside the contract: {unknown}"
-                    )
-        elif name == "rows":
-            if not isinstance(value, list):
-                raise ProtocolError("rows must be a list")
-            for row in value:
-                if not isinstance(row, dict):
-                    raise ProtocolError("a query row must be an object")
-                unknown = sorted(set(row) - QUERY_ROW_FIELDS)
-                if unknown:
-                    raise ProtocolError(
-                        f"query row field outside the contract: {unknown}"
-                    )
-        elif name == "manifest":
-            if not isinstance(value, dict):
-                raise ProtocolError("manifest must be an object")
-        elif name == "truncated":
-            if not isinstance(value, bool):
-                raise ProtocolError("truncated must be a bool")
-        elif not isinstance(value, int):
-            raise ProtocolError(f"reply field {name!r} must be a count")
+        _REPLY_VALIDATORS.get(name, _check_count)(name, value)
     return ok_reply(kind=kind, **fields)

@@ -161,15 +161,27 @@ class DedupStore(DedupLedger):
         # BEGIN IMMEDIATE; the module-level implicit transaction handling must
         # stay off or BEGIN would nest.
         self._conn.isolation_level = None
-        self._conn.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
-        self._conn.execute("PRAGMA synchronous = NORMAL")
         self._identity: dict[str, Any] | None = None
         try:
+            self._conn.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
+            self._conn.execute("PRAGMA synchronous = NORMAL")
             # Classification first: `PRAGMA journal_mode = WAL` persists into the
             # database header, so a refused open (legacy / mismatched store) must
             # never reach it — refusals stay read-only, fail-closed (ADR-008).
             self._start_state = self._classify_or_create()
             self._conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:
+            # A lock or I/O fault says nothing about the content: never reclassify it,
+            # or operator resolution would archive a healthy store.
+            self._conn.close()
+            raise
+        except sqlite3.DatabaseError as exc:
+            self._conn.close()
+            raise DedupStoreError(
+                "legacy_or_unverified",
+                f"{self._db_path} is not a readable dedup store ({exc}); "
+                "archive-and-recreate via resolve_store",
+            ) from exc
         except Exception:
             # A refused open must not leak the handle (start-state errors
             # surface before any usable store exists).

@@ -19,7 +19,7 @@ Usage:
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, NoReturn, TypeGuard
 
@@ -237,6 +237,22 @@ def strict_optional_float(value: object, field_path: str) -> float | None:
     return strict_float(value, field_path)
 
 
+_PLAIN_RULES: dict[FieldRule, Callable[[object, str], object]] = {
+    RULE_BOOL: strict_bool,
+    RULE_INT: strict_int,
+    RULE_FLOAT: strict_float,
+    RULE_OPTIONAL_INT: strict_optional_int,
+    RULE_OPTIONAL_FLOAT: strict_optional_float,
+}
+_EMPTIABLE_RULES: dict[FieldRule, Callable[..., object]] = {
+    RULE_STR: strict_str,
+    RULE_STR_LIST: strict_str_list,
+    RULE_LIST: strict_list,
+    RULE_MAPPING: strict_mapping,
+    RULE_STR_MAPPING: strict_str_mapping,
+}
+
+
 def apply_field_rule(
     rule: FieldRule,
     value: object,
@@ -250,26 +266,10 @@ def apply_field_rule(
     before comparing a value against the live one, so a wrong-typed value is rejected
     instead of being skipped as unchanged.
     """
-    if rule is RULE_BOOL:
-        return strict_bool(value, field_path)
-    if rule is RULE_INT:
-        return strict_int(value, field_path)
-    if rule is RULE_FLOAT:
-        return strict_float(value, field_path)
-    if rule is RULE_OPTIONAL_INT:
-        return strict_optional_int(value, field_path)
-    if rule is RULE_OPTIONAL_FLOAT:
-        return strict_optional_float(value, field_path)
-    if rule is RULE_STR:
-        return strict_str(value, field_path, allow_empty=allow_empty)
-    if rule is RULE_STR_LIST:
-        return strict_str_list(value, field_path, allow_empty=allow_empty)
-    if rule is RULE_LIST:
-        return strict_list(value, field_path, allow_empty=allow_empty)
-    if rule is RULE_MAPPING:
-        return strict_mapping(value, field_path, allow_empty=allow_empty)
-    if rule is RULE_STR_MAPPING:
-        return strict_str_mapping(value, field_path, allow_empty=allow_empty)
+    if (strict := _PLAIN_RULES.get(rule)) is not None:
+        return strict(value, field_path)
+    if (sized := _EMPTIABLE_RULES.get(rule)) is not None:
+        return sized(value, field_path, allow_empty=allow_empty)
     raise ValueError(f"no strict primitive registered for field rule {rule.name!r}")
 
 

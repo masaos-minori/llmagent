@@ -203,6 +203,7 @@ async def _probe_rag_db_state() -> str:
     try:
         return await probe_rag_db(_cfg.rag_db_path, _cfg.sqlite_vec_so)
     except Exception:  # noqa: BLE001 — a probe fault must not be reported as a config failure
+        logger.warning("RAG database health probe failed", exc_info=True)
         return "unreadable"
 
 
@@ -213,6 +214,7 @@ async def _llm_reachable(llm_url: str) -> bool:
     try:
         return await probe_llm_reachable(llm_url) == "reachable"
     except Exception:  # noqa: BLE001 — a probe fault must not be reported as a config failure
+        logger.warning("LLM health probe failed", exc_info=True)
         return False
 
 
@@ -225,6 +227,7 @@ async def _embed_reachable(embed_url: str) -> bool:
     try:
         return await probe_embed_reachable(embed_url) == "reachable"
     except Exception:  # noqa: BLE001 — a probe fault must not be reported as a config failure
+        logger.warning("embedding health probe failed", exc_info=True)
         return False
 
 

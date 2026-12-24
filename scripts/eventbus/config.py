@@ -125,9 +125,7 @@ class EventBusConfig:
         None  # consumer_id -> [topics]
     )
     sse_heartbeat_interval: float = 30.0
-    sse_idle_timeout: float = (
-        60.0  # Default matches current implicit DEFAULT_SSE_IDLE_TIMEOUT
-    )
+    sse_idle_timeout: float = 60.0  # seconds without an event before /subscribe closes
     slow_consumer_threshold: int = 100
     subscriber_queue_maxsize: int = 1000
     backlog_health_threshold: int = 500
@@ -199,6 +197,13 @@ class EventBusConfig:
         if not self.auth_token:
             raise ValueError("auth_token is required but not configured")
 
+    def _require_at_least_one(self, *names: str) -> None:
+        """Refuse the first named limit that is below 1."""
+        for name in names:
+            value = getattr(self, name)
+            if value < 1:
+                raise ValueError(f"{name} must be >= 1, got {value}")
+
     def _check_delivery_limits(self) -> None:
         """Check the queue, outbox, authorization, and SSE limits."""
         if self.slow_consumer_threshold >= self.subscriber_queue_maxsize:
@@ -209,31 +214,14 @@ class EventBusConfig:
             raise ValueError(
                 "backlog_health_threshold must be less than or equal to subscriber_queue_maxsize"
             )
-        if self.replay_batch_size < 1:
-            raise ValueError(
-                f"replay_batch_size must be >= 1, got {self.replay_batch_size}"
-            )
-        if self.outbox_max_attempts < 1:
-            raise ValueError(
-                f"outbox_max_attempts must be >= 1, got {self.outbox_max_attempts}"
-            )
-        if self.outbox_backoff_base_seconds < 1:
-            raise ValueError(
-                f"outbox_backoff_base_seconds must be >= 1, got {self.outbox_backoff_base_seconds}"
-            )
+        self._require_at_least_one("replay_batch_size", "outbox_max_attempts")
+        self._require_at_least_one("outbox_backoff_base_seconds")
         if self.outbox_backoff_max_seconds < self.outbox_backoff_base_seconds:
             raise ValueError(
                 "outbox_backoff_max_seconds must be >= outbox_backoff_base_seconds, "
                 f"got {self.outbox_backoff_max_seconds}"
             )
-        if self.subscriber_count < 1:
-            raise ValueError(
-                f"subscriber_count must be >= 1, got {self.subscriber_count}"
-            )
-        if self.authz_max_ttl_seconds < 1:
-            raise ValueError(
-                f"authz_max_ttl_seconds must be >= 1, got {self.authz_max_ttl_seconds}"
-            )
+        self._require_at_least_one("subscriber_count", "authz_max_ttl_seconds")
         if self.authz_sweep_interval_seconds < 1.0:
             raise ValueError(
                 f"authz_sweep_interval_seconds must be >= 1.0, got {self.authz_sweep_interval_seconds}"
@@ -437,6 +425,44 @@ _TOKEN_CONFIG_KEYS: tuple[str, ...] = (
 )
 
 
+def _check_types(data: dict[str, Any]) -> None:
+    """Refuse a wrong-typed known key; widen an integer literal to a float in place."""
+    for key, expected_type in _CONFIG_KEY_TYPES.items():
+        if key not in data:
+            continue
+        value = data[key]
+        # bool is an int subclass: reject it for numeric keys before the
+        # int(...) / float(...) wrapping below could coerce it to 1 or 0.
+        if expected_type in (int, float) and isinstance(value, bool):
+            raise ValueError(
+                f"eventbus config key '{key}' has type bool, "
+                f"expected {expected_type.__name__}."
+            )
+        # An integer literal is a valid float value (bool is refused above)
+        if expected_type is float and isinstance(value, int):
+            data[key] = value = float(value)
+        if not isinstance(value, expected_type):
+            raise ValueError(
+                f"eventbus config key '{key}' has type {type(value).__name__}, "
+                f"expected {expected_type.__name__}."
+            )
+
+
+def _resolve_token_refs(data: dict[str, Any]) -> dict[str, Any]:
+    """Resolve "${ENV:VAR_NAME}" token references before any token value is validated.
+
+    Top-level token keys are resolved in place; the resolved consumer tokens are returned.
+    """
+    for key in _TOKEN_CONFIG_KEYS:
+        value = data.get(key)
+        if isinstance(value, str):
+            data[key] = resolve_env_ref(value)
+    return {
+        consumer_id: resolve_env_ref(value) if isinstance(value, str) else value
+        for consumer_id, value in data.get("consumer_tokens", {}).items()
+    }
+
+
 def load_config(path: Path | None = None) -> EventBusConfig:
     """Load and validate the EventBus TOML configuration file.
 
@@ -471,35 +497,8 @@ def load_config(path: Path | None = None) -> EventBusConfig:
             f"eventbus config missing required key(s): {', '.join(sorted(missing_keys))}."
         )
 
-    # Validate types for all known keys that are present
-    for key, expected_type in _CONFIG_KEY_TYPES.items():
-        if key in data:
-            value = data[key]
-            # bool is an int subclass: reject it for numeric keys before the
-            # int(...) / float(...) wrapping below could coerce it to 1 or 0.
-            if expected_type in (int, float) and isinstance(value, bool):
-                raise ValueError(
-                    f"eventbus config key '{key}' has type bool, "
-                    f"expected {expected_type.__name__}."
-                )
-            # An integer literal is a valid float value (bool is refused above)
-            if expected_type is float and isinstance(value, int):
-                data[key] = value = float(value)
-            if not isinstance(value, expected_type):
-                raise ValueError(
-                    f"eventbus config key '{key}' has type {type(value).__name__}, "
-                    f"expected {expected_type.__name__}."
-                )
-
-    # Resolve "${ENV:VAR_NAME}" references before validating any token value
-    for key in _TOKEN_CONFIG_KEYS:
-        value = data.get(key)
-        if isinstance(value, str):
-            data[key] = resolve_env_ref(value)
-    consumer_tokens = {
-        consumer_id: resolve_env_ref(value) if isinstance(value, str) else value
-        for consumer_id, value in data.get("consumer_tokens", {}).items()
-    }
+    _check_types(data)
+    consumer_tokens = _resolve_token_refs(data)
 
     # Only the keys present in the file are passed, so the dataclass is the one
     # definition of every default.

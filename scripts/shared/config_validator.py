@@ -223,6 +223,25 @@ class RagConfigValidator:
         """Return True when a configured capacity value is a usable quantity."""
         return isinstance(value, int | float) and not isinstance(value, bool)
 
+    def _capacity_key_error(
+        self, key: str, value: object, metric: str, unit: str
+    ) -> str | None:
+        """Return why one capacity key is unusable, or None."""
+        if metric not in CAPACITY_METRICS:
+            return (
+                f"capacity key {key!r} names an unknown metric; use one of "
+                f"{', '.join(sorted(CAPACITY_METRICS))}"
+            )
+        if not self._is_number(value):
+            return f"capacity key {key!r} must be a number, got {type(value).__name__}"
+        canonical = METRIC_UNITS[metric]
+        if unit != canonical:
+            return (
+                f"capacity key {key!r} must carry the {metric} unit {canonical!r}, "
+                f"got {unit!r}"
+            )
+        return None
+
     def _check_capacity_keys(
         self,
         rag: Mapping[str, Any],
@@ -244,23 +263,9 @@ class RagConfigValidator:
             if parts is None:
                 continue
             metric, role, unit = parts
-            if metric not in CAPACITY_METRICS:
-                errors.append(
-                    f"capacity key {key!r} names an unknown metric; use one of "
-                    f"{', '.join(sorted(CAPACITY_METRICS))}"
-                )
-                continue
-            if not self._is_number(value):
-                errors.append(
-                    f"capacity key {key!r} must be a number, got {type(value).__name__}"
-                )
-                continue
-            canonical = METRIC_UNITS[metric]
-            if unit != canonical:
-                errors.append(
-                    f"capacity key {key!r} must carry the {metric} unit {canonical!r}, "
-                    f"got {unit!r}"
-                )
+            error = self._capacity_key_error(key, value, metric, unit)
+            if error is not None:
+                errors.append(error)
                 continue
             pairs.setdefault(metric, {})[role] = value
             if owner_values is not None and key in owner_values:

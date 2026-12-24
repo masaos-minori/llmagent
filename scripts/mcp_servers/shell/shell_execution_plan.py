@@ -46,6 +46,7 @@ from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellRunRequest,
     ShellValidationError,
+    _ArgShapeContract,
     normalize_vector,
 )
 from mcp_servers.shell.shell_service_static_helpers import (
@@ -87,6 +88,47 @@ class PlanDenial:
     error: ShellAuthorizationError | ShellValidationError
 
 
+def _check_positional_count(base: str, contract: _ArgShapeContract, count: int) -> None:
+    """Refuse a positional-argument count outside the contract."""
+    if count < contract.positional_min:
+        raise ShellAuthorizationError(
+            f"Command '{base}' requires at least {contract.positional_min} "
+            f"positional argument(s); got {count}"
+        )
+    if contract.positional_max is not None and count > contract.positional_max:
+        raise ShellAuthorizationError(
+            f"Command '{base}' allows at most {contract.positional_max} "
+            f"positional argument(s); got {count}"
+        )
+    if contract.positional_exact is not None and count != contract.positional_exact:
+        raise ShellAuthorizationError(
+            f"Command '{base}' requires exactly {contract.positional_exact} "
+            f"positional argument(s); got {count}"
+        )
+
+
+def _check_subcommand(
+    base: str, contract: _ArgShapeContract, leading: str, flags: set[str]
+) -> None:
+    """Refuse a subcommand, or a flag combination for it, that the contract denies."""
+    if contract.allowed_subcommands and leading not in contract.allowed_subcommands:
+        raise ShellAuthorizationError(
+            f"Subcommand '{leading}' is not permitted for command '{base}'"
+        )
+    missing = contract.required_flags.get(leading, frozenset()) - flags
+    if missing:
+        raise ShellAuthorizationError(
+            f"Command '{base}' subcommand '{leading}' requires flag(s): "
+            f"{sorted(missing)}"
+        )
+    bad = flags & contract.forbidden_flags.get(leading, frozenset())
+    if bad:
+        raise ShellAuthorizationError(
+            f"Command '{base}' subcommand '{leading}' may not use flag(s): "
+            f"{sorted(bad)}"
+        )
+
+
 def check_argument_shape(policy: ShellPolicy, argv: tuple[str, ...]) -> str:
     """Return the allowlisted executable basename for the normalized vector, or raise.
 
@@ -118,63 +160,17 @@ def check_argument_shape(policy: ShellPolicy, argv: tuple[str, ...]) -> str:
 
     # Contract describes argv[1:] (everything after the executable basename).
     operands = argv[1:]
-    positionals: list[str] = []
-    flags: list[str] = []
-    for token in operands:
-        if token.startswith("-"):
-            flags.append(token)
-        else:
-            positionals.append(token)
+    flags = [token for token in operands if token.startswith("-")]
+    positionals = [token for token in operands if not token.startswith("-")]
 
     for flag in flags:
         if flag not in contract.allowed_flags:
             raise ShellAuthorizationError(
                 f"Disallowed flag '{flag}' for command '{base}'"
             )
-
-    count = len(positionals)
-    if count < contract.positional_min:
-        raise ShellAuthorizationError(
-            f"Command '{base}' requires at least {contract.positional_min} "
-            f"positional argument(s); got {count}"
-        )
-    if contract.positional_max is not None and count > contract.positional_max:
-        raise ShellAuthorizationError(
-            f"Command '{base}' allows at most {contract.positional_max} "
-            f"positional argument(s); got {count}"
-        )
-    if contract.positional_exact is not None and count != contract.positional_exact:
-        raise ShellAuthorizationError(
-            f"Command '{base}' requires exactly {contract.positional_exact} "
-            f"positional argument(s); got {count}"
-        )
-
-    leading = positionals[0] if positionals else None
-
-    if (
-        contract.allowed_subcommands
-        and leading is not None
-        and leading not in contract.allowed_subcommands
-    ):
-        raise ShellAuthorizationError(
-            f"Subcommand '{leading}' is not permitted for command '{base}'"
-        )
-
-    if leading is not None and leading in contract.required_flags:
-        missing = contract.required_flags[leading] - set(flags)
-        if missing:
-            raise ShellAuthorizationError(
-                f"Command '{base}' subcommand '{leading}' requires flag(s): "
-                f"{sorted(missing)}"
-            )
-
-    if leading is not None and leading in contract.forbidden_flags:
-        bad = set(flags) & contract.forbidden_flags[leading]
-        if bad:
-            raise ShellAuthorizationError(
-                f"Command '{base}' subcommand '{leading}' may not use flag(s): "
-                f"{sorted(bad)}"
-            )
+    _check_positional_count(base, contract, len(positionals))
+    if positionals:
+        _check_subcommand(base, contract, positionals[0], set(flags))
 
     return base
 

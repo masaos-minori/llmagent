@@ -30,7 +30,6 @@ _CONSUMER_AUTHORIZATION = {
 def client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sse_idle_timeout: float = 0.5
 ) -> Any:
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -55,7 +54,6 @@ def client(
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
@@ -68,7 +66,6 @@ def operator_client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sse_idle_timeout: float = 0.5
 ) -> Any:
     """Fixture with operator token for /replay endpoint access."""
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -93,7 +90,6 @@ def operator_client(
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
@@ -106,7 +102,6 @@ def principal_client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sse_idle_timeout: float = 0.5
 ) -> Any:
     """Fixture with consumer token mapped to a specific consumer ID for authorization testing."""
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -132,7 +127,6 @@ def principal_client(
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", sse_idle_timeout)
 
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth()
@@ -233,17 +227,12 @@ def test_subscribe_with_restricted_topic_rejects_disallowed_topic(
     assert resp.status_code == 403
 
 
-def test_subscribe_heartbeat_resets_idle_timeout(
+def test_subscribe_heartbeat_does_not_extend_idle_timeout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Heartbeat activity resets idle timeout.
-
-    When no events arrive, the heartbeat emitted in the timeout branch
-    must prevent the idle timeout from disconnecting the subscriber.
-    """
+    """An idle subscriber is disconnected although heartbeats keep flowing."""
     import time
 
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -266,7 +255,6 @@ def test_subscribe_heartbeat_resets_idle_timeout(
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 0.5)
 
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
@@ -275,16 +263,16 @@ def test_subscribe_heartbeat_resets_idle_timeout(
         resp = c.get("/subscribe?consumer_id=test-hb&topic=t", timeout=2.0)
         elapsed = time.monotonic() - start
         assert resp.status_code == 200
-        assert elapsed < 2.0, "Connection should not hang indefinitely"
+        assert ": heartbeat" in resp.text
+        assert 0.4 <= elapsed < 2.0, f"Expected ~0.5s idle timeout, got {elapsed:.1f}s"
 
 
 def test_sse_idle_timeout_loaded_from_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """sse_idle_timeout is loaded from config, falls back to DEFAULT_SSE_IDLE_TIMEOUT."""
+    """sse_idle_timeout is is taken from the config."""
     import time
 
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -306,7 +294,6 @@ def test_sse_idle_timeout_loaded_from_config(
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 60.0)
 
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth(_CONSUMER_AUTHORIZATION)
@@ -648,7 +635,6 @@ class TestSubscribePrincipalValidation:
 @pytest.fixture
 def narrowed_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Client whose consumer-A is granted topic-a only."""
-    import eventbus.subscribe_route as sr_module
     from eventbus import app as eb_app
     from eventbus.config import EventBusConfig
 
@@ -669,7 +655,6 @@ def narrowed_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
     )
     monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
-    monkeypatch.setattr(sr_module, "DEFAULT_SSE_IDLE_TIMEOUT", 0.5)
     with TestClient(eb_app.app) as c:
         c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"

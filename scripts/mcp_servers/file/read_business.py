@@ -274,6 +274,26 @@ class ReadFileService(ReadSecurityGuards):
             pattern=req.pattern, matches=matches, truncation_reason=reason
         )
 
+    def _append_line_matches(
+        self,
+        path: Path,
+        compiled: re.Pattern[str],
+        max_matches: int,
+        matches: list[GrepMatch],
+    ) -> bool:
+        """Append one file's matching lines; True when max_matches is reached."""
+        text = self._read_grep_text(path)
+        if text is None:
+            return False
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if compiled.search(line):
+                matches.append(
+                    GrepMatch(file=str(path), line_number=lineno, line=line.rstrip()),
+                )
+                if len(matches) >= max_matches:
+                    return True
+        return False
+
     def _collect_grep_matches(
         self,
         base: Path,
@@ -319,20 +339,8 @@ class ReadFileService(ReadSecurityGuards):
             if total_bytes > self._max_total_scan_bytes:
                 reason = "byte_limit"
                 break
-            text = self._read_grep_text(p)
-            if text is None:
-                continue
-            for lineno, line in enumerate(text.splitlines(), start=1):
-                if compiled.search(line):
-                    matches.append(
-                        GrepMatch(
-                            file=str(p),
-                            line_number=lineno,
-                            line=line.rstrip(),
-                        ),
-                    )
-                    if len(matches) >= max_matches:
-                        return matches, True, reason
+            if self._append_line_matches(p, compiled, max_matches, matches):
+                return matches, True, reason
         return matches, False, reason
 
     @staticmethod

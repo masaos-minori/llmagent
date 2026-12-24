@@ -40,7 +40,6 @@ from eventbus.route_helpers import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SSE_IDLE_TIMEOUT = 60  # seconds — default idle timeout for SSE subscribers
 # Seconds between the idle-timeout and heartbeat checks of an SSE stream. The idle
 # timeout can only fire on one of these checks, so it bounds how soon a quiet
 # stream closes; tests shorten it.
@@ -204,7 +203,7 @@ async def _live_events(
     # when is_disconnected() doesn't fire under certain transports
     # (e.g., TestClient). Track last event arrival time and break
     # if no events arrive within the configured idle timeout window.
-    idle_timeout = getattr(cfg, "sse_idle_timeout", DEFAULT_SSE_IDLE_TIMEOUT)
+    idle_timeout = cfg.sse_idle_timeout
     last_event_time = time.time()
 
     while True:
@@ -232,9 +231,7 @@ async def _live_events(
                 yield ": heartbeat\n\n"
                 last_heartbeat_time = now
 
-            # Heartbeat activity resets idle timeout
-            # Use the later of last_event_time and last_heartbeat_time as the effective last activity time
-            _last_activity_time = max(last_event_time, last_heartbeat_time)
+            # Only events count as activity: a heartbeat does not extend the idle timeout
             if elapsed_since_event > idle_timeout:
                 logger.info(
                     "subscribe idle timeout exceeded consumer=%s timeout=%.1f",

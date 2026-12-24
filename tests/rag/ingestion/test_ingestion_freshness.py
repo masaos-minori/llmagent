@@ -29,32 +29,19 @@ from rag.models_data import PreparedChunk
 
 class TestIsFileUnchanged:
     def test_same_etag_returns_true(self) -> None:
-        assert DocumentManager._is_file_unchanged(
-            "abc", "2024-01-01", "abc", "2024-01-02"
-        )
+        assert DocumentManager._is_file_unchanged("abc", "abc")
 
     def test_different_etag_returns_false(self) -> None:
-        assert not DocumentManager._is_file_unchanged(
-            "abc", "2024-01-01", "xyz", "2024-01-01"
-        )
+        assert not DocumentManager._is_file_unchanged("abc", "xyz")
 
     def test_none_existing_etag_returns_false(self) -> None:
-        assert not DocumentManager._is_file_unchanged(
-            None, "2024-01-01", "abc", "2024-01-01"
-        )
+        assert not DocumentManager._is_file_unchanged(None, "abc")
 
     def test_none_new_etag_returns_false(self) -> None:
-        assert not DocumentManager._is_file_unchanged(
-            "abc", "2024-01-01", None, "2024-01-01"
-        )
+        assert not DocumentManager._is_file_unchanged("abc", None)
 
     def test_both_none_returns_false(self) -> None:
-        assert not DocumentManager._is_file_unchanged(None, None, None, None)
-
-    def test_mtime_changed_but_sha256_same_returns_true(self) -> None:
-        assert DocumentManager._is_file_unchanged(
-            "abc", "2024-01-01", "abc", "2024-01-02"
-        )
+        assert not DocumentManager._is_file_unchanged(None, None)
 
 
 # ── WebCrawler: mtime + SHA-256 in payload ───────────────────────────────────
@@ -1021,9 +1008,9 @@ class TestHandleExistingDocumentHttpValidators:
         assert DocumentManager._has_validator("e", None) is True
 
     def test_is_file_unchanged_still_guards_none_etag(self) -> None:
-        assert not DocumentManager._is_file_unchanged(None, "lm", "e", "lm")
-        assert not DocumentManager._is_file_unchanged("e", "lm", None, "lm")
-        assert DocumentManager._is_file_unchanged("e", "lm", "e", "lm")
+        assert not DocumentManager._is_file_unchanged(None, "e")
+        assert not DocumentManager._is_file_unchanged("e", None)
+        assert DocumentManager._is_file_unchanged("e", "e")
 
 
 # ── AC-2 statement counts over the single shared reader ────────────────────────

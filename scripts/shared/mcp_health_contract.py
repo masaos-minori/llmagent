@@ -537,6 +537,52 @@ def parse_health_body(body: Mapping[str, object]) -> HealthReport:
     )
 
 
+_NO_CODE_STATUSES = (SecurityCheckStatus.OK, SecurityCheckStatus.NOT_APPLICABLE)
+
+
+def _tally_prerequisites(
+    prerequisites: Mapping[str, SecurityCheckResult],
+) -> tuple[dict[str, SecurityCheckStatus], list[str]]:
+    """Statuses and unproven reason codes in name order; refuse a bad result or code."""
+    statuses: dict[str, SecurityCheckStatus] = {}
+    codes: list[str] = []
+    for name in sorted(prerequisites):
+        result = prerequisites[name]
+        if not isinstance(result, SecurityCheckResult):
+            raise ValueError(f"prerequisites.{name}: expected a check result")
+        statuses[name] = result.status
+        if result.status in _NO_CODE_STATUSES:
+            continue
+        if result.reason_code not in HEALTH_DEGRADED_REASON_CODES:
+            raise ValueError(
+                f"prerequisites.{name}: {result.reason_code!r} is outside the closed vocabulary"
+            )
+        codes.append(result.reason_code)
+    return statuses, codes
+
+
+def _checked_counts(
+    counts: Mapping[str, int] | None, required_capability: str | None
+) -> dict[str, int]:
+    """A validated, mutable copy of the caller's per-prerequisite counts."""
+    if counts is None:
+        return {}
+    if not isinstance(counts, Mapping):
+        raise ValueError("counts: expected a mapping of prerequisite names to numbers")
+    checked: dict[str, int] = {}
+    for name, value in counts.items():
+        if not isinstance(name, str) or (
+            name not in READINESS_PREREQUISITE_NAMES
+            and name != required_capability
+            and name != READINESS_COUNT_PROVEN
+        ):
+            raise ValueError(f"counts: {name!r} is not a known prerequisite")
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"counts.{name}: expected a non-negative integer")
+        checked[name] = value
+    return checked
+
+
 def derive_readiness(
     prerequisites: Mapping[str, SecurityCheckResult],
     counts: Mapping[str, int] | None = None,
@@ -547,32 +593,25 @@ def derive_readiness(
 
     Every consumer reads this result instead of computing its own predicate (AC-6), so
     `/health`, tool availability, the status display, and dispatch report the same state,
-    code, and counts for the same prerequisite state (AC-8). `statuses` records the status the
-    derivation read for each name, so a reader that must prove one named capability reads the
-    derivation instead of comparing states itself (plan rows 9, 10, 12).
+    code, and counts for the same prerequisite state.
 
     Args:
         prerequisites: prerequisite name to its check result. A name outside
-            `READINESS_PREREQUISITE_NAMES` is refused, except the caller's declared
-            `required_capability`, which is the name the proof is about.
-        counts: the per-prerequisite counts the caller supplies, for example the number of
-            command-contract entries covered. The derivation adds `prerequisites_proven`, the
-            number of prerequisites proven. A body the producer wrote carries that member, so
-            the same key is accepted on read-back; the derivation's own computation is the value
-            a reader sees (decision recorded 2026-12-10, AC-8).
+            `READINESS_PREREQUISITE_NAMES` is refused, except `required_capability`.
+        counts: per-prerequisite counts from the caller. `prerequisites_proven` is accepted
+            on read-back, but the derivation's own value is what a reader sees.
+        required_capability: the declared capability the proof is about.
 
     Returns:
-        The derivation: `state` is `unavailable` when a prerequisite failed, `degraded` when
-        one warned, otherwise `ok`; `codes` are the reason codes of the unproven prerequisites
-        in name order, empty for a ready derivation (AC-2); `counts` is read-only and holds
-        numbers only (AC-5).
+        `state` is `unavailable` when a prerequisite failed, `degraded` when one warned,
+        otherwise `ok`; `codes` are the unproven reason codes in name order; `statuses` is
+        the status read for each name; `counts` is read-only.
 
     Raises:
         ValueError: a name is outside the prerequisite set, a value is not a check result, a
             code for a failed or warning prerequisite is outside the closed vocabulary, or a
-            count is not a non-negative integer. A code the startup gate owns
-            (`static_prerequisite_denied`) is refused here, which is what keeps a bind refusal
-            distinct from a runtime degradation (`REQ-007`).
+            count is not a non-negative integer. `static_prerequisite_denied`, which the
+            startup gate owns, is refused here (REQ-007).
     """
     if not isinstance(prerequisites, Mapping):
         raise ValueError("prerequisites: expected a mapping of names to check results")
@@ -584,51 +623,16 @@ def derive_readiness(
             f"prerequisites: {', '.join(unknown)} is not a known prerequisite"
         )
 
-    codes: list[str] = []
-    proven = 0
-    warned = False
-    failed = False
-    statuses: dict[str, SecurityCheckStatus] = {}
-    for name in sorted(prerequisites):
-        result = prerequisites[name]
-        if not isinstance(result, SecurityCheckResult):
-            raise ValueError(f"prerequisites.{name}: expected a check result")
-        statuses[name] = result.status
-        if result.status is SecurityCheckStatus.OK:
-            proven += 1
-            continue
-        if result.status is SecurityCheckStatus.NOT_APPLICABLE:
-            continue
-        if result.reason_code not in HEALTH_DEGRADED_REASON_CODES:
-            raise ValueError(
-                f"prerequisites.{name}: {result.reason_code!r} is outside the closed vocabulary"
-            )
-        codes.append(result.reason_code)
-        if result.status is SecurityCheckStatus.FAILED:
-            failed = True
-        else:
-            warned = True
-
-    derived: dict[str, int] = {}
-    if counts is not None:
-        if not isinstance(counts, Mapping):
-            raise ValueError(
-                "counts: expected a mapping of prerequisite names to numbers"
-            )
-        for name, value in counts.items():
-            if not isinstance(name, str) or (
-                name not in READINESS_PREREQUISITE_NAMES
-                and name != required_capability
-                and name != READINESS_COUNT_PROVEN
-            ):
-                raise ValueError(f"counts: {name!r} is not a known prerequisite")
-            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-                raise ValueError(f"counts.{name}: expected a non-negative integer")
-            derived[name] = value
+    statuses, codes = _tally_prerequisites(prerequisites)
+    derived = _checked_counts(counts, required_capability)
     # The derivation owns this value, so a body the producer wrote, which carries it as the
     # derivation's own member, reads back through the same route. The computation below is what
     # the readers see, not the number the body carried (decision recorded 2026-12-10).
-    derived[READINESS_COUNT_PROVEN] = proven
+    seen = list(statuses.values())
+    derived[READINESS_COUNT_PROVEN] = seen.count(SecurityCheckStatus.OK)
+    failed = SecurityCheckStatus.FAILED in seen
+    # Every unproven result carries a code, so a code without a failure is a warning.
+    warned = bool(codes)
 
     if failed:
         state: CapabilityStateName = CAPABILITY_STATE_UNAVAILABLE
@@ -724,6 +728,34 @@ def _reason_codes(value: object) -> tuple[str, ...]:
     return tuple(codes)
 
 
+def _capability_state(name: str, entry: object) -> CapabilityState:
+    """Parse one capability entry: a state name, or an object with a reason code."""
+    reason_code: str | None = None
+    if isinstance(entry, str):
+        state_name = entry
+    elif isinstance(entry, Mapping):
+        raw_state = entry.get("state")
+        raw_reason = entry.get("reason_code")
+        if not isinstance(raw_state, str):
+            raise ValueError(f"capabilities.{name}: state must be a string")
+        if raw_reason is not None and not isinstance(raw_reason, str):
+            raise ValueError(f"capabilities.{name}: reason_code must be a string")
+        state_name = raw_state
+        reason_code = raw_reason
+        if reason_code is not None and reason_code not in HEALTH_DEGRADED_REASON_CODES:
+            raise ValueError(
+                f"capabilities.{name}: reason_code {reason_code!r} is outside the closed vocabulary"
+            )
+    else:
+        raise ValueError(f"capabilities.{name}: expected a capability state")
+    state = CAPABILITY_STATE_BY_NAME.get(state_name)
+    if state is None:
+        raise ValueError(
+            f"capabilities.{name}: {state_name!r} is not a known capability state"
+        )
+    return CapabilityState(state=state, reason_code=reason_code)
+
+
 def _capability_states(value: object) -> Mapping[str, CapabilityState]:
     """Read the `capabilities` object: capability name to state, plus optional reason code."""
     if value is None:
@@ -736,31 +768,5 @@ def _capability_states(value: object) -> Mapping[str, CapabilityState]:
     for name, entry in value.items():
         if not isinstance(name, str):
             raise ValueError("capabilities: capability name must be a string")
-        if isinstance(entry, str):
-            state_name = entry
-            reason_code: str | None = None
-        elif isinstance(entry, Mapping):
-            raw_state = entry.get("state")
-            raw_reason = entry.get("reason_code")
-            if not isinstance(raw_state, str):
-                raise ValueError(f"capabilities.{name}: state must be a string")
-            if raw_reason is not None and not isinstance(raw_reason, str):
-                raise ValueError(f"capabilities.{name}: reason_code must be a string")
-            state_name = raw_state
-            reason_code = raw_reason
-            if (
-                reason_code is not None
-                and reason_code not in HEALTH_DEGRADED_REASON_CODES
-            ):
-                raise ValueError(
-                    f"capabilities.{name}: reason_code {reason_code!r} is outside the closed vocabulary"
-                )
-        else:
-            raise ValueError(f"capabilities.{name}: expected a capability state")
-        state = CAPABILITY_STATE_BY_NAME.get(state_name)
-        if state is None:
-            raise ValueError(
-                f"capabilities.{name}: {state_name!r} is not a known capability state"
-            )
-        states[name] = CapabilityState(state=state, reason_code=reason_code)
+        states[name] = _capability_state(name, entry)
     return MappingProxyType(states)

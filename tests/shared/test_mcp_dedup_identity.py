@@ -388,3 +388,36 @@ class TestStartStateMembership:
             DedupStore(path)
         assert exc.value.state == "schema_mismatch"
         assert exc.value.state in START_STATES
+
+
+class TestCorruptStore:
+    def test_open_is_a_typed_refusal(self, tmp_path):
+        path = tmp_path / "dedup.sqlite"
+        path.write_bytes(b"not a database" * 200)
+        with pytest.raises(_store_error()) as excinfo:
+            DedupStore(str(path))
+        assert excinfo.value.state == "legacy_or_unverified"
+
+    def test_resolution_archives_and_recreates(self, tmp_path):
+        path = tmp_path / "dedup.sqlite"
+        path.write_bytes(b"not a database" * 200)
+        mcp_dedup.resolve_store(path)
+        assert list(tmp_path.glob("dedup.sqlite.corrupt-*"))
+        reopened = DedupStore(str(path))
+        try:
+            assert reopened.start_state == "healthy"
+        finally:
+            reopened.close()
+
+    def test_locked_store_is_not_reclassified(self, tmp_path):
+        path, store = _make_healthy(tmp_path)
+        store.close()
+        holder = sqlite3.connect(path)
+        try:
+            holder.execute("PRAGMA locking_mode = EXCLUSIVE")
+            holder.execute("BEGIN EXCLUSIVE")
+            with pytest.raises(sqlite3.OperationalError):
+                DedupStore(path, busy_timeout_ms=0)
+        finally:
+            holder.close()
+        assert not list(tmp_path.glob("dedup.sqlite.corrupt-*"))

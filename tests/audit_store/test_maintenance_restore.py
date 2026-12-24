@@ -338,3 +338,20 @@ class TestRollbackAndPreservation:
             _run(env)
         assert store_path.read_bytes() == before
         assert EMITTED == []
+
+
+def test_a_generation_that_is_not_a_database_is_refused(env: Env) -> None:
+    store_path, root, _ = env
+    _generation(env).write_bytes(b"not a database" * 200)
+
+    with pytest.raises(mod.RestoreError, match="cannot be read as an audit store"):
+        mod.validate_candidate(_config(store_path, root), RUN_ID)
+
+
+@pytest.mark.parametrize("field", ["generation", "user_version"])
+def test_a_non_numeric_manifest_field_is_refused(env: Env, field: str) -> None:
+    store_path, root, _ = env
+    _rewrite_manifest(env, field, "not-a-number")
+
+    with pytest.raises(mod.RestoreError, match="is not a number"):
+        mod.validate_candidate(_config(store_path, root), RUN_ID)

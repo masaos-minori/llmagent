@@ -79,8 +79,22 @@ def validate_candidate(
     module cannot stamp one, so an empty file has nothing to compare.
     """
     root = Path(config.backup_dir)
-    manifest_path = root / f"{backup_id}{MANIFEST_SUFFIX}"
     candidate = root / f"{backup_id}{GENERATION_SUFFIX}"
+    manifest = _load_manifest(root / f"{backup_id}{MANIFEST_SUFFIX}", backup_id)
+    if not candidate.is_file():
+        raise RestoreError(
+            f"generation {backup_id!r} is not in the configured backup root"
+        )
+    if carry_value(config.store_path) != str(manifest["source_store_path_hash"]):
+        raise RestoreError(
+            f"generation {backup_id!r} was backed up from another store path; refused"
+        )
+    _compare_identity(_read_candidate_identity(candidate, backup_id), manifest)
+    return candidate, manifest
+
+
+def _load_manifest(manifest_path: Path, backup_id: str) -> dict[str, Any]:
+    """The complete manifest of one generation, or a refusal."""
     manifest = read_manifest(manifest_path)
     if manifest is None:
         raise RestoreError(
@@ -91,43 +105,61 @@ def validate_candidate(
         raise RestoreError(f"manifest is missing fields: {', '.join(sorted(missing))}")
     if any(str(value) == "" for value in manifest.values()):
         raise RestoreError("manifest carries an empty field value")
-    if not candidate.is_file():
-        raise RestoreError(
-            f"generation {backup_id!r} is not in the configured backup root"
-        )
-    if carry_value(config.store_path) != str(manifest["source_store_path_hash"]):
-        raise RestoreError(
-            f"generation {backup_id!r} was backed up from another store path; refused"
-        )
+    return manifest
 
-    conn = open_granted(candidate)
+
+def _read_candidate_identity(
+    candidate: Path, backup_id: str
+) -> tuple[str, int, str, int]:
+    """The candidate's store_uuid, generation, schema fingerprint and user_version."""
     try:
+        conn = open_granted(candidate)
         try:
-            row = conn.execute(IDENTITY_QUERY).fetchone()
-        except sqlite3.OperationalError:
-            # An empty file has no `store_meta` table at all, which is the same refusal as a
-            # table with no identity row: this module cannot stamp one, so it never recreates.
-            row = None
-        if row is None:
-            raise RestoreError(
-                f"generation {backup_id!r} carries no store_meta identity row; refused, "
-                "never recreated"
-            )
-        stored_uuid, generation, fingerprint = str(row[0]), int(row[1]), str(row[2])
-        user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
-    finally:
-        conn.close()
+            try:
+                row = conn.execute(IDENTITY_QUERY).fetchone()
+            except sqlite3.OperationalError:
+                # An empty file has no `store_meta` table at all, which is the same refusal
+                # as a table with no identity row: this module cannot stamp one, so it
+                # never recreates.
+                row = None
+            if row is None:
+                raise RestoreError(
+                    f"generation {backup_id!r} carries no store_meta identity row; "
+                    "refused, never recreated"
+                )
+            user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            return str(row[0]), int(row[1]), str(row[2]), user_version
+        finally:
+            conn.close()
+    except (sqlite3.DatabaseError, TypeError, ValueError) as exc:
+        raise RestoreError(
+            f"generation {backup_id!r} cannot be read as an audit store: {exc}"
+        ) from exc
 
+
+def _manifest_int(manifest: dict[str, Any], field: str) -> int:
+    """One manifest number, or a refusal when it is not a number."""
+    try:
+        return int(manifest[field])
+    except (TypeError, ValueError) as exc:
+        raise RestoreError(f"manifest field {field!r} is not a number") from exc
+
+
+def _compare_identity(
+    identity: tuple[str, int, str, int], manifest: dict[str, Any]
+) -> None:
+    """Refuse a candidate whose identity differs from its manifest."""
+    stored_uuid, generation, fingerprint, user_version = identity
     if stored_uuid != str(manifest["store_uuid"]):
         raise RestoreError(
             f"candidate store_uuid {stored_uuid[:8]} does not match the manifest's "
             f"{str(manifest['store_uuid'])[:8]}"
         )
-    if generation != int(manifest["generation"]):
+    if generation != _manifest_int(manifest, "generation"):
         raise RestoreError(
             f"candidate generation {generation} does not match the manifest's {manifest['generation']}"
         )
-    if user_version != int(manifest["user_version"]):
+    if user_version != _manifest_int(manifest, "user_version"):
         raise RestoreError(
             f"candidate PRAGMA user_version={user_version} does not match the manifest's "
             f"{manifest['user_version']}; drift is refused, not migrated"
@@ -137,7 +169,6 @@ def validate_candidate(
             f"candidate schema fingerprint {fingerprint[:8]} does not match the manifest's "
             f"{str(manifest['schema_fingerprint'])[:8]}"
         )
-    return candidate, manifest
 
 
 def refuse_live_writer(socket_path: str) -> None:

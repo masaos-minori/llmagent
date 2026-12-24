@@ -94,9 +94,7 @@ class DocumentManager:
         if stored is None:
             return existing_doc_id, False, False, False
         if is_local_file_url(url):
-            if self._is_file_unchanged(
-                stored.etag, stored.last_modified, etag, last_modified
-            ):
+            if self._is_file_unchanged(stored.etag, etag):
                 logger.info(
                     "file:// unchanged (sha256 match): %s",
                     url,
@@ -135,9 +133,7 @@ class DocumentManager:
     @staticmethod
     def _is_file_unchanged(
         existing_etag: str | None,
-        existing_last_modified: str | None,
         new_etag: str | None,
-        new_last_modified: str | None,
     ) -> bool:
         """Return True when the file SHA-256 hash is unchanged."""
         if not DocumentManager._has_validator(existing_etag, new_etag):
