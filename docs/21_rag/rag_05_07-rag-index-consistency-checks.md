@@ -31,9 +31,9 @@ Each probe of the check returns one of three outcomes: success, mismatch, or unv
 
 On every agent startup, a read-only RAG consistency check runs via `check_rag_consistency()` (`scripts/db/rag_consistency.py`). Each finding carries a fixed severity (`FindingSeverity.DEGRADED` or `FindingSeverity.FATAL`, `db.models`), and startup routes on it (`scripts/agent/startup_validation.py`):
 
-- **Degraded findings** (FTS gap, FTS orphan, vector count mismatch, orphan vec rows, chunks without vector rows, documents without chunks, URL-level inconsistency) print a console warning per finding with its repair action; startup proceeds. ADR-004 classifies these results as warnings rather than availability failures; no function is disabled. Unverifiable results (a failed consistency stage, a failed read smoke test, an unverified FK, embedding-dimension, or schema probe) are reported the same way, with the repair action `rerun_check`.
-- **Fatal findings** (duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, stored vectors with non-finite elements, unknown schema) register a `rag_consistency` fatal finding and abort startup, with the repair action in the message. No config path may downgrade a fatal finding (AC-4).
-- **Ingest-time embedding-dimension mismatch** (outside the startup check): ingestion logs a WARNING, commits nothing for that URL group, and moves all its chunk files to `failed/`; the same mismatch at startup is the Fatal finding listed above.
+- **Degraded findings** print a console warning per finding with its repair action; startup proceeds. ADR-004 classifies these as warnings rather than availability failures; no function is disabled. Unverifiable results are reported the same way, with the repair action `rerun_check`.
+- **Fatal findings** register a `rag_consistency` fatal finding and abort startup, with the repair action in the message. No config path may downgrade a fatal finding (AC-4).
+- **Ingest-time embedding-dimension mismatch** (outside the startup check): ingestion logs a WARNING, commits nothing for that URL group, and moves all its chunk files to `failed/`; the same mismatch at startup is a Fatal finding.
 - **An inconsistent result without a finding** registers a `rag_consistency` fatal finding and aborts startup: a result that cannot be explained is not trusted.
 - **A failed or timed-out check** prints a warning marking RAG consistency unverified and lets startup continue. ADR-004 classifies a failed or timed-out check the same way.
 
@@ -42,16 +42,6 @@ On every agent startup, a read-only RAG consistency check runs via `check_rag_co
 ```
 
 If the index is healthy, no warning is shown; the startup summary has a `RAG consistency: <status> (N fatal, M warnings)` line.
-
-## Severity Classes
-
-Classification is fixed in code, not configuration. Degraded findings are repairable without data loss; fatal findings are un-downgradable and abort startup.
-
-| Class | Findings | Startup consequence | Repair |
-|---|---|---|---|
-| Degraded | FTS gap, FTS orphan, vector count mismatch, orphan vec rows, chunks without vector rows, documents without chunks, URL-level inconsistency | Warn per finding; proceed | `rebuild_fts`, `prune_orphan_vectors`, or `reingest` (see below) |
-| Fatal | Duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, stored vectors with non-finite elements, unknown schema | Abort, with repair action in the message | Restore from a verified backup or re-ingest; the rebuild commands do not repair these |
-
 
 ## `/session rag-rebuild-fts` Command
 
@@ -63,14 +53,9 @@ The `/session rag-rebuild-fts` command rebuilds `chunks_fts` from the base `chun
 - **English/Code chunks:** Since `normalized_content` is NULL, FTS5 falls back directly to `content`.
 - **DO NOT manually edit `chunks_fts`** — this is a derived index maintained by triggers or the rebuild process.
 
-**When to use:**
-- When `fts_gap > 0` (missing FTS entries) is detected by `/session rag-consistency`.
-- When `fts_orphan_count > 0` (extra FTS entries, risk of data loss) is detected.
-- To verify FTS index integrity after large ingestions.
-
 ## `/session rag-consistency` Command
 
-The `/session rag-consistency` command displays `is_consistent` followed by one line per issue; it does not print row counts.
+The `/session rag-consistency` command displays `is_consistent` followed by one line per issue; it does not print row counts. The check is read-only and repairs nothing. The FTS count is read from the `chunks_fts_docsize` shadow table. Orphan detection is O(vec × chunks), so run it in a maintenance window on large datasets.
 
 ```text
   is_consistent         : True
@@ -97,7 +82,7 @@ Use `/session rag-consistency` to detect issues. The report includes identifiers
 |---|---|---|---|
 | `fts_gap > 0` | Degraded | `rebuild_fts` | Run `/session rag-rebuild-fts` — rebuilds `chunks_fts` from `chunks` because FTS entries are missing. |
 | `fts_orphan_count > 0` | Degraded | `rebuild_fts` | Run `/session rag-rebuild-fts` — removes extra FTS entries (data-loss risk; urgent). |
-| `orphan_vec_count > 0` | Degraded | `prune_orphan_vectors` | Run `/session rag-prune-vec` — removes the `chunks_vec` rows that have no matching `chunks` row. |
+| `orphan_vec_count > 0` | Degraded | `prune_orphan_vectors` | Run `/session rag-prune-vec` (no URL argument) — removes the `chunks_vec` rows that have no matching `chunks` row. |
 | `vec != chunks` | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
 | chunks without vector rows | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
 | documents without chunks | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
@@ -112,9 +97,7 @@ Use `/session rag-consistency` to detect issues. The report includes identifiers
 | stored vector with non-finite elements | Fatal | `restore_from_backup` | Restore from a verified backup; stored vectors of the right length hold NaN or Infinity. |
 | unknown schema | Fatal | `restore_from_backup` | Restore from a verified backup; a required table is missing. |
 
-The `repair_action` value is appended to the console message at startup (`... Repair action: <value>`). `rebuild_fts` and `prune_orphan_vectors` repair only the findings that name them; `reingest` findings need ingestion to run again; `rerun_check` findings need the check to be run again once the cause is resolved; fatal findings require restore-from-backup or re-ingest.
-
-Run `/session rag-rebuild-fts` to re-sync `chunks_fts` from the `chunks` table.
+The `repair_action` value is appended to the console message at startup (`... Repair action: <value>`). Classification is fixed in code, not configuration. The rebuild and prune commands do not repair fatal findings.
 
 ### Re-ingestion procedure
 

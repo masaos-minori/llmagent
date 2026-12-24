@@ -91,8 +91,6 @@ either reader.
 
 The `.error.json` sidecar a failed chunk writes carries `schema_version`, `artifact_type`, `created_by`, `failure_reason`, `detail` and `timestamp` (no `generation_id`), plus `url`, `chunk_index` (an integer) and `source_file` when the payload is readable, or an `error` note when it is not.
 
-**Catch guidance**: Callers should catch `ChunkFormatError` specifically, not the broader `RagLayerError` base class (see Catch-site pattern below).
-
 For the full per-field Required/Nullable/Conditional classification referenced above,
 see the canonical table in
 [rag_02_03_ingestion_pipeline-chunksplitter.md](rag_02_03_ingestion_pipeline-chunksplitter.md).
@@ -101,14 +99,7 @@ see the canonical table in
 
 #### Hierarchy position
 
-`ChunkFormatError` is defined in `scripts/rag/exceptions.py` as a subclass of both
-`RagLayerError` (the rag-layer base class) and `ValueError`. Its sibling classes under
-`RagLayerError` (`PipelineValidationError`, `TokenizationError`, `RagRerankError`,
-`RagExpansionError`, `RagPipelineError`) each cover a distinct condition described in
-their docstrings. Raise each class only when its docstring condition applies — e.g., use
-`ChunkFormatError` for a malformed chunk document. An unexecutable FTS query is not
-raised as a rag-layer class: the retrieval leg catches it inside its leg and records the
-failure in `SearchDiagnostics.fts_errors` (`scripts/rag/stages/search.py`).
+`ChunkFormatError` (`scripts/rag/exceptions.py`) subclasses both `RagLayerError` (the rag-layer base class) and `ValueError`. Raise each `RagLayerError` subclass only when its docstring condition applies. An unexecutable FTS query is not raised as a rag-layer class: the retrieval leg catches it and records it in `SearchDiagnostics.fts_errors`. The other classes derive from `RagLayerError`, some also from `ValueError` or `RuntimeError`; `RagRerankError` and `RagExpansionError` derive from `RagLayerError` only. `MqeParseError` (a `ValueError`) is defined in `scripts/rag/llm_prompts.py`.
 
 #### Catch-site pattern
 
@@ -116,10 +107,6 @@ Every current caller (the chunk splitter, file routing, ingester, and chunk grou
 modules under `scripts/rag/ingestion/`) catches `ChunkFormatError` specifically rather
 than `RagLayerError` or `ValueError`. New code should follow the same pattern: catch
 `ChunkFormatError` specifically, not its base classes.
-
-#### Exception hierarchy
-
-The RAG-layer error classes, including `RagRerankError` and `RagPipelineError`, are defined in `scripts/rag/exceptions.py` and derive from `RagLayerError`; some also derive from `ValueError` or `RuntimeError`, but `RagRerankError` and `RagExpansionError` derive from `RagLayerError` only. `MqeParseError` (a `ValueError`) is defined in `scripts/rag/llm_prompts.py`.
 
 #### Service boundary
 
@@ -143,7 +130,7 @@ The RAG-layer error classes, including `RagRerankError` and `RagPipelineError`, 
 |---|---|
 | DB open error | Raises `RagPipelineError` (does not return `""`). The `failure` outcome is recorded before the raise, so the caller sees a failure outcome rather than an empty result; at the service boundary the exception becomes `RagPipelineServiceError` and the tool result reports `is_error` true with a generic message. |
 | `use_search=False` | Immediately returns `""` |
-| Retrieval leg failure | Each retrieval leg catches the module-level `_LEG_ERRORS` tuple (`sqlite3.OperationalError`, `RuntimeError`, `ValueError`, `OverflowError`, `struct.error`) and degrades that leg; an exception outside that set propagates out of `SearchStage.run` — the escape families are sqlite3 error classes that are not `OperationalError` (`sqlite3.DatabaseError`, `sqlite3.InterfaceError`), `TypeError`, and rag-layer classes that mix in no builtin type. Error counters are per retrieval leg: `vector_errors` counts vector-leg failures and `fts_errors` counts FTS-leg failures only, so a failure in one leg does not count against the other. The search stage reports `failure` with reason `all search legs failed` when every attempted leg failed, and `degraded` with reason `search leg failure` when one leg failed while another succeeded; an empty result from a leg that succeeded is `success`, not degradation. Warning logs report the two counters separately. |
+| Retrieval leg failure | The leg degrades and the run continues; `failure` when every attempted leg failed. Caught exception set, counters, and stage status: [Search stages](rag_03_04_query_pipeline-search-stages.md). |
 | Cross-encoder failure | `RerankStage.run()` catches `RagRerankError` and falls back to the RRF-ranked results (sliced and deduplicated), recording the fallback reason `rerank_exception`. Other exceptions from the stage propagate to the stage lifecycle, which records `StageResult.status="failure"` for `RuntimeError`, `sqlite3.OperationalError`, `httpx` errors, and `TimeoutError`, logs a warning, and records every stage after it as `skipped` with reason `dependency_failed:<failed stage class name>` instead of running them, so `ctx.reranked` stays empty. If `use_rerank=False`, RRF ordering and deduplication are used instead and the stage is recorded as `disabled`. |
 | Startup config validation failure | `RagPipeline.__init__()` runs `RagConfigValidator().validate()`; a failing result raises `ValueError` and aborts construction. Warnings-only results are logged and allow continuation. |
 | Empty or absent `sqlite_vec_so` with `use_search=True` | `RagPipeline.__init__()` aborts with a `ValueError` naming `sqlite_vec_so` before the database is opened. |

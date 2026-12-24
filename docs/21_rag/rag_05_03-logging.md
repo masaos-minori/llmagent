@@ -21,15 +21,13 @@ related:
 
 The `ingester.py` per-group result line (`inserted N/M chunks …`) passes `doc_id` through `extra=`: the real `documents` row id the commit wrote for the group, or the id of the existing document the group reused; `-1` when no `documents` row backs the group. The JSON formatter does not serialize it, so it does not appear in the log line.
 
-**Text format (helper modules):** `%(asctime)s %(levelname)s [%(funcName)s] %(message)s`. The three scripts themselves write JSON lines (see Implementation Notes).
-
 If the log file cannot be opened (`OSError`), these scripts intentionally continue
 running with stderr-only output rather than failing — this fallback is a deliberate
 availability choice, not a silent failure mode.
 
 ## Implementation Notes
 
-JSON-lines output (`structured_log=True`) is enabled on `crawler.py`, `chunk_splitter.py`, and `ingester.py`. `chunk.log` and `ingest.log` are also written by helper modules that use text format (`chunk_japanese.py`; `chunk_grouping.py`, `document_manager.py`, `transaction_commit.py`, `embedding.py`, `file_routing.py`), so those two files contain a mix of text-format and JSON-lines entries — an accepted, owner-confirmed property, not a defect. `crawl.log` is JSON-lines only.
+JSON-lines output (`structured_log=True`) is enabled on `crawler.py`, `chunk_splitter.py`, and `ingester.py`. `chunk.log` and `ingest.log` are also written by helper modules that use text format (`%(asctime)s %(levelname)s [%(funcName)s] %(message)s`; `chunk_japanese.py`; `chunk_grouping.py`, `document_manager.py`, `transaction_commit.py`, `embedding.py`, `file_routing.py`), so those two files contain a mix of text-format and JSON-lines entries — an accepted, owner-confirmed property, not a defect. `crawl.log` is JSON-lines only.
 
 The other modules under `scripts/rag/` use plain `logging.getLogger` loggers with no handler of their own. The `crawler.py` and rag-pipeline server entry points attach their log handlers to the `rag` package logger at `INFO` level (`_route_package_logs()`), so those records reach `crawl.log` and `rag-mcp.log`. Modules that own a `Logger` (for example `rag/stages/search.py`, writing `search.log`) are unaffected. A process that imports the `rag` modules without this routing emits only their `WARNING` and higher records, to stderr.
 

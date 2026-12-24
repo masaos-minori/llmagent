@@ -43,7 +43,7 @@ uv run python scripts/rag/ingestion/chunk_splitter.py
 uv run python scripts/rag/ingestion/chunk_splitter.py --force
 ```
 
-> **Exit status:** A non-zero exit code from `chunk_splitter.py` means one or more source files failed (including an unreadable or invalid crawl JSON); `run_all()` exposes the `processed`/`skipped`/`failed` aggregate and each failure maps to an `IngestionFailureReason` (see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)). Because the stages run as separate commands, a non-zero chunk-stage exit does **not** stop `Step 3` from running: the ingester processes whatever chunks were produced and does not auto-abort, so inspect the exit code and the logged `ERROR` before proceeding. `Step 3` reports its own run-level status with the same `0`/`1` convention described in [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md): it returns `0` only when every group succeeded, the verification state is verified, and no move failed, and `1` otherwise — a rejected group, unavailable or failed verification, a confirmed inconsistency, or a routing failure each return `1`, including a run that processes nothing. A run that processes nothing cannot verify anything, so it reports `1` rather than a success. The failed-verification and confirmed-inconsistency cases share `1`; the distinction stays observable in the run summary and the log. A move failure appears in the run result and in `journal.jsonl` under `rag-src/` (see [rag_02_04_ingestion_pipeline-ingester.md](rag_02_04_ingestion_pipeline-ingester.md)), and a retried run completes the routing for those files without duplicate DB rows.
+> **Exit status:** `chunk_splitter.py` exits non-zero when any source file fails (see [rag_05_04](rag_05_04-error-handling-reference.md#chunk-stage-exit-status)). This does **not** stop `Step 3`, which processes whatever chunks were produced, so inspect the exit code and the logged `ERROR` first. `Step 3` returns `0` only when every group succeeded, the verification state is verified, and no move failed; otherwise `1` (a rejected group, unavailable or failed verification, a confirmed inconsistency, or a routing failure, and also a run that processes nothing). The run summary and log distinguish these cases. A move failure appears in the run result and in `journal.jsonl` under `rag-src/` (see [rag_02_04](rag_02_04_ingestion_pipeline-ingester.md)), and a retried run completes the routing without duplicate DB rows.
 
 ## Step 3: Embedding and Storage
 
@@ -63,17 +63,7 @@ uv run python scripts/rag/ingestion/ingester.py --force
 
 ### RAG Consistency Check (`db/rag_consistency.py`)
 
-The check is implemented by `check_rag_consistency` in `scripts/db/rag_consistency.py`. Use it to detect trigger-based synchronization failures or orphaned records. Run this after bulk ingestion, after a forced re-registration, or during diagnostics.
-
-**CLI:** `/session rag-consistency` runs the same check from the REPL and displays issues.
-
-**Post-Ingestion Warning:** After `ingest_all()` completes, `ingester.py` runs a non-blocking consistency check via `DocumentManager.check_consistency()` (`scripts/rag/ingestion/document_manager.py`). Warnings are logged, but the ingestion process itself is not interrupted. If the check fails with `sqlite3.OperationalError`, `sqlite3.DatabaseError`, or `ValueError`, it returns `None` and the exception is not re-raised.
-
-**Notes:**
-- `fts` is read from `chunks_fts_docsize` (FTS5 shadow table), not `chunks_fts`. This provides an accurate count of FTS5 indexed documents without depending on joins with the backing table.
-- `orphan_vec_count > 0` means `chunks_vec` holds rows with no matching `chunks` row (the `chunks_vec_ad` trigger normally removes them). `/session rag-prune-vec` removes all such rows; it takes no URL argument.
-- This function is read-only and does not repair inconsistencies.
-- Performance: The `NOT IN` subquery for orphan detection is O(vec × chunks). For large datasets, run this during maintenance windows.
+`check_rag_consistency` (`scripts/db/rag_consistency.py`) detects synchronization failures and orphaned records. Run it after bulk ingestion, after a forced re-registration, or during diagnostics, with `/session rag-consistency`. `ingester.py` also runs it, non-blocking, after `ingest_all()`. Details: [RAG Index Consistency Checks](rag_05_07-rag-index-consistency-checks.md).
 
 ### Additional Options for `crawler.py`
 

@@ -52,9 +52,6 @@ Provides document retrieval augmentation for LLM agents by crawling web pages an
 
 ## System Architecture
 
-- **Component Responsibilities**:
-  - Ingestion: Admin/Operator initiates crawling via `crawler.py`; `WebCrawler` performs BFS crawl of same-origin URLs producing `{yyyymmddhhmmss}-{slug}-{hash8}.json` artifacts; `ChunkSplitter` splits crawled content using language-aware strategies (JA: Sudachi / EN: sentence / code: blank-line); `RagIngester` generates embeddings via embed-llm and upserts into SQLite; processed chunks are moved to `rag-src/registered/`.
-  - Query: the Agent calls the `rag_run_pipeline` MCP tool; `RagPipelineMCPService` calls `RagPipeline.augment_run(query)`; RagPipeline executes the MQE → Search → Fusion → Rerank → Augment stages, followed by the optional Refiner; KNN + BM25 search operates over `rag.sqlite`.
 - **Owned State**: `crawler.py` owns crawled JSON artifacts; `chunk_splitter.py` owns chunked JSON artifacts; `rag-src/registered/` owns the post-ingestion staging area (see Retention of `registered/` below). RagPipeline owns the query execution lifecycle; SQLite (`rag.sqlite`) owns the vector store layer.
 - **Allowed Dependency Direction**: Ingestion: Admin → crawler.py → chunk_splitter.py → ingester.py → rag-src/registered/. Query: Agent → MCP → RagPipeline → KNN + BM25 → SQLite. No circular dependencies among pipeline stages.
 - **Process Separation**: Each ingestion stage (`crawler.py`, `chunk_splitter.py`, `ingester.py`) is a separate script with its own `main()` entry point and its own configuration file, and the stages hand off work through files (crawled JSON, chunked JSON, `rag-src/registered/`) rather than in-process calls, so each stage can be run, re-run or restarted on its own. In the Query Pipeline, the MCP server operates independently of the agent lifecycle; each stage can be updated or restarted without affecting the entire system.
@@ -85,24 +82,9 @@ Chunk files are moved to `rag-src/registered/` after ingestion. No automated ret
 | `ingester.py` | Embedding | `rag-src/chunk/*.json` | Embedding API call |
 | `ingester.py` | Storage | Embedding vector | SQLite table + `rag-src/registered/` |
 
-> **Terminology Note:** "Scripts" refers to the executable files (`crawler.py`, `chunk_splitter.py`, `ingester.py`).
-> "Processing Phases" refers to the logical steps (Crawling, Chunking, Embedding, Storage), two of which are executed internally within `ingester.py`.
-> The term "Stage" is reserved for query pipeline stages (MQE, Search, Fusion, Rerank, Augment) and is not used for ingestion.
+> **Terminology:** "Stage" is reserved for query pipeline stages and is not used for ingestion; `ingester.py` runs two processing phases (Embedding, Storage).
 
-### Ingestion Data Flow (Overview)
-
-``` text
-config/crawler.toml [target_urls]
-  → crawler.py: BFS crawl (same-origin) → rag-src/
-  → chunk_splitter.py (config/chunk_splitter.toml): language-aware splitting
-                       (JA: Sudachi / EN: sentence / code: blank-line)
-                       → rag-src/chunk/
-  → ingester.py (config/ingester.toml): embed chunk text (no prefix)
-                → struct.pack float32 BLOB → SQLite INSERT
-                → rag-src/registered/
-```
-
-> **Configuration isolation:** Each script has its own configuration file (`config/crawler.toml`, `config/chunk_splitter.toml`, `config/ingester.toml`), loads only that file, and is restricted from reading the others. Per [ADR-002](../10_adr/adr_02_01_002_platform-config-isolation.md) Decision Details #3 to #5 and #9.
+> **Configuration isolation:** Each script loads only its own configuration file (`config/crawler.toml`, `config/chunk_splitter.toml`, `config/ingester.toml`) and is restricted from reading the others. Per [ADR-002](../10_adr/adr_02_01_002_platform-config-isolation.md) Decision Details #3 to #5 and #9.
 
 ---
 
@@ -110,13 +92,7 @@ config/crawler.toml [target_urls]
 
 **Logical stages executed per agent turn**
 
-Stages: MQE → Search → Fusion → Rerank → Augment, followed by the optional Refiner. For details on each stage, see `docs/21_rag/rag_03_02_query_pipeline-rag-pipeline-class.md` through `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`.
-
-- **MQE**: Query expansion via LLM — generates related queries to broaden retrieval scope.
-- **Search**: Hybrid retrieval — combines vector similarity search with FTS5 full-text search.
-- **Fusion**: Reciprocal Rank Fusion — merges results from multiple search backends into a single ranked list.
-- **Rerank**: Cross-Encoder reranking — re-scores fused results using a Cross-Encoder model for higher precision.
-- **Augment**: Context formatting — formats retrieved chunks into a prompt-ready block with URL/title metadata and sanitizes injection patterns.
+Stages: MQE → Search → Fusion → Rerank → Augment, followed by the optional Refiner. See the [Query Pipeline overview](rag_03_01_query_pipeline-overview.md) for what each stage does.
 
 **Entrypoint:** `RagPipeline.augment_run(query) -> AugmentRunResult`
 **Caller:** `RagPipelineMCPService.run_pipeline()` (`scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`), reached by the Agent through the `rag_run_pipeline` MCP tool
@@ -146,26 +122,13 @@ Troubleshooting:
 - If the `rag-pipeline-mcp` `/health` reports `status` `"degraded"` with `dependencies.embed_url` `"unreachable"`: the embedding server URL is set but the server is not reachable (down, wrong port, or network-blocked); verify the embedding server is running and reachable at the configured address. The `/health` probe is bounded by a timeout, so a hung server still returns within that bound.
 - If an HTTP 503 is returned by an MCP server: the service is running but has failed dependency checks; inspect the `dependencies` field
 
-**sqlite-vec extension:** A missing file at `sqlite_vec_so` means the extension cannot be loaded.
-
-**Configuration files:** Missing files produce "No such file or directory" errors (check with `ls -la config/crawler.toml config/chunk_splitter.toml config/ingester.toml`).
-
-**Target URLs or files:** At least one target is required, either by `--url` on the command line or by `target_urls` in `config/crawler.toml`.
-
 ---
 
 ## Constraints
 
 Chunk-size, chunk-overlap, crawl-depth, and max-pages bounds exist to keep chunks at a useful retrieval granularity and to bound crawl time, storage growth, and external-site load. Current operational values are owned by `config/chunk_splitter.toml` and `config/crawler.toml` (see [Configuration Reference](rag_05_01-configuration-reference.md)); each file's inline comment states the bounds are unvalidated heuristics, and no empirical basis or trade-off analysis is recorded in this repository. If these values are tuned, verify the change against actual retrieval quality and performance for the intended use case — this documentation set provides no quality-impact guidance for any of them.
 
-| Constraint | Behavior when violated | Enforcement |
-|---|---|---|
-| Language Detection | CJK ratio at or above a threshold → `ja`, otherwise `en`; text shorter than the minimum detection length falls back to the language hint. No error is raised. | Programmatic (`detect_lang()`, `scripts/rag/ingestion/crawler_utils.py`) |
-| Chunk Size | Sub-minimum chunks are discarded as noise; over-maximum sections are split further by sentence-level chunking (discard-on-noise policy: [Configuration Reference](rag_05_01-configuration-reference.md)). | Programmatic (`scripts/rag/ingestion/chunk_splitter.py`) |
-| Chunk Overlap | A negative value or a value of `max_chunk` or more raises `PipelineValidationError` at construction. | Programmatic (`ChunkSplitter.__init__`) |
-| Embedding Dimension | `TypeError` if the blob is not bytes, `ValueError` if its length does not match the expected dimensions. The dimension is a fixed code-level constant (float32 little-endian BLOB), not config-driven, so changing the embedding model requires a code change. | Strict, programmatic: one contract in `scripts/shared/vector_validation.py` (element count, numeric element type rejecting booleans, finiteness, float32 range); `validate_embedding_blob()` (`scripts/shared/vector_validation.py`) applies its length rules to stored BLOBs, and the consistency check verifies every stored row (length in SQL, non-finite scan in Python) |
-| Crawl Depth / Max Pages Per Site | Exceeding the limit ends BFS traversal for that site; not an error. | Operational limit (depth: `scripts/rag/ingestion/link_discovery.py`; pages: `scripts/rag/ingestion/orchestrator.py`) |
-| Database | SQLite single node only. An architectural assumption per `ADR-008` (Assumptions: "Target environment: a single host, multiple processes"); not enforced per request. Reconsidering it requires the ADR's own "Reconsideration Conditions". | Architectural |
+Violation behavior and enforcement points are listed in the [Constraints Reference](rag_05_05-constraints-reference.md).
 
 ---
 
@@ -175,13 +138,9 @@ Chunk-size, chunk-overlap, crawl-depth, and max-pages bounds exist to keep chunk
 - **`RagPipelineMCPService` (`rag_pipeline_service.py`)**: pipeline orchestration, lifecycle (start/stop), result formatting for MCP tool responses, and the tool-name dispatch.
 - **`RagPipeline` (`scripts/rag/pipeline.py`)**: core search logic and stage execution, and the `augment_run()` chain (search → refiner → raw chunks).
 
-The interaction flow is: MCP client → HTTP routing → service orchestration → pipeline execution. For details see `docs/21_rag/rag_03_01_query_pipeline-overview.md`.
+The call path is in [rag_03_01](rag_03_01_query_pipeline-overview.md).
 
 Note: The rag-pipeline MCP server reads the corpus database through `rag_db_path` in `config/rag_pipeline_mcp_server.toml`, and the Agent reaches the same database only for admin-only maintenance through `rag_db_path` in `config/agent.toml`. HTTP delegation (`rag_query_service_url`) is not used in production: `rag_query_service_url` is a removed key that a configuration file cannot carry ([RAG Configuration Reference](rag_05_01-configuration-reference.md)), and Fallback is prohibited without exception (ADR-004 Decision Group 10, INV-15). Both files are configured with the same path by convention, not by an enforced invariant, so a misconfigured `rag_pipeline_mcp_server.toml` pointing at a different `rag_db_path` is a configuration risk worth detecting. The startup RAG index consistency check additionally reports a fatal corpus-corruption finding that aborts startup ([RAG Index Consistency Checks](rag_05_07-rag-index-consistency-checks.md)).
-
-## Chapter Map
-
-See the reading order and routing table in [rag_00_document-guide.md](rag_00_document-guide.md). The DB schema is owned by [db_02_architecture_and_schema-schema-reference.md](../41_db/db_02_architecture_and_schema-schema-reference.md), and known bugs and inconsistencies by [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) (Part 1, Area: RAG).
 
 ## Keywords
 

@@ -27,7 +27,7 @@ target_urls = [
 ]
 ```
 
-- Three-step process (separate processes): Crawling → Chunk Splitting → Embedding.
+- The same three-step process as any source: see the [Execution Guide](rag_05_02-execution-guide.md).
 - `.py` files: Content is stored in `code_blocks`.
 - `etag`: SHA-256 hash of file content (instead of HTTP ETag).
 - `last_modified`: File mtime (ISO8601).
@@ -48,7 +48,7 @@ Log messages during ingestion:
 ## Batch re-ingestion of multiple local files
 
 If multiple files have changed, run the crawler specifying `--targets-file` to re-crawl all listed `file://` URLs.
-The crawler does not support `--force` and always writes the crawl payload; unchanged files are skipped at ingestion by the SHA-256 comparison in `DocumentManager`.
+The crawler does not support `--force` and always writes the crawl payload; unchanged files are skipped at ingestion.
 To force re-running embeddings for already ingested URLs, run `chunk_splitter.py --force` and then `ingester.py --force` after crawling. `ingester.py` reads only `chunk/`, has no per-URL option, and applies `--force` to every URL that has files there.
 
 ```bash

@@ -91,15 +91,7 @@ always win, persisting its own metadata alongside the new content:
 - **`force=True`:** operator intent overrides freshness. A forced re-ingest
   replaces regardless of staleness and persists the incoming metadata.
 
-Each ingested chunk file is validated once per run at the single strict point
-`read_chunk_json` (`scripts/rag/ingestion/pipeline_utils.py`), reached through
-the run-scoped `ChunkReadCache`; the `.error.json` sidecar `FileRouter` writes
-into `failed/` reuses that same read result, so a rejected file is not parsed
-again for its sidecar.
-
-## 4.10 Configuration (`config/ingester.toml`)
-
-See [rag_05_01-configuration-reference.md, `config/ingester.toml`](rag_05_01-configuration-reference.md).
+Configuration: [rag_05_01, `config/ingester.toml`](rag_05_01-configuration-reference.md).
 
 ---
 

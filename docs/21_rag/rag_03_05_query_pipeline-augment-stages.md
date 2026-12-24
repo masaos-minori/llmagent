@@ -43,7 +43,6 @@ AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/
 - Formats each chunk as `[Source: {label} | {url}]\n{format_chunk_content(content)}`: `chunk_label()` applies the title-or-url rule — both inputs first pass through the single-line `sanitize_field()` helper, so the boundary markers are neutralized, injection phrases are replaced, and line breaks and control characters are collapsed to spaces, and the sanitized url stands in when the sanitized title is empty — and `format_chunk_content(c.content)` sanitizes the content with no truncation and newlines preserved.
 - Concatenates with `\n\n---\n\n` and wraps with `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]`
 - Stores in `ctx.augment_result`; the stage lifecycle copies the value into `PipelineRunResult.augment_result` (`scripts/rag/stage_lifecycle.py`), which `RagPipeline.augment_run()` consumes
-- Sanitizes content inside `format_chunk_content()`, which applies `rag.utils.sanitize_document()` first — the shared sanitize-then-truncate-then-flatten contract, with no truncation or flattening at this site
 - If `reranked` is empty, returns `[RAG_CONTEXT_START]\n\n[RAG_CONTEXT_END]`
 - Refined path: `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`) produces the refined text by compressing the reranked hits through `RagLLM.refine_context()`, then passes the model output through `sanitize_document_full` and wraps the sanitized text with the same `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]` markers, so the refined path produces the same outer structure as the raw-chunk path. Marker neutralization runs before the wrap, so a marker inside the model output cannot close the boundary. The detection categories and per-category counts are logged without document text. This is risk reduction at the formatting site, not a claim that retrieved content is trustworthy.
 
@@ -67,11 +66,7 @@ The `llm` dependency is functionally required: omitting it while `run_refiner()`
 
 ##### `run_refiner(reranked, query)` — Context refinement
 
-Returns `RefineResult` produced by `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`): `text` is the summarized context, or `None` on failure (raw chunks are then used); `reason` is the failure reason, `None` on success.
-
-Raises `ValueError` if `llm` dependency not injected.
-
-Return value: the `RefineResult` together with its own `StageResult` record (`RefinerRun`), recorded under the `refiner` stage name with status `success` when it produced text or `degraded` when it handed over to the raw chunks. It logs at INFO level when the refiner hands over and holds no state across calls.
+Returns a `RefinerRun`: the `RefineResult` of `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`) together with its own `StageResult`, recorded under the `refiner` stage name. `RefineResult.text` is the summarized context, or `None` on failure (raw chunks are then used); `reason` is the failure reason, `None` on success. The record status is `success` when text was produced and `degraded` when it handed over. It logs at INFO level on handover and holds no state across calls.
 
 #### Integration with RagPipeline
 
@@ -79,7 +74,7 @@ Return value: the `RefineResult` together with its own `StageResult` record (`Re
 
 #### Refiner Fallback Reasons
 
-If summarization fails with `use_refiner=true`, `augment_run()` falls back to raw chunk formatting. The failure reason is recorded in the refiner `StageResult` with status `degraded`.
+If summarization fails with `use_refiner=true`, `augment_run()` falls back to raw chunk formatting.
 
 | Reason | Condition |
 |---|---|

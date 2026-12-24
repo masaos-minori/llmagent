@@ -32,22 +32,9 @@ The delete connection loads sqlite-vec from the server's `sqlite_vec_so` setting
 
 See `delete_document()` in `scripts/mcp_servers/rag_pipeline/document_manager.py` for the current signature.
 
-**Deletion Order (Important):** This method delegates the deletion to the shared `delete_document_chain()` helper and issues no `DELETE` statement of its own. The helper enforces a strict deletion order to prevent orphaned records.
-
-1. First, explicitly delete rows from `chunks_vec` (the embedding vectors corresponding to the document's chunks).
-2. Delete the row from `documents` (`ON DELETE CASCADE` handles the cascading deletion of `chunks` rows, which in turn triggers synchronization of `chunks_fts`).
-
-This order is necessary because `chunks_vec` does not have a foreign key constraint pointing to `chunks`. Explicit `DELETE` statements for the `chunks` table do not exist in the code (see [ADR-005](../10_adr/adr_02_06_005_rag-source-derived-index-relationships.md) for details).
-
-The same helper backs the ingestion pipeline path, so the deletion order has one implementation shared by both paths — see [rag_02_04_ingestion_pipeline-ingester.md section 4.2.1](rag_02_04_ingestion_pipeline-ingester.md#421-immutable-deletion-order).
-
-Other derivative records (e.g., rows in the `chunks` table) depend on cascading deletes or triggers where applicable.
+**Deletion order:** The method delegates to the shared `delete_document_chain()` helper, which the ingestion path also uses, and issues no `DELETE` statement of its own. See [rag_02_04 section 4.2.1](rag_02_04_ingestion_pipeline-ingester.md#421-immutable-deletion-order).
 
 ---
-
-
-## CLI Tools
-For current CLI usage, run `crawler.py --help`, `chunk_splitter.py --help`, or `ingester.py --help` in `scripts/rag/ingestion/`.
 
 ## Keywords
 

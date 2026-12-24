@@ -43,14 +43,10 @@ an unsupported `schema_version`. `ingest_all` resolves the chunk files through
 `select_active_chunk_files()`: only the active generation of each source document (named by its
 `{stem}.active` pointer) is ingested, and a stale generation is left in place. The grouping key
 (`ChunkGeneration`) has no `chunk_type` and carries `generation_id`, so the text and code chunks
-of one generation form one group. Within one `ingest_all` run the grouping
-stage, the group check, the embedding step, and the failure-sidecar writer read
-each chunk file through one run-scoped read memo (`ChunkReadCache`,
-`scripts/rag/ingestion/pipeline_utils.py`), so each file is validated once per
-run. A missing required key or invalid field
-type raises `ChunkFormatError` — see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)
-and the canonical field-contract table in
-[rag_02_03_ingestion_pipeline-chunksplitter.md](rag_02_03_ingestion_pipeline-chunksplitter.md).
+of one generation form one group. Each chunk file is validated once
+per run through `ChunkReadCache` (see [rag_02_07](rag_02_07_ingestion_pipeline-utils.md)). An invalid file raises
+`ChunkFormatError` (see [rag_05_04](rag_05_04-error-handling-reference.md) and the field contract in
+[rag_02_03](rag_02_03_ingestion_pipeline-chunksplitter.md)).
 
 ### 4.2 Detailed Behavior
 
@@ -79,11 +75,6 @@ chunks_vec (explicitly deleted) → documents (deleting documents triggers casca
 - `delete_document_chain()` is the single implementation of this deletion order: neither `delete_existing_document()` nor the MCP `delete_document()` issues its own `DELETE` statements, so both paths enforce the order identically (see [ADR-005](../10_adr/adr_02_06_005_rag-source-derived-index-relationships.md) for details).
 - **Idempotency:** If the URL already exists in `documents` and `DocumentManager` decides to skip it (ETag / Last-Modified or content hash comparison described in `rag_02_05`, or a stale incoming generation), the ingester moves the chunk files and writes nothing to the database: `etag`, `last_modified`, `fetched_at` and `chunking_strategy` keep their stored values. A changed source replaces the stored document. Staleness edge cases are described in [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9.1](rag_02_06_ingestion_pipeline-supporting-components.md#491-freshness-comparison-edge-cases-and-error-handling).
 - **Embedding Failure Tracking:** `n_embed_failed` counts failures specific to embedding, separate from parsing/DB errors.
-
-### 4.3 CLI Arguments
-
-Run `uv run python scripts/rag/ingestion/ingester.py --help` for the current argument
-list.
 
 ### 4.4 Embedding API
 
@@ -162,25 +153,15 @@ reasons: they are recorded in a dedicated `detail` field, present in every
 URL acceptance is one shared decision: a url passes when it satisfies the shared http/https rule or the
 shared local-file rule in the RAG utilities, rather than each stage restating the scheme test.
 
-### 4.7 Logging
+### 4.7 Module-Size Decisions
 
-- **File:** ingest log file (path set by the logging setup) + stderr
-- **Format:** JSON lines on `ingester.py` (`structured_log=True`); helper modules that write to the same file use `%(asctime)s %(levelname)s [%(funcName)s] %(message)s`
-- Detailed log message formats → `scripts/rag/ingestion/ingester.py`
+The ingestrev012 review merged `ChunkFactory` into `embedding.py` and `DocumentStore` into `document_manager.py`, because each pair split one concern across a one-way import. It rejected these merges:
 
-Detailed ETagManager info → [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9](rag_02_06_ingestion_pipeline-supporting-components.md)
-Configuration details → [rag_02_06_ingestion_pipeline-supporting-components.md section 4.10](rag_02_06_ingestion_pipeline-supporting-components.md)
-
-### 4.8 Module-Size Sweep Record
-
-The ingestrev012 review swept `scripts/rag/ingestion` for small modules that split one concern across two files with a one-way import. Two merges landed:
-
-- `ChunkFactory` moved from the chunk-preparation module into `scripts/rag/ingestion/embedding.py` (6147 B + 3342 B before the merge; 8712 B after): the factory exists to dispatch `EmbeddingService` work in parallel, and the one-statement pass-through wrapper it held was deleted in the move.
-- `DocumentStore` moved from the document-persistence module into `scripts/rag/ingestion/document_manager.py` (6339 B + 3235 B before the merge; 9373 B after): the store's decision tuple delegates to `DocumentManager.handle_existing_document()` and neither class decides the registered/skip/replace outcome without the other.
-
-Both merged modules stay far under the existing 32768 B module-size limit (`tools/check_module_size.py`). The sweep recorded measurements only; it proposes no minimum-size threshold.
-
-Rejected merge candidates, each with its reason: the package `__init__.py` marker (90 B; package identity, the `-m rag.ingestion.ingester` entry point and patch targets depend on it); `etag_manager.py` into `document_manager.py` (ETag decision surface versus document lifecycle — the shared freshness read already has one owner, which is the fix); `chunk_grouping.py` into `transaction_commit.py` (pre-commit pure transformation versus the transaction boundary); `pipeline_utils.py` (chunk-generation vocabulary under separate review; a validation owner several freshness fixes depend on staying stable); and the crawler allocation's small pair `content_extractor.py` + `language_resolver.py` (measured and judged in the crawler batch, not here).
+- Package `__init__.py`: package identity, the `-m rag.ingestion.ingester` entry point, and patch targets depend on it.
+- `etag_manager.py` into `document_manager.py`: ETag decision surface and document lifecycle are separate; the shared freshness read already has one owner.
+- `chunk_grouping.py` into `transaction_commit.py`: pre-commit pure transformation versus the transaction boundary.
+- `pipeline_utils.py`: a validation owner that several freshness fixes depend on staying stable.
+- `content_extractor.py` + `language_resolver.py`: judged in the crawler batch, not in this review.
 
 ---
 

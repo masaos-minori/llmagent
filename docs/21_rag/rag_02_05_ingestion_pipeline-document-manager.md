@@ -25,7 +25,7 @@ related:
 
 ---
 
-## 4.8 DocumentManager (`scripts/rag/ingestion/document_manager.py`)
+## DocumentManager (`scripts/rag/ingestion/document_manager.py`)
 
 `DocumentManager` manages the lifecycle of documents for `RagIngester`: detection of existing documents, document deletion, and post-ingestion consistency reporting.
 
