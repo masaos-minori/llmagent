@@ -1982,9 +1982,14 @@ entries:
   summary: Append one event through the client resolved from the service slot (Plan
     row 8).
 - file: scripts/agent/tool_audit.py
-  kind: function
+  kind: async function
+  name: append_event_async
+  signature: async def append_event_async(ctx, event, *, mandatory) -> None
+  summary: Append one event from the event loop, with the failure semantics of `append_event`.
+- file: scripts/agent/tool_audit.py
+  kind: async function
   name: audit_approval
-  signature: def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key,
+  signature: async def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key,
     *, request_id, preview_source, fallback_reason) -> None
   summary: Append a tool_approval event through the client.
 - file: scripts/agent/tool_audit.py
@@ -1994,9 +1999,9 @@ entries:
     session_id) -> None
   summary: Append a workflow_start event through the client.
 - file: scripts/agent/tool_audit.py
-  kind: function
+  kind: async function
   name: audit_stage_completed
-  signature: def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id,
+  signature: async def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id,
     session_id) -> None
   summary: Append a stage_completed event through the client.
 - file: scripts/agent/tool_audit.py

@@ -370,7 +370,7 @@ class TestIdleCheck:
         emitter = AuditEventEmitter(ctx)
 
         with patch(
-            "agent.audit_event_emitter.append_event",
+            "agent.audit_event_emitter.append_event_async",
             side_effect=AuditUnavailableError("refused"),
         ):
             with pytest.raises(AuditUnavailableError):

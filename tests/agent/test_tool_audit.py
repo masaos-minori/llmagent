@@ -16,6 +16,7 @@ module kind stays `characterization`.
 from __future__ import annotations
 
 import ast
+import asyncio
 import dataclasses
 import hashlib
 import json
@@ -29,11 +30,13 @@ from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig
 from agent.tool_audit import (
     AUDIT_ARGS_PREVIEW_MAX_CHARS,
-    audit_approval,
     audit_failure_count,
     audit_tool_exec,
     build_event,
     write_round_exec,
+)
+from agent.tool_audit import (
+    audit_approval as audit_approval_async,
 )
 from agent.tool_enums import ApprovalDecisionType, RiskLevel
 from agent.tool_preparation import _canonical_args_hash
@@ -52,6 +55,12 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import make_producer_registry
+
+
+def audit_approval(*args: Any, **kwargs: Any) -> None:
+    """Drive the async writer from a synchronous test body."""
+    asyncio.run(audit_approval_async(*args, **kwargs))
+
 
 pytestmark = pytest.mark.characterization
 

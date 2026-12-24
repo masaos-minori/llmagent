@@ -222,7 +222,7 @@ async def _decide_approval(
     path does not classify the risk a second time.
     """
     if ctx.cfg.approval.gitops_push_blocked and tool_name in _GITOPS_BLOCKABLE_TOOLS:
-        audit_approval(
+        await audit_approval(
             ctx,
             tool_name,
             RiskLevel.HIGH,
@@ -238,7 +238,7 @@ async def _decide_approval(
     try:
         check_preflight(ctx.cfg, tool_name, args, ctx.services_required.runtime_tools)
     except PolicyViolationError as preflight_exc:
-        audit_approval(
+        await audit_approval(
             ctx,
             tool_name,
             RiskLevel.HIGH,
@@ -252,7 +252,7 @@ async def _decide_approval(
     risk = classify_risk(ctx.cfg, tool_name, args, ctx.services_required.runtime_tools)
 
     if risk == RiskLevel.NONE:
-        audit_approval(
+        await audit_approval(
             ctx,
             tool_name,
             risk,
@@ -270,7 +270,7 @@ async def _decide_approval(
         reason = "dry_run_error" if blocking else "dry_run_failed"
         fallback_allowed = ctx.cfg.approval.approval_medium_preview_fallback
         if required or not fallback_allowed:
-            audit_approval(
+            await audit_approval(
                 ctx,
                 tool_name,
                 risk,
@@ -299,7 +299,7 @@ async def _decide_approval(
     decision = (
         ApprovalDecisionType.APPROVED if approved else ApprovalDecisionType.DENIED
     )
-    audit_approval(
+    await audit_approval(
         ctx,
         tool_name,
         risk,

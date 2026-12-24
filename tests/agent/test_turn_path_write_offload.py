@@ -22,7 +22,17 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from agent.tool_audit import _append_core, append_event, append_executor
+from agent.audit_event_emitter import AuditEventEmitter
+from agent.commands.session_title import SessionTitleGen
+from agent.tool_audit import (
+    _append_core,
+    append_event,
+    append_event_async,
+    append_executor,
+    audit_approval,
+    audit_failure_count,
+    audit_stage_completed,
+)
 from agent.tool_exceptions import IntentRecordUnavailableError
 from agent.tool_result_audit import record_tool_intent, record_transport_failure
 from agent.tool_state_rows import _commit_intent
@@ -250,3 +260,108 @@ def test_intent_refusal_surfaces_through_the_offloaded_gate() -> None:
             await run_store_call(_commit_intent, ctx, _fake_pc(), "state-key")
 
     asyncio.run(run())
+
+
+class _HeldClient(_RecordingClient):
+    """Holds every append on the worker until released."""
+
+    def __init__(self, failure: Exception | None = None) -> None:
+        super().__init__(failure)
+        self.release = threading.Event()
+        self.event_types: list[str] = []
+        self.thread_seen: list[str] = []
+
+    def append(self, event: AuditEvent) -> None:
+        self.thread_seen.append(threading.current_thread().name)
+        assert self.release.wait(timeout=5)
+        self.event_types.append(event.event_type)
+        super().append(event)
+
+
+def _turn_ctx(client: Any) -> Any:
+    ctx = _fake_ctx(client)
+    ctx.workflow.workflow_id = "wf-1"
+    ctx.stats = SimpleNamespace(stat_input_tokens=0, stat_output_tokens=0)
+    ctx.services_required.llm = None
+    return ctx
+
+
+def test_turn_path_events_leave_the_loop_free_while_an_append_is_held() -> None:
+    client = _HeldClient()
+    ctx = _turn_ctx(client)
+    emitter = AuditEventEmitter(ctx)
+    title = SessionTitleGen(ctx, SimpleNamespace(write=lambda *_: None))
+    target = SimpleNamespace(session_id=1, generation=1)
+
+    async def run() -> int:
+        appends = asyncio.gather(
+            emitter.emit_turn_start(),
+            audit_approval(ctx, "write_file", "medium", {"path": "/a"}, "approved"),
+            audit_stage_completed(ctx, "task-1", "execute", 1.0),
+            emitter.emit_turn_end("line", "answer", time.perf_counter(), None),
+            title._emit_fallback_audit(target, "provider_error"),
+        )
+        ticks = 0
+        for _ in range(5):
+            await asyncio.sleep(0.01)
+            ticks += 1
+        client.release.set()
+        await appends
+        return ticks
+
+    assert asyncio.run(run()) == 5
+    assert sorted(client.event_types) == sorted(
+        [
+            "turn_start",
+            "tool_approval",
+            "stage_completed",
+            "turn_end",
+            "privileged_action",
+        ]
+    )
+    assert all(name.startswith(APPEND_PREFIX) for name in client.thread_seen)
+
+
+def test_cancelled_caller_loses_no_queued_record() -> None:
+    client = _HeldClient()
+    ctx = _turn_ctx(client)
+    closed: list[bool] = []
+    emitter = AuditEventEmitter(ctx, on_turn_end=lambda: closed.append(True))
+
+    async def run() -> None:
+        first = asyncio.ensure_future(append_event_async(ctx, _event(0)))
+        second = asyncio.ensure_future(
+            emitter.emit_turn_end("line", "answer", time.perf_counter(), None)
+        )
+        await asyncio.sleep(0.05)
+        second.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await second
+        client.release.set()
+        await first
+
+    asyncio.run(run())
+    append_executor().submit(lambda: None).result()
+
+    assert client.event_types == ["tool_exec", "turn_end"]
+    assert closed == [True]
+
+
+def test_failure_after_cancellation_is_counted() -> None:
+    client = _HeldClient(AuditUnavailableError("down"))
+    ctx = _turn_ctx(client)
+    before = audit_failure_count()
+
+    async def run() -> None:
+        task = asyncio.ensure_future(append_event_async(ctx, _event(0)))
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        client.release.set()
+        while audit_failure_count() == before:
+            await asyncio.sleep(0.01)
+
+    asyncio.run(asyncio.wait_for(run(), timeout=5))
+
+    assert audit_failure_count() == before + 1

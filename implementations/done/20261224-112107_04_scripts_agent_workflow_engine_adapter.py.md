@@ -1,12 +1,12 @@
 ## Goal
-- Modify: make `_emit_fallback_audit` async and await it.
+- Modify: await `audit_stage_completed`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/agent/commands/session_title.py`, with its companion tests.
+- One target file: `scripts/agent/workflow_engine_adapter.py`, with its companion tests.
 
 ## Assumptions
-- `generate` (checked while the Plan was verified).
+- `_run_execute_stage` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,17 +16,17 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/session_title.py`
+`scripts/agent/workflow_engine_adapter.py`
 ### Procedure
-- Modify: make `_emit_fallback_audit` async and await it.
+- Modify: await `audit_stage_completed`.
 ### Method
 - Direct edit of the file.
 ### Details
 - `REQ-001`: The turn_start, turn_end, tool_approval, stage_completed, and session-title fallback appends run on the append worker and the loop keeps running meanwhile.
 
 ### Companion test files
-- `tests/agent/test_turn_path_write_offload.py`
-  - Procedure: Modify: add the five-event, liveness, and cancellation cases.
+- `tests/agent/workflow/test_adapter_guards.py`
+  - Procedure: Modify: use async mocks for `audit_stage_completed`.
   - Validation: the file's tests pass, or the file is gone when deleted.
 
 ## Compatibility considerations
@@ -52,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-112536 | 20261224-112536 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-112536 | 20261224-112536 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-112536 | 20261224-112536 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -74,4 +74,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-111622_audit001_async-audit-append.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-112107
-- **Related target files**: `scripts/agent/commands/session_title.py`, `tests/agent/test_turn_path_write_offload.py`
+- **Related target files**: `scripts/agent/workflow_engine_adapter.py`, `tests/agent/workflow/test_adapter_guards.py`

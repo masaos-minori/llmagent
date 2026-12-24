@@ -71,7 +71,9 @@ The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embeddi
   appends submitted in order arrive at the Writer in submission order, including the appends of a
   gathered tool group, and the append arrival order is the ordering contract the audit `seq`
   assignment depends on. The recorded posture decision is offload on that worker, not an exception
-  to the loop rule.
+  to the loop rule. The turn_start, turn_end, tool-approval, stage-completed, and session-title
+  fallback appends use the async entry. A cancelled caller does not cancel a submitted append; a
+  failure that arrives after the cancellation is counted and reported.
 
 The session persistence boundary these rules apply to is described in
 [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md).

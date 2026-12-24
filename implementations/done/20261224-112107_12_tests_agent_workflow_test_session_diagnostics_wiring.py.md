@@ -1,12 +1,12 @@
 ## Goal
-- Modify: await `audit_approval`.
+- Modify: use an async mock for `audit_stage_completed`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `tests/agent/test_tool_approval_preflight.py`.
+- One target file: `tests/agent/workflow/test_session_diagnostics_wiring.py`.
 
 ## Assumptions
-- `_audit_approval` calls (checked while the Plan was verified).
+- the adapter patch (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,9 +16,9 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`tests/agent/test_tool_approval_preflight.py`
+`tests/agent/workflow/test_session_diagnostics_wiring.py`
 ### Procedure
-- Modify: await `audit_approval`.
+- Modify: use an async mock for `audit_stage_completed`.
 ### Method
 - Direct edit of the file.
 ### Details
@@ -47,9 +47,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-112536 | 20261224-112536 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-112536 | 20261224-112536 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-112536 | 20261224-112536 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +69,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-111622_audit001_async-audit-append.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-112107
-- **Related target files**: `tests/agent/test_tool_approval_preflight.py`
+- **Related target files**: `tests/agent/workflow/test_session_diagnostics_wiring.py`

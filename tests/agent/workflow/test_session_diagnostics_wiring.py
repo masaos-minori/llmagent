@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
 import pytest
@@ -89,7 +89,7 @@ def wired(
             "agent.workflow_engine_adapter.audit_workflow_start", MagicMock()
         )
         monkeypatch.setattr(
-            "agent.workflow_engine_adapter.audit_stage_completed", MagicMock()
+            "agent.workflow_engine_adapter.audit_stage_completed", AsyncMock()
         )
         try:
             yield orch, ctx

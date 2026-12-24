@@ -10,6 +10,7 @@ the client. The unavailable state is the typed refusal, not a skipped write (REQ
 
 from __future__ import annotations
 
+import asyncio
 import time
 import uuid
 from collections.abc import Callable
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from audit_store.events import AuditEvent
 from shared.otel_tracer import TracerProtocol
 
-from agent.tool_audit import append_event, build_event
+from agent.tool_audit import append_event_async, build_event
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -78,7 +79,7 @@ class AuditEventEmitter:
             self._on_turn_start()
         ctx = self._ctx
         ctx.turn.current_turn_id = str(uuid.uuid4())
-        append_event(
+        await append_event_async(
             ctx,
             build_event(
                 ctx,
@@ -144,12 +145,18 @@ class AuditEventEmitter:
         ctx = self._ctx
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)
         try:
-            append_event(
-                ctx,
-                self.build_turn_end_event(
-                    elapsed_ms, error_kind, had_partial_text, was_compensated
-                ),
-            )
+            try:
+                await append_event_async(
+                    ctx,
+                    self.build_turn_end_event(
+                        elapsed_ms, error_kind, had_partial_text, was_compensated
+                    ),
+                )
+            except asyncio.CancelledError:
+                # The record is still being written; close the turn in the view too.
+                if self._on_turn_end:
+                    self._on_turn_end()
+                raise
             if self._on_turn_end:
                 self._on_turn_end()
         finally:

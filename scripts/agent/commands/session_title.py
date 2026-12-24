@@ -20,7 +20,7 @@ from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService
 from agent.session_store_repo import SESSION_TITLE_MAX_CHARS
-from agent.tool_audit import append_event, build_event
+from agent.tool_audit import append_event_async, build_event
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +49,9 @@ class SessionTitleGen:
             return clean_input[: SESSION_TITLE_MAX_CHARS - 3] + "..."
         return clean_input
 
-    def _emit_fallback_audit(self, target: SessionTarget, error_code: str) -> None:
+    async def _emit_fallback_audit(
+        self, target: SessionTarget, error_code: str
+    ) -> None:
         """Append the session-title fallback record through the client (Plan row 20).
 
         Title text and raw failure reasons stay out of the record. `error_code` is the
@@ -63,7 +65,7 @@ class SessionTitleGen:
         """
         ctx = self._ctx
         try:
-            append_event(
+            await append_event_async(
                 ctx,
                 build_event(
                     ctx,
@@ -123,6 +125,6 @@ class SessionTitleGen:
                         target.generation,
                     )
                 else:
-                    self._emit_fallback_audit(target, _ERROR_CODE_GENERATION)
+                    await self._emit_fallback_audit(target, _ERROR_CODE_GENERATION)
         finally:
             session.set_title_pending(False, target.session_id)

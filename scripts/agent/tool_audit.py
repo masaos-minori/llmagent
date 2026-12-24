@@ -10,8 +10,9 @@ Agent emitter gets its event from, so the other Agent emitters use them too.
 
 Threading posture (flowrev001): the append exchange runs on one dedicated single-worker
 executor, so appends submitted in order arrive at the Writer in that order and the event
-loop never runs an append. The sync public entry is what the sync writers call; the async
-entry is for call sites that are already awaitable. Only the executing thread changes.
+loop never runs an append. `append_event` is for callers on worker threads;
+`append_event_async` is for callers on the event loop. Only the executing thread changes.
+Never submit a whole writer to the append worker: it would wait on itself.
 
 Failure behavior (REQ-002, AC-2, ADR-018 INV-04): a writer never skips. A skipped emission
 is indistinguishable from success, so the unavailable state is raised as the typed
@@ -22,6 +23,7 @@ there is counted and reported, never a denial.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import time
@@ -260,6 +262,31 @@ def append_event(
     _APPEND_EXECUTOR.submit(_append_core, ctx, event, mandatory).result()
 
 
+async def append_event_async(
+    ctx: AgentContext, event: AuditEvent, *, mandatory: bool = True
+) -> None:
+    """Append one event from the event loop, with the failure semantics of `append_event`.
+
+    The submitted append is shielded: a cancellation of the caller never drops a queued
+    record. A failure that arrives after the cancellation has no caller left, so it is
+    counted and reported.
+    """
+    append = asyncio.get_running_loop().run_in_executor(
+        _APPEND_EXECUTOR, _append_core, ctx, event, mandatory
+    )
+
+    def _report_late_failure(done: asyncio.Future[None]) -> None:
+        error = done.exception()
+        if error is not None:
+            count_and_report(str(error), event.tool_name)
+
+    try:
+        await asyncio.shield(append)
+    except asyncio.CancelledError:
+        append.add_done_callback(_report_late_failure)
+        raise
+
+
 def _extract_resource_scope(
     ctx: AgentContext,
     masked: dict,
@@ -313,7 +340,7 @@ def _workflow_id_or_count(
     return workflow_id
 
 
-def audit_approval(
+async def audit_approval(
     ctx: AgentContext,
     tool_name: str,
     risk: RiskLevel | str,
@@ -349,7 +376,7 @@ def audit_approval(
         "fallback_reason": fallback_reason,
         **preview_fields(masked),
     }
-    append_event(
+    await append_event_async(
         ctx,
         build_event(
             ctx,
@@ -388,7 +415,7 @@ def audit_workflow_start(
     )
 
 
-def audit_stage_completed(
+async def audit_stage_completed(
     ctx: AgentContext,
     task_id: str,
     stage_id: str,
@@ -397,7 +424,7 @@ def audit_stage_completed(
     session_id: str = "",
 ) -> None:
     """Append a stage_completed event through the client."""
-    append_event(
+    await append_event_async(
         ctx,
         build_event(
             ctx,

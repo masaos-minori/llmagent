@@ -486,7 +486,7 @@ class WorkflowEngineAdapter:
             await boundary.save("assistant", answer)
 
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)
-        audit_stage_completed(
+        await audit_stage_completed(
             ctx,
             task_id,
             "execute",

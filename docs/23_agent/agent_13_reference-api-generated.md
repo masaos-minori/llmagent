@@ -195,9 +195,10 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `build_event` | `def build_event(ctx, event_type, outcome, details, *, tool_name, error_code, request_id, idempotency_key, args, write_outcome, source, context) -> AuditEvent` | Build the contract event from the fields this writer owns; the client stamps identity. |
 |  | `append_executor` | `def append_executor() -> ThreadPoolExecutor` | The dedicated append worker, for turn-path call sites in other Agent modules. |
 |  | `append_event` | `def append_event(ctx, event, *, mandatory) -> None` | Append one event through the client resolved from the service slot (Plan row 8). |
-|  | `audit_approval` | `def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
+|  | `append_event_async` | `async def append_event_async(ctx, event, *, mandatory) -> None` | Append one event from the event loop, with the failure semantics of `append_event`. |
+|  | `audit_approval` | `async def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
 |  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client. |
-|  | `audit_stage_completed` | `def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Append a stage_completed event through the client. |
+|  | `audit_stage_completed` | `async def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Append a stage_completed event through the client. |
 |  | `audit_tool_exec` | `def audit_tool_exec(ctx, tool_name, args, is_error, mcp_request_id, error_type, artifact_uri, source, idempotency_key, task_linkage, dedup_state, write_outcome) -> None` | Append a tool_exec event through the client. |
 |  | `write_round_exec` | `def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect, trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms, scheduling_mode) -> None` | Append a round-wide execution event through the client. |
 | `scripts/agent/tool_enums.py` | `RiskLevel` | `class RiskLevel` | Risk level classification for tool operations. |

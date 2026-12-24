@@ -10,6 +10,7 @@ Ensures:
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import hashlib
 import json
@@ -18,10 +19,16 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import orjson
+from agent.tool_audit import audit_approval as audit_approval_async
 from audit_store.events import AuditEvent
 from mcp_servers.audit import append_event, build_event
 
 from tests.conftest import build_audit_fixture
+
+
+def audit_approval(*args: Any, **kwargs: Any) -> None:
+    """Drive the async writer from a synchronous test body."""
+    asyncio.run(audit_approval_async(*args, **kwargs))
 
 
 def _sha256(value: str) -> str:
@@ -413,8 +420,6 @@ class TestAgentAuditRecordShape:
         ctx.workflow.current_task_id = "task-fmt"
         ctx.session.session_id = ""
         if writer == "approval":
-            from agent.tool_audit import audit_approval
-
             audit_approval(
                 ctx,
                 "write_file",
@@ -595,7 +600,6 @@ class TestAuditLogicalCallIdFieldContract:
         ctx.workflow.workflow_id = "wf-test-id"
         ctx.workflow.current_task_id = "task-fmt"
         ctx.session.session_id = ""
-        from agent.tool_audit import audit_approval
 
         audit_approval(
             ctx,
@@ -630,8 +634,6 @@ class TestMcpai007IdentityFieldContract:
         ctx.workflow.current_task_id = "task-fmt"
         ctx.session.session_id = ""
         if writer == "approval":
-            from agent.tool_audit import audit_approval
-
             audit_approval(ctx, "write_file", "medium", {"path": "/tmp/x"}, "approved")
         else:
             from agent.tool_audit import audit_tool_exec

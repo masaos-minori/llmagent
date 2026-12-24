@@ -1888,7 +1888,7 @@ class TestTurnEndBracket:
         engine.run = AsyncMock(side_effect=_raise_runtime)
 
         with patch(
-            "agent.audit_event_emitter.append_event",
+            "agent.audit_event_emitter.append_event_async",
             side_effect=AuditUnavailableError("refused"),
         ):
             with pytest.raises(RuntimeError):
@@ -1919,7 +1919,7 @@ class TestTurnEndBracket:
         engine.run = AsyncMock(side_effect=_raise_runtime)
 
         with patch(
-            "agent.audit_event_emitter.append_event",
+            "agent.audit_event_emitter.append_event_async",
             side_effect=AuditUnavailableError("refused"),
         ):
             with pytest.raises(RuntimeError):
@@ -3441,7 +3441,7 @@ def _status_harness(
         "agent.workflow_engine_adapter.audit_workflow_start", MagicMock()
     )
     monkeypatch.setattr(
-        "agent.workflow_engine_adapter.audit_stage_completed", MagicMock()
+        "agent.workflow_engine_adapter.audit_stage_completed", AsyncMock()
     )
 
     yield orch, store

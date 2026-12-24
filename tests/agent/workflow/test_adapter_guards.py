@@ -145,7 +145,7 @@ async def test_control_directives_are_registered_on_the_turn_state() -> None:
             "agent.workflow_engine_adapter.classify_and_inject_mode",
             new=AsyncMock(),
         ),
-        patch("agent.workflow_engine_adapter.audit_stage_completed", new=MagicMock()),
+        patch("agent.workflow_engine_adapter.audit_stage_completed", new=AsyncMock()),
     ):
         await adapter.execute_turn("hello", 0.0, "s-directive", boundary=_BOUNDARY)
 
@@ -448,7 +448,7 @@ async def _drive(adapter: WorkflowEngineAdapter) -> str | None:
             "agent.workflow_engine_adapter.classify_and_inject_mode",
             new=AsyncMock(),
         ),
-        patch("agent.workflow_engine_adapter.audit_stage_completed", new=MagicMock()),
+        patch("agent.workflow_engine_adapter.audit_stage_completed", new=AsyncMock()),
     ):
         _answer, error_kind, _partial = await adapter.execute_turn(
             "hello", 0.0, "s-retire", boundary=_BOUNDARY

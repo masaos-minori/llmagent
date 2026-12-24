@@ -1,12 +1,12 @@
 ## Goal
-- Modify: use an async mock for `audit_stage_completed`.
+- Modify: name the covered paths and the cancellation rule.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `tests/agent/workflow/test_session_diagnostics_wiring.py`.
+- One target file: `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`.
 
 ## Assumptions
-- the adapter patch (checked while the Plan was verified).
+- Threading boundary (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,13 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`tests/agent/workflow/test_session_diagnostics_wiring.py`
+`docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`
 ### Procedure
-- Modify: use an async mock for `audit_stage_completed`.
+- Modify: name the covered paths and the cancellation rule.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-001`: The turn_start, turn_end, tool_approval, stage_completed, and session-title fallback appends run on the append worker and the loop keeps running meanwhile.
+- `REQ-003`: The threading-boundary document covers the approval, turn, and title appends and the cancellation rule.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -37,7 +37,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- The contract test shows each of the five events appended on the `audit-append` worker while another task progresses.
+- db_04 states the covered paths and the rule.
 
 ## Out of Scope
 - Every other file.
@@ -47,9 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-112536 | 20261224-112536 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-112536 | 20261224-112536 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +62,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261224-104317_audit001_async-audit-append.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-111622_audit001_async-audit-append.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-112107
-- **Related target files**: `tests/agent/workflow/test_session_diagnostics_wiring.py`
+- **Related target files**: `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`

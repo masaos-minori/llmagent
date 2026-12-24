@@ -8,6 +8,7 @@ execute_one_tool_call(), and run_approval_checks().
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import hashlib
 import json
@@ -21,7 +22,7 @@ import pytest
 from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig, ToolConfig
 from agent.tool_approval import _GRANT_TTL_SECONDS, run_approval_checks
-from agent.tool_audit import audit_approval as _audit_approval
+from agent.tool_audit import audit_approval as audit_approval_async
 from agent.tool_audit import audit_tool_exec as _audit_tool_exec
 from agent.tool_enums import ApprovalDecisionType
 from agent.tool_loop_guard import ToolLoopGuard
@@ -66,6 +67,12 @@ from tests.mcp_servers.shell.test_shell_mcp_service import (
     _make_executable,
     _make_service,
 )
+
+
+def _audit_approval(*args: Any, **kwargs: Any) -> None:
+    """Drive the async writer from a synchronous test body."""
+    asyncio.run(audit_approval_async(*args, **kwargs))
+
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

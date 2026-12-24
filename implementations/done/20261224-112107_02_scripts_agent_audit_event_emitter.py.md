@@ -1,12 +1,12 @@
 ## Goal
-- Modify: await the five `audit_approval` calls.
+- Modify: await the async entry for turn_start and turn_end.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/agent/tool_approval.py`.
+- One target file: `scripts/agent/audit_event_emitter.py`, with its companion tests.
 
 ## Assumptions
-- `_decide_approval` (checked while the Plan was verified).
+- `emit_turn_start` and `emit_turn_end` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,18 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/tool_approval.py`
+`scripts/agent/audit_event_emitter.py`
 ### Procedure
-- Modify: await the five `audit_approval` calls.
+- Modify: await the async entry for turn_start and turn_end.
 ### Method
 - Direct edit of the file.
 ### Details
 - `REQ-001`: The turn_start, turn_end, tool_approval, stage_completed, and session-title fallback appends run on the append worker and the loop keeps running meanwhile.
+
+### Companion test files
+- `tests/agent/test_orchestrator.py`
+  - Procedure: Modify: replace the `audit_stage_completed` mock with an async mock.
+  - Validation: the file's tests pass, or the file is gone when deleted.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -47,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-112536 | 20261224-112536 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-112536 | 20261224-112536 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-112536 | 20261224-112536 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +74,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-111622_audit001_async-audit-append.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-112107
-- **Related target files**: `scripts/agent/tool_approval.py`
+- **Related target files**: `scripts/agent/audit_event_emitter.py`, `tests/agent/test_orchestrator.py`
