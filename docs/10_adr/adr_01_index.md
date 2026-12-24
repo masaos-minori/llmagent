@@ -25,6 +25,7 @@ related:
   - adr_02_03_017_mcp-authentication.md
   - adr_02_01_018_platform-audit-writer-process-boundary.md
   - adr_02_01_019_platform-small-file-merge-policy.md
+  - adr_02_02_021_agent-context-assembly-and-reduction.md
   - governance_03_issue-and-uncertainty-management.md
   - governance_05_change-impact-and-dependency-graphs.md
 ---
@@ -65,6 +66,7 @@ This index records no deviations of its own. Open deviations are recorded in the
 | ADR-018 | Audit Writer Process Boundary | Accepted | 01 platform | `10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` |
 | ADR-019 | Small-File Merge Policy for scripts/agent and scripts/mcp_servers | Accepted | 01 platform | `10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
 | ADR-020 | Recovery and Schema-Mismatch Policy for the SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_020_db-sqlite-store-recovery.md` |
+| ADR-021 | Context Assembly and Reduction | Accepted | 02 agent | `10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md` |
 
 The number ADR-011 is unassigned: no ADR file carries it, and it is not referenced as a dependency by any ADR in this list.
 
@@ -92,6 +94,7 @@ ADR-016 → ADR-015
 ADR-017 → ADR-007
 ADR-018 → ADR-004, ADR-008, ADR-016, ADR-020
 ADR-020 → ADR-006, ADR-008, ADR-018
+ADR-021 → ADR-008, ADR-014, ADR-020
 ```
 <!-- END AUTO-GENERATED -->
 
@@ -118,6 +121,7 @@ ADR-017 --Specializes--> ADR-007
 | Decision target | Primary ADR | Supplemental ADRs (authority limit) |
 |---|---|---|
 | `agent.component-responsibility` | ADR-014 | ADR-003 — RuntimeToolRegistry, Tool ownership, and Routing authority within the control plane |
+| `agent.context-assembly` | ADR-021 | — |
 | `agent.dynamic-tool-health` | ADR-003 | ADR-004 — failure classification only |
 | `agent.llm-tool-visibility` | ADR-003 | ADR-004 — failure classification only |
 | `agent.tool-approval` | ADR-003 | ADR-001 — workflow-level approval gate mandatoriness only; tool-level approval semantics stay under ADR-003; ADR-012 — Git MCP server-side write enforcement only; client-side approval stays under ADR-003 |

@@ -428,6 +428,26 @@ from = "ADR-018"
 to = "ADR-016"
 edge_type = "Reference"
 
+[[authority]]
+decision_target = "agent.context-assembly"
+primary_adr = "ADR-021"
+supplemental_adrs = []
+
+[[adr_edge]]
+from = "ADR-021"
+to = "ADR-008"
+edge_type = "Reference"
+
+[[adr_edge]]
+from = "ADR-021"
+to = "ADR-014"
+edge_type = "Reference"
+
+[[adr_edge]]
+from = "ADR-021"
+to = "ADR-020"
+edge_type = "Reference"
+
 # --- Architecture-assumption registry (ADR-016 Decision 4) ---
 # Applicable-ADR lists record where the assumption is stated in ADR Context/Target Environment
 # sections. config-check assertions compare model current_value against config/agent.toml.
@@ -436,7 +456,7 @@ edge_type = "Reference"
 id = "ARCH-001"
 name = "Single-host deployment"
 current_value = "Execution on a single host with multiple processes; expected scale is limited concurrency"
-applicable_adrs = ["ADR-001", "ADR-002", "ADR-003", "ADR-004", "ADR-007", "ADR-014", "ADR-018"]
+applicable_adrs = ["ADR-001", "ADR-002", "ADR-003", "ADR-004", "ADR-007", "ADR-014", "ADR-018", "ADR-021"]
 validation_method = "manual-review"
 owner = "Repository owner"
 review_triggers = [
