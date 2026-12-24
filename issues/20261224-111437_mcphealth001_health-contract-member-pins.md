@@ -12,7 +12,7 @@ Add pins for `result_from_capability_state` and `prerequisites_from_report` in
 body into the readiness derivation the agent acts on. `readiness_from_report` (line 421) is the
 entry point production callers use: `scripts/agent/http_lifecycle_health_checker.py:105` gates a
 lifecycle decision on `readiness_from_report(report, required_capability).proven(...)`, and
-`scripts/agent/services/mcp_health.py:236` and `scripts/agent/services/mcp_status.py:69` read the
+`scripts/agent/services/mcp_health.py:236` and `scripts/agent/services/mcp_status.py:70` read the
 same derivation. `readiness_from_report` builds its prerequisite mapping through
 `prerequisites_from_report` (line 361), which reads each capability entry through
 `result_from_capability_state` (line 330).
