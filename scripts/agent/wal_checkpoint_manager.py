@@ -196,7 +196,6 @@ class WalCheckpointManager:
         self, deadline: float | None, stop: threading.Event | None
     ) -> tuple[bool, list[tuple[str, str]]]:
         """Blocking checkpoint body; the connection never leaves this worker thread."""
-        errors: list[tuple[str, str]] = []
         with SQLiteHelper("session", db_config=self._ctx.cfg.db).open(
             write_mode=True
         ) as db:
@@ -206,71 +205,11 @@ class WalCheckpointManager:
                 wal_mode = db.execute("PRAGMA journal_mode").fetchone()[0]
                 if wal_mode.lower() != "wal":
                     logger.debug("WAL checkpoint skipped: journal mode is %r", wal_mode)
-                    return True, errors
-                try:
-                    counts = db.checkpoint("PASSIVE")
-                except sqlite3.Error as passive_err:
-                    if _stop_seen(stop, passive_err):
-                        errors.append(_interrupted_error(0))
-                        return False, errors
-                    logger.warning(
-                        "WAL PASSIVE checkpoint failed, falling back to TRUNCATE: %s",
-                        format_sqlite_error(passive_err),
-                    )
-                else:
-                    if int(counts.log_size) > 0 and int(counts.pages_checkpointed) == 0:
-                        message = (
-                            f"PASSIVE copied 0 of {int(counts.log_size)} WAL frames "
-                            f"(busy={int(counts.busy)}): a reader is holding the WAL"
-                        )
-                        logger.warning("WAL checkpoint made no progress: %s", message)
-                        errors.append(("wal_checkpoint_no_progress", message))
-                        return False, errors
-                    logger.info("WAL checkpoint completed (PASSIVE) on shutdown")
-                    return True, errors
-                for attempt in range(_MAX_TRUNCATE_ATTEMPTS):
-                    stop_reason = _stop_reason(deadline, stop, attempt)
-                    if stop_reason is not None:
-                        errors.append(stop_reason)
-                        return False, errors
-                    failure: str | None
-                    try:
-                        counts = db.checkpoint("TRUNCATE")
-                        failure = (
-                            None
-                            if int(counts.busy) == 0
-                            else f"TRUNCATE blocked by a reader (busy={int(counts.busy)}, "
-                            f"log_size={int(counts.log_size)}, "
-                            f"pages_checkpointed={int(counts.pages_checkpointed)})"
-                        )
-                    except sqlite3.Error as truncate_err:
-                        if _stop_seen(stop, truncate_err):
-                            errors.append(_interrupted_error(attempt))
-                            return False, errors
-                        failure = format_sqlite_error(truncate_err)
-                    if failure is None:
-                        logger.info(
-                            "WAL checkpoint completed (TRUNCATE) on shutdown after %d retries",
-                            attempt + 1,
-                        )
-                        return True, errors
-                    if attempt < _MAX_TRUNCATE_ATTEMPTS - 1:
-                        logger.warning(
-                            "WAL TRUNCATE checkpoint attempt %d failed, retrying: %s",
-                            attempt + 1,
-                            failure,
-                        )
-                        if _backoff_sleep(attempt, deadline, stop):
-                            errors.append(_interrupted_error(attempt))
-                            return False, errors
-                    else:
-                        logger.error(
-                            "WAL TRUNCATE checkpoint failed after %d attempts: %s",
-                            _MAX_TRUNCATE_ATTEMPTS,
-                            failure,
-                        )
-                        errors.append(("wal_checkpoint_truncate", failure))
-                return False, errors
+                    return True, []
+                passive = self._run_passive(db, stop)
+                if passive is not None:
+                    return passive
+                return self._run_truncate_with_retries(db, deadline, stop)
             finally:
                 if stop is not None:
                     try:
@@ -280,6 +219,82 @@ class WalCheckpointManager:
                             "could not clear the checkpoint progress handler: %s",
                             clear_err,
                         )
+
+    def _run_passive(
+        self, db: SQLiteHelper, stop: threading.Event | None
+    ) -> tuple[bool, list[tuple[str, str]]] | None:
+        """Run PASSIVE on the caller's open connection; None means fall back to TRUNCATE."""
+        try:
+            counts = db.checkpoint("PASSIVE")
+        except sqlite3.Error as passive_err:
+            if _stop_seen(stop, passive_err):
+                return False, [_interrupted_error(0)]
+            logger.warning(
+                "WAL PASSIVE checkpoint failed, falling back to TRUNCATE: %s",
+                format_sqlite_error(passive_err),
+            )
+            return None
+        if int(counts.log_size) > 0 and int(counts.pages_checkpointed) == 0:
+            message = (
+                f"PASSIVE copied 0 of {int(counts.log_size)} WAL frames "
+                f"(busy={int(counts.busy)}): a reader is holding the WAL"
+            )
+            logger.warning("WAL checkpoint made no progress: %s", message)
+            return False, [("wal_checkpoint_no_progress", message)]
+        logger.info("WAL checkpoint completed (PASSIVE) on shutdown")
+        return True, []
+
+    def _run_truncate_with_retries(
+        self,
+        db: SQLiteHelper,
+        deadline: float | None,
+        stop: threading.Event | None,
+    ) -> tuple[bool, list[tuple[str, str]]]:
+        """Retry TRUNCATE on the caller's open connection until success, stop, or deadline."""
+        errors: list[tuple[str, str]] = []
+        for attempt in range(_MAX_TRUNCATE_ATTEMPTS):
+            stop_reason = _stop_reason(deadline, stop, attempt)
+            if stop_reason is not None:
+                errors.append(stop_reason)
+                return False, errors
+            failure: str | None
+            try:
+                counts = db.checkpoint("TRUNCATE")
+                failure = (
+                    None
+                    if int(counts.busy) == 0
+                    else f"TRUNCATE blocked by a reader (busy={int(counts.busy)}, "
+                    f"log_size={int(counts.log_size)}, "
+                    f"pages_checkpointed={int(counts.pages_checkpointed)})"
+                )
+            except sqlite3.Error as truncate_err:
+                if _stop_seen(stop, truncate_err):
+                    errors.append(_interrupted_error(attempt))
+                    return False, errors
+                failure = format_sqlite_error(truncate_err)
+            if failure is None:
+                logger.info(
+                    "WAL checkpoint completed (TRUNCATE) on shutdown after %d retries",
+                    attempt + 1,
+                )
+                return True, errors
+            if attempt < _MAX_TRUNCATE_ATTEMPTS - 1:
+                logger.warning(
+                    "WAL TRUNCATE checkpoint attempt %d failed, retrying: %s",
+                    attempt + 1,
+                    failure,
+                )
+                if _backoff_sleep(attempt, deadline, stop):
+                    errors.append(_interrupted_error(attempt))
+                    return False, errors
+            else:
+                logger.error(
+                    "WAL TRUNCATE checkpoint failed after %d attempts: %s",
+                    _MAX_TRUNCATE_ATTEMPTS,
+                    failure,
+                )
+                errors.append(("wal_checkpoint_truncate", failure))
+        return False, errors
 
     async def backup_sync(
         self,

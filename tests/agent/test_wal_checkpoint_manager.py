@@ -471,3 +471,43 @@ class TestSqliteErrorLogText:
         assert "OperationalError:" in caplog.text
         assert "SECRETVALUE" not in caplog.text
         assert str(db.path) not in caplog.text
+
+
+class TestExhaustionAndPassiveInterrupt:
+    @pytest.mark.asyncio
+    async def test_exhausted_truncate_retries_are_recorded(
+        self, db: _Db, tmp_path: Path
+    ) -> None:
+        db.insert(5)
+        factory = _helper_factory(
+            db, passive_raises=True, truncate_failures=_MAX_TRUNCATE_ATTEMPTS
+        )
+        with (
+            patch("agent.wal_checkpoint_manager.SQLiteHelper", factory),
+            patch("agent.wal_checkpoint_manager._backoff_sleep", return_value=False),
+        ):
+            ok, errors = await _manager(tmp_path).checkpoint_sync()
+
+        assert ok is False
+        assert [name for name, _ in errors] == ["wal_checkpoint_truncate"]
+
+    @pytest.mark.asyncio
+    async def test_interrupt_during_passive_skips_truncate(
+        self, db: _Db, tmp_path: Path
+    ) -> None:
+        db.insert(5)
+        factory = _helper_factory(db, passive_raises=True)
+        with (
+            patch("agent.wal_checkpoint_manager.SQLiteHelper", factory),
+            patch("agent.wal_checkpoint_manager._stop_seen", return_value=True),
+        ):
+            ok, errors = await _manager(tmp_path).checkpoint_sync()
+
+        assert ok is False
+        assert errors == [
+            (
+                "wal_checkpoint_interrupted",
+                "TRUNCATE checkpoint stopped on a shutdown interrupt request "
+                "during attempt 1",
+            )
+        ]
