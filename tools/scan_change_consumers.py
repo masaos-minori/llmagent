@@ -151,7 +151,7 @@ def read_texts(root: Path, files: Sequence[str]) -> tuple[dict[str, list[str]], 
                 skipped += 1
                 continue
             texts[rel] = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             skipped += 1
     return texts, skipped
 

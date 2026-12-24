@@ -325,7 +325,7 @@ def _load_scoped_source(
                 return None
             candidate = candidates[0]
         content = candidate.read_text(encoding="utf-8")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         cache[path] = None
         return None
     cache[path] = content
@@ -353,7 +353,7 @@ def _configuration_keys(source_dir: Path) -> set[str]:
                 continue
             try:
                 text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
+            except OSError, UnicodeDecodeError:
                 continue
             for line in text.splitlines():
                 if line.lstrip().startswith("#"):
@@ -427,7 +427,7 @@ def _symbol_present_somewhere(
             if pattern.search(py_file.read_text(encoding="utf-8")):
                 found = True
                 break
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             continue
     cache[sym] = found
     return found

@@ -428,7 +428,7 @@ def _per_commit(args: argparse.Namespace) -> int:
     run = matches[0]
     try:
         run_id = int(str(run["databaseId"]))
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         print("gh run list returned unparsable run data", file=sys.stderr)
         return 2
 
@@ -567,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
             raw_runs = [
                 r for r in raw_runs if _parse_iso_utc(str(r["createdAt"])) < before
             ]
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             print("gh run list returned unparsable run data", file=sys.stderr)
             return 2
 
@@ -582,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
                 status=str(raw["status"]),
                 created_at=str(raw["createdAt"]),
             )
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             print("gh run list returned unparsable run data", file=sys.stderr)
             return 2
         if record.conclusion == "failure":

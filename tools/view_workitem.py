@@ -230,7 +230,7 @@ _PARSER_FILES = tuple(
 def _item_from_dict(raw: dict[str, Any]) -> Item | None:
     try:
         return Item(**{**raw, "targets": tuple(raw["targets"])})
-    except (KeyError, TypeError):
+    except KeyError, TypeError:
         return None
 
 

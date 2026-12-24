@@ -25,7 +25,7 @@ def find_direct_db_calls(root: pathlib.Path, db_name: str) -> list[tuple[str, in
     for py_file in sorted(root.rglob("*.py")):
         try:
             lines = py_file.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError):
+        except OSError, UnicodeDecodeError:
             continue
         for lineno, line in enumerate(lines, 1):
             if pattern in line:

@@ -50,7 +50,7 @@ def _is_in_sanctioned_function(file_path: str, line_num: int) -> bool:
     try:
         source = Path(file_path).read_text(encoding="utf-8")
         tree = ast.parse(source)
-    except (SyntaxError, OSError):
+    except SyntaxError, OSError:
         return False
 
     for node in ast.walk(tree):

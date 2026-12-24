@@ -141,7 +141,7 @@ def _extract_authoritative_ports(repo_root: Path) -> dict[str, str] | None:
     try:
         with cfg_path.open("rb") as f:
             cfg = tomllib.load(f)
-    except (tomllib.TOMLDecodeError, OSError):
+    except tomllib.TOMLDecodeError, OSError:
         return None
 
     servers = cfg.get("mcp_servers")

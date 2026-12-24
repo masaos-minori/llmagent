@@ -178,7 +178,7 @@ def _permitted_front_matter_keys() -> tuple[str, ...]:
     schema = load_front_matter_schema()
     try:
         data = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    except json.JSONDecodeError, OSError:
         return schema.required_fields
     properties = data.get("properties")
     if isinstance(properties, dict):

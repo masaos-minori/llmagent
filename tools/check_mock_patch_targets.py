@@ -189,7 +189,7 @@ def build_reverse_import_index(
             tree = ast.parse(
                 file_path.read_text(encoding="utf-8"), filename=str(file_path)
             )
-        except (SyntaxError, UnicodeDecodeError):
+        except SyntaxError, UnicodeDecodeError:
             continue
         for imp in extract_module_level_imports(dotted_path, tree):
             key = (imp.origin_module, imp.imported_name)

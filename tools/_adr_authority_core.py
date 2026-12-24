@@ -562,7 +562,7 @@ def _load_toml(path: Path) -> dict | None:
     reports the fail-closed finding)."""
     try:
         return tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
+    except OSError, tomllib.TOMLDecodeError:
         return None
 
 

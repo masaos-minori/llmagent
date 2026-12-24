@@ -739,7 +739,7 @@ def load_custom_rules(docs_dir: Path) -> None:
     try:
         with open(CUSTOM_RULES_FILE) as f:
             rules = json.load(f)
-    except (json.JSONDecodeError, OSError):
+    except json.JSONDecodeError, OSError:
         return
     for name, rule in rules.get("rules", {}).items():
         pattern_str = rule.get("pattern")

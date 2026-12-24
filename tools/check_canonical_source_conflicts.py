@@ -924,7 +924,7 @@ def detect_all_conflicts(registry_path: Path | None = None) -> list[CanonicalCon
                 if key not in seen:
                     seen.add(key)
                     conflicts.append(finding)
-        except (ValueError, KeyError, TypeError):
+        except ValueError, KeyError, TypeError:
             entries = _load_registry_toml(registry_path)
             conflicts = _run_detection_functions(entries)
     else:

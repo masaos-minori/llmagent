@@ -374,7 +374,7 @@ def _unshare_net_available() -> bool:
             timeout=5.0,
         )
         return result.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return False
 
 

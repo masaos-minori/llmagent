@@ -325,7 +325,7 @@ def _extract_public_top_level_symbols(path: Path) -> list[tuple[str, str, str]]:
     descend into class bodies (methods are not individually listed)."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (SyntaxError, UnicodeDecodeError):
+    except SyntaxError, UnicodeDecodeError:
         return []
     rows: list[tuple[str, str, str]] = []
     for node in tree.body:

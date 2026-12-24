@@ -338,7 +338,7 @@ def scan_outside_docs(
             continue
         try:
             content = file.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
+        except UnicodeDecodeError, OSError:
             continue
         for match in pattern.finditer(content):
             findings.append(

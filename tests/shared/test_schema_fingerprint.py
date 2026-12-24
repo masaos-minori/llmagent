@@ -65,7 +65,7 @@ def _extension_available() -> bool:
         conn.load_extension(VEC_EXTENSION)
         conn.close()
         return True
-    except (AttributeError, sqlite3.Error):
+    except AttributeError, sqlite3.Error:
         return False
 
 

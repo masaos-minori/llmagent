@@ -104,7 +104,7 @@ def _sandbox_enforced() -> bool:
             timeout=PROBE_TIMEOUT_SEC,
         )
         own_namespace = os.readlink("/proc/self/ns/mnt")
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return True
     lines = completed.stdout.splitlines()
     if completed.returncode != 0 or not lines or not lines[-1].startswith("mnt:["):

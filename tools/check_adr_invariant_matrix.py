@@ -127,7 +127,7 @@ def _defined_names(path: Path) -> frozenset[str] | None:
         if key in _DEFINED_NAMES_CACHE:
             return _DEFINED_NAMES_CACHE[key]
         tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (OSError, SyntaxError, UnicodeDecodeError):
+    except OSError, SyntaxError, UnicodeDecodeError:
         return None
     names = frozenset(
         node.name
@@ -190,7 +190,7 @@ def _node_markers(path: Path) -> tuple[dict[str, frozenset[str]], bool] | None:
         if key in _MARKER_CACHE:
             return _MARKER_CACHE[key]
         tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (OSError, SyntaxError, UnicodeDecodeError):
+    except OSError, SyntaxError, UnicodeDecodeError:
         return None
     markers: dict[str, frozenset[str]] = {}
     for node in ast.walk(tree):

@@ -263,7 +263,7 @@ def _imported_typed_dicts(
                 continue
             try:
                 other = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-            except (OSError, SyntaxError):
+            except OSError, SyntaxError:
                 continue
             fields = _typed_dict_fields(other).get(alias.name)
             if fields:

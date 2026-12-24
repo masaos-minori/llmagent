@@ -62,7 +62,7 @@ def load_entries(path: Path, schema: str) -> Entries:
     """The cached entries for `schema`, or an empty result on any problem."""
     try:
         data = orjson.loads(path.read_bytes())
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     if not isinstance(data, dict) or data.get("schema") != schema:
         return {}

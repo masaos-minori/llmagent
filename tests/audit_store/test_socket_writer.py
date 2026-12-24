@@ -53,7 +53,7 @@ class _StubServer:
         while not self._stop.is_set():
             try:
                 conn, _ = self._sock.accept()
-            except (TimeoutError, OSError):
+            except TimeoutError, OSError:
                 continue
             threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
 
@@ -67,7 +67,7 @@ class _StubServer:
                 if reply is None:
                     return
                 conn.sendall(proto.encode_frame(reply))
-        except (OSError, proto.ProtocolError):
+        except OSError, proto.ProtocolError:
             return
         finally:
             conn.close()

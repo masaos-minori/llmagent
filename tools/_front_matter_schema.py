@@ -70,7 +70,7 @@ def load_front_matter_schema(schema_path: Path | None = None) -> FrontMatterSche
         return _default_schema()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    except json.JSONDecodeError, OSError:
         return _default_schema()
 
     required = data.get("required")

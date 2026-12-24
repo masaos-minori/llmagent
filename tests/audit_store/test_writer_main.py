@@ -70,7 +70,7 @@ class _StatusServer:
             try:
                 proto.recv_frame(conn)
                 conn.sendall(proto.encode_frame(self._reply))
-            except (OSError, proto.ProtocolError):
+            except OSError, proto.ProtocolError:
                 pass
             finally:
                 conn.close()

@@ -444,7 +444,7 @@ def _unrecorded_procedures(plan: Path) -> list[Path]:
     try:
         if not only_placeholder_rows(plan.read_text(encoding="utf-8")):
             return []
-    except (OSError, WorkItemsError):
+    except OSError, WorkItemsError:
         return []
     return find_procedures(plan.resolve(), root, True)
 

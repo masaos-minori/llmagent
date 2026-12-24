@@ -184,7 +184,7 @@ def _reap(result: subprocess.CompletedProcess[str]) -> None:
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
             os.killpg(os.getpgid(pid), sig)
-        except (ProcessLookupError, PermissionError):
+        except ProcessLookupError, PermissionError:
             return
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
