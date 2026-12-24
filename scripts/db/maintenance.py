@@ -246,7 +246,7 @@ class DbMaintenanceConfig:
     quarantine_max_age_days: int = 90
 
     @classmethod
-    def from_mapping(cls, cfg: Mapping[str, Any]) -> "DbMaintenanceConfig":
+    def from_mapping(cls, cfg: Mapping[str, Any]) -> DbMaintenanceConfig:
         """Build the typed configuration from the mapping supplied by the owning process.
 
         Wrong-typed or negative values raise a key-naming ValueError; an absent
@@ -308,7 +308,7 @@ class RetentionConfig:
     max_age_days: int = 90
 
     @classmethod
-    def from_typed(cls, m: DbMaintenanceConfig) -> "RetentionConfig":
+    def from_typed(cls, m: DbMaintenanceConfig) -> RetentionConfig:
         """Project the session-retention fields of the injected typed configuration."""
         return cls(
             max_sessions=m.retention_max_sessions,
@@ -332,7 +332,7 @@ class CorruptArchiveRetentionConfig:
     max_age_days: int = 30
 
     @classmethod
-    def from_typed(cls, m: DbMaintenanceConfig) -> "CorruptArchiveRetentionConfig":
+    def from_typed(cls, m: DbMaintenanceConfig) -> CorruptArchiveRetentionConfig:
         """Project the corrupt-archive fields of the injected typed configuration."""
         return cls(
             max_files=m.corrupt_archive_max_files,

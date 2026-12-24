@@ -52,7 +52,7 @@ class ArtifactRetentionConfig:
     quarantine_max_age_days: int = 90
 
     @classmethod
-    def from_typed(cls, m: DbMaintenanceConfig) -> "ArtifactRetentionConfig":
+    def from_typed(cls, m: DbMaintenanceConfig) -> ArtifactRetentionConfig:
         """Project the artifact-retention fields of the injected typed configuration.
 
         Validation is not repeated here: `DbMaintenanceConfig.from_mapping()` is

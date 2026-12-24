@@ -62,7 +62,7 @@ def get_window_avg(hist: Histogram) -> float | None:
     """
     try:
         totals = _histogram_totals(hist)
-    except (AttributeError, TypeError, ZeroDivisionError, ValueError):
+    except AttributeError, TypeError, ZeroDivisionError, ValueError:
         return 0.0
     if totals is None:
         return None
@@ -99,7 +99,7 @@ def get_counter_value(counter: Counter) -> int:
                 if sample.name == metric.name + "_total":
                     return int(sample.value)
         return 0
-    except (AttributeError, TypeError, ValueError):
+    except AttributeError, TypeError, ValueError:
         return 0
 
 
@@ -135,7 +135,7 @@ def get_config(request: Request) -> Any:
     return _require_state(request.app, "config")
 
 
-def get_broker(request: Request) -> "EventBroker":
+def get_broker(request: Request) -> EventBroker:
     """Return the app state broker or raise RuntimeError."""
     return cast("EventBroker", _require_state(request.app, "broker"))
 
@@ -153,7 +153,7 @@ def app_get_config(app: Any) -> Any:
     return _require_state(app, "config")
 
 
-def app_get_broker(app: Any) -> "EventBroker":
+def app_get_broker(app: Any) -> EventBroker:
     """Return app.state.broker or raise RuntimeError."""
     return cast("EventBroker", _require_state(app, "broker"))
 

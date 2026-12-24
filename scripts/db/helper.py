@@ -408,7 +408,7 @@ class SQLiteHelper:
         load_vec: bool | None = None,
         reuse_connection: bool = False,
         check_same_thread: bool | None = None,
-    ) -> "SQLiteHelper":
+    ) -> SQLiteHelper:
         """Open a connection with optional vec extension and WAL pragmas.
 
         load_vec: None = use instance default (True for rag, True for session unless
@@ -464,7 +464,7 @@ class SQLiteHelper:
         )
         return self
 
-    def __enter__(self) -> "SQLiteHelper":
+    def __enter__(self) -> SQLiteHelper:
         """Return self for context manager usage."""
         return self
 

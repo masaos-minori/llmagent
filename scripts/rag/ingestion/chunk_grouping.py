@@ -47,7 +47,7 @@ class ChunkGeneration:
     generation_id: str
 
     @classmethod
-    def from_document(cls, data: ChunkDocument) -> "ChunkGeneration":
+    def from_document(cls, data: ChunkDocument) -> ChunkGeneration:
         """Build the signature from the fields read_chunk_json already validated."""
         return cls(
             url=data.url,

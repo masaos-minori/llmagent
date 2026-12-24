@@ -76,7 +76,7 @@ class IngestUrlResult:
     @staticmethod
     def skip(
         url: str, stale: bool = False, embedded_chunks: int = 0
-    ) -> "IngestUrlResult":
+    ) -> IngestUrlResult:
         """Return a skipped result; `stale` marks a stale-generation skip."""
         return IngestUrlResult(
             url=url,
@@ -88,7 +88,7 @@ class IngestUrlResult:
         )
 
     @staticmethod
-    def validation_failure(url: str, chunk_files: list[Path]) -> "IngestUrlResult":
+    def validation_failure(url: str, chunk_files: list[Path]) -> IngestUrlResult:
         """Return a failure result when artifact validation fails."""
         return IngestUrlResult(
             url=url,
@@ -99,7 +99,7 @@ class IngestUrlResult:
         )
 
     @staticmethod
-    def unexpected_failure(url: str) -> "IngestUrlResult":
+    def unexpected_failure(url: str) -> IngestUrlResult:
         """Return a failure result for unexpected errors."""
         return IngestUrlResult(
             url=url,
@@ -692,7 +692,7 @@ class RagIngester:
                         doc_mgr, db, doc_store, url, paths, force, capacity=capacity
                     )
                 )
-            except (OSError, RuntimeError, ValueError, sqlite3.Error):
+            except OSError, RuntimeError, ValueError, sqlite3.Error:
                 logger.exception("ingest_url_group failed: %s", url)
                 results.append(IngestUrlResult.unexpected_failure(url))
         return results

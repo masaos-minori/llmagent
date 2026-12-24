@@ -4,7 +4,7 @@
 
 ## Target environment
 
-- **Python:** 3.13 (`pyproject.toml` `requires-python = ">=3.13"`)
+- **Python:** 3.14 (`pyproject.toml` `requires-python = ">=3.14"`)
 - **Package manager:** uv 一本化。実行方法は `rules/toolchain.md` の「Environment setup」を参照。
 - **DB:** SQLite + `sqlite-vec` 拡張
 

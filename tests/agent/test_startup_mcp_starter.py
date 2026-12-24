@@ -34,7 +34,7 @@ class _RecordingClient:
         self.kwargs = kwargs
         self.response = response
 
-    async def __aenter__(self) -> "_RecordingClient":
+    async def __aenter__(self) -> _RecordingClient:
         return self
 
     async def __aexit__(self, *exc: object) -> bool:

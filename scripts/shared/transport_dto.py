@@ -102,7 +102,7 @@ class ToolCallResult:
         dedup_state: str = "",
         write_outcome: WriteOutcome | Literal[""] = "",
         error_type: str = "",
-    ) -> "ToolCallResult":
+    ) -> ToolCallResult:
         """Build a ToolCallResult from a successful transport response.
 
         This method handles HTTP 200 responses carrying is_error: true

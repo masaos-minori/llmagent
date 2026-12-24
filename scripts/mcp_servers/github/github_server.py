@@ -272,7 +272,7 @@ def _audit_target(args: ToolArgs) -> str:
 
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
-async def call_tool(req: CallToolRequest, request: "Request") -> CallToolResponse:
+async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Execute a GitHub tool by name and return the formatted text result.
 
     The one record for the call is appended from the single `finally` through the client this

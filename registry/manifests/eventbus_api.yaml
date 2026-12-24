@@ -516,7 +516,7 @@ entries:
 - file: scripts/eventbus/route_helpers.py
   kind: function
   name: get_broker
-  signature: def get_broker(request) -> 'EventBroker'
+  signature: def get_broker(request) -> EventBroker
   summary: Return the app state broker or raise RuntimeError.
 - file: scripts/eventbus/route_helpers.py
   kind: function
@@ -531,7 +531,7 @@ entries:
 - file: scripts/eventbus/route_helpers.py
   kind: function
   name: app_get_broker
-  signature: def app_get_broker(app) -> 'EventBroker'
+  signature: def app_get_broker(app) -> EventBroker
   summary: Return app.state.broker or raise RuntimeError.
 - file: scripts/eventbus/route_helpers.py
   kind: class

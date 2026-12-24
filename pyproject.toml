@@ -1,7 +1,7 @@
 [project]
 name = "llmagent"
 version = "0.1.0"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "beautifulsoup4>=4.12",
     "duckduckgo-search>=6.0",
@@ -100,7 +100,7 @@ include = ["agent*", "audit_store*", "db*", "eventbus*", "mcp_servers*", "rag*",
 
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py314"
 # implementations/ holds generated implementation-procedure documents that use a
 # `.py` filename suffix but contain Markdown. ruff must not parse them as source.
 exclude = ["implementations/"]
@@ -126,7 +126,7 @@ ignore = ["E501", "E402"]
 quote-style = "double"
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.14"
 files = ["scripts/", "tests/eventbus", "tools"]
 mypy_path = "scripts"
 ignore_missing_imports = true

@@ -71,12 +71,12 @@ class ReplInputLoop:
 
     def __init__(
         self,
-        ctx: "AgentContext",
-        view: "CLIView",
+        ctx: AgentContext,
+        view: CLIView,
         shutdown_event: asyncio.Event | None,
         *,
         budget: ShutdownBudget | None = None,
-        controller: "ReplInputController | None" = None,
+        controller: ReplInputController | None = None,
     ) -> None:
         self._ctx = ctx
         self._view = view
@@ -91,7 +91,7 @@ class ReplInputLoop:
         self._cmds: CommandRegistry | None = None
         self._orchestrator: Orchestrator | None = None
 
-    def bind(self, cmds: "CommandRegistry", orchestrator: "Orchestrator") -> None:
+    def bind(self, cmds: CommandRegistry, orchestrator: Orchestrator) -> None:
         """Attach the startup results; _repl_loop refuses to run until this is called."""
         self._cmds = cmds
         self._orchestrator = orchestrator
@@ -165,7 +165,7 @@ class ReplInputLoop:
             len(parts) == 3 and parts[:2] == ["/session", "load"]
         )
 
-    def _report_degraded_refusal(self) -> "_TurnFlow":
+    def _report_degraded_refusal(self) -> _TurnFlow:
         """Refuse one turn while the session is degraded (REQ-004, AC-3).
 
         The state is read from the session object, not a local flag, so the refusal
@@ -216,7 +216,7 @@ class ReplInputLoop:
         )
         return ""
 
-    async def _race_with_shutdown(self, task: "asyncio.Future[Any]") -> bool:
+    async def _race_with_shutdown(self, task: asyncio.Future[Any]) -> bool:
         """Race *task* against the shutdown event; report whether the waiter won.
 
         The single shutdown-race helper (replref001 REQ-002): it creates the
@@ -286,7 +286,7 @@ class ReplInputLoop:
         self._turn_cancel_requested = False
         self._view.write_warning("Turn cancelled (Ctrl-C).")
 
-    def _flow_after_interrupt(self) -> "_TurnFlow":
+    def _flow_after_interrupt(self) -> _TurnFlow:
         """Decide how the loop goes on after Ctrl-C cancelled the running turn.
 
         While the budget accepts work the session keeps prompting. Once shutdown has
@@ -298,7 +298,7 @@ class ReplInputLoop:
         self._report_interrupted_loop()
         return _TurnFlow.BREAK
 
-    def _should_exit(self, line: str, ctx: "AgentContext") -> bool:
+    def _should_exit(self, line: str, ctx: AgentContext) -> bool:
         """Return True when the REPL loop should terminate."""
         if ctx.conv.shutdown_requested:
             self._view.write_warning("Shutdown requested, exiting...")
@@ -307,7 +307,7 @@ class ReplInputLoop:
             return True
         return False
 
-    async def _dispatch_line(self, line: str, ctx: "AgentContext") -> None:
+    async def _dispatch_line(self, line: str, ctx: AgentContext) -> None:
         """Dispatch a non-empty, non-exit line to commands or the orchestrator."""
         if self._orchestrator is None:
             raise RuntimeError("_dispatch_line called before bind()")
@@ -334,7 +334,7 @@ class ReplInputLoop:
                     "Partial LLM completion stored. Use /stats to see count."
                 )
 
-    def _begin_turn_state(self, dispatch_task: "asyncio.Future[None]") -> None:
+    def _begin_turn_state(self, dispatch_task: asyncio.Future[None]) -> None:
         """Tell the controller a turn runs; Ctrl-C then cancels exactly this task."""
 
         def _cancel_turn() -> None:
@@ -352,8 +352,8 @@ class ReplInputLoop:
         self._input.begin_turn(_cancel_turn)
 
     async def _await_turn(
-        self, dispatch_task: "asyncio.Future[Any]", ctx: "AgentContext"
-    ) -> "_TurnFlow":
+        self, dispatch_task: asyncio.Future[Any], ctx: AgentContext
+    ) -> _TurnFlow:
         """Wait for one turn, racing it against shutdown; report how the loop goes on."""
         if self._shutdown_event is not None and not self._shutdown_event.is_set():
             shutdown_won = await self._race_with_shutdown(dispatch_task)
@@ -397,7 +397,7 @@ class ReplInputLoop:
             raise
         return _TurnFlow.NEXT
 
-    async def _guarded_turn(self, line: str, ctx: "AgentContext") -> "_TurnFlow":
+    async def _guarded_turn(self, line: str, ctx: AgentContext) -> _TurnFlow:
         """Run one turn, containing per-turn errors so the session stays usable."""
         ctx.conv.is_processing = True
         try:

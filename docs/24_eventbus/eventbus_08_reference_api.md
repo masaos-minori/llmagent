@@ -144,10 +144,10 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `get_counter_value` | `def get_counter_value(counter) -> int` | Return the current value of a Counter via the public API. |
 |  | `get_db` | `def get_db(request) -> Any` | Return the app state DB connection or raise RuntimeError. |
 |  | `get_config` | `def get_config(request) -> Any` | Return the app state config or raise RuntimeError. |
-|  | `get_broker` | `def get_broker(request) -> 'EventBroker'` | Return the app state broker or raise RuntimeError. |
+|  | `get_broker` | `def get_broker(request) -> EventBroker` | Return the app state broker or raise RuntimeError. |
 |  | `app_get_db` | `def app_get_db(app) -> Any` | Return app.state.db or raise RuntimeError. |
 |  | `app_get_config` | `def app_get_config(app) -> Any` | Return app.state.config or raise RuntimeError. |
-|  | `app_get_broker` | `def app_get_broker(app) -> 'EventBroker'` | Return app.state.broker or raise RuntimeError. |
+|  | `app_get_broker` | `def app_get_broker(app) -> EventBroker` | Return app.state.broker or raise RuntimeError. |
 |  | `EventBusDrainingError` | `class EventBusDrainingError` | The EventBus is shutting down and accepts no new database work. |
 |  | `run_with_db_lock` | `async def run_with_db_lock(func) -> Any` | Execute a function inside get_db_lock() via asyncio.to_thread. |
 | `scripts/eventbus/subscribe_route.py` | `resolve_subscribe_identity` | `async def resolve_subscribe_identity(request, consumer_id, topic, principal) -> Principal` | Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`. |
