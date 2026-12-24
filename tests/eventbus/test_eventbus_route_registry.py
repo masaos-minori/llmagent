@@ -207,3 +207,19 @@ def test_consumer_route_rejects_missing_token_and_wrong_role(
         assert _call(c, method, url, unknown).status_code == 401
         publisher = eventbus_auth_headers("publisher")
         assert _call(c, method, url, publisher).status_code == 403
+
+
+@pytest.mark.parametrize("url", ["/openapi.json", "/docs", "/redoc"])
+def test_framework_documentation_routes_are_not_served(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    """ADR-013 INV-01: no route is served without authentication.
+
+    FastAPI's default schema and documentation routes sit outside the role-gated
+    dependencies, so they must not be registered at all. Authenticated requests
+    get 404 as well: the schema is not a supported surface.
+    """
+    with make_eventbus_client(tmp_path, monkeypatch) as c:
+        assert _call(c, "GET", url, None).status_code == 404
+        operator = eventbus_auth_headers("operator")
+        assert _call(c, "GET", url, operator).status_code == 404

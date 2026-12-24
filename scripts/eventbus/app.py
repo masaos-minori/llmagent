@@ -237,7 +237,9 @@ async def _dlq_loop(app: FastAPI) -> None:
         await asyncio.sleep(_DLQ_INTERVAL)
 
 
-app = FastAPI(lifespan=lifespan)
+# The default schema and documentation routes carry no role dependency, so they are not
+# registered: every served route must reject an unauthenticated request (ADR-013 INV-01).
+app = FastAPI(lifespan=lifespan, openapi_url=None, docs_url=None, redoc_url=None)
 attach_request_id_middleware(app)
 
 
