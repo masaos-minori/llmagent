@@ -5,6 +5,9 @@ Contract tests that run `DbMaintenanceService` against a real `session.sqlite` f
 Every case constructs the service the way the command layer constructs it (a typed
 `DbConfig` and a typed `DbMaintenanceConfig`) and never patches the service class, so
 the postconditions the wrapper measures against the file are the thing under test.
+This module owns the service layer against a real file; the command layer stays pinned by
+mocks in `tests/agent/commands/test_agent_cmd_session.py` and
+`tests/agent/commands/test_command_blocking_offload.py`, which this module does not touch.
 Requirement ids are those of
 `plans/20261224-212235_agentdb001_maintenance-service-never-run.md` (`REQ-002` to `REQ-009`), the frozen
 Plan for `issues/done/20261224-111439_agentdb001_maintenance-service-never-run.md`.
