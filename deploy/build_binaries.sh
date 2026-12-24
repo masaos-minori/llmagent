@@ -7,7 +7,7 @@
 # Sudachi 辞書・sqlite-vec(vec0.so) は外部配置のままにする。
 #
 # 実行前提 (build host のみ。/opt/llm へデプロイされない):
-#   * Python 3.13 (dev headers: Python.h あり)
+#   * Python 3.14 (dev headers: Python.h あり)
 #   * patchelf
 #   * nuitka (uv run --group build nuitka で利用可能。[dependency-groups] build)
 #
@@ -174,7 +174,7 @@ ENTRIES=(
 command -v uv >/dev/null 2>&1 || { echo "[FATAL] uv not found. Install uv first." >&2; exit 1; }
 
 # Nuitka は Python.h (開発ヘッダ) を持つ Python を要求する。uv が選ぶ Python がシステムの
-# python3.13 でヘッダ無し (libpython3.13-dev 未導入) の場合、nuitka は exit 1 で終了し、
+# python3.14 でヘッダ無し (libpython3.14-dev 未導入) の場合、nuitka は exit 1 で終了し、
 # 後段で「nuitka not available」と誤認される。uv 管理の Python (ヘッダ同梱) へ切り替える。
 # UV_PYTHON 明示時はそれを尊重する。切替時は .venv を再作成させないため
 # UV_PROJECT_ENVIRONMENT もビルド専用 venv に向ける (明示済みならそれを尊重)。
@@ -194,7 +194,7 @@ if [[ -z "${UV_PYTHON:-}" ]]; then
         done
         if [[ -z "${UV_PYTHON:-}" ]]; then
             echo "[WARN] ${_default_py} has no Python.h and no uv-managed Python with headers was found." >&2
-            echo "       Install libpython3.13-dev, or run 'uv python install 3.13'." >&2
+            echo "       Install libpython3.14-dev, or run 'uv python install 3.14'." >&2
         fi
     fi
 fi
