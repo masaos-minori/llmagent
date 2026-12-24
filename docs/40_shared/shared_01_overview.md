@@ -24,7 +24,7 @@ related:
   - governance_03_issue-and-uncertainty-management.md
   - db_08_active_databases.md
   - agent_05_llm-and-streaming.md
-  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_05_008_db-sqlite-store-separation.md
   - db_02_architecture_and_schema-schema-reference.md
   - db_05_api_and_operations-protocol-and-backend.md
 ---
@@ -132,7 +132,7 @@ Critical constraint: `orjson.dumps()` returns `bytes` (`not str`). If a `str` is
 
 ## 7. Persistent Data Overview
 
-The store inventory, the platform-database term and every store count live in [db_08_active_databases.md](../41_db/db_08_active_databases.md); this page states no inventory or count. See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) for the separation decision.
+The store inventory, the platform-database term and every store count live in [db_08_active_databases.md](../41_db/db_08_active_databases.md); this page states no inventory or count. See [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) for the separation decision.
 
 ---
 

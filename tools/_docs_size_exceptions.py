@@ -31,5 +31,5 @@ fails; a new ceiling is recorded with a dated comment naming the procedure that 
 # previous 68132 ceiling, so compression cannot hold it. Approved by the repository owner on
 # 2026-12-12, per the owner-approved per-file exceptions rule of governance_04.
 SIZE_EXCEPTIONS: dict[str, int] = {
-    "adr_02_05_008_db-seven-sqlite-store-separation.md": 68254,
+    "adr_02_05_008_db-sqlite-store-separation.md": 68254,
 }

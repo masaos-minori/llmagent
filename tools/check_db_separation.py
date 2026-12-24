@@ -30,7 +30,7 @@ Markdown-derived mdq store — stay physically and logically separated:
      module membership, resolved through imports and aliases; PRAGMA placement is a
      written rule in docs/41_db/db_08_active_databases.md, not checked here).
 
-Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md);
+Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md);
 the connection-owner rule is in docs/41_db/db_08_active_databases.md.
 mcp_dedup is ADR-008's disposable store: registered here for ownership and path
 coverage without changing the four-DB contract.

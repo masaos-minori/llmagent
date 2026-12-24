@@ -27,7 +27,7 @@ related:
   - adr_02_04_013_eventbus-authentication-authorization.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
   - db_03_architecture_and_schema-migration-and-scaling.md
-  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_05_008_db-sqlite-store-separation.md
   - overview_02_files.md
   - eventbus_07_configuration-and-operations.md
   - governance_05_change-impact-and-dependency-graphs.md
@@ -139,16 +139,16 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Severity:** Medium
 - **Area:** Shared/DB
 - **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
+- **Source:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
+- **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
 - **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. What this item keeps open is the memory-model scope of INV-21 recorded under `SHARED-004`.
 - **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model. Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion. Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record, and the memory cutover commit `34e285b12` implements the decision that record covers.
 - **Observed Implementation:** The four layers are historical record. `scripts/db/schema_sql.py` declares no memory table; its session group is the session, message, diagnostics, and Episodic tables. `scripts/agent/memory/` holds none of the JSONL, import, pin, rebuild, or count modules. `config/agent.toml` defines none of the historical memory keys. `/memory` is not in `_COMMANDS`, and `scripts/db/` defines no age-based memory delete, so age alone does not authorize deletion. The `session` `vec0` enablement switch is implemented by `DbConfig.session_vector_enabled` and pinned by `tests/db/test_session_vector_mode.py`.
 - **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup) has no verifying test or record.
-- **Recommended Action:** Verify the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup). `tests/tools/test_removed_memory_surface_scan.py` is the evidence for the historical memory names: it asserts each name is absent from `scripts`, `config`, `deploy`, and `tools`. `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record; `tools/check_docs_consistency.py` checks it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once that scope is verified.
+- **Recommended Action:** Verify the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup). `tests/tools/test_removed_memory_surface_scan.py` is the evidence for the historical memory names: it asserts each name is absent from `scripts`, `config`, `deploy`, and `tools`. `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record; `tools/check_docs_consistency.py` checks it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once that scope is verified.
 - **Resolution Target:** INV-20 to INV-22 are verified
 
 #### SHARED-004
@@ -159,11 +159,11 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Severity:** Medium
 - **Area:** Shared/DB
 - **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
+- **Source:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
+- **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
 - **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) is implemented and tested; the memory-model scope of the same invariant stays open.
 - **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title was rewritten to the surviving open sub-claim because the implementation and its contract test exist; only the memory-model scope of INV-21 remains open.
 - **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
@@ -179,11 +179,11 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Severity:** Medium
 - **Area:** Shared/DB
 - **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
+- **Source:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
+- **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
 - **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value (NC-013) and the retention execution cadence (NC-014) remain undecided.
 - **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-013; whether a scheduled retention cadence is required is not decided and is tracked by NC-014.
 - **Observed Implementation:** The five keys exist in `config/agent.toml` and the Memory configuration dataclass, with registry entries and validators in `scripts/agent/services/config_field_registry.py` and `scripts/agent/services/config_validators.py`; `tests/agent/_config_test_defaults.py` pins the approved values and `tests/agent/test_config_dataclasses.py` asserts them.

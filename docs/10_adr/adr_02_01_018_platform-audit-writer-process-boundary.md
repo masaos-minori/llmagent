@@ -10,7 +10,7 @@ tags:
   - fail-closed
 related:
   - db_10_audit_store.md
-  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_05_008_db-sqlite-store-separation.md
   - adr_02_01_004_platform-environment-failure-handling-policy.md
   - adr_02_07_016_adr-authority-model.md
   - governance_01_documentation-policy.md

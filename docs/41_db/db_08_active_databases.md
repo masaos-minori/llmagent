@@ -13,7 +13,7 @@ related:
   - db_06_api_and_operations-maintenance-and-rotation.md
   - db_07_api_and_operations-recovery-and-reference.md
   - db_10_audit_store.md
-  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_05_008_db-sqlite-store-separation.md
   - adr_02_01_018_platform-audit-writer-process-boundary.md
   - agent_10_05_operations-and-observability-monitoring.md
 ---
@@ -98,7 +98,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Schema authority**: the audit DDL authority owned by [db_10](db_10_audit_store.md); no DB-layer schema module defines this store
 - **Connection owner**: `scripts/audit_store/store.py`, `scripts/audit_store/maintenance_store.py`, `scripts/audit_store/maintenance_backup.py`
 - **Lifecycle**: created by the Audit Writer when the store is first opened; persists until the operator archives it by the runbook in [db_10](db_10_audit_store.md); no in-place migration and no automatic empty recreation. Rows are removed only by an operator-run retention command within the configured window, and what was removed is recorded by the per-stream anchor in [db_10](db_10_audit_store.md); nothing in this repository schedules that command.
-- **Recovery classification**: the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md)'s Recovery Policy Matrix: the recovery source is a verified backup generation, accepted only after its identity row, hash chain, and stream heads match the live store; manual restore is operator-initiated, runs with the Writer stopped, and refuses while the maintenance socket answers; the backup method is a copy taken through the online backup API into the configured backup root, whose retained generation count is `backup_generations`; and physical integrity verification applies to a copy before it is accepted, which is the point INV-14 covers for this store. The archived generation is kept as the evidence copy. Verification of a copy does not use the installation marker rule.
+- **Recovery classification**: the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md)'s Recovery Policy Matrix: the recovery source is a verified backup generation, accepted only after its identity row, hash chain, and stream heads match the live store; manual restore is operator-initiated, runs with the Writer stopped, and refuses while the maintenance socket answers; the backup method is a copy taken through the online backup API into the configured backup root, whose retained generation count is `backup_generations`; and physical integrity verification applies to a copy before it is accepted, which is the point INV-14 covers for this store. The archived generation is kept as the evidence copy. Verification of a copy does not use the installation marker rule.
 - **Role**: authoritative system of record for audit evidence
 - **Status**: active database. The Audit Writer process (`scripts/audit_store/writer_main.py`) opens this store; an unavailable Writer denies the audit-required operation (fail-closed, ADR-018)
 - **Permissions**: file-permission separation is a convention plus the enforced no-SQL API; no OS-level prevention is claimed (the convention is recorded by the task-level owner instruction of 2026-12-02 and by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) decision item 6). `DELETE` is granted only on the maintenance connection, and only to peers authenticated against that connection's own allow-list, so an append-capable peer cannot delete.
@@ -116,7 +116,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Lifecycle**: Created on first MDQ use; persists until deleted
 - **Role**: derived store, rebuilt from the Markdown files under `allowed_dirs`
 - **Status**: active database
-- **Rebuild**: derived store, rebuildable from the Markdown sources; backup and rotation helpers do not cover it. To rebuild, stop the `mdq-mcp` server, delete the `db_path` file if a clean index is required, start the server (it recreates the file and tables), re-run `index_paths` over the `allowed_dirs` roots, then confirm with `stats`. See [MDQ tools](../22_mcp/mcp_04_04_mdq.md) and [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
+- **Rebuild**: derived store, rebuildable from the Markdown sources; backup and rotation helpers do not cover it. To rebuild, stop the `mdq-mcp` server, delete the `db_path` file if a clean index is required, start the server (it recreates the file and tables), re-run `index_paths` over the `allowed_dirs` roots, then confirm with `stats`. See [MDQ tools](../22_mcp/mcp_04_04_mdq.md) and [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
 - **Capacity policy**: `config/mdq_mcp_server.toml` is the capacity owner for this store. This server's health capability entry reports a warning level as degraded and a critical level as degraded with the capacity reason code (`scripts/mcp_servers/mdq/health_check.py`), and critical refuses a write request at the entry (`scripts/mcp_servers/mdq/mdq_service.py`), `dry_run` requests excluded.
 - **Capacity recovery**: the rebuild above is the recovery path; backup and rotation helpers do not cover this store and backup age is report-only, so no level is assigned for it.
 
@@ -146,7 +146,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
   attempt/finalization/reconciliation decision. See [db_09](db_09_mcp_dedup_and_execution_snapshot.md).
 - **Rebuild**: disposable cache role; backup and rotation helpers do not cover it. Unlike
   derived stores such as mdq, its operational state and reconciliation evidence are archive-only:
-  it is never auto-rebuilt from any source. Recovery is the operator runbook below. See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
+  it is never auto-rebuilt from any source. Recovery is the operator runbook below. See [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
 - **Capacity policy**: the owner is the `[dedup]` table in each `config/*_mcp_server.toml`, ten identical copies, which is the one store with no single owner configuration file. The three capacity keys are validation ranges with no default (decision U-1), so an absent key stays unconfigured and assigns no level. The store is report-only: a level never gates the store or the dispatcher (decision D-6), readiness is not affected, no write is refused, and the status vocabulary stays `ok`, `warning`, and `fail`. The DB-layer collector does not measure this store, because `DbConfig` carries no dedup path; its own process measures it through `scripts/shared/mcp_dedup_metrics.py`.
 - **Capacity recovery**: the operator runbook below; nothing is rebuilt from a source here, and backup age is report-only, so no level is assigned for it.
 
@@ -178,7 +178,7 @@ next call of each key runs for real.
 
 ## Related ADRs
 
-- [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) — Separation and Lifecycle Policy for Seven SQLite Stores
+- [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) — Separation and Lifecycle Policy for Seven SQLite Stores
 - [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) — Audit Writer process boundary (Accepted)
 
 ## Keywords

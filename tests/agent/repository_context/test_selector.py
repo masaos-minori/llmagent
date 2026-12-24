@@ -35,7 +35,7 @@ _Entry = tuple[str, str, str, str]
 
 SMOKE: tuple[_Entry, ...] = (
     (
-        "docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md",
+        "docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md",
         "Ranking",
         "canonical",
         "ranking lives in the index",
@@ -60,7 +60,7 @@ SMOKE: tuple[_Entry, ...] = (
         "parameters are not config keys",
     ),
     (
-        "docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md",
+        "docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md",
         "Query",
         "canonical",
         "idf appears once here while ranking ranking ranking ranking dominates a long document",

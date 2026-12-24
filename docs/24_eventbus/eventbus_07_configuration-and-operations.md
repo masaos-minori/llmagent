@@ -40,12 +40,12 @@ related:
   - eventbus_05_dlq_offsets_and_delivery_semantics.md
   - eventbus_10_health_endpoint.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
-  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_05_008_db-sqlite-store-separation.md
 ---
 
 # EventBus: Configuration and Operations
 
-This document is the operator view of EventBus configuration and operation. The decisions behind it are owned by the ADRs: persistence, retention, and the loopback bind by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md), authentication and authorization by [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md), and database recovery separation by [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md). This document does not redefine them.
+This document is the operator view of EventBus configuration and operation. The decisions behind it are owned by the ADRs: persistence, retention, and the loopback bind by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md), authentication and authorization by [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md), and database recovery separation by [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md). This document does not redefine them.
 
 ## Configuration
 
@@ -203,7 +203,7 @@ Required but not implemented: a bounded-growth rule for verified archives by gen
 
 ### WAL Checkpoint
 
-Implemented: `db_tools rotate` checkpoints the WAL on the source database (`PRAGMA wal_checkpoint(TRUNCATE)`) before it takes the verified backup copy, as approved by `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (Recovery Policy Matrix) and described in `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A busy or partial checkpoint does not fail the rotation.
+Implemented: `db_tools rotate` checkpoints the WAL on the source database (`PRAGMA wal_checkpoint(TRUNCATE)`) before it takes the verified backup copy, as approved by `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (Recovery Policy Matrix) and described in `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A busy or partial checkpoint does not fail the rotation.
 
 Required but not implemented: a WAL checkpoint around retention work and at shutdown, so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). No periodic checkpoint timing and no shutdown checkpoint are approved, and no such rule or values exist.
 
