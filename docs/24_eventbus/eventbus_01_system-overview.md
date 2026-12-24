@@ -35,7 +35,6 @@ The EventBus separates live delivery from the durable record:
 - **Replay**: past events are served from SQLite through `/replay` and `/subscribe`. A persisted replay floor makes an expired position detectable instead of silently skipped (`eventbus_11_replay_endpoint.md`).
 - **Retention**: retention is state-aware and never deletes by event age alone. An event is purged only after the retention rules in ADR-006 are met (blocker and participant behavior: `eventbus_05_dlq_offsets_and_delivery_semantics.md`).
 - **Offsets**: consumer offsets are persisted in SQLite so a consumer can recover after a restart (resume semantics: `eventbus_05_dlq_offsets_and_delivery_semantics.md`).
-- **Audit logs**: structured security audit records are operational logs. They are not event persistence, a backup, a replay source, or a recovery source.
 
 ## Security Model
 
@@ -44,7 +43,7 @@ The EventBus API uses Bearer-token authentication with role-based access. The ro
 - **Design assumption**: single-node operation on internal networks or trusted hosts.
 - **Access control**: in addition to token authentication, restrict access at the network boundary (firewall, Docker network).
 - **Exposure warning**: the EventBus must NOT be directly accessible from the internet.
-- **Startup guard**: a non-loopback bind address (including a wildcard address) is rejected unconditionally at configuration validation, and startup does not proceed. No configuration value can permit a public bind (ADR-006).
+- **Startup guard**: only a loopback bind address is accepted; no configuration value can permit a public bind (ADR-006; see Bind Address in `eventbus_07_configuration-and-operations.md`).
 
 ## Agent Integration Status
 
@@ -56,7 +55,7 @@ The Agent runtime does not use the EventBus. This is intentional, pending the pr
 
 ## Known Issues
 
-Known issues for this area are tracked in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus). Offset and resume semantics, including the ACK-order obligation, are described in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
+Known issues for this area are tracked in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus).
 
 ## Keywords
 

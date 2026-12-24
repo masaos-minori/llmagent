@@ -40,7 +40,7 @@ These documents describe the intent, boundaries, constraints, and operating note
 | Persistence and schema | `eventbus_06_persistence_schema_and_replay.md` |
 | Delivery semantics and consumer responsibilities | `eventbus_05_dlq_offsets_and_delivery_semantics.md` |
 | Configuration, security constraints and operations | `eventbus_07_configuration-and-operations.md` |
-| Reference API (detailed verification) | `eventbus_08_reference_api.md` |
+| Reference API: type definitions, schemas, endpoint specifications (consult after verifying design decisions; separate from the core design documentation) | `eventbus_08_reference_api.md` |
 | Known issues and pending items | `governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus) |
 
 ## AI Query Routing
@@ -66,7 +66,7 @@ These documents describe the intent, boundaries, constraints, and operating note
 
 ## Canonical Sources
 
-Document-level canonical sources are defined in the [Canonical Source Registry](../00_governance/governance_01_documentation-policy.md#canonical-source-registry). The EventBus design decisions are owned by these ADRs, and an EventBus chapter does not redefine them:
+Document-level canonical sources are defined in the [Canonical Source Registry](../00_governance/governance_01_documentation-policy.md#canonical-source-registry). The EventBus design decisions are owned by these ADRs, and are not redefined in a chapter:
 
 | Decision area | Owner |
 |---|---|
@@ -74,15 +74,9 @@ Document-level canonical sources are defined in the [Canonical Source Registry](
 | Authentication and consumer authorization | [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md) |
 | Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md), [ADR-020](../10_adr/adr_02_05_020_db-sqlite-store-recovery.md) |
 
-Structured security audit logs are separate operational logs, and dead-letter JSON files are derived artifacts reconstructable from SQLite (ADR-006).
-
 ## Known Issues / Deferred Items
 
 Known limitations, specification gaps, and pending items are centrally managed in `governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus). Do not duplicate them in individual chapters; the chapters cite the Known Issue ID where current code differs from the documented contract.
-
-## Reference API
-
-`eventbus_08_reference_api.md` holds the detailed API specifications (type definitions, schemas, endpoint specifications). Consult it after verifying design decisions; it is separate from the core design documentation.
 
 ## Governance
 

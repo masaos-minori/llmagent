@@ -30,7 +30,7 @@ Requires `Bearer ${OPERATOR_TOKEN}` in the Authorization header.
 
 | Parameter | Required | Default | Constraints | Description |
 |-----------|----------|---------|-------------|-------------|
-| `since_seq` | No | `0` | `>= 0` | Replay events with `seq` greater than this value (exclusive). `0` starts from the beginning only while no purge has advanced the replay floor; otherwise it is an expired position (HTTP 410, see Retained History and Expired Positions) |
+| `since_seq` | No | `0` | `>= 0` | Replay events with `seq` greater than this value (exclusive). `0` starts from the beginning only while no purge has advanced the replay floor; see Retained History and Expired Positions |
 | `format` | No | `sse` | `sse`, `json` | Response format: SSE stream or JSON |
 | `limit` | No | route default | bounded (see route definition) | Maximum number of events to return |
 | `offset` | No | `0` | `>= 0` | Offset into the event set for pagination |
@@ -61,7 +61,6 @@ When no events exist after `since_seq`, the JSON response has `total: 0` and an 
 
 ## Invalid Parameters
 
-- Missing parameters use the defaults in the Parameters table.
 - `since_seq` below 0, `limit` below 1 or above the maximum bound, `offset` below 0, or an unknown `format` value: HTTP 422 (FastAPI validation).
 
 ## Retained History and Expired Positions
@@ -90,11 +89,9 @@ Boundary examples with `earliest_available_seq = 100`:
 | `/subscribe?since_seq=0`, no `consumer_id` offset, floor 100 | 410 (start position 1) |
 | any request while the floor is `0` | no position is expired |
 
-Consequently the event at exactly the floor can be reached through `/subscribe` but not through `/replay`, whose smallest accepted cursor is the floor itself. A literal `since_seq=0` is accepted on `/replay` only while the floor is `0`; on `/subscribe` it starts at `seq` 1 (unless a resume position or `Last-Event-ID` applies) and is accepted only while the floor is at most 1.
+Consequently the event at exactly the floor can be reached through `/subscribe` but not through `/replay`, whose smallest accepted cursor is the floor itself. A literal `since_seq=0` is accepted on `/replay` only while the floor is `0`; on `/subscribe` it starts at `seq` 1 (unless a resume position or `Last-Event-ID` applies) and is accepted only while the floor is at most 1. This `/replay` behavior is the approved contract (ADR-006, Replay Contract).
 
-The `/replay` behavior above is the approved contract (ADR-006, Replay Contract): once the floor is above `0`, `since_seq=0` is expired.
-
-A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A below-floor position means the Events below the floor are gone from the live database; recovering them is possible only from a verified archive, and the recovery contract is in `eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
+A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A below-floor position means the Events below the floor are gone from the live database; recovering them is possible only from a verified archive, and the recovery contract is in `eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
 
 ## Ordering and Consistency
 

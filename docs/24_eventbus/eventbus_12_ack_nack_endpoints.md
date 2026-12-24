@@ -21,7 +21,7 @@ Requires `Bearer ${CONSUMER_TOKEN}` in the Authorization header.
 
 Additionally, the caller must be authorized for the `consumer_id` and the topic of the event. The authorization contract (allowlist, deny-all when empty, no token bypass, behavior for an unknown event) is defined once in [Consumer Authorization](eventbus_07_configuration-and-operations.md#consumer-authorization); a failed check is HTTP 403 in the tables below.
 
-On ACK, the per-consumer delivery record and the consumer offset are updated in one transaction, and offset advancement is monotonic: acknowledging an older event never moves the stored offset backwards. NACK increments the per-consumer `consumer_delivery_failure_count`; per ADR-006 INV-13 the event is promoted to the DLQ only when every consumer that attempted delivery has reached `max_retry` on its own `(consumer_id, event_id)` count and none has ACKed.
+On ACK, the per-consumer delivery record and the consumer offset are updated in one transaction; the offset is monotonic. NACK increments the per-consumer `consumer_delivery_failure_count`.
 
 ## Acknowledge Event
 
@@ -61,23 +61,21 @@ The server treats the key opaquely. A NACK without a key is rejected with HTTP 4
 | `consumer_id` parameter missing | 422 (request validation) |
 | `idempotency_key` parameter missing | 400 |
 
-ACK state is per consumer; there is no event-level ACK column.
-
 ## ACK/NACK State Transition Table
 
 | Scenario | HTTP Status | Side Effects on Persistence |
 |---|---|---|
 | Initial ACK | 200 | Sets `consumer_delivery.acked` and advances the consumer offset |
 | Duplicate ACK | 200 (`already_acked: true`) | No new delivery state; the offset never moves backwards |
-| Initial NACK | 200 | Per-consumer failure count increases; the event is promoted to the DLQ under the ADR-006 INV-13 rule |
-| Duplicate NACK (same delivery attempt) | 200, or 409 if the event is in the DLQ | No-op: a NACK repeating the stored attempt key leaves counters unchanged. If the first NACK promoted the event, the repeat returns 409 |
+| Initial NACK | 200 | Per-consumer failure count increases; the event is promoted to the DLQ only when every consumer that attempted delivery has reached `max_retry` on its own `(consumer_id, event_id)` count and none has ACKed (ADR-006 INV-13) |
+| Duplicate NACK (same delivery attempt) | 200, or 409 if the event is in the DLQ | No-op (see Idempotency Key) |
 | NACK followed by ACK | 200 | ACK succeeds because NACK does not set `acked`; the failure count keeps the value from the NACK |
 | ACK followed by NACK (same consumer) | 409 `event already acknowledged` | NACK rejected; counters unchanged |
 | Unknown event ID (ACK or NACK) | 404 | None |
 | ACK or NACK on a DLQ event | 409 `event already in dead letter queue` | None: no delivery state or offset is written |
 | Simultaneous ACK/NACK | 200, or 200 and 409 | Both are serialized under the DB lock; the second call observes the first call's committed state, so a NACK that runs after the ACK returns 409 and an ACK that runs after the NACK returns 200 |
 
-DLQ promotion on NACK is a database transaction that stamps `dlq_at` and writes the `dlq_outbox` row; the dead-letter artifact is generated later by the outbox worker, so a NACK never fails on a DLQ file write. Outbox generation failures are recorded on the outbox row and reported through `/health` (see `eventbus_03_dlq_operations.md`).
+A NACK never fails on a DLQ file write: promotion is a database transaction and the dead-letter artifact is generated later (see `eventbus_03_dlq_operations.md`).
 
 **NACK/promotion transaction boundary.** The NACK's delivery-state update (failure count and attempt key) commits in its own transaction, independently of promotion. If promotion fails after that commit, the route returns a server error (500) while the committed NACK state is kept; the background sweep and the outbox repair the promotion on their next pass (re-evaluating an event whose promotion did not complete, and re-driving an interrupted DLQ artifact generation). A repeated NACK with the same attempt key during that recovery window stays a no-op.
 

@@ -18,14 +18,7 @@ related:
 
 ## Canonical Store
 
-**`eventbus.sqlite` is the only EventBus system of record** (ADR-006). The EventBus keeps no event replica; structured security audit records are separate operational logs, and the dead-letter JSON files are derived artifacts (see Recovery Procedure).
-
-Authority model:
-
-- SQLite is canonical for events and for DLQ state.
-- A committed DLQ state is paired with a durable DLQ outbox request committed in the same transaction; the dead-letter JSON files are fulfilled by a background worker after that commit (see `eventbus_03_dlq_operations.md`).
-- Broker notification is best-effort and recoverable through SQLite replay.
-- The publish guarantee is the database commit.
+**`eventbus.sqlite` is the only EventBus system of record** (ADR-006), canonical for events and for DLQ state. The no-replica rule and the status of audit logs and dead-letter files are in `eventbus_06_persistence_schema_and_replay.md` (No Event Replica).
 
 ## Publish Success Criterion
 
@@ -39,7 +32,7 @@ The publish flow:
 4. If a new event was inserted, attempt broker notification (best-effort).
 5. Return HTTP 200 with `event_id` and `seq`.
 
-Step 2 is the only step that determines publish success. Step 4 may fail without affecting the committed event.
+Step 2 is the only step that determines publish success.
 
 ## Failure Scenarios
 
@@ -48,13 +41,12 @@ Step 2 is the only step that determines publish success. Step 4 may fail without
 When the broker notification fails after a successful database commit:
 
 - **Event status**: published (the database commit succeeded).
-- **Observable signal**: the structured exception log line `"publish broker notify error seq={seq}"` is the operator-visible signal.
+- **Observable signal**: the structured exception log line `"publish broker notify error seq={seq}"` is the operator-visible signal; the failure is also counted.
 - **Subscriber recovery**: subscribers recover missed notifications by reconnecting to `/subscribe` with `since_seq` (SQLite-backed replay). `/replay` is restricted to the operator role.
 
 ### Disk-Full Scenario
 
 - If the disk is full before the SQLite commit, the commit fails and the publish returns a non-success response; no event is committed.
-- If the commit succeeds and the broker notification fails, the event is still published; the failure is logged and counted, and subscribers recover through SQLite replay.
 - A disk shortage is a capacity signal reported by `/health`; its readiness effect is defined in `eventbus_10_health_endpoint.md`.
 
 ### Permission Failure Scenario
@@ -67,11 +59,11 @@ No event replica exists, so recovery of event data means reading from SQLite (vi
 
 ## Requeue Delivery Semantics
 
-Requeue delivers an event through consumer replay, not through the broker: the requeued event is inserted into SQLite and becomes available to consumers through `/subscribe` with `since_seq`. The endpoint contract and the lineage model are in `eventbus_04_dlq_endpoint.md`.
+Requeue delivers an event through consumer replay (`/subscribe`), not through the broker. The endpoint contract and the lineage model are in `eventbus_04_dlq_endpoint.md`.
 
 ## Metrics
 
-The failure counters, including the broker notification failure counter, are registered in-process only. The service exposes no scrape endpoint and `/health` does not report them, so operators rely on the log lines and the `/health` signals.
+The failure counters, including the broker notification failure counter, are held in the process. `GET /metrics` (Monitoring role) serves them (see `eventbus_07_configuration-and-operations.md`); `/health` does not report them.
 
 ## Keywords
 

@@ -32,10 +32,9 @@ Primary store for all events. WAL mode is enabled to allow concurrent reads. Dat
 
 `events` holds one row per event, keyed by a monotonic `seq` with a UNIQUE `event_id`. The per-consumer failure count and last NACK attempt live in `consumer_delivery`, not in `events`. `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it. A partial unique constraint on `events.redelivered_from` allows at most one redelivery descendant per original event; the database, not application code, enforces this.
 
-The schema is created from the canonical DDL when the database is new. An existing database is validated against the canonical shape before any mutation, and an accepted database receives no DDL. Any shape deviation is refused (fail-closed): the refused file is left unchanged, and automatic migration and version stamping are not supported. A database created before the retention tables and `dlq_outbox` existed does not match and is refused in the same way. `events.published_at` is `TEXT NOT NULL` with no database default; every insert path passes the column explicitly.
+The schema is created from the canonical DDL when the database is new. An existing database is validated against the canonical shape before any mutation, and an accepted database receives no DDL. Canonical identity is the structural fingerprint of the DDL (tables, views, columns, indexes including partial-index predicates, table-level constraints, foreign keys, triggers). Any shape deviation is refused before any write (fail-closed): the refused file is left unchanged, and automatic migration and version stamping are not supported. A database created before the retention tables and `dlq_outbox` existed does not match and is refused in the same way.
 
-- Identity contract: canonical identity is the structural fingerprint of the DDL (tables, views, columns, indexes including partial-index predicates, table-level constraints, foreign keys, triggers); any shape deviation is refused before any write.
-- EventBus-generated timestamps are UTC strings in the form `YYYY-MM-DDTHH:MM:SSZ`; examples are `dlq_at` (events) and `requested_at` (dlq_outbox). `published_at` is publisher-supplied and stored unchanged, so it may carry any valid RFC 3339 offset, not necessarily `Z`.
+- EventBus-generated timestamps are UTC strings in the form `YYYY-MM-DDTHH:MM:SSZ`; examples are `dlq_at` (events) and `requested_at` (dlq_outbox). `published_at` is publisher-supplied, so it may carry any valid RFC 3339 offset, not necessarily `Z`.
 
 ### Per-consumer delivery state
 
@@ -62,23 +61,19 @@ The schema is created from the canonical DDL when the database is new. An existi
   - `duplicate`: identical content retry, original `seq` returned
   - `conflict`: conflicting content, rejected with HTTP 409
 - **Canonical equality**: Two events are considered identical when their canonical fields match: `topic`, `payload` (compared in canonical JSON form), and `producer`. `published_at` is excluded because it is supplied by the client and may differ between retries.
-- **published_at ownership**: `published_at` is publisher-supplied and stored unchanged; the column is `NOT NULL` with no database default. The publish route validates it as an RFC 3339 `date-time`, so a malformed value is rejected with HTTP 422. The check is format-only: no clock-skew or future-value limit. Retention decisions never use `published_at`; any age condition uses an EventBus-generated timestamp, and the `events` table stores no such receive time yet.
-
-## Consumer ID Stability
-
-See [Consumer Identity](eventbus_05_dlq_offsets_and_delivery_semantics.md#consumer-identity) in the DLQ, offsets and delivery semantics document.
+- **published_at ownership**: `published_at` is publisher-supplied and stored unchanged; the column is `TEXT NOT NULL` with no database default, and every insert path passes it explicitly. The publish route validates it as an RFC 3339 `date-time`, so a malformed value is rejected with HTTP 422. The check is format-only: no clock-skew or future-value limit. Retention decisions never use `published_at` (see Purge Eligibility and Blockers of `eventbus_05_dlq_offsets_and_delivery_semantics.md`).
 
 ## Retention
 
-A bounded retention task purges at most one Event per cycle, oldest first by `seq`. Age alone never qualifies an Event. The blocker set and how requeue lineage is evaluated are defined once in Purge Eligibility and Blockers of `eventbus_05_dlq_offsets_and_delivery_semantics.md`; the purge rules themselves are owned by ADR-006.
+The blocker set, how requeue lineage is evaluated, and the purge unit are defined in Purge Eligibility and Blockers and Purge Unit and Execution of `eventbus_05_dlq_offsets_and_delivery_semantics.md`; the purge rules themselves are owned by ADR-006. Candidates are taken oldest first by `seq`.
 
-A stored offset is not acknowledgement evidence. Promotion writes `dlq_at` and the outbox row in one transaction, and a `done` outbox row is the durable generation record that leaves with its Event.
+A stored offset is not acknowledgement evidence. A `done` outbox row is the durable generation record that leaves with its Event.
 
-The purge unit is one Event plus its dependent rows, deleted in one transaction with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted. The floor-advance rule is defined once in `eventbus_11_replay_endpoint.md` (Retained History and Expired Positions).
+The purge unit is deleted with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted. The floor-advance rule is defined once in `eventbus_11_replay_endpoint.md` (Retained History and Expired Positions).
 
 ## Replay Behavior
 
-`GET /replay?since_seq=N` returns events where `seq > N` in ascending order of `seq`. SSE format provides sequential streaming; JSON format provides a `{total, limit, offset, items}` pagination object. `total` is available only in JSON format. The replay floor, the HTTP 410 condition, and boundary examples are defined in `eventbus_11_replay_endpoint.md`.
+The `/replay` parameters, response formats, ordering, replay floor, and HTTP 410 condition are defined in `eventbus_11_replay_endpoint.md`.
 
 ## SQLite Consistency Check and Recovery Procedure
 
@@ -121,11 +116,11 @@ Compare the event IDs with `dlq_at` set against the files in the dead-letter dir
 
 ### Step 5: Controlled restart procedure
 
-Use this procedure when Recovery Conditions call for a controlled restart. It restarts the process and flushes the WAL; it does not repair a corrupt database or a refused schema shape:
+Use this procedure for the Recovery Conditions finding that calls for a controlled restart (checks pass but the WAL file is large). It restarts the process and flushes the WAL; it does not repair a corrupt database or a refused schema shape:
 
 1. Stop the EventBus process gracefully and wait until it has stopped.
 2. Checkpoint the WAL into the main database (`PRAGMA wal_checkpoint(TRUNCATE)`).
-3. Start the EventBus process through its `eventbus.app` entry point, as the service deployment does. Do not invoke `uvicorn` directly, because that bypasses the post-start check that the bound socket is a loopback address (`eventbus_07_configuration-and-operations.md`).
+3. Start the EventBus process through its `eventbus.app` entry point, as the service deployment does, never through `uvicorn` directly (Start Command in `eventbus_07_configuration-and-operations.md`).
 4. Verify the process started through `/health`. `/health` requires the `monitoring` role; a request without a valid Bearer token receives HTTP 401, which does not indicate an unhealthy process.
 5. Re-run Steps 1-4 to confirm consistency.
 

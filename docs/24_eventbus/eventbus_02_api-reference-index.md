@@ -22,8 +22,8 @@ This index lists the endpoint documents of the EventBus HTTP service and states 
 | Document | Description |
 |----------|-------------|
 | [Health Endpoint](eventbus_10_health_endpoint.md) | GET /health — service health, readiness, and liveness (GET /metrics serves the counters; see the configuration and operations page) |
-| [Replay Endpoint](eventbus_11_replay_endpoint.md) | GET /replay — replay events via SSE or JSON; HTTP 410 `replay_position_expired` for an expired position |
-| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — publishing, SSE delivery, and DLQ promotion; a below-floor resume returns HTTP 410 `replay_position_expired` |
+| [Replay Endpoint](eventbus_11_replay_endpoint.md) | GET /replay — replay events via SSE or JSON |
+| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — publishing, SSE delivery, and DLQ promotion |
 | [DLQ Endpoint](eventbus_04_dlq_endpoint.md) | GET /dlq + POST /dlq/{event_id}/requeue — dead-letter queue management |
 | [ACK/NACK Endpoints](eventbus_12_ack_nack_endpoints.md) | POST /events/{event_id}/ack + POST /nack — consumer acknowledgments |
 | [Consumer Authorization](eventbus_07_configuration-and-operations.md) | POST /admin/topics/authorization — authorization updates, generations, TTL, restart baseline (decision: ADR-013) |
@@ -54,7 +54,6 @@ Each per-role token grants only its own role. The shared `auth_token` and the `a
 - Error responses use the FastAPI standard `{"detail": "..."}` body, except the HTTP 410 `replay_position_expired` response and the HTTP 409 `generation_conflict` response of the authorization update, which return an `error` field.
 - List endpoints paginate with `limit` (bounded by the route definition) and `offset` (`>= 0`) and return an envelope of `total`, `limit`, `offset` and `items`.
 - All examples use placeholder values (for example `"Bearer ${TOKEN}"`); no document contains real credentials.
-- Requeue semantics are defined in `eventbus_04_dlq_endpoint.md`.
 
 ## Keywords
 

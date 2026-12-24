@@ -39,7 +39,7 @@ The background DLQ task runs one cycle per interval (orphan sweep, outbox genera
 
 `authz_sweep_task` (`running` or `stopped`) and `last_authz_sweep` (`result`, `time`, same shape as `last_dlq_sweep`) report the sweep that removes expired authorization grants. Both are kept in memory and read `not_run` until the first cycle after a start.
 
-Current behavior of expired grants: the sweep is the only mechanism that removes an expired grant, and a failed or stopped sweep leaves the previous authorization generation in force. An expired grant therefore stays effective until a later sweep cycle succeeds or, after a stop, until the service restarts. ADR-013 Decision Detail 19 approves this rule: a failing cycle adds `authz_sweep_failing` (HTTP 503) without changing `liveness` or `readiness`, a stopped task (`authz_sweep_task_stopped`) fails `liveness` and the deployment gate, and sustained `authz_sweep_failing` is an actionable monitoring condition.
+Current behavior of expired grants: the sweep is the only mechanism that removes an expired grant, and a failed or stopped sweep leaves the previous authorization generation in force. An expired grant therefore stays effective until a later sweep cycle succeeds or, after a stop, until the service restarts. ADR-013 Decision Detail 19 approves this rule, including the tier effects of `authz_sweep_failing` and `authz_sweep_task_stopped` shown under Health Tiers and the Deployment Gate; sustained `authz_sweep_failing` is an actionable monitoring condition.
 
 ## Degraded Reasons
 
@@ -49,8 +49,8 @@ Current behavior of expired grants: the sweep is the only mechanism that removes
 | `dlq_task_stopped` | The DLQ sweep background task has stopped |
 | `dlq_outbox_failed` | Terminal-failed outbox rows exist (`terminal_failed_outbox` is greater than zero) |
 | `dlq_sweep_failing` | The last DLQ cycle failed |
-| `authz_sweep_task_stopped` | The authorization sweep task has stopped; expired grants stay effective until the service restarts |
-| `authz_sweep_failing` | The last authorization sweep cycle failed; expired grants stay effective until a later cycle succeeds |
+| `authz_sweep_task_stopped` | The authorization sweep task has stopped |
+| `authz_sweep_failing` | The last authorization sweep cycle failed |
 | `broker_unavailable` | The event broker is not initialized |
 | `broker_queue_backlog_high` | The queue backlog exceeds the configured backlog threshold |
 | `slow_consumers_detected` | One or more subscribers are slow |

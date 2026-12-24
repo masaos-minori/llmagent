@@ -41,7 +41,7 @@ GET /dlq
 POST /dlq/{event_id}/requeue
 ```
 
-This operation creates a new event row with `redelivered_from` pointing to the original `event_id`. The original row's `dlq_at` is intentionally left set so only one redelivery succeeds per original event; the database enforces this with a partial unique constraint on `events.redelivered_from` (see [Persistence, Schema, and Replay](eventbus_06_persistence_schema_and_replay.md)). The DLQ state model, retention blockers, and requeue lineage are in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
+This operation redelivers the event as a new row that records its source (see Requeue effects). The DLQ state model, retention blockers, and requeue lineage are in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
 
 ### Success Response
 
@@ -60,7 +60,7 @@ HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `n
 
 ### Concurrency guarantee
 
-Concurrent requeue attempts on the same event produce exactly one successful redelivery. The partial unique constraint on `redelivered_from` allows at most one descendant row per source, so a racing second request fails the insert and is reported as HTTP 409; for sequential requests the already-redelivered case is classified before the insert.
+Concurrent requeue attempts on the same event produce exactly one successful redelivery. The original row's `dlq_at` is intentionally left set, and the database enforces a partial unique constraint on `events.redelivered_from` (see [Persistence, Schema, and Replay](eventbus_06_persistence_schema_and_replay.md)) that allows at most one descendant row per source, so a racing second request fails the insert and is reported as HTTP 409; for sequential requests the already-redelivered case is classified before the insert.
 
 ## Keywords
 
