@@ -34,7 +34,7 @@ related:
 
 **Side-Effect Detection:** `build_execution_groups()` reads each call's `is_write` from `PreparedToolCall.spec` (resolved once during `agent/tool_preparation.py::prepare_tool_calls()`, sourced from `RuntimeToolRegistry.tool_spec_for_call()`) — an unregistered tool is rejected fail-closed during preparation and never reaches scheduling. See [agent_08_03_configuration-tools-memory.md](../23_agent/agent_08_03_configuration-tools-memory.md) for the scheduler's grouping rules.
 
-**Routing:** `RuntimeToolRegistry` is the sole routing authority; unknown tools result in an immediate `ValueError` (see `shared_03_02` for the ownership split). `ToolRegistry` is seed data for startup drift validation only, and configuration file `tool_names` is metadata for drift validation only, not runtime routing. For detailed routing info, see [mcp_03_01_dispatch-and-routing.md](../22_mcp/mcp_03_01_dispatch-and-routing.md).
+**Routing:** `RuntimeToolRegistry` is the sole routing authority; unknown tools result in an immediate `ValueError` (see `shared_03_02` for the ownership split). `ToolRegistry` is seed data for startup drift validation only. For detailed routing info, see [mcp_03_01_dispatch-and-routing.md](../22_mcp/mcp_03_01_dispatch-and-routing.md).
 
 ---
 
@@ -60,7 +60,7 @@ related:
 
 `McpServerConfig` is defined in `shared/mcp_config.py`; `McpServerHealthRegistry` and `McpServerHealthState` are defined in `shared/mcp_health.py`. For a full field reference, see [mcp_06_01_configuration-file-inventory.md](../22_mcp/mcp_06_01_configuration-file-inventory.md) and [agent_08_01_configuration-loading-agent-config.md](../23_agent/agent_08_01_configuration-loading-agent-config.md).
 
-**Overview:** Per-server transport config validated by `__post_init__` (URL scheme, timeout range, `tool_names` uniqueness, env type). `McpServerHealthState` is a closed four-member vocabulary: `HEALTHY` admits dispatch; `DEGRADED` admits dispatch (an observation below the failure threshold that gates nothing); `UNAVAILABLE` blocks dispatch until the cooldown window opens; `HALF_OPEN` admits at most one probe attempt. An unregistered key reports `HEALTHY` through the `get_state()` default and is never blocked by health. The registry gates admission only: it never routes, authorizes or retries; routing eligibility stays with `RuntimeToolRegistry`.
+**Overview:** Per-server transport config validated by `__post_init__` (URL scheme, timeout range, env type). `McpServerHealthState` is a closed four-member vocabulary: `HEALTHY` admits dispatch; `DEGRADED` admits dispatch (an observation below the failure threshold that gates nothing); `UNAVAILABLE` blocks dispatch until the cooldown window opens; `HALF_OPEN` admits at most one probe attempt. An unregistered key reports `HEALTHY` through the `get_state()` default and is never blocked by health. The registry gates admission only: it never routes, authorizes or retries; routing eligibility stays with `RuntimeToolRegistry`.
 
 > **Note:** `McpServerConfig.transport` uses the `TransportType` enum instead of a plain string. Related enums include `StartupMode` (none/persistent/subprocess). MCP auth enforcement is unconditional.
 

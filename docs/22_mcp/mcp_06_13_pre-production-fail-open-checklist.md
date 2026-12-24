@@ -28,7 +28,7 @@ Before deploying to production, verify the following:
 - [ ] Audit Writer is running and reachable (the audit client can reach `audit.sqlite`; an audit-required operation is refused while it cannot be — see [mcp_06_10](mcp_06_10_health-reasons-and-error-kinds.md#audit-boundary-and-query-delegation))
 - [ ] API keys (`github_token`, `auth_token`) are set via environment variables and not hardcoded in configuration files
 - [ ] `repo_allowlist` in `cicd_mcp_server.toml` is not empty (Empty = reject all repositories)
-- [ ] `allowed_repos` in `github_mcp_server.toml` is not empty (Empty = reject all GitHub write operations)
+- [ ] `allowed_repos` in `github_mcp_server.toml` is not empty (Empty = reject all GitHub read and write operations)
 
 ### Firejail Installation and Configuration
 

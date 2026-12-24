@@ -75,10 +75,9 @@ chunks_vec (explicitly deleted) → documents (deleting documents triggers casca
 
 **Affected Code Paths:**
 - `DocumentManager.delete_existing_document()` (`scripts/rag/ingestion/document_manager.py`) — ingestion pipeline path. Internally calls shared helper `delete_document_chain()`.
-- `DocumentManager.delete_document(url)` (`scripts/mcp_servers/rag_pipeline/document_manager.py`) — MCP tool (`rag_delete_document`) path. Calls the same shared helper.
+- `DocumentManager.delete_document(url)` (`scripts/mcp_servers/rag_pipeline/document_manager.py`) — MCP tool (`rag_delete_document`) path. Calls the same shared helper. **Known gap:** this path opens the database without loading sqlite-vec, so the delete currently fails (see [rag_05_08](rag_05_08-rag-mcp-internal-operations-direct-db-access.md#delete_document)).
 - `delete_document_chain()` is the single implementation of this deletion order: neither `delete_existing_document()` nor the MCP `delete_document()` issues its own `DELETE` statements, so both paths enforce the order identically (see [ADR-005](../10_adr/adr_02_06_005_rag-source-derived-index-relationships.md) for details).
-- **Idempotency:** If the URL already exists in `documents`, this storage-layer path skips processing. Whether a changed source is re-ingested is decided earlier by `DocumentManager` through the ETag / Last-Modified (or content hash) comparison described in `rag_02_05`; a changed source reaches this path only after the stale document has been replaced. However, due to the freshness guard described below, `etag`/`last_modified` may still be updated. When skipped, `chunking_strategy` is NOT updated.
-- **Freshness Guard for Skip Path:** Compares the input `fetched_at` (from the chunk payload) with the stored `documents.fetched_at`. If the input is older, the update is skipped (ensures newer crawls take precedence over older ones overwriting metadata). `fetched_at` is always provided by callers; there is no fallback path for missing timestamps. For the full set of edge cases (invalid timestamps, equal timestamps, missing stored timestamp) and error conditions, see [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9.1](rag_02_06_ingestion_pipeline-supporting-components.md#491-freshness-comparison-edge-cases-and-error-handling).
+- **Idempotency:** If the URL already exists in `documents` and `DocumentManager` decides to skip it (ETag / Last-Modified or content hash comparison described in `rag_02_05`, or a stale incoming generation), the ingester moves the chunk files and writes nothing to the database: `etag`, `last_modified`, `fetched_at` and `chunking_strategy` keep their stored values. A changed source replaces the stored document. Staleness edge cases are described in [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9.1](rag_02_06_ingestion_pipeline-supporting-components.md#491-freshness-comparison-edge-cases-and-error-handling).
 - **Embedding Failure Tracking:** `n_embed_failed` counts failures specific to embedding, separate from parsing/DB errors.
 
 ### 4.3 CLI Arguments
@@ -166,7 +165,7 @@ shared local-file rule in the RAG utilities, rather than each stage restating th
 ### 4.7 Logging
 
 - **File:** ingest log file (path set by the logging setup) + stderr
-- **Format:** `%(asctime)s %(levelname)s [%(funcName)s] %(message)s`
+- **Format:** JSON lines on `ingester.py` (`structured_log=True`); helper modules that write to the same file use `%(asctime)s %(levelname)s [%(funcName)s] %(message)s`
 - Detailed log message formats → `scripts/rag/ingestion/ingester.py`
 
 Detailed ETagManager info → [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9](rag_02_06_ingestion_pipeline-supporting-components.md)

@@ -39,7 +39,7 @@ This document provides an overview of the `shared/` and `db/` layers. It covers 
 
 **Key Points:**
 - `shared/` provides cross-cutting infrastructure: configuration loading, logging, types, tool routing, OTel, and DTOs.
-- `db/` provides persistent storage: SQLite connection management, schema creation, store protocols, and maintenance.
+- `db/` provides persistent storage: SQLite connection management, schema creation, and maintenance.
 - Both are low-level dependencies used by all other layers (`agent/`, `mcp_servers/`, `rag/`).
 
 ---
@@ -48,7 +48,7 @@ This document provides an overview of the `shared/` and `db/` layers. It covers 
 
 **In Scope:**
 - `shared` provides configuration types, DTOs, logging infrastructure, caching, and client abstractions.
-- `db` provides schema management, migration, store protocols, backend implementations, and recovery.
+- `db` provides schema management, maintenance, and recovery.
 - The SQLite database files listed in [db_08_active_databases.md](../41_db/db_08_active_databases.md)
 
 **Out of Scope:**
@@ -109,7 +109,7 @@ The consumers read the values from this home, and the pins that keep them equal 
 
 `db/` depends only on `shared/`.
 
-**Ownership:** `db` owns schema management, migration, store protocols, backend implementations, recovery.
+**Ownership:** `db` owns schema management, maintenance, recovery.
 
 **NOT in `db/`:**
 - Common type definitions → `shared/`

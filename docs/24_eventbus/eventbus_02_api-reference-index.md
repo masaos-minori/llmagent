@@ -51,7 +51,7 @@ Each per-role token grants only its own role. The shared `auth_token` and the `a
 
 ## Common Patterns
 
-- Error responses use the FastAPI standard `{"detail": "..."}` body.
+- Error responses use the FastAPI standard `{"detail": "..."}` body, except the HTTP 410 `replay_position_expired` response and the HTTP 409 `generation_conflict` response of the authorization update, which return an `error` field.
 - List endpoints paginate with `limit` (bounded by the route definition) and `offset` (`>= 0`) and return an envelope of `total`, `limit`, `offset` and `items`.
 - All examples use placeholder values (for example `"Bearer ${TOKEN}"`); no document contains real credentials.
 - Requeue semantics are defined in `eventbus_04_dlq_endpoint.md`.

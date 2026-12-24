@@ -47,7 +47,7 @@ from `(consumer_id, event_id, attempt_number)`, or a client-stored UUID) and sen
 it on **every** NACK for that attempt:
 
 - A retry of the **same** failed attempt reuses the **same** key → the NACK is a
-  **no-op** (counters unchanged), so network/proxy retries do not double-count.
+  **no-op** (counters unchanged), so network/proxy retries do not double-count. If that attempt promoted the event to the DLQ, the retry returns HTTP 409 instead.
 - Advancing to a **new** attempt uses a **new** key → counted once.
 
 The server treats the key opaquely. A NACK without a key is rejected with HTTP 400.
@@ -70,7 +70,7 @@ ACK state is per consumer; there is no event-level ACK column.
 | Initial ACK | 200 | Sets `consumer_delivery.acked` and advances the consumer offset |
 | Duplicate ACK | 200 (`already_acked: true`) | No new delivery state; the offset never moves backwards |
 | Initial NACK | 200 | Per-consumer failure count increases; the event is promoted to the DLQ under the ADR-006 INV-13 rule |
-| Duplicate NACK (same delivery attempt) | 200 | No-op: a NACK repeating the stored attempt key leaves counters unchanged |
+| Duplicate NACK (same delivery attempt) | 200, or 409 if the event is in the DLQ | No-op: a NACK repeating the stored attempt key leaves counters unchanged. If the first NACK promoted the event, the repeat returns 409 |
 | NACK followed by ACK | 200 | ACK succeeds because NACK does not set `acked`; the failure count keeps the value from the NACK |
 | ACK followed by NACK (same consumer) | 409 `event already acknowledged` | NACK rejected; counters unchanged |
 | Unknown event ID (ACK or NACK) | 404 | None |

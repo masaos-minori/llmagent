@@ -48,7 +48,7 @@ Field definitions: `SearchDiagnostics` in `scripts/rag/models_result.py` (summar
 
 The values come from the `last_*` snapshot of the latest completed `run()` or `augment_run()` of the shared pipeline instance and are not request-scoped. Concurrent requests on one instance each get their own `AugmentRunResult`, so request-specific state must be read from it.
 
-> **Note:** `fetch_result` is populated by `RagPipeline.run()` only. The `POST /v1/call_tool` result of the rag-pipeline MCP server has only `result` and `is_error`; the structured `selected_hits` field is pipeline-internal and is not exposed on any HTTP endpoint (the direct `POST /rag_run_pipeline` route was removed; see `mcp_04_03_rag-pipeline-and-cicd.md`).
+> **Note:** `fetch_result` is populated by `RagPipeline.run()` only. The `POST /v1/call_tool` response of the rag-pipeline MCP server is the common `CallToolResponse`; the structured `selected_hits` field is pipeline-internal and is not exposed on any HTTP endpoint (the direct `POST /rag_run_pipeline` route was removed; see `mcp_04_03_rag-pipeline-and-cicd.md`).
 
 **Safe to call before `run()` / `augment()`** — returns empty/zero values. Callers should serialize using `orjson.dumps(pipeline.get_diagnostics())`.
 

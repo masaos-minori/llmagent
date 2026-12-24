@@ -31,8 +31,10 @@ Within the tool loop, an LLM may potentially call the same tool infinitely. To p
 3. **Retry Suppression** — If a failed tool call is invoked again with the same arguments.
 4. **Consecutive Errors** — If all tools in a round fail consecutively for a certain number of rounds.
 5. **Empty Result Repeat** — If the same tool returns empty results repeatedly within a single turn.
+6. **Progress Stagnation** — If the same set of two or more tools keeps being invoked over `progress_stagnation_window` rounds.
+7. **Unavailable Repeat** — If one server reports unavailable `tool_unavailable_repeat_max_repeats` times in a row.
 
-If any guard is triggered, subsequent checks are skipped and the loop terminates. After a guard is triggered, a fallback attempt is made to generate a final answer without calling any further tools.
+If any guard is triggered, subsequent checks are skipped and the loop terminates. Cycle, stagnation, deduplication and retry guards run before the round executes, and a fallback attempt is then made to generate a final answer without calling any further tools. Consecutive errors, empty result repeat and unavailable repeat end the turn as a failure with no fallback.
 
 ### Two-Layer Retry Landscape
 
@@ -62,7 +64,8 @@ The single `LlmTurnExecutor` instance (created once by the `Orchestrator` and he
 - Collects `content_parts` (text) and `tool_calls_map` (function calls).
 - If `finish_reason == "tool_calls"`: Execute tools → Add results → Re-send to LLM.
   - Repeats up to `max_tool_turns` times.
-- If `finish_reason == "stop"` or `max_tool_turns` exceeded: Return final answer.
+- If `finish_reason != "tool_calls"` or there are no tool calls: Return final answer.
+- If `max_tool_turns` is exhausted: Return failure (`Maximum tool turns reached.`).
 
 ### Adding to History
 
@@ -70,7 +73,7 @@ The single `LlmTurnExecutor` instance (created once by the `Orchestrator` and he
 
 ### Final Answer Fallback on Guard Trigger
 
-When a guard is triggered, the system attempts to re-invoke the LLM by injecting a temporary system message:
+When a pre-execution guard (cycle, stagnation, deduplication, retry) is triggered, the system attempts to re-invoke the LLM by injecting a temporary system message:
 
 - The injected system message instructs the model to answer using only information already in the conversation history.
 - Executes LLM call with `tool_defs=[]`.
@@ -81,7 +84,7 @@ A guard trip before the assistant message is persisted writes nothing: the unexe
 
 ### Hints on Guard Triggering
 
-Upon each guard trigger (cycle, dedup, retry, empty_result_repeat), a hint describing the detected pattern is saved to `session_diagnostics` with `kind='guard_hint'`.
+Upon each guard trigger (cycle, stagnation, dedup, retry, empty_result_repeat, unavailable_repeat), a hint describing the detected pattern is saved to `session_diagnostics` with `kind='guard_hint'`.
 
 These hints are stored exclusively for offline diagnostics and are NOT injected into `ctx.conv.history`. They are distinct from the short messages displayed to the user at the end of the loop.
 
@@ -117,8 +120,8 @@ separate fields, so the loop reads them as fields and not from the message text:
   [mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 - **Write outcome** (`write_outcome`): the value the retry decision reads.
   `ToolLoopGuard.record_no_auto_retry()` records membership in `NO_AUTO_RETRY_OUTCOMES`
-  (`scripts/agent/tool_runner.py:425`, `scripts/agent/tool_loop_guard.py:315`), and `check_retry()`
-  tests that key before the failed-call set (`scripts/agent/tool_loop_guard.py:467`), so the guard
+  (`scripts/agent/tool_runner.py`, `scripts/agent/tool_loop_guard.py`), and `check_retry()`
+  tests that key before the failed-call set (`scripts/agent/tool_loop_guard.py`), so the guard
   decides from the classified outcome rather than from `is_error`. The gate reads the set as a whole,
   so a member added to the vocabulary is refused by this same branch without naming members here; the
   vocabulary and the rule are defined in

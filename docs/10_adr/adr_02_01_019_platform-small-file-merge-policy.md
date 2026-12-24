@@ -123,8 +123,8 @@ per-candidate approval gate; it executes no merge and changes no source file.
 
 - Every future merge needs per-candidate owner approval, a re-run of the import-graph scan, and a
   passing `uv run lint-imports` run before code changes.
-- Approved merges must update the docs that cite the moved path (for example `agent/mdq_rag_classifier.py`
-  is cited by `docs/23_agent/agent_13_reference-api-generated.md`,
+- Approved merges must update the docs that cite the moved path (for example, at the time of this decision `agent/mdq_rag_classifier.py`, since merged,
+  was cited by `docs/23_agent/agent_13_reference-api-generated.md`,
   `docs/01_overview/overview_01_02-arch-pipelines.md`, and `docs/22_mcp/mcp_05_04_mdq-rag-boundary.md`).
 - Merging a tool-catalog module must re-target the harness that imports it across package boundaries
   (`tests/mcp_servers/cicd/test_tool_server_layer_consistency.py`).

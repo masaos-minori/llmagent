@@ -306,7 +306,7 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
   - **Procedure**: search production sources for fallback paths and classify each as a Destination substitution (a violation; file a follow-up issue) or a defensive default/within-component degradation (outside this ADR's scope).
   - **Classification of known paths**:
     - **Orchestrator workflow loading** (`orchestrator.py`): no fallback exists. A workflow definition that fails to load aborts Orchestrator construction, consistent with INV-03.
-    - **Vector-to-FTS degradation** (`retriever.py`): accepted current behavior. Rationale: vector→FTS is a within-database mode switch (both modes read the same `memories` table), not a Destination substitution.
+    - **Vector-to-FTS degradation** (`retriever.py`): accepted current behavior. Rationale: vector→FTS is a within-database mode switch (both modes read the same `episodic_events` table, through its derived FTS and vector tables), not a Destination substitution.
     - **MQE, Rerank, and Refiner degradation**: each degrades within the same in-process pipeline (original query, RRF order, raw chunks), not a Destination.
   - **Automated fallback registry: not adopted.** Scope is unbounded, so a registry cannot be kept complete or trustworthy; the manual audit above remains the controlling gate.
   - **Cadence**: at each release review, and when a change introduces fallback or Destination substitution.

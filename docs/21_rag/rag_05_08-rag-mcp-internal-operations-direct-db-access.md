@@ -28,6 +28,8 @@ See `list_documents()` in `scripts/mcp_servers/rag_pipeline/document_manager.py`
 
 Exposed through the `rag_delete_document` MCP tool of the rag-pipeline MCP server to perform deletion of a document and its associated chunks/embeddings.
 
+**Known gap:** `_make_helper()` builds `SQLiteHelper` without `sqlite_vec_so`, so the sqlite-vec extension is not loaded and the `chunks_vec` delete fails with `sqlite3.OperationalError: no such module: vec0`. The `rag_delete_document` tool currently cannot delete a document.
+
 See `delete_document()` in `scripts/mcp_servers/rag_pipeline/document_manager.py` for the current signature.
 
 **Deletion Order (Important):** This method delegates the deletion to the shared `delete_document_chain()` helper and issues no `DELETE` statement of its own. The helper enforces a strict deletion order to prevent orphaned records.

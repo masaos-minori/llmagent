@@ -138,11 +138,11 @@ The RAG pipeline has no semantic cache; a configuration source that carries sema
 
 **Embedding server health check:** The embedding server (`embed-llm`) is a `llama-server` process external to this repository. The curl command above is the check used by `deploy/setup_services.sh`; the response body is defined by `llama-server`, not by repository code, so this document does not specify it.
 
-**RAG pipeline MCP server health check:** The `rag-pipeline-mcp` server answers `/health` with the common MCP health response, in which `liveness` is a boolean, `ready` is true only when no dependency check fails, and HTTP 503 is returned when it is not ready (`dependencies.embed_url` is `"not configured"` when no embedding URL is configured, or `"unreachable"` when the embedding URL is configured but the reachability probe cannot confirm it). For the response format see [mcp_02_02 Startup Modes and Health](../22_mcp/mcp_02_02_startup-modes-and-health.md) and [mcp_04_03](../22_mcp/mcp_04_03_rag-pipeline-and-cicd.md).
+**RAG pipeline MCP server health check:** The `rag-pipeline-mcp` server answers `/health` with the common MCP health response, in which `liveness` is a boolean, `ready` is true only when no dependency check fails, and HTTP 503 is returned when it is not ready (`dependencies.embed_url` is `"unreachable"` when the reachability probe cannot confirm the embedding URL). An empty `embed_url` does not reach `/health`: the security posture check fails and the server refuses to start. For the response format see [mcp_02_02 Startup Modes and Health](../22_mcp/mcp_02_02_startup-modes-and-health.md) and [mcp_04_03](../22_mcp/mcp_04_03_rag-pipeline-and-cicd.md).
 
 Troubleshooting:
 - If the embedding server request times out: verify the embedding server is running and accessible at the specified address
-- If the `rag-pipeline-mcp` `/health` reports `status` `"degraded"` with `dependencies.embed_url` `"not configured"`: verify the embedding server URL is set in the configuration
+- If `rag-pipeline-mcp` refuses to start with `server.embed_url_configured` in the posture failure log line: set the embedding server URL in the configuration
 - If the `rag-pipeline-mcp` `/health` reports `status` `"degraded"` with `dependencies.embed_url` `"unreachable"`: the embedding server URL is set but the server is not reachable (down, wrong port, or network-blocked); verify the embedding server is running and reachable at the configured address. The `/health` probe is bounded by a timeout, so a hung server still returns within that bound.
 - If an HTTP 503 is returned by an MCP server: the service is running but has failed dependency checks; inspect the `dependencies` field
 
@@ -162,9 +162,9 @@ Chunk-size, chunk-overlap, crawl-depth, and max-pages bounds exist to keep chunk
 |---|---|---|
 | Language Detection | CJK ratio at or above a threshold → `ja`, otherwise `en`; text shorter than the minimum detection length falls back to the language hint. No error is raised. | Programmatic (`detect_lang()`, `scripts/rag/ingestion/crawler_utils.py`) |
 | Chunk Size | Sub-minimum chunks are discarded as noise; over-maximum sections are split further by sentence-level chunking (discard-on-noise policy: [Configuration Reference](rag_05_01-configuration-reference.md)). | Programmatic (`scripts/rag/ingestion/chunk_splitter.py`) |
-| Chunk Overlap | Any configured value is accepted and applied by sliding window without validation; there is no "violation" concept. | Programmatic |
+| Chunk Overlap | A negative value or a value of `max_chunk` or more raises `PipelineValidationError` at construction. | Programmatic (`ChunkSplitter.__init__`) |
 | Embedding Dimension | `TypeError` if the blob is not bytes, `ValueError` if its length does not match the expected dimensions. The dimension is a fixed code-level constant (float32 little-endian BLOB), not config-driven, so changing the embedding model requires a code change. | Strict, programmatic: one contract in `scripts/shared/vector_validation.py` (element count, numeric element type rejecting booleans, finiteness, float32 range); `validate_embedding_blob()` (`scripts/shared/vector_validation.py`) applies its length rules to stored BLOBs, and the consistency check verifies every stored row (length in SQL, non-finite scan in Python) |
-| Crawl Depth / Max Pages Per Site | Exceeding the limit ends BFS traversal for that site; not an error. | Operational limit (`scripts/rag/ingestion/crawler.py`) |
+| Crawl Depth / Max Pages Per Site | Exceeding the limit ends BFS traversal for that site; not an error. | Operational limit (depth: `scripts/rag/ingestion/link_discovery.py`; pages: `scripts/rag/ingestion/orchestrator.py`) |
 | Database | SQLite single node only. An architectural assumption per `ADR-008` (Assumptions: "Target environment: a single host, multiple processes"); not enforced per request. Reconsidering it requires the ADR's own "Reconsideration Conditions". | Architectural |
 
 ---

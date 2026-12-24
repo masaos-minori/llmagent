@@ -16,7 +16,7 @@ related:
 
 ## 9a. `DbConfig` (`db/config.py`)
 
-`DbConfig` is a frozen dataclass holding the four platform database paths, the `sqlite-vec` extension path (empty means the vec extension is not required) and the SQLite timeouts.
+`DbConfig` is a frozen dataclass holding the `rag`, `session` and `workflow` database paths (the Event Bus database path is `db_path` in `config/eventbus.toml`), the `sqlite-vec` extension path (empty means the vec extension is not required) and the SQLite timeouts.
 
 - `__post_init__` rejects empty DB paths, non-existent parent directories and `sqlite_timeout < 1`.
 - `build_db_config()` constructs it from `agent.toml` via `ConfigLoader().load("agent.toml")`.

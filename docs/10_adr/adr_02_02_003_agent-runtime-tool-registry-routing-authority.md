@@ -178,7 +178,7 @@ Exclusions are decided once at construction, with the reason `unavailable`, `dis
 
 | State | Registration | LLM visibility | Routability | Execution behavior | Restart required |
 |---|---|---|---|---|---|
-| Configured disablement (`startup_mode=none`) | dropped, `disabled` | none | no | refused at the server gate (`tool_disabled`) | yes |
+| Configured disablement (`startup_mode=none`) | dropped, `disabled` | none | no | refused by the Agent's route resolver as a routing error (`server_unavailable`, `error_type="routing"`) | yes |
 | Posture not accepted | dropped, `posture` | none | no | not executed; a `FAILED` posture aborts startup for any `required` value (ADR-004) | yes |
 | Startup unavailability | dropped, `unavailable` | none | no | not executed; startup continues only for `required = false` | yes |
 | Capability degradation | dropped, `capability` | none | no | not executed; no `diagnostics()` row | yes |

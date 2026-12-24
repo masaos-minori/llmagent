@@ -18,7 +18,7 @@ related:
 
 ## Purpose
 
-To document the shared MCP protocol. It covers HTTP formats, common types, authentication, response truncation, audit logs, and error formats.
+To document the shared MCP protocol. It covers HTTP formats, common types, authentication, response size, audit logs, and error formats.
 
 ---
 
@@ -173,7 +173,7 @@ Contracts owned by the base class:
 - **Authentication**: `attach_auth_middleware(app, token)` rejects requests without a matching `Authorization: Bearer <token>` header with HTTP 401. An empty `token` is also fail-closed in the middleware: every request gets 401 and no accept-all opt-out exists (Explicit in code — scripts/mcp_servers/server.py `attach_auth_middleware`). Every MCP server additionally refuses to start with an empty `auth_token` (`require_auth_token()`), and `McpServerConfig` construction-time validation and `agent.startup_validation`'s "MCP authentication check" reject it before the agent calls a server.
 - **Tool listing**: every server's `/v1/tools` handler annotates its own `TOOL_LIST` and passes it to `build_tools_response()`.
 - **Control paths**: the control API middleware is registered after the tool-auth middleware, so it runs first and control paths are answered there and never reach tool authentication. Control paths use a separate control credential, and their response vocabulary is the shared call-state contract rather than a per-server shape. A server whose control token is empty keeps serving tool paths with its own token; only the control paths are closed.
-- **Truncation**: oversized responses are truncated by the base class; the result carries total and visible byte counts so the truncation is observable.
+- **Response size**: the server side applies no size limit and appends no truncation notice ([mcp_02_02](./mcp_02_02_startup-modes-and-health.md#response-size)).
 
 ---
 

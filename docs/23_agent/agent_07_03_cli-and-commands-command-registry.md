@@ -46,7 +46,7 @@ Index of the built-in slash commands defined in `_COMMANDS`; `/exit` is addition
 | `/help` | Show the command help |
 | `/config` | Show the current configuration and config file paths |
 | `/stats` | Show session statistics, the memory embedding state, and the Repository Context aggregate state |
-| `/context` | Show history amount, budget, mode and pending-approval state, with one aggregate line each for the memory layer and Repository Context |
+| `/context` | Show history amount, budget breakdown, token count or estimate, system prompt, Repository Context status, and git state |
 | `/plan` | Toggle plan mode |
 | `/undo` | Roll back the last user+assistant turn added after the last history compression |
 | `/reload` | Reload config files, apply runtime-configurable parameters, and reload Repository Context as an atomic snapshot |

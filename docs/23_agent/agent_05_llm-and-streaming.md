@@ -29,7 +29,7 @@ Documenting the responsibilities of `LLMClient` and `RobustSSEParser`, the SSE s
 
 ### Request Payload
 
-The streaming request dictionary (`messages`, `tools`, `temperature`, `max_tokens`, and `stream`) is built inside `LlmSseStreamHandler`. Tool definitions are retrieved from `AgentConfig.tool.tool_definitions`.
+The streaming request dictionary (`messages`, `tools`, `temperature`, `max_tokens`, and `stream`) is built inside `LlmSseStreamHandler`. Tool definitions come from `RuntimeToolRegistry.llm_tool_definitions()`.
 
 ### Streaming Design Intent
 
@@ -63,7 +63,7 @@ Retries `stream_once()` up to `sse_reconnect_max` times. Reconnection decision:
 
 **Boundary Condition:** If `content_parts` or `tool_calls_map` already contain partial content, or if the exception includes `partial_text`, a reconnection is NOT attempted; instead, an exception is immediately thrown. This prevents retrying a new request as a continuation of a partially generated assistant response.
 
-Upon successful reconnection and final content delivery, `on_token("\n")` is called exactly once at the end.
+When the stream completes with content, `on_token("\n")` is called once at the end, whether or not a reconnection occurred.
 
 ### RobustSSEParser (`shared/sse_parser.py`)
 
@@ -86,12 +86,12 @@ HTTP status 429/503 are classified as `retryable=True` (`HTTP_STATUS_RETRYABLE`)
 
 ### Usage Statistical Limits
 
-If the LLM endpoint returns a chunk containing a `usage` field, data is extracted from `prompt_tokens` and `completion_tokens` fields, and the `on_usage(prompt_tokens, completion_tokens)` callback is invoked. If no `usage` is returned, statistics remain `None`. `/context` displays category-aware estimates from `shared/token_estimation.py`.
+If the LLM endpoint returns a chunk containing a `usage` field, data is extracted from `prompt_tokens` and `completion_tokens` fields, and the `on_usage(prompt_tokens, completion_tokens)` callback is invoked. If no `usage` is returned, statistics remain `None`. `/context` displays the accumulated input token count when usage was reported, and otherwise the category-aware estimate from `shared/token_estimation.py`.
 
 ## Operational Notes
 
 - `LLMTransportError` distinguishes pre-stream from in-stream failures (`phase`) and carries `retryable` and `partial_text`, which drive the reconnect decision.
-- `UTF8_PARTIAL_DECODE_ERROR` and `PREMATURE_EOF` are clearly distinguished. `PREMATURE_EOF` is raised if the SSE stream ends before the expected `content-length`. `UTF8_PARTIAL_DECODE_ERROR` handles JSON decoding errors separately.
+- `PREMATURE_EOF` is raised if the SSE stream is exhausted with neither `[DONE]` nor a `finish_reason`. JSON decode failures raise `MALFORMED_SSE_FRAME`. `UTF8_PARTIAL_DECODE_ERROR` is defined in `LLMErrorKind` but nothing raises it.
 
 ## Keywords
 

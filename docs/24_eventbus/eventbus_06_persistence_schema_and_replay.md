@@ -26,7 +26,7 @@ The persistence decisions (single system of record, publish success is the SQLit
 
 ## SQLite Database
 
-Primary store for all events. WAL mode is enabled to allow concurrent reads. Database operations are serialized within the process.
+Primary store for all events. WAL mode is enabled to allow concurrent reads. Database operations are serialized within the process by a database lock, with one known gap: `/subscribe` reads the resume position and the replay floor from the shared connection without it.
 
 ## Schema
 
@@ -87,7 +87,7 @@ The purge unit is one Event plus its dependent rows, deleted in one transaction 
 No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unless a verified archive exists. The recovery contract is set by ADR-008 and does not change here:
 
 - Automatic restore of `eventbus.sqlite` is prohibited. Restoring an archive is a manual operator action.
-- A database whose shape does not match the canonical DDL is refused at startup (fail-closed). The operator archives the refused file, removes or renames it, and recreates it from the current schema; the old events and delivery state are not carried over.
+- A database whose shape does not match the canonical DDL is refused at startup (fail-closed). The operator archives the refused file, removes or renames it, and recreates it from the current schema; the old events and delivery state are not carried over. For such a file `db_tools rotate` writes the archive copy and then exits non-zero, because the copy fails the same shape check; keep that copy after confirming that `PRAGMA integrity_check` on it reports `ok`.
 - Take a verified archive before any action that changes the database file; the archive can be taken while the service runs.
 - `db_tools rotate` checkpoints the WAL (`PRAGMA wal_checkpoint(TRUNCATE)` on the source) before taking the verified backup copy, so the archive includes data still in the `-wal` sidecar; a busy or partial checkpoint does not fail the rotation.
 - Before recreating, check the archive for an original event that has more than one redelivery descendant. Such duplicates predate the constraint and recreation would hide them, so stop and escalate instead of recreating.

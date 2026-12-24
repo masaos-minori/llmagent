@@ -59,7 +59,7 @@ See `deploy/` for the current file layout.
 
 **Build scripts** — One-time setup operations: sqlite-vec extension compilation, Nuitka binary packaging of the agent and MCP servers, Python script and configuration deployment, and SQLite schema initialization. Each runs sequentially; later steps depend on earlier ones completing successfully.
 
-**Service orchestration** — Runs the workflow pre-flight checks and starts the Event Bus; requires workflow definitions validated and database tables present before starting. MCP servers are started by the agent as subprocesses on agent startup. LLM services (`embed-llm`, `agent-llm`) are not started by any script in the repository and must already be running (see [deployment_01_deployment.md](../90_deployment/deployment_01_deployment.md)).
+**Service orchestration** — Runs the workflow pre-flight checks and starts the Event Bus; requires workflow definitions validated and database tables present before starting. MCP servers are started by the agent as subprocesses on agent startup. LLM services (`embed-llm`, `agent-llm`) are not started by any deployment or startup script (`init.d/` holds example launchers that are not deployed) and must already be running (see [deployment_01_deployment.md](../90_deployment/deployment_01_deployment.md)).
 
 **Agent launcher** — Starts the AgentREPL process by launching the compiled agent binary. Before the agent starts, it starts the Audit Writer and waits until the Writer is ready (a Writer that already answers is reused; the agent does not start without a ready Writer), and it stops a Writer it started after the agent has exited. It prefers the production install root over the repository root only for the `.env` lookup, `PYTHONPATH` and the `pyproject.toml` check. Dependent on service orchestration completing first.
 
@@ -77,7 +77,7 @@ Deployment is split into separate scripts under `deploy/`, each an independent b
 
 ## 3.2 RAG Files
 
-See `rag-src/` for the current file layout.
+The RAG working directory is set by `rag_src_dir` in `config/crawler.toml`, `config/chunk_splitter.toml`, and `config/ingester.toml` (`/opt/llm/rag-src` as shipped).
 
 ### RAG Component Responsibilities
 
@@ -107,21 +107,21 @@ For the per-file layout, refer to the repository tree under these directories.
 - When changing tool approval flow, check both `tool_approval.py` and `repository_gateway.py` together.
 - When changing memory search algorithms, check both `retriever.py` and `scoring.py` together.
 
-## 3.4 Shared Infrastructure: venv/db/ and scripts/db/
+## 3.4 Shared Infrastructure: .venv/ and scripts/db/
 
-See `venv/` for the virtual environment contents. See `db/` for the DB layer package. See `shared/` for the current file layout.
+See `.venv/` for the virtual environment contents. See `scripts/db/` for the DB layer package. See `scripts/shared/` for the current file layout.
 
-### Virtual Environment (venv/)
+### Virtual Environment (.venv/)
 
 Python virtual environment managed by uv; `uv.lock` tracks the dependency list. Owned by the build/deployment process; consumed by all Python processes.
 
-### Database Domains (db/)
+### Database Domains
 
-Seven isolated SQLite stores (see [db_08_active_databases.md](../41_db/db_08_active_databases.md)): four platform databases with path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`), the audit store `audit.sqlite` owned by the Audit Writer process (ADR-018), and two stores outside the platform domains, `mcp_dedup.sqlite` (the shared MCP dispatcher's dedup ledger) and the `mdq-mcp`-owned `mdq.sqlite`. Each platform database operates in WAL mode; persistence separated by domain to isolate different write patterns, limit failure impact, and clarify ownership. See ADR-008 for the rationale behind the per-domain separation. Shared DB path builder via `DbConfig` dataclass in `config.py`.
+Seven isolated SQLite stores (see [db_08_active_databases.md](../41_db/db_08_active_databases.md)): four platform databases (`rag.sqlite`, `session.sqlite`, and `workflow.sqlite`, with path keys in the DB-layer configuration, and `eventbus.sqlite`, whose path is `db_path` in `config/eventbus.toml`), the audit store `audit.sqlite` owned by the Audit Writer process (ADR-018), and two stores outside the platform domains, `mcp_dedup.sqlite` (the shared MCP dispatcher's dedup ledger) and the `mdq-mcp`-owned `mdq.sqlite`. Each platform database operates in WAL mode; persistence separated by domain to isolate different write patterns, limit failure impact, and clarify ownership. See ADR-008 for the rationale behind the per-domain separation. Shared DB path builder via `DbConfig` dataclass in `config.py`.
 
 ### DB Layer Package (scripts/db/)
 
-Schema initialization, connection management (WAL mode, busy_timeout), maintenance operations, and the VectorStore / DocumentStore protocol abstraction with SQLite implementations. Module boundaries: see `db_08_active_databases.md`.
+Schema initialization, connection management (WAL mode, busy_timeout), and maintenance operations. Module boundaries: see `db_08_active_databases.md`.
 
 ### Shared Infrastructure Components (scripts/shared/)
 
@@ -131,11 +131,11 @@ Shared by the agent and MCP servers: LLM client and transport (SSE streaming, re
 
 #### Health Check-Based Dispatch Control
 
-Health checks using `mcp_health.py` enable dispatch control based on server status (HEALTHY/DEGRADED/UNAVAILABLE/HALF_OPEN/UNKNOWN).
+Health checks using `mcp_health.py` enable dispatch control based on server status (HEALTHY/DEGRADED/UNAVAILABLE/HALF_OPEN).
 
 #### Drift Validation Behavior
 
-Config Drift and Live Drift are always FATAL and abort startup. Ownership Duplication always results in FATAL regardless of mode.
+Live routing drift (live `/v1/tools` against `ToolRegistry`), declared write-classification drift, and duplicate tool ownership across servers are always FATAL and abort startup.
 
 ## 3.5 Configuration
 
@@ -163,7 +163,7 @@ See `scripts/eventbus/` for the current file layout. See `conf.d/` for per-serve
 
 ### Event Bus Architecture
 
-The event bus is a standalone service that provides publish-subscribe messaging with SQLite-backed persistence and delivery guarantees. No Agent, RAG, or MCP runtime component publishes to or subscribes from it; the client modules under `scripts/agent/` are used only by their unit tests.
+The event bus is a standalone service that provides publish-subscribe messaging with SQLite-backed persistence and delivery guarantees. No Agent, RAG, or MCP runtime component publishes to or subscribes from it; the repository contains no Event Bus client module.
 
 ### Delivery Mechanisms
 

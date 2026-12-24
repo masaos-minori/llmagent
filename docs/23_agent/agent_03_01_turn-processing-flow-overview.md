@@ -40,8 +40,6 @@ User input (line)
         ① Turn Start Processing
         │    → Generate current_turn_id
         │    → Issue audit log: turn_start  (start of the Orchestrator._execute_turn bracket)
-        │    → Start WorkflowEngine.run(task, plan_fn, execute_fn, verify_fn)
-        │         (plan_fn does nothing; turn start processing is already completed here)
         │
         ② Memory Injection and Mode Classification          [Once-per-turn entry step, before WorkflowEngine.run()]
         │    → MemoryInjectionService.on_user_prompt() retrieves relevant memories
@@ -51,13 +49,15 @@ User input (line)
         ③ User Message Addition
          │    → Sync system prompt
          │    → Add user message to history
-         │    → AgentSession.save("user", content)
+         │    → boundary.save("user", content)
          │
         ④ History Compression
          │    → HistoryManager.compress(history)
          │    → If character/token limit exceeded, replace oldest turns with LLM summary
          │
          ⑤ LLM Turn Processing                    [WorkflowEngine's execute stage — per-attempt, retried per policy]
+         │    → Start WorkflowEngine.run(task, plan_fn, execute_fn, verify_fn)
+         │         (plan_fn does nothing; steps ①-④ are already completed here)
           │    → LlmTurnExecutor.handle_llm_turn(llm_url)
          │         → per-turn loop body delegated to a fresh LLMTurnRunner (created per turn, not retained)
          │         ├─ LLMClient.stream(url, history, tool_defs)

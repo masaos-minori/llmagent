@@ -35,12 +35,13 @@ Documents the `AgentConfig` structure, configuration file ownership, the classif
 
 | File | Responsibility | Hot-Reloadable |
 |---|---|---|
-| `config/agent.toml` | Agent process settings | Mostly possible; `use_memory_layer`/`memory_embed_enabled` are startup-only; `diagnostics.*` is not applied by `/reload` but takes effect without restart on every `DiagnosticStore` save/fetch and is reported as `[LIVE]` |
+| `config/agent.toml` | Agent process settings | Mostly possible; `use_memory_layer`/`memory_embed_enabled` are startup-only; `diagnostics.*` is not applied by `/reload` and requires a restart (known gap: `/reload` reports it as `[LIVE]`) |
 | `config/*_mcp_server.toml` | MCP server specific settings | Requires restart (on add/remove/rename) |
 
 ### Settings Requiring Restart
 
 - Changes to MCP server URL, authentication tokens, startup modes, commands, or environment variables.
+- `diagnostics.*` — `DiagnosticStore` keeps the settings it was constructed with.
 - `use_memory_layer` — Enabling/disabling the memory subsystem (startup only).
 - `memory_embed_enabled` — Enabling/disabling embedding generation and KNN search (startup only).
 - `shutdown_deadline_seconds`, `shutdown_settle_seconds`, `shutdown_termination_confirm_seconds`, `shutdown_force_exit_on_second_sigint` — Read into `AgentConfig` at startup; no reload path re-arms a live shutdown budget.
@@ -61,12 +62,23 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `memory_episodic_retention_periods`, `memory_episodic_retention_batch_size`,
   `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
   `memory_episodic_retention_recurrence_step`
+- Repository Context: `repository_context_enabled`, `repository_context_sources`,
+  `repository_context_max_files`, `repository_context_max_total_chars`,
+  `repository_context_reload_behavior`
+- Capacity thresholds: `db_size_warning_mb`, `db_size_critical_mb`, `wal_size_warning_mb`,
+  `wal_size_critical_mb`, `free_disk_warning_mb`, `free_disk_critical_mb`,
+  `growth_rate_warning_mb_per_hour`, `growth_rate_critical_mb_per_hour`, `backup_age_warning_days`,
+  `backup_age_critical_days`, `retention_lag_warning_seconds`, `retention_lag_critical_seconds`.
+  Known gap: `CapacityMonitor` keeps the thresholds it was built with, so a reloaded value does not
+  reach it until restart.
 
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
 `ConfigReloadRequest.masked_fields`.
 
 - Startup-only: the entries `startup_only_for` returns — `context_char_limit`,
-  `context_compress_turns`, `context_token_limit`, `use_memory_layer`, `memory_embed_enabled`,
+  `context_compress_turns`, `context_token_limit`, `llm_context_window_tokens`,
+  `llm_response_reserve_tokens`, `llm_safety_margin_tokens`, `use_memory_layer`, `memory_embed_enabled`,
+  `memory_embed_dim`, `memory_max_content_chars`, `memory_max_events_per_session`,
   `approval_medium_preview_fallback`, `gitops_push_blocked`. `/reload` records a changed one as pending
   restart and applies nothing to the running process.
 - MCP server definitions are never applied by `/reload`. An added, changed, or removed definition is
@@ -109,7 +121,8 @@ Reading rules:
     startup-only.
   - `[RESTART]` - key is not a `CONFIG_FIELD_REGISTRY` entry, so `/reload` reports nothing for it and
     the running object keeps the value read at build time.
-  - `[LIVE]` - `diagnostics.*`, effective on the next `DiagnosticStore` call without `/reload`.
+  - `[LIVE]` - `diagnostics.*`. Known gap: the tag is reported, but the value takes effect only after a
+    restart because `DiagnosticStore` keeps its construction-time settings.
 - `masked_fields` is not a registry entry; it reaches the tool section through
   `ConfigReloadRequest.masked_fields`, so it is reported as applied.
 - A key read by another process is scoped to that process's own configuration file. The RAG Pipeline MCP
@@ -129,6 +142,10 @@ the code cannot disagree, and a difference is accepted only as an explicit, comm
 recorded in the file itself. Stating a value that equals the default records the deployed posture without
 creating a second source, so this reference holds the code default and never the deployed value. Auditing
 the policy means comparing each key the file states with the Code default column below.
+
+Known gap: the shipped file states several values that differ from the code default without such a comment
+(for example `history_protect_turns`, `llm_max_tokens`, `http_timeout`, `sqlite_retention_max_age_days`,
+`sse_heartbeat_timeout`, `sse_reconnect_max`, `context_token_limit`).
 
 ### Database and retention
 
@@ -155,6 +172,14 @@ the policy means comparing each key the file states with the Code default column
 | `sqlite_quarantine_max_age_days` | _sweep_quarantine_dirs() | integer | days | `90` | [RESTART] |
 | `pending_timeout_minutes` | WorkflowEngine | integer (1..1440) | minutes | `10` | [RESTART] |
 | `mdq_rag_mode` | mode_classification.classify_and_inject_mode | string (`auto`, `mdq`, `rag`) | n/a | `auto` | [RESTART] |
+| `db_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `db_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `wal_size_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `wal_size_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `free_disk_warning_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `free_disk_critical_mb` | CapacityMonitor | integer | megabytes | `None` | [OK] (see the capacity known gap above) |
+| `growth_rate_warning_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] (see the capacity known gap above) |
+| `growth_rate_critical_mb_per_hour` | CapacityMonitor | float | megabytes per hour | `None` | [OK] (see the capacity known gap above) |
 
 ### LLM and context
 
@@ -166,6 +191,9 @@ the policy means comparing each key the file states with the Code default column
 | `context_char_limit` | HistoryManager | integer | characters | `8000` | [STARTUP-ONLY] |
 | `context_compress_turns` | HistoryManager | integer | turns | `4` | [STARTUP-ONLY] |
 | `context_token_limit` | HistoryManager | integer | tokens | `0` | [STARTUP-ONLY] |
+| `llm_context_window_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
+| `llm_response_reserve_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
+| `llm_safety_margin_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
 | `tokenize_url` | HistoryManager | string | URL | `''` | [RESTART] |
 | `history_protect_turns` | HistoryManager | integer | turns | `2` | [RESTART] |
 | `llm_max_tokens` | LLMClient | integer | tokens | `1024` | [OK] |
@@ -198,6 +226,7 @@ the policy means comparing each key the file states with the Code default column
 | `approval_high_risk_branches` | _escalate_for_github_branch() | string list | branch name | `['main', 'master']` | [OK] |
 | `approval_protected_paths` | _escalate_for_path() | string list | path prefix | `list(_DEFAULT_PROTECTED_PATHS))` | [OK] |
 | `approval_shell_safe_prefixes` | _special_case_risk() | string list | command prefix | `list(_DEFAULT_SHELL_SAFE_PREFIXES))` | [OK] |
+| `approval_grant_ttl_seconds` | prepared-call approval in `agent/tool_approval.py` | float | seconds | `300.0` | [RESTART] |
 
 ### Memory
 
@@ -211,8 +240,8 @@ the policy means comparing each key the file states with the Code default column
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
 | `memory_embed_timeout_sec` | embedding client built by `_build_memory_services` | float | seconds | `5.0` | [RESTART] |
 | `memory_embed_dim` | startup validation (`agent/startup_validation.py`) | integer | dimensions | `1024` | [STARTUP-ONLY] |
-| `memory_max_content_chars` | `InjectionPolicy.max_snippet_length` and the ingestion service, set by `_build_memory_services`; validated 1 to 500 (the stored event content limit) | integer | characters | `500` | [RESTART] |
-| `memory_max_events_per_session` | `ExtractionPolicy`, set by `_build_memory_services` | integer | events | `20` | [RESTART] |
+| `memory_max_content_chars` | `InjectionPolicy.max_snippet_length` and the ingestion service, set by `_build_memory_services`; validated 1 to 500 (the stored event content limit) | integer | characters | `500` | [STARTUP-ONLY] |
+| `memory_max_events_per_session` | `ExtractionPolicy`, set by `_build_memory_services` | integer | events | `20` | [STARTUP-ONLY] |
 | `memory_fts_limit` | `HybridRetriever` FTS candidate limit (the KNN bound is a fixed constant) | integer | candidates | `50` | [RESTART] |
 | `memory_rrf_k` | `HybridRetriever` rank-fusion constant | integer | n/a | `60` | [RESTART] |
 | `memory_recency_days` | `HybridRetriever` recency window | float | days | `7.0` | [RESTART] |
@@ -221,6 +250,16 @@ the policy means comparing each key the file states with the Code default column
 | `memory_episodic_retention_max_rows_per_cycle` | episodic retention engine | integer | rows | `1000` | [OK] |
 | `memory_episodic_retention_importance_threshold` | episodic retention engine | float | importance score | `0.8` | [OK] |
 | `memory_episodic_retention_recurrence_step` | episodic retention engine | integer | days | `0` (no extension; the candidate value is unapproved, NC-005) | [OK] |
+
+### Repository Context
+
+| Key name | Reading component | Value type | Unit | Code default | Reload class |
+|---|---|---|---|---|---|
+| `repository_context_enabled` | Repository Context loader | boolean | n/a | `False` | [OK] |
+| `repository_context_sources` | Repository Context loader | table list | n/a | `[]` | [OK] |
+| `repository_context_max_files` | Repository Context loader | integer | files | `0` | [OK] |
+| `repository_context_max_total_chars` | Repository Context loader | integer | characters | `0` | [OK] |
+| `repository_context_reload_behavior` | Repository Context reload | string | mode name | `'atomic_candidate'` | [OK] |
 
 ### Observability
 

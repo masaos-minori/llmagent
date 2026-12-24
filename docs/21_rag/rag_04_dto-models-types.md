@@ -22,7 +22,7 @@ This document covers the DTO and type definitions of the RAG layer: data models 
 
 ### Purpose of Data Structures
 
-This file defines the data models shared throughout the RAG pipeline. All DTOs are defined as `@dataclass(frozen=True)`, prohibiting modification after creation.
+This file defines the data models shared throughout the RAG pipeline. DTOs are defined as `@dataclass(frozen=True)`, prohibiting modification after creation; the exception is `RagConfigImpl`, a non-frozen `@dataclass`.
 
 ### Key Fields for Design
 
@@ -38,19 +38,23 @@ DTO-level field types (`scripts/rag/models_data.py`):
   crawl artifacts, English chunks, and code chunks.
 - `title` is always a `str` at this DTO level, defaulting to `""` — both
   `read_crawl_json()` and `read_chunk_json()` convert an explicit JSON `null` to `""`
-  (`title or ""`) before constructing `ChunkDocument`. This differs from the
+  (`title or ""`) before constructing their DTO. This differs from the
   JSON-input-level classification (see below), where `title` is Nullable.
 - `ChunkDocument.generation_id` (default `""`) carries the generation id read from the validated artifact envelope; both canonical readers validate the same four envelope keys declared as `ENVELOPE_KEYS` in `scripts/rag/ingestion/pipeline_utils.py` (`schema_version`, `artifact_type`, `created_by`, `generation_id`), and `CrawlDocument` has no envelope-derived field (its envelope is validated and not mapped).
 - `chunking_strategy`/`source_file`/`chunk_type` are always non-`None` `str` here;
-  crawl artifacts always set them to `"text"`/`""`/`""` respectively (crawl-stage
-  values do not exist yet); chunk artifacts allow `source_file`/`chunk_type` to be
+  `_crawl_to_chunk_document()` sets them to `"text"`/`""`/`""` respectively for crawl
+  input (crawl-stage values do not exist yet); chunk artifacts allow `source_file`/`chunk_type` to be
   explicit (possibly empty) strings and require `chunking_strategy` to be a
-  non-empty string, with no code-enforced closed value set for either.
+  non-empty string. `read_chunk_json()` accepts only `text` or `code` for `chunk_type`
+  (also a `chunks` table CHECK constraint); `chunking_strategy` has no enforced value set.
 
 For the JSON-input-level Required/Nullable/Conditional classification (what the
 parsing readers accept from the raw payload before DTO construction — not identical
 to the DTO-level typing above), see the canonical table in
 [rag_02_03_ingestion_pipeline-chunksplitter.md](rag_02_03_ingestion_pipeline-chunksplitter.md).
+
+#### CrawlDocument — Result of `read_crawl_json()`
+See `CrawlDocument` in `scripts/rag/models_data.py` for exact fields. It carries the crawl fields only, without chunk fields or `generation_id`.
 
 #### PreparedChunk — Embedded chunk prepared for DB insertion
 See `PreparedChunk` in `scripts/rag/models_data.py` for exact fields.
@@ -95,7 +99,7 @@ The remaining result DTOs (`SkipInfo`, `SanitizeResult`, `SearchDiagnostics`) ha
 
 **AugmentRunResult** — Returned by `RagPipeline.augment_run()`: the per-request result holding the context text, the fetch result, the timings, the stage results (including the refiner record), the `SearchDiagnostics`, and the derived `PipelineOutcome`. It is built only from the request's own values, so the service reads it instead of the shared `last_*` snapshot.
 
-**StageResult** — A `TypedDict` recorded once per stage per run and never mutated after recording: `stage_name`, `status`, `elapsed_seconds`, `fallback_reason`. `status` is a `StageStatus` and takes one of the five canonical values: `success`, `degraded`, `skipped`, `disabled`, `failure`. `fallback_reason` is set only for `degraded` and `failure`, and a `skipped` result names the stage it could not depend on. `stage_name` is the stage class name for a stage object and the `RefinerStageName` value for the refiner record.
+**StageResult** — A `TypedDict` recorded once per stage per run and never mutated after recording: `stage_name`, `status`, `elapsed_seconds`, `fallback_reason`. `status` is a `StageStatus` and takes one of the five canonical values: `success`, `degraded`, `skipped`, `disabled`, `failure`. `fallback_reason` is unset only for `success` (a `disabled` result also records why), and a `skipped` result names the stage it could not depend on. `stage_name` is the stage class name for a stage object and the `RefinerStageName` value for the refiner record.
 
 **PipelineOutcome** — The outcome of one pipeline run, derived once from the recorded stage results and the search diagnostics, and carried by `AugmentRunResult` (mirrored in `RagPipeline.last_outcome` as the latest-run snapshot of the shared instance): `success`, `empty`, `degraded`, `failure`. It is a decision value, not presentation text, and the service boundary uses it to decide the tool result. Derivation order and conditions are defined by `derive_outcome()`.
 
@@ -104,7 +108,8 @@ The remaining result DTOs (`SkipInfo`, `SanitizeResult`, `SearchDiagnostics`) ha
 DTOs of the RAG pipeline MCP server, returned to tool callers rather than stored.
 
 - `DocumentItem.title` is `str | None`: the `documents.title` column is nullable and `scripts/mcp_servers/rag_pipeline/document_manager.py` passes the stored value through without a default.
-- `RagPipelineConfig` carries only validated count parameters; the `rag_list_documents` tool schema states `minimum: 1` and `maximum: 200`, and an out-of-range value is rejected with a named-key `ValueError`.
+- `RagPipelineConfig` is the server's full typed configuration (URLs, paths, stage switches, sizing and prompt settings).
+- `RagListDocumentsRequest.limit` is bounded to 1–200 (default 20), as the `rag_list_documents` tool schema states; an out-of-range value is rejected by request validation.
 
 ## Keywords
 

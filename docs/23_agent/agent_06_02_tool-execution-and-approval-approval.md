@@ -24,7 +24,7 @@ related:
 
 Documents design decisions for approval flows, risk classification, and plan mode.
 
-**Note**: This document covers the tool-level approval decided before a Tool executes; the workflow has no approval stage (see [agent_06_04_tool-execution-and-approval-canonical.md](agent_06_04_tool-execution-and-approval-canonical.md)). Every decision, approved or denied, is written to the audit log as a `tool_approval` event that carries the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id`.
+**Note**: This document covers the tool-level approval decided before a Tool executes; the workflow has no approval stage (see [agent_06_04_tool-execution-and-approval-canonical.md](agent_06_04_tool-execution-and-approval-canonical.md)). Every decision, approved or denied (except a plan-mode block, which writes no event), is written to the audit log as a `tool_approval` event that carries the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id`.
 
 ## Design Intent
 
@@ -76,10 +76,12 @@ If base risk is anything other than `none`, the following are evaluated before e
 |---|---|
 | `delete_directory` and `recursive=True` | `high` |
 | Any of `force` / `overwrite` / `clobber` argument is `True` | `high` |
-| `shell_run` whose executable is in `approval_shell_safe_prefixes` and whose parsed arguments match the agent-side read-only safe-shape rule (read-only `git` subcommands: `log`, `status`, `show`, `diff`, and list-only `branch`; `cat`, `echo`, `ls`, `pwd`, `grep`, `find` without denied flags) | `none` |
+| `shell_run` whose executable is in `approval_shell_safe_prefixes` and whose parsed arguments match the agent-side safe-shape rule (`git` subcommands `log`, `status`, `show`, `diff`, and `branch` without denied flags; `cat`, `echo`, `ls`, `pwd`, `grep`, `find` without denied flags) | `none` |
 | `shell_run` and does not match above | `high` |
 
 **Note**: These are overrides of `RiskLevel`, not rejections. If it becomes `high`, it proceeds to the standard approval prompt; execution is not completely blocked. `shell_run` auto-approval requires both conditions: `approval_shell_safe_prefixes` gates the executable, and the agent-side safe-shape rule decides subcommand and flag acceptability. An executable without a defined read-only shape is `high` even when the config list matches it, so interpreters and test runners (`python`, `pytest`, `uv run`) always take the approval prompt.
+
+**Known gap**: the safe-shape rule does not guarantee a read-only command. For example `git branch <name>`, `git branch -f <name> <commit>`, `find . -execdir ...` and `find . -fprint <file>` pass it and can run without a prompt (positional path checks still apply).
 
 ### Risk Escalation
 
@@ -92,7 +94,7 @@ After special case risk determination, the following are further evaluated as es
 
 ### GitOps Flags
 
-- `gitops_push_blocked=True` → All GitHub write operations are rejected (**Fail-closed**)
+- `gitops_push_blocked=True` → GitHub write operations are rejected (**Fail-closed**), except `github_create_issue` and `github_add_issue_comment`, which the flag does not block
 
 ### Dry Run Preview
 

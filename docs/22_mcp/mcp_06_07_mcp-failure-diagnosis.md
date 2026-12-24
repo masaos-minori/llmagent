@@ -52,7 +52,7 @@ Persistent-mode (non-HTTP-subprocess) MCP servers receive **no** automatic recov
 
 ---
 
-**Appropriate cases for restart:** When health status transitions to `FAILED` + repeated transport errors within the threshold, or after successful `ensure_ready()` following a subprocess crash.
+**Appropriate cases for restart:** When the lifecycle state is `FAILED` + repeated transport errors within the threshold, or after successful `ensure_ready()` following a subprocess crash.
 
 **Inappropriate cases for restart:** Single tool errors, one-off timeouts, or delays caused by serialization.
 

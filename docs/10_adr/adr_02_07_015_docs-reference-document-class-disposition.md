@@ -204,4 +204,4 @@ Acceptance conditions and their current state.
 - [x] The Owner and required Reviewers are defined (see Approval Record — review completed through a Named Approval Record)
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas
-- [x] The documents listed in Implementation Notes declare `class: Reference` in their front matter
+- [x] The documents listed in Implementation Notes declare `class: Reference` in their front matter, except `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`, which does not (Scope states this as SHOULD)

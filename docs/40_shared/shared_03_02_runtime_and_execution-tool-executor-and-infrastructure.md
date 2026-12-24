@@ -53,11 +53,11 @@ The shared layer decides no retry. The availability hint carried by the two heal
 - `shared/runtime_tool_registry.py`: **Routing Authority** (the sole source of truth). Constructed via `McpToolDiscoveryService` through live `/v1/tools` discovery and connected via `ToolExecutor.set_runtime_registry()`.
 - `shared/tool_registry.py`: **Input for Drift Detection** (not used for routing). Populated at import time by `frozenset` groups from `tool_constants.py`.
 - `shared/route_resolver.py`: `ToolRouteResolver` — resolves `tool_name` → `server_key`. **Refers exclusively to `RuntimeToolRegistry` for resolution; unknown tool names result in an immediate `ValueError`.**
-- `shared/tool_routing_validation.py`: Validates consistency between configuration, live `/v1/tools` responses, and the registry (dedicated to drift detection; not used for runtime routing).
+- `shared/tool_routing_validation.py`: Validates consistency between live `/v1/tools` responses and the registry (dedicated to drift detection; not used for runtime routing).
 
 ### `ToolRegistry` (`shared/tool_registry.py`)
 
-`ToolRegistry` is the static ownership reference for `ToolDefinition` objects: `get_server_for_tool()` is a static ownership lookup, `get_tool_names()` retrieves tools by server, and the registered entries are the seed data for drift validation between config and live tool lists. It is not a runtime route resolver. `get_registry()` returns a global singleton that auto-registers tools from `tool_constants` upon first call.
+`ToolRegistry` is the static ownership reference for `ToolDefinition` objects: `get_server_for_tool()` is a static ownership lookup, `get_tool_names()` retrieves tools by server, and the registered entries are the seed data for drift validation against live tool lists. It is not a runtime route resolver. `get_registry()` returns a global singleton that auto-registers tools from `tool_constants` upon first call.
 
 `ToolDefinition.description` and `input_schema` are optional fields that default registration does not populate and that no caller reads. The authoritative tool schema for LLMs is the `TOOL_LIST` defined in each server's `tools.py`. Default registration maps the `tool_constants.py` category frozensets to their corresponding `server_key`. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).
 

@@ -13,7 +13,7 @@ related:
 | Setting | Impact |
 |---|---|
 | `allowed_dirs` = `[]` | File access is completely denied |
-| `allowed_repos` = `[]` (fail-closed policy) | All GitHub writes are denied |
+| `allowed_repos` = `[]` (fail-closed policy) | All GitHub reads and writes are denied |
 | `command_allowlist` = `[]` | All shell commands are denied |
 | `repo_allowlist` = `[]` | All cicd-mcp access is denied |
 | `allowed_repo_paths` = `[]` | All git-mcp access is denied |

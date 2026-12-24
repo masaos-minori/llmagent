@@ -32,8 +32,8 @@ Each probe of the check returns one of three outcomes: success, mismatch, or unv
 On every agent startup, a read-only RAG consistency check runs via `check_rag_consistency()` (`scripts/db/rag_consistency.py`). Each finding carries a fixed severity (`FindingSeverity.DEGRADED` or `FindingSeverity.FATAL`, `db.models`), and startup routes on it (`scripts/agent/startup_validation.py`):
 
 - **Degraded findings** (FTS gap, FTS orphan, vector count mismatch, orphan vec rows, chunks without vector rows, documents without chunks, URL-level inconsistency) print a console warning per finding with its repair action; startup proceeds. ADR-004 classifies these results as warnings rather than availability failures; no function is disabled. Unverifiable results (a failed consistency stage, a failed read smoke test, an unverified FK, embedding-dimension, or schema probe) are reported the same way, with the repair action `rerun_check`.
-- **Fatal findings** (duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, unknown schema) register a `rag_consistency` fatal finding and abort startup, with the repair action in the message. No config path may downgrade a fatal finding (AC-4).
-- **Ingest-time embedding-dimension mismatch** (outside the startup check): ingestion skips the affected chunk and logs a WARNING; the same mismatch at startup is the Fatal finding listed above.
+- **Fatal findings** (duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, stored vectors with non-finite elements, unknown schema) register a `rag_consistency` fatal finding and abort startup, with the repair action in the message. No config path may downgrade a fatal finding (AC-4).
+- **Ingest-time embedding-dimension mismatch** (outside the startup check): ingestion logs a WARNING, commits nothing for that URL group, and moves all its chunk files to `failed/`; the same mismatch at startup is the Fatal finding listed above.
 - **An inconsistent result without a finding** registers a `rag_consistency` fatal finding and aborts startup: a result that cannot be explained is not trusted.
 - **A failed or timed-out check** prints a warning marking RAG consistency unverified and lets startup continue. ADR-004 classifies a failed or timed-out check the same way.
 
@@ -41,7 +41,7 @@ On every agent startup, a read-only RAG consistency check runs via `check_rag_co
 [WARNING] FTS gap detected (chunks=1042, fts=1039, gap=3). Affected doc_ids: [1, 2, 3]. Run '/session rag-rebuild-fts' to repair. Repair action: rebuild_fts
 ```
 
-If the index is healthy, no warning is shown (`logger.info("RAG consistency: OK")` is logged instead).
+If the index is healthy, no warning is shown; the startup summary has a `RAG consistency: <status> (N fatal, M warnings)` line.
 
 ## Severity Classes
 
@@ -50,7 +50,7 @@ Classification is fixed in code, not configuration. Degraded findings are repair
 | Class | Findings | Startup consequence | Repair |
 |---|---|---|---|
 | Degraded | FTS gap, FTS orphan, vector count mismatch, orphan vec rows, chunks without vector rows, documents without chunks, URL-level inconsistency | Warn per finding; proceed | `rebuild_fts`, `prune_orphan_vectors`, or `reingest` (see below) |
-| Fatal | Duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, unknown schema | Abort, with repair action in the message | Restore from a verified backup or re-ingest; the rebuild commands do not repair these |
+| Fatal | Duplicate `chunk_index`, FK inconsistency, embedding-dimension mismatch, stored vectors with non-finite elements, unknown schema | Abort, with repair action in the message | Restore from a verified backup or re-ingest; the rebuild commands do not repair these |
 
 
 ## `/session rag-rebuild-fts` Command
@@ -70,19 +70,17 @@ The `/session rag-rebuild-fts` command rebuilds `chunks_fts` from the base `chun
 
 ## `/session rag-consistency` Command
 
-The `/session rag-consistency` command displays numerical counts and then shows an OK status or a summary of errors.
+The `/session rag-consistency` command displays `is_consistent` followed by one line per issue; it does not print row counts.
 
-```yaml
-  chunks: 1042  fts: 1042  vec: 1042  fts_gap: 0  orphan_vec: 0  fts_orphan: 0
-RAG consistency: OK (chunks/FTS/vec in sync)
+```text
+  is_consistent         : True
 ```
 
 If there is an inconsistency:
 
-```yaml
-  chunks: 1042  fts: 1039  vec: 1042  fts_gap: 3  orphan_vec: 0  fts_orphan: 0
-RAG consistency: FAIL
-Consistency issue: [WARNING] FTS gap detected (chunks=1042, fts=1039, gap=3). Affected doc_ids: [1, 2, 3]. Run '/session rag-rebuild-fts' to repair.
+```text
+  is_consistent         : False
+[WARNING] FTS gap detected (chunks=1042, fts=1039, gap=3). Affected doc_ids: [1, 2, 3]. Run '/session rag-rebuild-fts' to repair.
 ```
 
 ## Threshold Policy
@@ -100,10 +98,10 @@ Use `/session rag-consistency` to detect issues. The report includes identifiers
 | `fts_gap > 0` | Degraded | `rebuild_fts` | Run `/session rag-rebuild-fts` — rebuilds `chunks_fts` from `chunks` because FTS entries are missing. |
 | `fts_orphan_count > 0` | Degraded | `rebuild_fts` | Run `/session rag-rebuild-fts` — removes extra FTS entries (data-loss risk; urgent). |
 | `orphan_vec_count > 0` | Degraded | `prune_orphan_vectors` | Run `/session rag-prune-vec` — removes the `chunks_vec` rows that have no matching `chunks` row. |
-| `vec != chunks` | Degraded | `reingest` | Run `ingester.py --force` for the affected URL. |
-| chunks without vector rows | Degraded | `reingest` | Run `ingester.py --force` for the affected chunks. |
-| documents without chunks | Degraded | `reingest` | Run `ingester.py --force` for the affected documents. |
-| URL-level inconsistency | Degraded | `reingest` | Run `ingester.py --force` for the affected URLs. |
+| `vec != chunks` | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
+| chunks without vector rows | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
+| documents without chunks | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
+| URL-level inconsistency | Degraded | `reingest` | Re-ingest (see [Re-ingestion procedure](#re-ingestion-procedure)). |
 | diagnostic errors (a consistency stage failed) | Degraded | `rerun_check` | Re-run the consistency check after the database error is resolved; part of the report could not be collected. |
 | failed read smoke test | Degraded | `rerun_check` | Re-run the consistency check after the unreadable table is repaired. |
 | unverified FK, embedding-dimension, schema, or URL-count probe | Degraded | `rerun_check` | Re-run the consistency check after the probe failure is resolved; the result is unverified, not healthy. |
@@ -117,6 +115,17 @@ Use `/session rag-consistency` to detect issues. The report includes identifiers
 The `repair_action` value is appended to the console message at startup (`... Repair action: <value>`). `rebuild_fts` and `prune_orphan_vectors` repair only the findings that name them; `reingest` findings need ingestion to run again; `rerun_check` findings need the check to be run again once the cause is resolved; fatal findings require restore-from-backup or re-ingest.
 
 Run `/session rag-rebuild-fts` to re-sync `chunks_fts` from the `chunks` table.
+
+### Re-ingestion procedure
+
+`ingester.py` reads only `chunk/`, and successfully ingested files have been moved to `registered/`; with an empty `chunk/` it processes nothing and exits `1`. Regenerate the chunk files from the crawl JSON first:
+
+```bash
+uv run python scripts/rag/ingestion/chunk_splitter.py
+uv run python scripts/rag/ingestion/ingester.py --force
+```
+
+There is no per-URL option: `--force` replaces every URL that has files in `chunk/`.
 
 ## Keywords
 

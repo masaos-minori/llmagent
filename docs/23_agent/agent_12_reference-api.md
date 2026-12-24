@@ -100,7 +100,7 @@ Full details: [agent_04_01_state-and-persistence-state-model.md](agent_04_01_sta
 
 - **Role:** HTTP communication with LLM. SSE streaming + retries.
 - **Primary API:** `await client.stream(url, history, tool_defs)`
-- **Caller:** `LLMTurnRunner._stream_llm()` via `ctx.services_required.llm` (one persistent instance created by `factory.build_agent_context()`), `SessionTitleService` (`HistoryManager` does not use it; see the HistoryManager section)
+- **Caller:** `LLMTurnRunner._stream_llm()` via `ctx.services_required.llm` (one persistent instance created by `factory.build_agent_context()`) (`HistoryManager` does not use it; see the HistoryManager section)
 - **Callee:** `RobustSSEParser`, `httpx.AsyncClient`
 - **Configuration:** `cfg.llm.*`
 - **On Failure:** Raises `LLMTransportError` with `partial_text` upon stream failure.
@@ -111,7 +111,7 @@ Full details: [agent_05_llm-and-streaming.md](agent_05_llm-and-streaming.md)
 
 ## ToolExecutor (`shared/tool_executor.py`)
 
-- **Role:** MCP tool routing and concurrency limits. (The side-effect tool set in `tool_executor_helpers.py` is not used by the execution path.)
+- **Role:** MCP tool routing and concurrency limits.
 - **Primary API:** `await executor.execute(tool_name, args) -> ToolCallResult`
 - **Caller:** `LLMTurnRunner` (via `execute_all_tool_calls`)
 - **Callee:** `ToolRouteResolver`, `HttpTransport`, `McpServerHealthRegistry`
@@ -166,7 +166,7 @@ Full details: [agent_07_03_cli-and-commands-command-registry.md](agent_07_03_cli
 ## CLIView (`agent/cli_view.py`)
 
 - **Role:** CLI presentation layer. Readline, progress display, multi-line input.
-- **Primary API:** `setup_readline()`, `write_token()`, `async read_multiline()`
+- **Primary API:** `setup_readline()`, `write_token()`
 - **Caller:** `AgentREPL`, `Orchestrator` (via Writer protocol callback)
 - **Callee:** `readline`, `sys.stdout`
 - **Configuration:** No direct configuration. Callbacks are wired during construction.

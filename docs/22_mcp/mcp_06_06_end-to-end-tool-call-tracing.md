@@ -24,15 +24,15 @@ To trace a failed tool call through agent, transport, and server logs, follow th
 
 ## Error Type Distinction in Audit Records (Agent Side)
 
-**Regarding cross-layer correlation:** every audit record is one contract event appended through the single client entry point to one store, owned by the Audit Writer (ADR-018), so all records carry the same correlation fields — `session_id`, `task_id`, `request_id`, and the hashed logical call key — and join to each other on them (see [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)). The GitHub writer additionally binds the call identifiers in its record fields (`session`, `request`, `call`) through `build_write_audit_fields()` (`scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py::test_field_order_is_op_phase_session_request_call`), so a GitHub record can be joined to the Agent-side record on `call`, which the contract names `operation_id` and this document's join passages below name by its hashed key ([mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)).
+**Regarding cross-layer correlation:** every audit record is one contract event appended through the single client entry point to one store, owned by the Audit Writer (ADR-018), so records share the same correlation fields — `session_id`, `task_id`, `request_id`, and the hashed logical call key — and join to each other on the values they carry (see [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)). Service-layer records do not all carry them: the file-write completion record and the file-delete intent and completion records are built with empty `session_id` and `request_id`. The GitHub writer (`scripts/mcp_servers/github/github_service_security.py`) passes its bound call identity to `build_event()` as `session_id`, `request_id`, and `operation_id`, so a GitHub record can be joined to the Agent-side record on `operation_id` and this document's join passages below name by its hashed key ([mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)).
 
 The agent-side audit event carries the error classification in `error_code` — `error_type` is the argument name in `scripts/agent/tool_audit.py`, which records it as the contract field. See `scripts/agent/tool_audit.py` for the exact values and their assignment logic.
 
-`error_code` is `transport` (server or network issue) or `tool` (tool-level failure). Both values are part of the closed vocabulary owned by `scripts/audit_store/events.py`.
+`error_code` is a member of the closed vocabulary `ERROR_CODES` (`scripts/audit_store/events.py`), or empty when no failure occurred. It holds the code the server or the Agent reported; `transport` (server or network issue) and `tool` (tool-level failure) are the classes used when the server reported no code.
 
 ## Idempotency and Dedup Fields in the Audit Trace
 
-The `details_json` of the agent-side `tool_exec` record carries two allow-listed keys:
+The `details_json` of the agent-side `tool_exec` record carries `operation_type`, `resource_scope`, the argument preview keys (`args_preview_length`, `args_preview_hash`, `args_preview_truncated`), `artifact_uri` (only when non-empty), and the following two:
 
 | details_json key | Presence | Content |
 |---|---|---|
@@ -60,7 +60,7 @@ Agent side `args_hash` is the same value in the audit records and in `tool_call_
 argument hash, so `args_hash` is not a join key between the ledger and the audit store, and those
 two join through `idempotency_key_hash`. The GitHub records carry `phase` directly: `intent` before
 the API call, `completion` after an applied
-write (`build_write_audit_fields()` in `scripts/shared/write_outcome.py`). The two phases of one
+write (`_write_github_audit_log()` in `scripts/mcp_servers/github/github_service_security.py`). The two phases of one
 operation are the record shape described in
 [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), which owns the shape.
 
@@ -71,7 +71,7 @@ operation are the record shape described in
 | `idempotency_key_hash` | Hash of the uuid7 logical call id, carried hashed and never raw. The transport carries the raw id as `X-Idempotency-Key` and the durable store keys on it ([db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md)). |
 | `call_id` | The same logical call id, named `call_id` on the preparation-phase execution context (`tool_call_identity._logical_call_id()` in `scripts/agent/tool_call_identity.py`). It is the sole key of the `tool_call_state` row and the `call` field of a GitHub dedicated audit record; nothing is derived from other ids. |
 | `turn_id` | The turn id the call belongs to. |
-| `task_id` | On audit events, the turn id (INV-11). On the `transport_failure` diagnostic record, the workflow task id. |
+| `task_id` | The workflow task id, on audit events and on the `transport_failure` diagnostic record. |
 | `task_linkage` | The workflow task id the call belongs to. |
 | `workflow_id` | Generated by the workflow engine at workflow start (`ctx.workflow.workflow_id`); observed as the `workflow_id` field of agent-side audit events. A mandatory writer refuses when it cannot resolve it; a best-effort writer counts and reports the failure and skips the record (`_workflow_id_or_count()` in `scripts/agent/tool_audit.py`). |
 | `session_id` | Generated by the session layer (`ctx.session.session_id`); observed as the `session_id` field of agent-side audit events and as the `session` field of a GitHub dedicated audit record. Empty when the call has no session identity. |
@@ -102,10 +102,10 @@ Example line (synthetic values) — a replayed completed-hit served from the dur
 
 ## Detecting Repeated Failures
 
-If a tool fails repeatedly within a sliding window, a warning is logged (threshold and window are defined in code):
+`ToolLoopGuard` (`scripts/agent/tool_loop_guard.py`) guards against repetition within a turn: identical calls, retries of an already failed call, repeated empty results, repeated server unavailability, and progress stagnation. A guard that fires logs a WARNING, for example:
 
 ``` text
-WARNING: Repeated tool failures detected: shell_run failed <N> times in <W>s window
+Retry of failed tool call blocked: 'shell_run'
 ```
 
 > **Note:** `McpServerHealthRegistry` (`shared/mcp_health.py`) only tracks transport availability. Tool-layer errors (`error_type=tool`) do not affect the McpServerHealthRegistry state — only transport failures (`error_type=transport`) affect the server's health state.

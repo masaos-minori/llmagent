@@ -36,14 +36,14 @@ uv run python scripts/rag/ingestion/crawler.py --url "https://example.com/" --la
 ## Step 2: Chunk Splitting
 
 ```bash
-# Batch split unprocessed files
+# Split sources without a valid active generation in chunk/ (includes already ingested ones)
 uv run python scripts/rag/ingestion/chunk_splitter.py
 
 # Regenerate existing chunks
 uv run python scripts/rag/ingestion/chunk_splitter.py --force
 ```
 
-> **Exit status:** A non-zero exit code from `chunk_splitter.py` means one or more source files failed; `run_all()` exposes the `processed`/`skipped`/`failed` aggregate and each failure maps to an `IngestionFailureReason` (see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)). Because the stages run as separate commands, a non-zero chunk-stage exit does **not** stop `Step 3` from running: the ingester processes whatever chunks were produced and does not auto-abort, so inspect the exit code and the logged `ERROR` before proceeding. `Step 3` reports its own run-level status with the same `0`/`1` convention described in [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md): it returns `0` only when every group succeeded, the verification state is verified, and no move failed, and `1` otherwise — a rejected group, unavailable or failed verification, a confirmed inconsistency, or a routing failure each return `1`, including a run that processes nothing. A run that processes nothing cannot verify anything, so it reports `1` rather than a success. The failed-verification and confirmed-inconsistency cases share `1`; the distinction stays observable in the run summary and the log. A move failure appears in the run result and in `journal.jsonl` under `rag-src/` (see [rag_02_04_ingestion_pipeline-ingester.md](rag_02_04_ingestion_pipeline-ingester.md)), and a retried run completes the routing for those files without duplicate DB rows.
+> **Exit status:** A non-zero exit code from `chunk_splitter.py` means one or more source files failed (an unreadable or invalid crawl JSON is only logged and counted as skipped, a known gap); `run_all()` exposes the `processed`/`skipped`/`failed` aggregate and each failure maps to an `IngestionFailureReason` (see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)). Because the stages run as separate commands, a non-zero chunk-stage exit does **not** stop `Step 3` from running: the ingester processes whatever chunks were produced and does not auto-abort, so inspect the exit code and the logged `ERROR` before proceeding. `Step 3` reports its own run-level status with the same `0`/`1` convention described in [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md): it returns `0` only when every group succeeded, the verification state is verified, and no move failed, and `1` otherwise — a rejected group, unavailable or failed verification, a confirmed inconsistency, or a routing failure each return `1`, including a run that processes nothing. A run that processes nothing cannot verify anything, so it reports `1` rather than a success. The failed-verification and confirmed-inconsistency cases share `1`; the distinction stays observable in the run summary and the log. A move failure appears in the run result and in `journal.jsonl` under `rag-src/` (see [rag_02_04_ingestion_pipeline-ingester.md](rag_02_04_ingestion_pipeline-ingester.md)), and a retried run completes the routing for those files without duplicate DB rows.
 
 ## Step 3: Embedding and Storage
 
@@ -58,7 +58,7 @@ uv run python scripts/rag/ingestion/ingester.py --force
 ### `--force` Behavior
 
 - `crawler.py`: Not applicable (idempotent).
-- `chunk_splitter.py`: Deletes existing chunks and regenerates them.
+- `chunk_splitter.py`: Re-chunks every source. A rebuild of identical content that is already the active generation writes nothing; otherwise the new generation becomes the active one.
 - `ingester.py`: Deletes `chunks_vec` rows and then the `documents` row (rows in `chunks` are removed by `ON DELETE CASCADE`) for the target URL, then re-inserts them.
 
 ### RAG Consistency Check (`db/rag_consistency.py`)

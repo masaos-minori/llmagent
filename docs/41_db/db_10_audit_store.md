@@ -197,7 +197,7 @@ other module re-decides it.
   the shared unit (megabytes for the sizes and for free disk), validated so each pair agrees with that
   measure's severity direction (warning below critical for a size, above critical for free disk; an
   equal pair is refused). The sampling interval is a configuration key in seconds. The values themselves
-  are recorded in the inventory row of [db_08](db_08_active_databases.md) and are not restated here. A
+  are set in `config/audit_writer.toml` and are not restated here. A
   key the loader no longer reads is rejected by name.
 - Vocabulary: the levels, the severity-direction rule, and the units follow the canonical vocabulary
   `scripts/shared/capacity_metrics.py` owns, so the monitoring vocabulary in
@@ -340,7 +340,7 @@ The lookup is auditable: a query run appends one `maintenance_op` record, as sta
   writes on the retention tables, and reads on the audit tables plus `store_meta`, and refuses every DDL action;
   the runtime authorizer keeps its denials. The two connections are never shared, so a maintenance run does not
   use the runtime connection and an append does not use the maintenance one.
-- The runtime connection is one of the two instances that ship the documented cross-thread exception
+- The runtime connection is one of the instances that ship the documented cross-thread exception
   (see [db_04, Threading boundary](db_04_api_and_operations-module-boundaries-and-helper.md)): it is opened
   `check_same_thread=False` and used sequentially under one per-instance operation lock held for the whole
   append transaction, so the append path can reach it from `agent.tool_audit`'s dedicated append worker and

@@ -44,7 +44,7 @@ definitions — are recorded as pending restart instead of being applied.
 | Hot-reloadable | `[OK]` | Applied immediately to the running process |
 | Requires restart | `[RESTART]` | MCP server definition change. A full restart of the agent is required |
 | Startup-only | `[STARTUP-ONLY]` | Loaded only once at startup. Recorded as pending restart, never applied by reload |
-| Always live | `[LIVE]` | Always effective without reload |
+| Always live | `[LIVE]` | Reported for `diagnostics.*` changes. Known gap: they take effect only after a restart |
 
 ### Reload Stages
 
@@ -93,8 +93,10 @@ The source list, limits, and reload behavior are set by the `repository_context_
   generation settings, tool policy and allow lists, approval path lists, memory retrieval settings,
   Repository Context settings.
 - **Requires restart**: MCP server definitions, and `tokenize_url`, which the registry does not carry.
-- **Startup-only**: the registry entries read only at process startup — the three context limits,
-  `use_memory_layer`, `memory_embed_enabled`, `memory_max_events_per_session`,
+- **Startup-only**: the registry entries read only at process startup — `context_char_limit`,
+  `context_compress_turns`, `context_token_limit`, `llm_context_window_tokens`,
+  `llm_response_reserve_tokens`, `llm_safety_margin_tokens`, `use_memory_layer`, `memory_embed_enabled`,
+  `memory_embed_dim`, `memory_max_content_chars`, `memory_max_events_per_session`,
   `approval_medium_preview_fallback`, `gitops_push_blocked`.
 
 ## Operational Notes

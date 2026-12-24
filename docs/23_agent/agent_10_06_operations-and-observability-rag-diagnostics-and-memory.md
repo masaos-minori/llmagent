@@ -26,21 +26,24 @@ related:
 
 ### Interpreting Stage Results
 
-| Stage | `"success"` | `"fallback"` | `"failure"` |
-|---|---|---|---|
-| `MqeStage` | MQE queries generated | `use_mqe=False`, or `RagExpansionError` caught (reason `mqe_exception`); original query used | An exception other than `RagExpansionError` escaped the stage |
-| `SearchStage` | Results returned | No matching chunks (empty result) | DB error or embedding failure |
-| `FusionStage` | RRF merge applied | `use_rrf=False`; raw results used | Merge error |
-| `RerankStage` | Cross-encoder rerank applied | `use_rerank=False`, or `RagRerankError` caught (reason `rerank_exception`); RRF order used | An exception other than `RagRerankError` escaped the stage |
-| `Refiner` | Refiner compressed chunks | `"refiner_returned_empty"` (empty output) or `"refiner_exception: {e}"` (LLM error) | Not recorded; refiner errors are reported as fallback |
+| Stage | `success` | `degraded` | `disabled` | `failure` |
+|---|---|---|---|---|
+| `MqeStage` | MQE queries generated | `RagExpansionError` caught (reason `mqe_exception`); original query used | `use_mqe=False` | An exception escaped the stage |
+| `SearchStage` | No search leg failed (the result may be empty) | Some search legs failed | — | All search legs failed, or an exception escaped |
+| `FusionStage` | RRF merge applied | — | `use_rrf=False` | An exception escaped the stage |
+| `RerankStage` | Cross-encoder rerank applied | `RagRerankError` caught (reason `rerank_exception`); RRF order used | `use_rerank=False` | An exception escaped the stage |
+| `AugmentStage` | Context built | No reranked results | — | An exception escaped the stage |
+| `refiner` | Refiner compressed chunks | `"refiner_returned_empty"` (empty output) or `"refiner_exception: {e}"` (LLM error) | — | Not recorded; refiner errors are reported as `degraded` |
 
 ### Status Values
 
 | Status | Meaning |
 |---|---|
 | `success` | Stage completed successfully |
-| `fallback` | Stage bypassed by a configuration flag (e.g., `use_rrf=False`), or an expected error was handled with a lower-quality result (e.g., `rerank_exception`) |
-| `failure` | An exception escaped the stage (`RuntimeError`, SQLite operational error, HTTP error, or timeout); pipeline continues with degraded output |
+| `degraded` | An expected error or missing input was handled with a lower-quality result |
+| `disabled` | Stage bypassed by a configuration flag |
+| `skipped` | Not run because an earlier stage failed (reason `dependency_failed:<stage>`) |
+| `failure` | The stage failed (all search legs, or an escaped `RuntimeError`, SQLite operational error, HTTP error, or timeout); later stages are `skipped` |
 
 ### Refiner Stage Record
 

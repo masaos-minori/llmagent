@@ -20,7 +20,9 @@ When adding a new server:
 - [ ] Create `config/<key>_mcp_server.toml` and include **all settings required by the server** (including DB paths, external URLs, etc.; do not refer to `agent.toml`)
 - [ ] Declare each tool in the server's `/v1/tools` response with an entry that satisfies the Tool Entry Contract of [mcp_07](mcp_07_tool_schema_export_policy.md) (this is what makes it routable and what the LLM sees)
 - [ ] Register the tool in the frozenset of `shared/tool_constants.py` (static seed for drift detection, not a routing input)
-- [ ] Add the new file to the copy list in `deploy/deploy.sh`
+- [ ] Add the new config file to the copy list in `deploy/deploy.sh`
+- [ ] Add the server binary (`mcp_<key>`, which the `cmd` in `config/agent.toml` launches) to `ENTRIES` in `deploy/build_binaries.sh` and to `BINARY_NAMES` in `deploy/deploy.sh`
+- [ ] Add the server to `registry/component_mandatoriness.yaml`; a configured server absent from the registry aborts Agent startup
 - [ ] Define `[mcp_servers.<key>]` with `startup_mode = "subprocess"` in `config/agent.toml` — the agent starts the server; `deploy/setup_services.sh` has no per-server step
 - [ ] Set `http_port` in the `MCPServer` subclass equal to the port of the `url` in that `[mcp_servers.<key>]` section; `tests/mcp_servers/test_port_agreement.py` fails a server whose two ports differ, a server with no section, or a section with no server
 - [ ] Update `routing.md` (repository root) if new documentation is required

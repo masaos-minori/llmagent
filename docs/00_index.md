@@ -197,7 +197,7 @@ Load only the necessary documents according to the task type. DO NOT load all `d
 | Task scope | Reference docs |
 |---|---|
 | SQLite / DB connection / WAL / transactions | `41_db/db_04_api_and_operations-module-boundaries-and-helper.md` |
-| Config / logger / formatters / rag_utils | `40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` |
+| Config / logger / formatters | `40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` |
 | Shared layer / DB layer known issues / inconsistencies | `00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: Shared/DB) |
 
 #### Event Bus

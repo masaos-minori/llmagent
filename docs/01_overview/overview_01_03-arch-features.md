@@ -50,11 +50,11 @@ Refer to `overview_02_files.md` for the file structure.
 
 **Memory Layer Operating Modes**
 
-`MemoryServices.get_activation_mode()` returns one of the following modes based on the startup state: `disabled` (disabled in config), `fts-only` (embedding disabled by `memory_embed_enabled=false`, or no embedding client exists), `degraded` (embedding circuit breaker open), or `hybrid` (normal operation). An individual retrieval whose embedding call fails falls back to FTS for that retrieval without being treated as an error. An unreachable embedding service at startup is not a mode: the startup readiness check fails with a FATAL error (see `agent_10_01_operations-and-observability-startup-and-health.md`). (Explicit in code — `agent/memory/services.py`)
+`MemoryServices.get_activation_mode()` returns one of the following modes based on the current embedding state: `fts-only` (embedding disabled by `memory_embed_enabled=false`, or no embedding client exists), `degraded` (embedding circuit breaker open), or `hybrid` (normal operation). An individual retrieval whose embedding call fails falls back to FTS for that retrieval without being treated as an error. When the memory layer is disabled in config, no `MemoryServices` is created, so there is no mode to return. An unreachable embedding service at startup is not a mode either: the startup readiness check only warns and the Agent starts (see `agent_10_01_operations-and-observability-startup-and-health.md`). (Explicit in code — `agent/memory/services.py`)
 
 **Tool Routing**
 
-`RuntimeToolRegistry` (`shared/runtime_tool_registry.py`) holds sole routing authority. It is built from the live `/v1/tools` discovery at startup. The static registry (`tool_registry.py`) and the `tool_names` setting are used only for drift validation, never for routing. (Explicit in code — `shared/runtime_tool_registry.py`)
+`RuntimeToolRegistry` (`shared/runtime_tool_registry.py`) holds sole routing authority. It is built from the live `/v1/tools` discovery at startup. The static registry (`tool_registry.py`) is used only for drift validation, never for routing. (Explicit in code — `shared/runtime_tool_registry.py`)
 
 **Scope of sqlite-vec Extension Application**
 

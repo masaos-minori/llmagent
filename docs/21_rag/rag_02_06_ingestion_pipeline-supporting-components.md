@@ -28,7 +28,7 @@ related:
 
 ## 4.9 ETagManager (`scripts/rag/ingestion/etag_manager.py`)
 
-`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace) and `resolve_incoming()` (return the winning `etag`/`last_modified`/`fetched_at` values without writing); the chosen freshness persists through the document re-insert inside the commit transaction. The skip/replace decision in `DocumentManager` and the resolution in `ETagManager` share one stored-freshness read: `read_stored_freshness()` owns the module's single freshness `SELECT`, and every decision call reads the row at most once. The `DocumentManager` decision carries the staleness verdict computed from that same read, and `RagIngester` uses it to skip stale replace candidates before paying the embedding step; `TransactionManager.commit`'s `is_stale_incoming()` guard remains the authority when the stored row changes between the decision and the commit, so the pre-check is an optimization, not a replacement.
+`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace) and `resolve_incoming()` (return the winning `etag`/`last_modified`/`fetched_at` values without writing); the chosen freshness persists through the document re-insert inside the commit transaction. **Known gap:** `commit` deletes the existing row before calling `resolve_incoming()`, so no stored value is read there and the incoming values are always written; stale input is stopped only by the pre-embedding check and `is_stale_incoming()`. The skip/replace decision in `DocumentManager` and the resolution in `ETagManager` share one stored-freshness read: `read_stored_freshness()` owns the module's single freshness `SELECT`, and every decision call reads the row at most once. The `DocumentManager` decision carries the staleness verdict computed from that same read, and `RagIngester` uses it to skip stale replace candidates before paying the embedding step; `TransactionManager.commit`'s `is_stale_incoming()` guard remains the authority when the stored row changes between the decision and the commit, so the pre-check is an optimization, not a replacement.
 
 
 ### 4.9.1 Freshness Comparison: Edge Cases and Error Handling
@@ -37,9 +37,9 @@ related:
   `datetime.fromisoformat()` after replacing a trailing `Z` with `+00:00`; a
   timezone-naive value is accepted and normalized to UTC (`replace(tzinfo=UTC)`).
 - **Invalid incoming timestamp:** if the incoming `fetched_at` fails to parse,
-  `_is_stale_update()` raises `InvalidIncomingTimestampError(f"Invalid incoming timestamp: {value}")`.
+  `ETagManager._parse_incoming()` or `DocumentManager._stale_candidate()` raises `InvalidIncomingTimestampError(f"Invalid incoming timestamp: {value}")`.
 - **Invalid stored timestamp:** if the stored `fetched_at` fails to parse,
-  `_is_stale_update()` raises `InvalidStoredTimestampError(f"Invalid stored timestamp: {value}")`.
+  `_is_stale_update()` (or `_stale_candidate()`) raises `InvalidStoredTimestampError(f"Invalid stored timestamp: {value}")`.
   Both error classes subclass `ValueError`; the message text (`Invalid incoming timestamp: …` vs `Invalid stored timestamp: …`) distinguishes the two at the call site.
 - **Equal timestamps:** the staleness check is a strict `new_dt < stored_dt` — an
   incoming `fetched_at` equal to the stored value is **not** treated as stale, so the
@@ -51,7 +51,7 @@ related:
   this case.
 - **Both `etag` and `last_modified` absent:** no staleness check occurs —
   `is_stale_incoming()` returns `False`, and `resolve_incoming()` keeps the stored
-  `etag`/`last_modified` when a stored row exists, or the incoming values otherwise.
+  `etag`/`last_modified` when a stored row exists, or the incoming values otherwise (in the commit path the row is already deleted, see section 4.9).
 
 The write entry point `update()` has been retired: freshness now persists only
 through `TransactionManager.commit` (`scripts/rag/ingestion/transaction_commit.py`).

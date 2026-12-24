@@ -44,10 +44,10 @@ related:
   - The neighbor count is `top_k` capped at the extension maximum (4096); a larger `top_k` returns at most that many rows instead of failing.
   - The neighbor count applies before the joins, so a vector row whose chunk no longer exists shortens the result below `top_k`; this is not an error.
 - BM25: Uses `RagRepository.fts_search(query, top_k)` via FTS5.
-- Logs to the search log file: warnings for embedding failures and search degradation (count of `embed_failed` and retrieval-leg errors `fts_errors`).
+- Logs to the search log file: warnings for embedding failures and search degradation (count of `embed_failed` and retrieval-leg errors `vector_errors` and `fts_errors`).
 - If `db=None`, it processes with an empty result and a warning.
 
-> **Error handling**: Each retrieval leg catches the module-level `_LEG_ERRORS` tuple (`sqlite3.OperationalError`, `RuntimeError`, `ValueError`, `OverflowError`, `struct.error`) and degrades that leg; an exception outside that set propagates out of `SearchStage.run` as an ordinary uncaught error — the escape families are sqlite3 error classes that are not `OperationalError` (e.g. `sqlite3.DatabaseError`, `sqlite3.InterfaceError`), a `TypeError` from the embedding packing helper, and rag-layer exception classes that mix in no builtins of the declared set. `fts_errors` counts failed retrieval legs (vector or BM25), once per failed leg per query; `embed_failed` counts embedding failures. The diagnostics report `degraded` when either counter is positive, and the stage reports `degraded` with reason `search leg failure`, or `failure` with reason `all search legs failed` when every attempted leg failed. A failure in one query does not stop processing of remaining queries. Embedding acquisition failures are likewise swallowed individually (`return_exceptions=True`) and reflected only in the `SearchDiagnostics` counters; out-of-range or non-finite embedding elements are rejected at `get_embedding` and land in `embed_failed`.
+> **Error handling**: Each retrieval leg catches the module-level `_LEG_ERRORS` tuple (`sqlite3.OperationalError`, `RuntimeError`, `ValueError`, `OverflowError`, `struct.error`) and degrades that leg; an exception outside that set propagates out of `SearchStage.run` as an ordinary uncaught error — the escape families are sqlite3 error classes that are not `OperationalError` (e.g. `sqlite3.DatabaseError`, `sqlite3.InterfaceError`), a `TypeError` from the embedding packing helper, and rag-layer exception classes that mix in no builtins of the declared set. `vector_errors` counts failed vector legs and `fts_errors` counts failed BM25 legs, once per failed leg per query; `embed_failed` counts embedding failures. The diagnostics report `degraded` when any of the three is positive. Embedding failures alone leave the stage `success`; the stage reports `degraded` with reason `search leg failure`, or `failure` with reason `all search legs failed` when every attempted leg failed. A failure in one query does not stop processing of remaining queries. Embedding acquisition failures are likewise swallowed individually (`return_exceptions=True`) and reflected only in the `SearchDiagnostics` counters; out-of-range or non-finite embedding elements are rejected at `get_embedding` and land in `embed_failed`.
 
 
 ### 5.3 FusionStage
@@ -73,7 +73,7 @@ With `use_rrf=False`, a chunk seen in 3 queries scores the same as a chunk seen 
 
 **Observability:**
 - `get_diagnostics()["fusion_mode"]` returns `"rrf"` or `"dedup_only"`.
-- An INFO log is emitted when the stage runs in dedup-only mode.
+- The stage issues an INFO log in dedup-only mode, but it is currently not emitted (known gap: the logger has no handler).
 - Startup: a WARNING that `use_rrf=false` degrades retrieval quality and is for diagnostics only (`RagConfigValidator.validate()`, logged in `RagPipeline.__init__`).
 
 Note: No quantitative benchmark data (recall@k/precision@k or other metrics) comparing `use_rrf=True`/`False` exists in this repository, nor does any ADR document specific thresholds for when disabling RRF is acceptable. If RRF is disabled for latency reasons, measure the actual quality impact for your specific use case rather than relying on this qualitative warning alone.

@@ -68,7 +68,7 @@ A hybrid model combining replay and push, streaming events to the caller.
 
 **SSE Event IDs:** Each event frame includes `id:<seq>` where `seq` is the monotonic sequence number. This enables `EventSource`-based clients to auto-reconnect by sending the `Last-Event-ID` header.
 
-**Reconnection with `Last-Event-ID`:** `EventSource` clients resume by sending the `Last-Event-ID` header. The start position of a subscription is resolved by one rule, defined in [Subscribe Start Position](#subscribe-start-position): a non-zero `since_seq` first, then the resume position of the `consumer_id`, then `Last-Event-ID`, then the beginning of the retained history.
+**Reconnection with `Last-Event-ID`:** `EventSource` clients resume by sending the `Last-Event-ID` header. The start position of a subscription is resolved by one rule, defined in [Subscribe Start Position](#subscribe-start-position): a non-zero `since_seq` first, then the resume position of the `consumer_id`, then `Last-Event-ID`, then the beginning of the retained history (except for the resume position `1`, see that section).
 
 If `Last-Event-ID` exceeds the current max seq in SQLite, the server returns HTTP 412 Precondition Failed with the current max seq in the response body.
 
@@ -76,7 +76,7 @@ If the resolved start position (the first event the subscription would deliver) 
 
 **Phase 1 — Replay**: Upon connection, events matching the topic filter that follow the starting position are retrieved from SQLite in batches of the configured replay batch size, each batch continuing after the last event sent until a batch shorter than the batch size ends the phase, and output as `id:<seq>\ndata: {...}\n\n` SSE frames.
 
-**Phase 2 — Live Push**: After replay completion, the process subscribes to the internal `EventBroker` and streams new events published via `POST /publish` to the SSE stream in real-time.
+**Phase 2 — Live Push**: The process subscribes to the internal `EventBroker` before the replay starts, so events published during the replay are queued, and the queue can overflow during a long replay. After replay completion, it streams the queued and new events in real-time, discarding any whose `seq` the replay already sent.
 
 **Queue Overflow**: If the consumer is slow and the queue becomes full, the server disconnects the subscriber's SSE connection. The client must reconnect to `GET /subscribe` with its `consumer_id` (and optionally `since_seq`) to resume from where it left off; `GET /replay` is restricted to the operator role and is not a consumer reconnection path.
 
@@ -99,7 +99,7 @@ A subscription starts at one resolved position, the first event it delivers. Tha
 | `since_seq` omitted or `0`, no stored offset, `Last-Event-ID = L` | `L + 1` |
 | `since_seq` omitted or `0`, no stored offset, no header | `1` (the beginning of the retained history) |
 
-An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
+An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. Known gap: when the resume position is `1` (the event with `seq` 1 is unacknowledged), a `Last-Event-ID` header overrides it, so unacknowledged events up to that ID are skipped. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
 
 ### Consumer Identity Authorization
 
@@ -138,11 +138,11 @@ Optimistic locking on `dlq_at IS NULL` prevents duplicate promotion. If orphaned
 
 ## DLQ Reconciliation
 
-Alongside the sweep, the background loop runs a scheduled reconciliation pass that reports divergences between the SQLite DLQ state and the dead-letter directory. The sweep self-heals orphan files (`dlq_at IS NULL` with an existing `{event_id}.json`) by promoting the event — setting `dlq_at` and recording the generation request in the same transaction; an existing file with matching content completes without rewrite. A persistent generation failure for one event is metered, logged, recorded on its outbox row, and skipped; it does not block the other events in the same cycle. The following divergence cases require manual reconciliation:
+Alongside the sweep, the background loop runs a scheduled reconciliation pass that reports divergences between the SQLite DLQ state and the dead-letter directory. The sweep does not look at the directory: it promotes only events that meet the retry-limit condition, so an orphan file does not by itself cause a promotion. When the sweep promotes an event whose file already exists with matching content, the generation completes without rewrite. A persistent generation failure for one event is metered, logged, recorded on its outbox row, and skipped; it does not block the other events in the same cycle. The following divergence cases require manual reconciliation:
 
 ### Orphan Files (file exists, `dlq_at IS NULL`)
 
-Normally self-healed by the sweep. Reconciliation counts DLQ files that have no promoted SQLite row as `orphans` in its log line. If the sweep cannot promote (e.g. the file is corrupt), list remaining orphans and promote-or-delete them per policy.
+Not self-healed. Reconciliation counts DLQ files that have no promoted SQLite row as `orphans` in its log line. An orphan remains unless its event meets the sweep's retry-limit condition; list remaining orphans and resolve them manually per policy.
 
 ### Missing Files (row has `dlq_at IS NOT NULL`, `{event_id}.json` absent)
 
@@ -158,9 +158,9 @@ Reconciliation compares each DLQ file's fields against its authoritative SQLite 
 
 ### Corrupt Files (`{event_id}.json` present but unparseable JSON)
 
-Quarantine the file (rename to `*.corrupt`) and flag for manual review. Do not silently rewrite it.
+Reconciliation counts such a file as `mismatch` and does not rename it. Quarantine it manually (rename to `*.corrupt`) and flag it for review. Do not silently rewrite it.
 
-**Artifact lifecycle and recorded outcomes**: DLQ JSON files are derived artifacts that can be reconstructed from SQLite, and a requeue leaves the original file in place (see `eventbus_04_dlq_endpoint.md`); `events.dlq_at` and the `dlq_outbox` table are the authoritative DLQ state. A `dlq_outbox` row in `pending` or `failed` status is never deleted automatically. Reconciliation records its outcomes as the counts `orphans`, `mismatch`, and `interrupted_tmp` in the log line of its pass (not in `/health`) and by quarantining a corrupt file as `*.corrupt`; it deletes no derived artifact automatically.
+**Artifact lifecycle and recorded outcomes**: DLQ JSON files are derived artifacts that can be reconstructed from SQLite, and a requeue leaves the original file in place (see `eventbus_04_dlq_endpoint.md`); `events.dlq_at` and the `dlq_outbox` table are the authoritative DLQ state. A `dlq_outbox` row in `pending` or `failed` status is never deleted automatically. Reconciliation records its outcomes as the counts `orphans`, `mismatch`, and `interrupted_tmp` in the log line of its pass (not in `/health`); it renames or deletes no derived artifact automatically.
 
 **Scope boundary**: Reconciliation preserves the committed-first durability order (SQLite DLQ state plus its durable generation request) and does not alter the requeue transaction or the readiness definition.
 
@@ -179,7 +179,7 @@ Failure behavior of the other endpoints is in their reference documents above.
 | Duplicate `event_id` during `publish` (Idempotency skip) | 200 returned (existing `seq`), broker notification skipped |
 | Subscriber queue full | Subscriber disconnected; client must reconnect using its last committed offset |
 | DLQ file missing after promotion | Rebuild from SQLite via background reconciliation, or quarantine |
-| DLQ file corrupt after promotion | Quarantine (`*.corrupt`); manual review required |
+| DLQ file corrupt after promotion | Counted as `mismatch`; manual quarantine (`*.corrupt`) and review required |
 | DLQ artifact generation failure | Attempt recorded on the outbox row with exponential backoff; terminal `failed` after the configured attempt bound; reported through `/health` as a degraded reason with HTTP 503 (see `eventbus_10_health_endpoint.md`), logged, never blocks other events |
 
 ## Keywords

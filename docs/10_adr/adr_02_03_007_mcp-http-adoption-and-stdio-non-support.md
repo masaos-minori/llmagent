@@ -231,6 +231,7 @@ Not applicable
 ### Retry Policy
 
 - Retry target: HTTP 429/502/503/504 and transport-level request errors other than timeouts (for example, connection errors)
+- Write tools (`ALL_SIDE_EFFECTING_TOOLS`): only HTTP 429 and pre-send errors (`ConnectError`, `ProxyError`) are retried; 502/503/504 and other request errors raise `TransportError` immediately (ADR-004, fail-closed on writes)
 - Retry count: bounded
 - Backoff: increasing delay between attempts for retryable HTTP statuses (`scripts/shared/http_transport.py`)
 - Errors not retried: timeouts and other HTTP status codes
@@ -288,7 +289,7 @@ Not applicable (no Fallback exists; in particular, falling back to stdio is proh
 ## Implementation Notes
 
 - Each MCP server is an independent HTTP server process started through `MCPServer.run_http()`, which enforces loopback-only binding. Every server module attaches the Bearer-token authentication middleware through `attach_auth_middleware()` with its own `auth_token`: rag-pipeline-mcp uses `MCP_RAG_PIPELINE_AUTH_TOKEN` and mdq-mcp uses `MCP_MDQ_AUTH_TOKEN`, each resolved through the `${ENV:...}` reference in its own server config and refused when empty. The mdq-mcp middleware protects `/health`, `/v1/tools`, and `/v1/call_tool`; a tool call for a path denied by `allowed_dirs` is returned as a tool-level error result (HTTP 200 with `is_error`), per the MCP tool-error contract.
-- `HttpTransport.call()` posts to `/v1/call_tool` with a bounded retry for 429/502/503/504 and for transport request errors other than timeouts; timeouts and other HTTP status errors surface as `TransportError`.
+- `HttpTransport.call()` posts to `/v1/call_tool` with a bounded retry for 429/502/503/504 and for transport request errors other than timeouts (for write tools, only 429 and pre-send errors are retried); timeouts and other HTTP status errors surface as `TransportError`.
 - `ToolTransportInvoker.invoke()` applies the per-server Semaphore and records success or failure in `McpServerHealthRegistry`.
 - The security posture travels on the existing authenticated `/health` response.
 

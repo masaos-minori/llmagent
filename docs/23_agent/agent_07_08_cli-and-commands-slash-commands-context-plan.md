@@ -35,7 +35,7 @@ A group of commands for managing context information and history.
 
 | Command | Side Effect | Related State |
 |---|---|---|
-| `/context` | None | Displays history size, budget, system prompt, and workflow mode, and the token usage of Repository Context and Episodic Memory beside the system prompt, conversation, tool schemas, and response reserve (not yet implemented, SHARED-003) |
+| `/context` | None | Displays history size, budget, system prompt, token count or estimate, Repository Context status, and git state; per-category token usage of Repository Context and Episodic Memory beside the system prompt, conversation, tool schemas, and response reserve (not yet implemented, SHARED-003) |
 | `/compact` | LLM call (compression) | Immediately compresses history |
 
 ### Context Budget

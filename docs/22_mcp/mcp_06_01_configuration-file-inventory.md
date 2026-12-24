@@ -143,8 +143,8 @@ contract violation at config load: an explicit `0`, a negative value, or `None` 
 contract (`max_timeout_sec`, `max_output_kb`, `max_memory_mb`, `kill_grace_sec`), and an empty value on
 a field that requires one (`command_allowlist`, `shell_cwd_allowed_dirs`, `shell_path`). An empty value
 is allowed only for `default_cwd`, `execution_user`, `env_allowlist`, `env_denylist`,
-and `auth_token`; `auth_token` is resolved from the environment and an empty result still fails startup
-through the common `server.auth_token` check. A silent default is a policy bypass, which is what the
+and `auth_token`; `auth_token` is resolved from the environment and on an empty result `require_auth_token()`
+refuses to start the server, while the posture check `common.auth_token` reports a warning. A silent default is a policy bypass, which is what the
 absent-key-only rule closes.
 
 **Sandbox note:** `shell_sandbox_backend` in `config/shell_mcp_server.toml` is a plain config

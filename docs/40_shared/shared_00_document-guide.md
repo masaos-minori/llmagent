@@ -40,7 +40,7 @@ The entry point for the restructured `shared/` and `db/` layered documentation. 
 
 ## Purpose of This Document Set
 
-Documents the `shared/` layer (common types, configuration, logging, OTel, tool routing) and the `db/` layer (SQLite connection management, schema, store protocols, maintenance).
+Documents the `shared/` layer (common types, configuration, logging, OTel, tool routing) and the `db/` layer (SQLite connection management, schema, maintenance).
 
 ---
 

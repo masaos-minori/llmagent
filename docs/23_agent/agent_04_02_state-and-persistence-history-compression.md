@@ -119,9 +119,9 @@ compression are not available for extraction.
 
 Three token values are kept distinct:
 
-- **Measured**: an exact count, either the `usage.prompt_tokens` value the LLM reported for its last call (`last_input_tokens`) or the count returned by the `/tokenize` endpoint when `tokenize_url` is set.
-- **Estimated**: the category-aware estimate in `scripts/shared/token_estimation.py` (4.0 characters per token for text, 2.5 for serialized tool calls, 3.5 for `system` messages), used when no measured value exists.
-- **Compression decision value**: `HistoryManager.compress()` compares `count_tokens(history)`, called without a measured value, so the decision compares the estimate against `context_token_limit`, and only when the character limit is not already exceeded and `context_token_limit` is greater than 0. The measured value reaches `count_tokens()` only from `scripts/agent/services/context_view.py`, which passes the last LLM-reported input token count to build the `/context` view; its `token_is_exact` flag tells the two apart (Explicit in code — `scripts/agent/history.py`).
+- **Measured**: an exact count, either the input token count accumulated from the LLM `usage.prompt_tokens` values (`stat_input_tokens`, passed as `last_input_tokens`) or the count returned by the `/tokenize` endpoint when `tokenize_url` is set.
+- **Estimated**: the category-aware estimate in `scripts/shared/token_estimation.py` (4.0 characters per token for text, 2.5 for serialized tool calls, 3.5 for `system` messages), used for display when no measured value exists.
+- **Compression decision value**: `HistoryManager.compress()` compares only an exact `/tokenize` count against `context_token_limit`, and only when the character limit is not already exceeded and `context_token_limit` is greater than 0. Without an exact count (for example an empty `tokenize_url`) it records the fail-closed reason and reduces nothing. The `/context` view instead calls `count_tokens()` from `scripts/agent/services/context_view.py`, passing the input token count accumulated from the LLM `usage` values; its `token_is_exact` flag tells that value apart from the estimate (Explicit in code — `scripts/agent/history.py`).
 
 ### Data Classification
 

@@ -72,8 +72,8 @@ AgentREPL.run()
        → startup_mode="none": no subprocess spawn, no health check — server is disabled
     → [REPL loop]
     → tool call → ToolExecutor raw execute
-         → startup_mode="none" rejects immediately
-              with a "disabled" tool error, before health check or transport
+         → health gate, then startup_mode="none" rejects
+              with a "disabled" tool error, before lifecycle activation or transport
              → ensure_ready(server_key):
                   if _shutting_down: return immediately (shutdown guard)
                   if subprocess-mode and not running: start() [auto-restart on demand]

@@ -142,12 +142,12 @@ times out.
 ## `/context` Interpretation
 
 - **Remaining:** Distance to `context_char_limit` → trigger for compression.
-- **Token estimate:** Uses category-aware estimation (per-category ratios defined in `shared/token_estimation.py`).
+- **Token count / Token estimate:** `Token count` is shown when the LLM has reported `usage`; it is the input token count accumulated since the statistics were last reset, not the size of the next request. Otherwise `Token estimate` uses category-aware estimation (ratios in `shared/token_estimation.py`).
 - **Token limit:** Set to `disabled` if `context_token_limit` is not configured.
-- **Memory layer:** Set to `enabled (entries=N)` if `use_memory_layer=True`.
+- **Memory layer:** `/context` prints no memory line; use `/stats`.
 
 **Implementation Notes:**
-- The `/context` token estimate is always the category-aware estimate; the value returned by `/tokenize` is used only for the next turn's history-compression decision, not for display.
+- `/context` does not call `/tokenize`; the exact tokenizer count is used only by the history-compression and pre-send budget decisions.
 - The estimation ratios have a single source, `shared/token_estimation.py`; `agent/services/context_view.py` defines no local ratio constants.
 
 ## `/stats` Interpretation

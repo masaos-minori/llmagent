@@ -38,7 +38,7 @@ Current values are owned by `config/chunk_splitter.toml`. `md_index_enable` enab
 
 ### 3.1.2 Chunking Parameters (Shared with crawler)
 
-`min_chunk` and `max_chunk` bound chunk size in characters: text exceeding `max_chunk` is split, except on the English sentence path, where a single sentence longer than `max_chunk` is kept whole, so a sentence-derived chunk may exceed `max_chunk` (the second exemption alongside the heading exemption stated in 3.1.1). A chunk that ends up shorter than `min_chunk` is treated as noise — dropped by the English path, including sentence-derived chunks after merging on the stripped length, and by the heading path, retained by the Japanese merge (see the Japanese oversized-sentence rule below). In the Japanese merge, retention holds only when at least one chunk already exists: when no chunk exists yet, the final-buffer item is recorded as a discard. The `min_chunk` discard is measured on the **post-filter (stopword-stripped) string length** — the same basis the code uses — even though the stored `content` keeps every word. On the code path the discarded characters are the dropped items themselves, the sum of the dropped item lengths, not a length net of inserted separators. `chunk_overlap` prepends that many trailing characters of the previous chunk to the next (zero disables it); it applies to the code merge, the English paragraph merge and the Japanese merge, not between pieces of the English sentence split. `en_stopwords` and `ja_stop_pos` (Sudachi part-of-speech categories) define the stopwords considered for that discard measurement; they are **not** removed from the stored `content`; see [rag_05_01-configuration-reference.md](rag_05_01-configuration-reference.md).
+`min_chunk` and `max_chunk` bound chunk size in characters: text exceeding `max_chunk` is split, except on the English sentence path, where a single sentence longer than `max_chunk` is kept whole, so a sentence-derived chunk may exceed `max_chunk` (the second exemption alongside the heading exemption stated in 3.1.1). Known gaps on the code path: an oversized block is left unsplit when the preceding buffer is already at least `min_chunk`, and a buffer shorter than `min_chunk` is dropped without a discard record when the next block does not fit with it. A chunk that ends up shorter than `min_chunk` is treated as noise — dropped by the English path, including sentence-derived chunks after merging on the stripped length, and by the heading path, retained by the Japanese merge (see the Japanese oversized-sentence rule below). In the Japanese merge, retention holds only when at least one chunk already exists: when no chunk exists yet, the final-buffer item is recorded as a discard. The `min_chunk` discard is measured on the **post-filter (stopword-stripped) string length** — the same basis the code uses — even though the stored `content` keeps every word. On the code path the discarded characters are the dropped items themselves, the sum of the dropped item lengths, not a length net of inserted separators. `chunk_overlap` prepends that many trailing characters of the previous chunk to the next (zero disables it); it applies to the code merge, the English paragraph merge and the Japanese merge, not between pieces of the English sentence split. `en_stopwords` is used only for that English-path discard measurement; `ja_stop_pos` (Sudachi part-of-speech categories) filters the Japanese `normalized_content` and is not used for the discard decision. Neither removes anything from the stored `content`; see [rag_05_01-configuration-reference.md](rag_05_01-configuration-reference.md).
 
 ### 3.1.3 Markdown Source Detection Behavior
 
@@ -115,8 +115,9 @@ See `read_crawl_json()` and its `_validate_*` helper functions in
 classification/validator mapping.
 
 Crawl artifacts do not carry `normalized_content` / `chunk_index` / `source_file` /
-`chunk_type` / `chunking_strategy` as input keys — `read_crawl_json()` sets these
-internally rather than reading them: `chunking_strategy="text"`,
+`chunk_type` / `chunking_strategy` as input keys — `read_crawl_json()` returns a
+`CrawlDocument` without these fields, and `_crawl_to_chunk_document()`
+(`scripts/rag/ingestion/chunk_splitter.py`) sets placeholders: `chunking_strategy="text"`,
 `normalized_content=None`, `chunk_index=0`, `source_file=""`, `chunk_type=""` (these
 crawl-stage values do not exist yet).
 
@@ -147,7 +148,7 @@ There is exactly one cross-field validation rule among the crawl/chunk artifact 
 For the file-level-failure, existing-chunks and Sudachi-tokenization-error cases, see
 [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)'s
 "ChunkSplitter" section. There is no try/except at the chunk level: a
-`TokenizationError` propagates to the per-file catch in `process_all`
+`TokenizationError` propagates to the per-file catch in `_iter_file_outcomes` (used by `run_all` and `process_all`)
 (`scripts/rag/ingestion/chunk_splitter.py`), aborting the **entire file**, not one chunk.
 
 ### 3.6 Logging

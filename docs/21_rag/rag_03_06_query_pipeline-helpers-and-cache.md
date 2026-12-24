@@ -39,15 +39,15 @@ For the status of the semantic cache feature, see the Semantic Cache section of 
 
 ### 7.1 RagRepository (`scripts/rag/repository.py`)
 
-Owns all SQL for retrieval. For observability, logs `query` / `fts_query` / `top_k` / `elapsed_ms` for every call. KNN search runs via `sqlite-vec` (`RagRepository.vector_search`) and BM25 search via FTS5 (`RagRepository.fts_search`), the two methods `SearchStage` invokes; `RagRepository.fts_search` raises `sqlite3.OperationalError` on FTS syntax errors, which the retrieval leg handles per leg. See `scripts/rag/repository.py` for signatures.
+Owns all SQL for retrieval. It issues `INFO` records with `query` / `fts_query` / `top_k` / `elapsed_ms`, but they are currently not emitted (known gap: its logger has no handler and the server configures none). KNN search runs via `sqlite-vec` (`RagRepository.vector_search`) and BM25 search via FTS5 (`RagRepository.fts_search`), the two methods `SearchStage` invokes; `RagRepository.fts_search` raises `sqlite3.OperationalError` on FTS syntax errors, which the retrieval leg handles per leg. See `scripts/rag/repository.py` for signatures.
 
 **Japanese FTS5 Tokenization:**
 
-The FTS5 query token limit is defined by `_MAX_FTS_TOKENS`, and Japanese tokens use Sudachi part-of-speech categories (`{"Noun", "Verb", "Adjective"}`, excluding particles and auxiliary verbs). Non-Japanese text is tokenized into runs of letters and digits of any script (accented Latin, Cyrillic, and Hangul included); an underscore or other punctuation separates tokens, matching how the `unicode61` index tokenizer splits text. Every token is double-quoted and the tokens are combined with OR, so a chunk matching any subset of the terms is returned and ranked by BM25 (chunks with more and rarer matched terms rank higher); `AND`/`OR`/`NOT`/`NEAR` in the user text act as literals, never operators. Tokens beyond the limit are dropped and the construction is logged at info level (original and used token counts, plus a truncated flag) on every call; FTS5 metacharacters (double quotes) and whitespace are removed from each token, and empty tokens are discarded. If no valid token remains, the builder returns an empty string and the search returns no hits without running a query. There is no recorded rationale or load-test data for the limit; it is a heuristic.
+The FTS5 query token limit is defined by `_MAX_FTS_TOKENS`, and Japanese tokens use Sudachi part-of-speech categories (noun, verb, and adjective, written with their Japanese names in the code; particles and auxiliary verbs are excluded). Non-Japanese text is tokenized into runs of letters and digits of any script (accented Latin, Cyrillic, and Hangul included); an underscore or other punctuation separates tokens, matching how the `unicode61` index tokenizer splits text. Every token is double-quoted and the tokens are combined with OR, so a chunk matching any subset of the terms is returned and ranked by BM25 (chunks with more and rarer matched terms rank higher); `AND`/`OR`/`NOT`/`NEAR` in the user text act as literals, never operators. Tokens beyond the limit are dropped and the construction issues an info-level record (original and used token counts, plus a truncated flag; currently not emitted, see above) on every call; FTS5 metacharacters (double quotes) and whitespace are removed from each token, and empty tokens are discarded. If no valid token remains, the builder returns an empty string and the search returns no hits without running a query. There is no recorded rationale or load-test data for the limit; it is a heuristic.
 
 **Sudachi Lazy Loading:**
 
-Sudachi is loaded upon first use (dictionary `core`, SplitMode `C`). `tokenize_pos_filter(text, keep_pos)` keeps only tokens whose part of speech is in `keep_pos`; it raises `RuntimeError` if tokenization fails.
+Sudachi is loaded upon first use (SplitMode `C`; the dictionary comes from `resolve_sudachi_dict_path()`: an explicit argument, then `LLMAGENT_SUDACHI_DICT`, then the compiled-build default, then `core` for development). `tokenize_pos_filter(text, keep_pos)` keeps only tokens whose part of speech is in `keep_pos`; it raises `RuntimeError` if tokenization fails.
 
 **Deduplication:** `deduplicate_chunks(hits, max_per_doc)` limits hits per unique URL; its input must already be sorted in descending relevance.
 
@@ -65,7 +65,7 @@ The in-process HTTP calls in this module (`RagLLM._call_llm`, `get_embedding`) p
 
 ### 7.4 PipelineRunResult (`scripts/rag/stage.py`)
 
-Returned by `RagPipeline.run()`. Its fields are defined by the dataclass in `scripts/rag/stage.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)); the result origin (`result_source`) is carried by `SearchDiagnostics`, described in [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md). The `augment_result` field carries the raw-chunk block the `AugmentStage` produced during the same `run()`, and `RagPipeline.augment()` reads it for the raw-chunk fallback.
+Returned by `RagPipeline.run()`. Its fields are defined by the dataclass in `scripts/rag/stage.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)). The `augment_result` field carries the raw-chunk block the `AugmentStage` produced during the same `run()`, and `RagPipeline.augment()` reads it for the raw-chunk fallback.
 
 ## Keywords
 

@@ -45,7 +45,7 @@ Operations:
 
 - Availability: `rag_run_pipeline` and `rag_debug_pipeline` are disabled with reason `"embed_url is not configured"` when `embed_url` is empty; `/v1/call_tool` rejects them with `Tool disabled: <reason>`.
 - `/health`: `dependencies.embed_url` is `"not configured"` (embedding URL unset), `"unreachable"` (embedding URL configured but the reachability probe fails), or `dependencies.config` is `"check failed"` (degraded, HTTP 503); otherwise `ok`.
-- Logs: `<log_dir>/rag-mcp.log` in the log directory. Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call, appended through the audit client, which stamps `service` as `rag_pipeline` for this server; `target_id` is the requested `url` for `rag_delete_document`, empty otherwise; a disabled-tool rejection returns before the audit call and writes no record), Layer3 none. No dedicated audit log.
+- Logs: `<log_dir>/rag-mcp.log` in the log directory. Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call, appended through the audit client, which stamps `service` as `rag_pipeline` for this server; `target_id` is the requested `url` for `rag_delete_document`, empty otherwise; a disabled-tool rejection is also recorded once, with `outcome` `rejected` and `error_code` `tool_disabled`), Layer3 none. No dedicated audit log.
 
 ---
 

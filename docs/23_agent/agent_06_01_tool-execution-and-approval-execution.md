@@ -103,7 +103,6 @@ Repeated selection of tools returning the same server-unavailable hint within on
 
 ## Known Limitations
 
-- Structurally invalid schemas from MCP servers may raise `jsonschema.SchemaError`, which `_check_type_validation()` does not catch.
 - A result whose `tool_call_id` is empty can only be paired positionally: it is matched to the batch entry lacking an id in declared order.
 
 ## Keywords

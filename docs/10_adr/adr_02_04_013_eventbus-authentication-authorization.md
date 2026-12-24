@@ -239,7 +239,7 @@ Not applicable — a rejected request MUST be reported as rejected, not silently
 
 ## Data Ownership and Persistence
 
-There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. In the current implementation each audit record is one structured JSON line emitted per call through the EventBus process logger (`scripts/eventbus/audit.py`); it is an operational log record, not EventBus data (ADR-006 INV-18), and INV-05's requirement for no secret logging covers it. The Audit Writer boundary of ADR-018 is not implemented and does not change how these records are produced.
+There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. In the current implementation each audit record is one structured JSON line emitted per call through the EventBus process logger (`scripts/eventbus/audit.py`); it is an operational log record, not EventBus data (ADR-006 INV-18), and INV-05's requirement for no secret logging covers it. The Audit Writer of ADR-018 is implemented, but EventBus does not write through it.
 
 ## Verification
 
@@ -269,7 +269,7 @@ There is no persistent authorization database: this ADR governs a control-flow a
 | No-op detected: `changed: false` when config unchanged | Decision Details #12 (no-op case) | Integration | Yes | `tests/eventbus/test_admin_topics_authorization.py::TestAdminGating::test_response_changed_false_when_noop` |
 | Audit emitted on effective change | INV-05 | Integration | Yes | `tests/eventbus/test_admin_topics_authorization.py::TestAdminGating::test_audit_emitted_on_effective_change` |
 | Audit not emitted on no-op | INV-05 | Integration | Yes | `tests/eventbus/test_admin_topics_authorization.py::TestAdminGating::test_audit_not_emitted_on_noop` |
-| An expired grant is still honored while the sweep cycle fails, revoked by the next successful cycle, and the sweep-failure health tiers hold | Decision Details #19 | Integration | Yes | `tests/eventbus/test_authz_generation_ttl.py::TestExpiredGrantUnderSweepFailure`, `tests/eventbus/test_eventbus_health.py::test_health_503_when_sweep_cycle_failed` |
+| An expired grant is still honored while the sweep cycle fails, revoked by the next successful cycle, and the sweep-failure health tiers hold | Decision Details #19 | Integration | Yes | `tests/eventbus/test_authz_generation_ttl.py::TestExpiredGrantUnderSweepFailure`, `tests/eventbus/test_eventbus_health.py::TestAuthzSweepHealth::test_health_503_when_sweep_cycle_failed` |
 
 ## Implementation Notes
 

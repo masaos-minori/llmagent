@@ -35,7 +35,7 @@ of the error names only the keys proven to be missing.
 
 | Error | Action |
 |---|---|
-| Sudachi tokenization error | `TokenizationError` propagates to `process_all()`; the entire file is aborted; `ERROR` (with traceback); continue to next file |
+| Sudachi tokenization error | `TokenizationError` propagates to the per-file catch in `_iter_file_outcomes()`; the entire file is aborted; `ERROR` (with traceback); continue to next file |
 | Failure at file level | `ERROR` (with traceback); continue to next file |
 | Existing chunks | Skip unless `--force` is specified |
 | Size-rule discard (content below `min_chunk`) | Not an error; emits a per-file `WARNING` (zero chunks) or `INFO` (kept + discarded) discard summary with `discard_reason="below_min_chunk"`; continue to next file |
@@ -59,9 +59,11 @@ continues to the next file, so a single bad source never stops the rest of the b
 failure maps to a fixed reason:
 
 - Write/publish `OSError` → `STORAGE_FAILED`
-- `ChunkFormatError` → `PARSE_FAILED`
+- `ChunkFormatError` → `PARSE_FAILED` (except when reading the source crawl JSON, below)
 - `PipelineValidationError` → `VALIDATION_FAILED`
 - `TokenizationError` and any other exception → `UNEXPECTED_FAILURE`
+
+**Known gap:** an unreadable or invalid crawl JSON does not fail the run. `_read_source_data()` catches `ChunkFormatError`, logs an `ERROR`, and the file is counted as `skipped`, so the exit code stays `0`.
 
 ## Pipeline Utils — Artifact Validation (`read_crawl_json()` / `read_chunk_json()`)
 
@@ -87,7 +89,7 @@ either reader.
 | A generation fails validation before activation (`validate_generation`: manifest unreadable or mismatched, missing file, hash mismatch, count mismatch, non-contiguous `chunk_index`) | `ChunkFormatError` |
 | Crawl artifact only: `content` is empty and `code_blocks` is also empty (cross-field rule) | `ChunkFormatError` |
 
-The `.error.json` sidecar a failed chunk writes carries the canonical envelope keys, including `artifact_type`, and `chunk_index` as an integer.
+The `.error.json` sidecar a failed chunk writes carries `schema_version`, `artifact_type`, `created_by`, `failure_reason`, `detail` and `timestamp` (no `generation_id`), plus `url`, `chunk_index` (an integer) and `source_file` when the payload is readable, or an `error` note when it is not.
 
 **Catch guidance**: Callers should catch `ChunkFormatError` specifically, not the broader `RagLayerError` base class (see Catch-site pattern below).
 
@@ -128,10 +130,10 @@ The RAG-layer error classes, including `RagRerankError` and `RagPipelineError`, 
 | Error | Action |
 |---|---|
 | Embedding API failure | Retry with exponential backoff up to `embed_retry` |
-| Retry limit reached (single chunk) | `WARNING`; skip chunk; continue |
-| Whitespace-only chunk content | No embed request attempted; `WARNING`; skip chunk; route the file as a validation failure (not counted in the embedding-failure totals) |
+| Retry limit reached (single chunk) | `WARNING`; the whole URL group fails: nothing is committed and all its chunk files move to `failed/` |
+| Whitespace-only chunk content | No embed request attempted; `WARNING`; validation failure (not counted in the embedding-failure totals); the whole URL group is not committed and moves to `failed/` |
 | Invalid `lang` value | `ValueError`; skip URL group; `ERROR` (with traceback) |
-| Invalid `fetched_at` (incoming or stored) | `ETagManager._is_stale_update()` raises `InvalidIncomingTimestampError` (invalid incoming `fetched_at`) or `InvalidStoredTimestampError` (invalid stored `fetched_at`) — both subclass `ValueError`; the message text (`Invalid incoming timestamp: {value}` vs `Invalid stored timestamp: {value}`) distinguishes the two at the call site. Uncaught at the call site (`RagIngester.ingest_url_group()`), it propagates to the same catch-all as "Invalid `lang` value" above: skip URL group; `ERROR` (with traceback). See [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9.1](rag_02_06_ingestion_pipeline-supporting-components.md#491-freshness-comparison-edge-cases-and-error-handling). |
+| Invalid `fetched_at` (incoming or stored) | `ETagManager._parse_incoming()` or `DocumentManager._stale_candidate()` raises `InvalidIncomingTimestampError` (invalid incoming `fetched_at`); `ETagManager._is_stale_update()` or `_stale_candidate()` raises `InvalidStoredTimestampError` (invalid stored `fetched_at`) — both subclass `ValueError`; the message text (`Invalid incoming timestamp: {value}` vs `Invalid stored timestamp: {value}`) distinguishes the two at the call site. Uncaught at the call site (`RagIngester.ingest_url_group()`), it propagates to the same catch-all as "Invalid `lang` value" above: skip URL group; `ERROR` (with traceback). See [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9.1](rag_02_06_ingestion_pipeline-supporting-components.md#491-freshness-comparison-edge-cases-and-error-handling). |
 | `sqlite3.Error` during URL group processing (caught by `_process_url_groups()`) | Skip URL group; `ERROR` (with traceback); continue with remaining groups; `check_consistency` still runs after the batch |
 | `.error.json` sidecar write failure for a failed chunk (`OSError` during routing) | `WARNING`; the failure text is reported on the per-file routing result and the journal's optional field; the file still moves to `failed/`; routing continues; the process exit status is unchanged |
 

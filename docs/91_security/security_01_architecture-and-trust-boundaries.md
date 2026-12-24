@@ -41,8 +41,9 @@ This document is the cross-cutting security architecture overview for the projec
 
 ```
 Agent -> LLM -> MCP -> target resource
-      \-> EventBus client (Publisher/Consumer role) -> EventBus process -> SQLite / SSE delivery
       \-> RAG ingestion path -> vector store
+
+External client (Publisher/Consumer role) -> EventBus process -> SQLite / SSE delivery
 ```
 
 Three primary boundary crossings exist:
@@ -83,7 +84,7 @@ The threat model covers the following threat vectors:
 | MCP Server | Transport | AuthN | AuthZ | Notes |
 |---|---|---|---|---|
 | file-read | HTTP | Bearer token (required) | `allowed_dirs` allowlist | Read-only; path allowlist enforced |
-| file-write | HTTP | Bearer token (required) | `allowed_dirs` allowlist + approval | Write tools are `WRITE_SAFE` but carry a `medium` rule, so they require a `y/N` approval |
+| file-write | HTTP | Bearer token (required) | `allowed_dirs` allowlist | `write_file` / `edit_file` / `create_directory` / `move_file` are `WRITE_SAFE`, which resolves to no risk, so they run without approval |
 | file-delete | HTTP | Bearer token (required) | `allowed_dirs` allowlist + approval | Delete requires approval |
 | shell | HTTP | Bearer token (required) | Command allowlist + approval | `command_allowlist` restricts executable commands |
 | git | HTTP | Bearer token (required) | `allowed_repo_paths` + approval | `git_checkout`/`git_pull`/`git_push` require full-word `yes` approval; `git_add`/`git_commit` have no prompt by default; protected branches enforced |
@@ -189,7 +190,7 @@ Prompt injection responsibility is distributed across layers:
 | MCP server degraded | Capability degraded | Operator intervention required |
 | Workflow schema missing | Agent startup fails | Run `bash deploy/init_db.sh` |
 | Workflow definition invalid | Agent startup fails | Fix JSON per validation error |
-| Embedding service unreachable at startup | Startup aborts with FATAL | Restore embed-llm, then restart the Agent |
+| Embedding service unreachable at startup | Startup logs a warning and continues; affected searches fall back to FTS | Restore embed-llm |
 | Embedding service down at runtime | Affected searches fall back to FTS; the memory layer becomes degraded when its circuit opens | Restart embed-llm service |
 | Memory layer circuit open | Memory degraded | Wait for cooldown, then verify |
 | Database corruption | Data loss risk | Restore from backup |
@@ -242,7 +243,7 @@ When embedding is unavailable: existing documents remain searchable via FTS, new
 | degraded | `circuit_open=True` | Circuit breaker open, skip embedding |
 | hybrid | Normal operation | Full embedding + vector search |
 
-Degraded conditions: `circuit_open=True` after more than `failure_threshold` consecutive failures; `half_open_cooldown_sec` elapsed since last UNAVAILABLE state; one request allowed through HALF_OPEN state to test recovery.
+Degraded condition: the embedding client's circuit opens when consecutive failures reach `circuit_open_after` (default 3) and resets automatically once `circuit_reset_sec` (default 60 seconds) has elapsed; this breaker has no half-open probe state.
 
 ### Maintenance run approval and cancellation
 
@@ -267,7 +268,7 @@ Maintenance runs are recorded as jobs, and approval is a property of the operati
 | Shell Execution | shell-mcp | shell-mcp degraded / unavailable |
 | Document Retrieval | rag-pipeline-mcp (+ embed-llm) | embed-llm down / rag-pipeline-mcp unavailable |
 | GitHub Operations | github-mcp | github-mcp degraded / unavailable |
-| Memory Search | Agent memory store (embed-llm; required at startup when `embed_url` is set) | embed-llm unreachable at startup: FATAL; down at runtime: per-search FTS fallback, degraded when the circuit opens |
+| Memory Search | Agent memory store (embed-llm; optional) | embed-llm unreachable at startup: warning, startup continues; down at runtime: per-search FTS fallback, degraded when the circuit opens |
 
 *Source: `agent/startup.py`*
 

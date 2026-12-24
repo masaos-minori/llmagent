@@ -62,7 +62,7 @@ Target sequence: detect and classify → preserve the damaged database → locat
 
 **Current implementation status against this sequence** (`db/recovery.py::_restore_from_backup`, with the staging steps in `db/recovery_restore.py::_stage_restore` and activation in `db/recovery.py::_activate_candidate`):
 
-- The damaged database IS preserved (`shutil.copy2` to a timestamped `_corrupt_` archive) on all recovery paths, including the no-backup path where `_run_integrity_check()` returns a failed-but-parseable result.
+- The damaged database is preserved (`shutil.copy2` to a timestamped `_corrupt_` archive) only when a verified backup is staged for restore. The `no_backup`, `bad_backup`, and `backup_wrong_domain` results return before that step and make no copy (known gap against the target sequence): copy the database file and its `-wal`/`-shm` sidecars by hand before acting on such a result.
 - Backup integrity IS verified before use (`_run_integrity_check(backup, target)`). A corrupted backup is detected and rejected.
 - Restoration IS atomic and verifies before activating: `_stage_restore()` copies the backup and its `-wal`/`-shm` sidecars to a temporary candidate location, `_verify_candidate()` runs `_run_integrity_check` and `_run_logical_verification` on the staged candidate, and only a fully verified candidate is activated by a single atomic `os.replace` of the database plus a move of each staged sidecar that still exists to its final full-filename location (`<db>.sqlite-wal` / `<db>.sqlite-shm`); a `-wal`/`-shm` already consumed by candidate-side WAL recovery during verification is skipped, its content having been replayed into the candidate being activated. A candidate that fails verification is never activated: sidecars already quarantined by staging are moved back to the database directory (whole-unit restore), the live database is untouched, and the result reports `active_db_state="preserved_original"`. A mid-staging failure raises for `_restore_from_backup()`'s `OSError` handler, which cleans up the half-written temp files, restores any quarantined sidecars, and preserves the archive.
 - The restored database IS reopened and re-verified before success is reported (`_run_integrity_check(db_path, target)` followed by the logical re-check in `_post_restore_failure()`).
@@ -73,7 +73,7 @@ Target sequence: detect and classify → preserve the damaged database → locat
 
 ### 9.5a Automated vs. operator-only breakdown
 
-`check_rag_consistency()` / `check_session_consistency()` run automatically after a restore and check FTS index health and chunk-to-FTS referential integrity (RAG), table existence and orphaned messages / memory links (Session); both domains verify read-only. The logical-verification stage only **recommends** repair and never performs it. Repair is operator-triggered: `/session rag-rebuild-fts`, `/session rag-prune-vec` (removes the orphan `chunks_vec` rows), or manual session data repair. Each run is recorded as a job, so the operator reads whether it was verified with `/jobs status <id>`.
+`check_rag_consistency()` / `check_session_consistency()` run automatically after a restore and check FTS index health and chunk-to-FTS referential integrity (RAG), the schema fingerprint, orphaned messages, and the episodic FTS, vector, relation, and value checks (Session); both domains verify read-only. The logical-verification stage only **recommends** repair and never performs it. Repair is operator-triggered: `/session rag-rebuild-fts`, `/session rag-prune-vec` (removes the orphan `chunks_vec` rows), or manual session data repair. Each run is recorded as a job, so the operator reads whether it was verified with `/jobs status <id>`.
 
 ### 9.6 Dry Run contract
 
@@ -82,11 +82,11 @@ Target sequence: detect and classify → preserve the damaged database → locat
 
 ### 9.7 Persistence-domain policy
 
-This document owns recovery procedures, failure classification, and runbooks; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link. Recovery policy differs by data ownership; `recover_corruption()` supports multiple targets via the `target` parameter. See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) Decision Details #20 for the canonical physical-recovery policy across the four platform databases in the scope [db_08](db_08_active_databases.md) defines. See ADR-008's Recovery Policy Matrix for the full per-domain policy comparison, including its `audit.sqlite` column for the seventh store. The audit store is named there as part of the approved decision set (ADR-018); its operator resolution runbook is owned by [db_10](db_10_audit_store.md), and its restoration follows the sequence above as the audit path applies it, described in §9.5. Physical integrity verification of a copy before acceptance is the point INV-14 covers for this store: the copy's identity row, whole hash chain, and every stream head are compared with the live store, and the installation marker rule is not used, because a copy is never treated as a live store. A copy that fails any step is never accepted, so a refused run writes nothing.
+This document owns recovery procedures, failure classification, and runbooks; the SQLite-store inventory and its six per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link. Recovery policy differs by data ownership; `recover_corruption()` supports multiple targets via the `target` parameter. See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) Decision Details #20 for the canonical physical-recovery policy across the four platform databases in the scope [db_08](db_08_active_databases.md) defines. See ADR-008's Recovery Policy Matrix for the full per-domain policy comparison, including its `audit.sqlite` column for the seventh store. The audit store is named there as part of the approved decision set (ADR-018); its operator resolution runbook is owned by [db_10](db_10_audit_store.md), and its restoration follows the sequence above as the audit path applies it, described in §9.5. Physical integrity verification of a copy before acceptance is the point INV-14 covers for this store: the copy's identity row, whole hash chain, and every stream head are compared with the live store, and the installation marker rule is not used, because a copy is never treated as a live store. A copy that fails any step is never accepted, so a refused run writes nothing.
 
 - **Reconstructable derived data** (RAG full-text/vector indexes): authoritative source is the `chunks` table. `RagMaintenanceService`'s consistency check and rebuild operations reconstruct these indexes independently of `recover_corruption()`. Post-restoration logical verification (`check_rag_consistency()`) runs automatically after recovery and reports FTS/index inconsistencies as operator-only recommendations (see §9.5).
 - **Session data**: covered by `recover_corruption(target='session')`. Backup restoration is performed for this domain only inside an operator-initiated `recover_corruption()` call (ADR-008); it is never triggered automatically. Post-restoration logical verification (`check_session_consistency()`) runs automatically after recovery and reports orphaned records as operator-only recommendations (see §9.5).
-- **RAG data**: covered by `recover_corruption(target='rag')` (default). Backup restoration is performed for this domain only inside an operator-initiated `recover_corruption()` call (ADR-008); it is never triggered automatically. Post-restoration logical verification (`check_rag_consistency()`) runs automatically after recovery and reports FTS/index inconsistencies as operator-only recommendations (see §9.5).
+- **RAG data**: covered by `recover_corruption(target='rag')` (default). No CLI command reaches it (`/session recover` targets the session database only, and `RagMaintenanceService.recover()` has no caller), so the operator calls `recover_corruption()` from Python with a `build_db_config()` result and a backup path. Backup restoration is performed for this domain only inside an operator-initiated `recover_corruption()` call (ADR-008); it is never triggered automatically. Post-restoration logical verification (`check_rag_consistency()`) runs automatically after recovery and reports FTS/index inconsistencies as operator-only recommendations (see §9.5).
 - **Workflow data** (`workflow.sqlite`): has **no automatic physical-corruption recovery path**. Calling `recover_corruption(target='workflow')` returns `no_recovery_allowed` (ADR-008 Decision Details #20). The operator's manual restoration from a rotation archive is described in [db_06](db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive).
 - **Event delivery state** (`eventbus.sqlite`): has **no corruption-recovery path**, but **is included in backup rotation**. Calling `recover_corruption(target='eventbus')` returns `unsupported_target` (eventbus is not an Agent-side target); `rotate_all_dbs()` archives the rag, session, and workflow databases and the EventBus-owned tool archives `eventbus.sqlite` (`python -m eventbus.db_tools rotate`), but no automated *restoration* path consumes that archive for this domain (ADR-008 Decision Details #20).
 
@@ -119,7 +119,7 @@ Busy/locked `sqlite3.OperationalError` waits automatically via `PRAGMA busy_time
 
 ## 11. DB Recreation Procedure
 
-Schema changes require DB recreation — a migration feature does not exist. Automatic migration and version stamping are not supported for any domain: a database whose shape does not match the current canonical schema by the shared fingerprint is never repaired in place, stamped, or rewritten. It must be archived (step 1) before it is removed (step 2), then recreated from the current schema (step 3). **Step 1: Archive** — execute `rotate_all_dbs()` to archive the rag, session, and workflow databases and `python -m eventbus.db_tools rotate` to archive `eventbus.sqlite`. **Step 2: Delete** — manually delete DB files; paths are resolved from `agent.toml` `rag_db_path`/`session_db_path`/`workflow_db_path` keys (`db/config.py::DbConfig`); the `eventbus.sqlite` path is the `db_path` of `config/eventbus.toml`, and `deploy/init_db.sh` recreates it through `python -m eventbus.db_tools ensure`, so include that file if deleting; for `mdq.sqlite` the delete step also covers its `-wal`/`-shm` sidecars, which are quarantined before the file is removed **Step 3: Recreate** — execute `create_schema()` to initialize empty DBs. 
+Schema changes require DB recreation — a migration feature does not exist. Automatic migration and version stamping are not supported for any domain: a database whose shape does not match the current canonical schema by the shared fingerprint is never repaired in place, stamped, or rewritten. It must be archived (step 1) before it is removed (step 2), then recreated from the current schema (step 3). **Step 1: Archive** — execute `rotate_all_dbs()` to archive the rag, session, and workflow databases and `python -m eventbus.db_tools rotate` to archive `eventbus.sqlite` (for a shape-mismatched file it keeps the copy but exits non-zero; confirm that `PRAGMA integrity_check` on the copy reports `ok`). **Step 2: Delete** — manually delete DB files; paths are resolved from `agent.toml` `rag_db_path`/`session_db_path`/`workflow_db_path` keys (`db/config.py::DbConfig`); the `eventbus.sqlite` path is the `db_path` of `config/eventbus.toml`, and `deploy/init_db.sh` recreates it through `python -m eventbus.db_tools ensure`, so include that file if deleting; for `mdq.sqlite` the delete step also covers its `-wal`/`-shm` sidecars, which are quarantined before the file is removed **Step 3: Recreate** — execute `create_schema()` to initialize empty DBs. 
 
 **Important notes:** 
 - Recreated DBs are empty — existing records are not automatically migrated.
@@ -141,12 +141,14 @@ To see which schema a database has without changing it, open the file read-only 
 sqlite3 "file:<workflow_db_path>?mode=ro" \
   "SELECT group_concat(name) FROM sqlite_master WHERE type='table';"
 
-# eventbus.sqlite: column names of its four tables
+# eventbus.sqlite: column names of its six tables
 sqlite3 "file:<eventbus db_path from config/eventbus.toml>?mode=ro" \
   "SELECT group_concat(name) FROM pragma_table_info('events');
    SELECT group_concat(name) FROM pragma_table_info('consumer_delivery');
    SELECT group_concat(name) FROM pragma_table_info('consumer_offsets');
-   SELECT group_concat(name) FROM pragma_table_info('dlq_outbox');"
+   SELECT group_concat(name) FROM pragma_table_info('dlq_outbox');
+   SELECT group_concat(name) FROM pragma_table_info('retention_participants');
+   SELECT group_concat(name) FROM pragma_table_info('retention_state');"
 
 # mdq.sqlite: first column of the chunk table
 sqlite3 "file:<mdq_db_path>?mode=ro" \
@@ -170,15 +172,15 @@ A recovery drill exercises the restore path for each persistence domain without 
 Run the full sweep across the three Agent-side domains:
 
 ```bash
-scripts/db/recovery_drill.py --domain all
+PYTHONPATH=scripts uv run python scripts/db/recovery_drill.py --domain all
 ```
 
 Drill a single domain:
 
 ```bash
-scripts/db/recovery_drill.py --domain workflow
-scripts/db/recovery_drill.py --domain rag
-scripts/db/recovery_drill.py --domain session
+PYTHONPATH=scripts uv run python scripts/db/recovery_drill.py --domain workflow
+PYTHONPATH=scripts uv run python scripts/db/recovery_drill.py --domain rag
+PYTHONPATH=scripts uv run python scripts/db/recovery_drill.py --domain session
 ```
 
 `eventbus.sqlite` is not drilled here: it is owned by the EventBus service and verified by `python -m eventbus.db_tools verify`.

@@ -82,9 +82,9 @@ Each MCP server is an independent process that only reads its own configuration 
 
 Per-tool base risk comes from the tool's declared `agent_safety_tier` mapped through `_TIER_TO_RISK` (Explicit in code — scripts/agent/tool_policy.py). A key that is not part of the schema, including a per-tool risk or tier map, is rejected as an unknown key in `config/agent.toml`. Categories under the shipped declared tiers:
 
-- `none`: tools whose declared tier maps to none (`READ_ONLY` and `WRITE_SAFE` tiers) — the local file write/edit/create-directory/move tools, `git_add`, `git_commit`, and the lower-impact GitHub changes (branch create, pull request create/update, issue create, issue comment). A tier-derived `none` is never raised by escalation.
-- `medium`: tools declaring `WRITE_DANGEROUS` — the local file and directory deletion tools, the git write tools (`git_checkout`/`git_pull`/`git_push`), and the GitHub content/merge changes (file create/update/delete, multi-file push, pull request merge). A protected path or high-risk branch escalates them to `high` (see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`).
-- `high`: tools declaring `ADMIN` (for example `shell_run`), and any tool absent from the registry (fail-safe). `shell_run` matching the read-only safe-shape rule resolves to `none` via the special override instead.
+- `none`: tools whose declared tier maps to none (`READ_ONLY` and `WRITE_SAFE` tiers) — the local file write/edit/create-directory/move tools, `git_add`, `git_commit`, and the lower-impact GitHub changes (branch create, issue create, issue comment). A tier-derived `none` is never raised by escalation.
+- `medium`: tools declaring `WRITE_DANGEROUS` — the local file and directory deletion tools, the git write tools (`git_checkout`/`git_pull`/`git_push`), and the GitHub content/merge changes (file create/update/delete, multi-file push, pull request create/update/merge). A protected path or high-risk branch escalates them to `high` (see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`).
+- `high`: tools declaring `ADMIN` (for example `shell_run`), and any tool absent from the registry (fail-safe). `shell_run` matching the safe-shape rule resolves to `none` via the special override instead; that rule does not guarantee a read-only command (known gap, see [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md)).
 
 `ProductionConfigValidator` rejects a configuration where the git write tools `git_checkout`/`git_pull`/`git_push` declare a tier whose mapped risk is `none` (Explicit in code — scripts/agent/production_config_validator.py `_check_approval_risk_floor()`); the escalation from `medium` to `high` via `approval_protected_paths` remains a runtime decision.
 
@@ -104,7 +104,7 @@ The safety tier (`READ_ONLY` / `WRITE_SAFE` / `WRITE_DANGEROUS` / `ADMIN`) is no
 #### GitHub Write Control and File Path Restrictions
 
 - `approval_github_allowed_repos`: allowlist for GitHub writes; empty = deny all.
-- `gitops_push_blocked`: globally blocks all writes to GitHub.
+- `gitops_push_blocked`: blocks GitHub writes except `github_create_issue` and `github_add_issue_comment`.
 - `approval_medium_preview_fallback`: boolean, default `true`. When a MEDIUM-risk dry-run preview fails, `true` shows the static preview and still prompts; `false` denies the call. HIGH risk ignores it and always denies on a failed preview.
 - `allowed_root`: file path jail; required key, an empty value fails config load, and the path jail is never skipped.
 
@@ -129,7 +129,7 @@ OpenTelemetry and structured logging are configured in `config/agent.toml`. An e
 - A config naming a removed per-tool map (`tool_safety_tiers`, `approval_risk_rules`, `approval_resource_keys`, `approval_dry_run_tools`) is rejected at load as an unknown key (see Risk Rules and Safety Tiers).
 - `allowed_tools=[]` is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is not a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
 - `approval_github_allowed_repos=[]` means "deny all".
-- `cfg.diagnostics.*` changes are reported by `/reload` under the `[LIVE]` category and take effect on the next `DiagnosticStore` save()/fetch() without a restart.
+- `cfg.diagnostics.*` changes are reported by `/reload` under the `[LIVE]` category but take effect only after a restart, because `DiagnosticStore` keeps the settings it was constructed with (known gap).
 
 ## Known Limitations
 

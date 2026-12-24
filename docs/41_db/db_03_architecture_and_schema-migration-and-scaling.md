@@ -53,7 +53,7 @@ The EventBus service (`open_db()`) and the EventBus-owned tool (`python -m event
 - An existing database is accepted only when its shape matches the canonical DDL by the shared fingerprint (`scripts/shared/schema_fingerprint.py`) computed from `schema.sql` at runtime.
 - Any shape difference is refused. Every refusal names the database path and leaves the file unmodified.
 
-`events.published_at` has a `DEFAULT` expression in `schema.sql`; every insert path (`POST /publish` and the DLQ requeue) supplies `published_at` explicitly. Table roles: `eventbus_06_persistence_schema_and_replay.md`.
+`events.published_at` has no `DEFAULT` in `schema.sql`; every insert path (`POST /publish` and the DLQ requeue) supplies `published_at` explicitly. Table roles: `eventbus_06_persistence_schema_and_replay.md`.
 
 ### 8c. RAG Consistency Verification
 
@@ -84,7 +84,7 @@ Recreation impact when a database is not accepted (full procedure: [db_07 sectio
 | Database | Data loss possible | Backup before recreation | Rollback |
 |---|---|---|---|
 | `workflow.sqlite` | Yes — task history is not carried over | Required: `rotate_all_dbs()` archives it (db_07 section 11, step 1) | Restore the archived file |
-| `eventbus.sqlite` | Yes — events and delivery state are not carried over | Required: `python -m eventbus.db_tools rotate` archives it | Restore the archived file manually; no automated restoration path exists (db_07 section 9) |
+| `eventbus.sqlite` | Yes — events and delivery state are not carried over | Required: `python -m eventbus.db_tools rotate` archives it (for a shape-mismatched file it keeps the copy but exits non-zero) | Restore the archived file manually; no automated restoration path exists (db_07 section 9) |
 | `mdq.sqlite` | No lasting loss — derived store, rebuilt from the Markdown files | Not required | Restore the archived file, confirm the recreated store is accepted by the shared fingerprint and the re-indexed counts match the Markdown sources, and re-run the re-index (section 8d, db_07 section 11) |
 | `session.sqlite` | Yes — sessions and Episodic Memory are lost; the only recovery source is a verified backup | Required: export conversations with `/session export`; `rotate_all_dbs()` archives the file | Restore the archived file |
 | `rag.sqlite` | Yes — the corpus is re-ingested | Required: `rotate_all_dbs()` archives it | Restore the archived file |
@@ -93,7 +93,7 @@ Recreation impact when a database is not accepted (full procedure: [db_07 sectio
 Archive-and-recreate runbook (operator procedure; details in [db_07 section 11](db_07_api_and_operations-recovery-and-reference.md#11-db-recreation-procedure)):
 
 1. Stop the affected service.
-2. Archive the refused database with `rotate_all_dbs()` (per-DB archive helpers, verified copies).
+2. Archive the refused database with `rotate_all_dbs()` (per-DB archive helpers, verified copies); for `eventbus.sqlite`, use `python -m eventbus.db_tools rotate`, which for a shape-mismatched file keeps the copy but exits non-zero (confirm that `PRAGMA integrity_check` on the copy reports `ok`).
 3. Remove or rename the refused file. Automatic migration is not supported; do not attempt one.
 4. Recreate the database with the current canonical DDL: `deploy/init_db.sh`, or `create_schema()` for rag, session and workflow, or `python -m eventbus.db_tools ensure` for `eventbus.sqlite`.
 5. Restart the service; the startup gate now accepts the new file.

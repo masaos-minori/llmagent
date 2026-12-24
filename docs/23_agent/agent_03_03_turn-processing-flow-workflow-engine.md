@@ -82,8 +82,8 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 | Turn exit | `tasks.status` | Written by | Reason |
 |---|---|---|---|
 | All stages complete | `completed` | workflow engine | so that the record is written at the moment the transition happens and no second owner has to re-derive it |
-| A stage raises and the engine re-raises it (e.g. an LLM-level failure, persisted on the attempt row with kind `llm_failure`) | `failed` | workflow engine | the engine observes the failing stage directly, and writes `failed` exactly once |
-| A retryable stage exhausts `max_attempts`, or its stage deadline expires, or its failure kind is not in `retry_policy.retry_on`, or the failure is side-effect-flagged | `halted` | workflow engine | the engine stops the run itself |
+| A stage raises and the engine re-raises it (e.g. an LLM-level failure, persisted on the attempt row with kind `llm_failure`, or a failure whose kind is not in `retry_policy.retry_on`) | `failed` | workflow engine | the engine observes the failing stage directly, and writes `failed` exactly once |
+| A retryable stage exhausts `max_attempts`, or a stage deadline expires, or the failure is side-effect-flagged | `halted` | workflow engine | the engine stops the run itself |
 | The turn is cancelled at any point after the task row is created, including during turn entry | `halted` | turn adapter | the engine cannot observe cancellation, so the adapter records the stop in the existing terminal vocabulary instead of introducing a new status; it waits for a task creation already in progress so that the row can be marked |
 | Turn-entry preparation fails after the task row exists | `halted` | turn adapter | no stage ran, but the turn failed terminally and the adapter records the same end state as a stage halt; the turn result carries `error_kind` `workflow_halted` |
 | Task creation, resumption, or activation fails before the engine starts, including a rejected resume of a `halted` task | `pending` | neither | no status write, so a freshly created row keeps `pending` |
@@ -179,8 +179,8 @@ Manual recovery for rows left `running` due to an unparseable `started_at` or `l
 ## Operational Notes
 
 - The `halted` state is a terminal state reached when a retryable stage exhausts `max_attempts`, a
-  stage deadline expires, a failure kind is not in `retry_policy.retry_on`, or a failure is
-  side-effect-flagged; automatic resumption is not performed.
+  stage deadline expires, or a failure is side-effect-flagged; automatic resumption is not performed.
+  Any other failure whose kind is not in `retry_policy.retry_on` leaves the task `failed`.
 - A retry never follows an attempted non-READ tool call: every non-READ operation (including
   unclassified `UNKNOWN` tools) sets the per-attempt side-effect flag before execution, and a failure
   after the flag is set is made terminal rather than retried. This conservative rule may be relaxed

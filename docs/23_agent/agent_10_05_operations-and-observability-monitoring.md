@@ -129,10 +129,10 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 - `counter_scopes` lists the five process-lifetime keys (`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`, `fallback_truncate_count`): their owners are `LLMClient` and `HistoryManager`, and they carry across sessions instead of resetting with the per-session counters.
 - Rows persisted before `counter_scopes` existed keep their carried-over values: they are not migrated or retroactively corrected.
 - The `[diagnostics]` settings (`encryption_key`, `retention_days`,
-  `sensitive_fields`) are read fresh once per `DiagnosticStore` operation: edits
-  to `config/agent.toml` take effect from the next diagnostic write or query
-  without restarting the agent, and all decisions inside one operation use that
-  single snapshot.
+  `sensitive_fields`) are read once at startup: `DiagnosticStore` keeps the
+  snapshot it was constructed with, so edits to `config/agent.toml` take effect
+  only after a restart. Known gap: `/reload` still reports such a change as
+  `[LIVE]`; until the restart, a newly added `encryption_key` is not used.
 
 ## Keywords
 

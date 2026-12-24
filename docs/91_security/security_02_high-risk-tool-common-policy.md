@@ -74,7 +74,7 @@ All high-risk tools that access filesystem or remote resources use a fail-closed
 
 Tools that execute commands (shell, git, github CLI) enforce command allowlists:
 
-- **Shell MCP**: `command_allowlist` in `config/shell_mcp_server.toml` — only listed command prefixes allowed (e.g., `ls`, `cat`, `grep`, `git log`, `git status`)
+- **Shell MCP**: `command_allowlist` in `config/shell_mcp_server.toml` — deny by default. The basename of `argv[0]` must be listed (shipped: `python`, `python3`, `git`, `ruff`, `mypy`) and the arguments must match that command's shape in `_COMMAND_ARG_CONTRACT`; a listed command without a contract entry is denied
 - **Git MCP**: no subcommand allowlist exists. The tool surface is a fixed, named dispatch table (`git_status`, `git_checkout`, `git_pull`, `git_push`, etc.) rather than a free-form command string, and ref-shaped arguments are validated by tool class: write tools validate `branch` against a safe-name allow-list (`git_ref_validation.validate_ref_allowlist()` in `scripts/mcp_servers/git/git_ref_validation.py`) and `remote` against a remote-name pattern (`git_ref_validation.validate_remote()`), while read tools (`commit`, `ref`, and `git_log` `branch`) reject only values that start with `-` (`git_ref_validation.validate_ref()`) — see `mcp_04_05_git.md` Command-specific guard status. Approval is an Agent-side (client) concern, not something the Git MCP server itself checks (see Layered protection model above).
 - **GitHub MCP**: Uses GitHub API directly; no shell command execution
 

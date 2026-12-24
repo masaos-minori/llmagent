@@ -55,7 +55,7 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
   The Writer is a separate process that the client reaches over its socket (ADR-018), so a process
   whose Writer cannot be reached is refused with the typed `AuditUnavailableError`, which is the
   caller-visible unavailable state.
-- OTel is configured in `config/agent.toml` (see agent_08_04); an empty `otel_endpoint` writes spans to standard output / `agent.log`.
+- OTel is configured in `config/agent.toml` (see agent_08_04); an empty `otel_endpoint` writes spans to standard output.
 - Calling `audit_approval`, or `audit_tool_exec` for a call that is not mandatory, outside a
   workflow context (empty `workflow_id`) writes no event and is counted and reported with one
   warning naming the writer and the tool, so the skipped write is never read as success. A
@@ -77,7 +77,7 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
 
 - **Audit events** (`turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `tool_approval`, `tool_exec`, `round_exec`): contract events appended to the `audit.sqlite` store through the client. They record what happened, for incident response and change management.
 - **Application log**: free-form operational messages in the application log (`agent.log`). It is not an audit record and does not replace one.
-- **OTel spans**: timing and error traces for LLM calls, compression, and workflow stages. They are optional and are not an audit record.
+- **OTel spans**: timing and error traces for the guard-fallback final-answer LLM call and workflow runs, stages, and retry waits. They are optional and are not an audit record.
 - **Session diagnostics**: operator-facing rows in `session_diagnostics` (LLM transport errors, guard hints, session summaries). They are separate from audit events and from conversation messages.
 
 ### Mandatory and Best-Effort Records
@@ -89,8 +89,7 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
 ### Reading OTel Spans
 
 Expected span names:
-- `llm` — LLM call
-- `compress` — History compression
+- `final_answer` — Final-answer LLM call after a tool-loop guard
 - `workflow.run` — Workflow execution
 - `workflow.stage` — Stage execution
 - `workflow.retry` — Retry wait

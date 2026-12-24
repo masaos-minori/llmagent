@@ -110,11 +110,11 @@ There is no disable, fallback, or workflow-optional mode.
 
 ### 2.2a Starting the LLM Services
 
-The two LLM services are `llama-server` processes built in section 1.3. No script in this repository starts them; the operator runs them as system services before running `deploy/setup_services.sh`, which waits until both `/health` endpoints answer. The services may run on a different host from the agent; their addresses are set by the operator in the configuration files below.
+The two LLM services are `llama-server` processes built in section 1.3. No deployment or startup script starts them. `init.d/agent-llm` and `init.d/embed-llm` are example launcher scripts with host-specific values that `deploy/deploy.sh` does not install; the operator places and adapts them, or writes their own, and runs the services before `deploy/setup_services.sh`, which checks both `/health` endpoints (`agent-llm` is required; an unreachable `embed-llm` only warns unless `LLM_GATE_STRICT=1`). The services may run on a different host from the agent; their addresses are set by the operator in the configuration files below.
 
 | Service | Role | Address must match |
 |---|---|---|
-| `embed-llm` | Embedding model (section 1.4) | `embed_url` in `config/agent.toml`, `config/ingester.toml`, `config/rag_pipeline_mcp_server.toml` |
+| `embed-llm` | Embedding model (section 1.4) | `memory_embed_url` in `config/agent.toml`; `embed_url` in `config/ingester.toml`, `config/rag_pipeline_mcp_server.toml` |
 | `agent-llm` | Chat model (section 1.4) | `llm_url` in `config/agent.toml`, `config/rag_pipeline_mcp_server.toml` |
 
 Illustrative commands (`<install-root>`, model file names, addresses, ports and thread counts are operator choices):
@@ -156,7 +156,7 @@ Create `agent-llm` the same way. Verify both with the `curl` commands in section
 
 ### 2.3 Starting Services
 
-`deploy/setup_services.sh` runs the workflow pre-flight checks, verifies the Event Bus credential, and starts the Event Bus. It does not start the Audit Writer (section below), LLM services — it validates their remote `/health` endpoints (read from the deployed `agent.toml` in the directory named by `LLMAGENT_CONFIG_DIR`, otherwise `/opt/llm/config`, and from the checkout `config/agent.toml` only when that file is absent), waiting for them rather than spawning them — or MCP servers. An unhealthy `agent-llm` aborts the script; an unreachable `embed-llm` only warns and the Event Bus still starts, unless `LLM_GATE_STRICT=1` requires both. The LLM services are assumed to be running already: nothing in the repository starts them, so start them first (section 2.2a).
+`deploy/setup_services.sh` runs the workflow pre-flight checks, verifies the Event Bus credential, and starts the Event Bus. It does not start the Audit Writer (section below), LLM services — it validates their remote `/health` endpoints (read from the deployed `agent.toml` in the directory named by `LLMAGENT_CONFIG_DIR`, otherwise `/opt/llm/config`, and from the checkout `config/agent.toml` only when that file is absent), waiting for them rather than spawning them — or MCP servers. An unhealthy `agent-llm` aborts the script; an unreachable `embed-llm` only warns and the Event Bus still starts, unless `LLM_GATE_STRICT=1` requires both. The LLM services are assumed to be running already: no repository script runs them, so start them first (section 2.2a).
 
 MCP servers (ports defined per server in `config/agent.toml`) auto-start as agent-managed subprocesses on agent startup; this includes `mdq` and `rag_pipeline`, so no separate init script is kept for any MCP server.
 
@@ -178,7 +178,7 @@ bash deploy/setup_services.sh
 Once the LLM services are running, `setup_services.sh` validates their health automatically at deploy time; you can also verify connectivity manually for both `embed-llm` and `agent-llm`:
 
 ```bash
-# Illustrative: use the base URLs from embed_url and llm_url in config/agent.toml
+# Illustrative: use the base URLs from memory_embed_url and llm_url in config/agent.toml
 curl -s http://<embed_base>/health   # embed-llm
 curl -s http://<llm_base>/health     # agent-llm
 
@@ -205,7 +205,7 @@ MCP servers automatically start as uvicorn subprocesses according to the `startu
 
 ### 2.5 MCP Authentication Tokens
 
-Every enabled `[mcp_servers.*]` entry in `config/agent.toml` holds an `"${ENV:VAR_NAME}"` reference as its `auth_token` rather than a literal secret. Set the corresponding `MCP_<SERVER_KEY_UPPER>_AUTH_TOKEN` environment variable (for example `MCP_SHELL_AUTH_TOKEN`, `MCP_GIT_AUTH_TOKEN`) for every server before starting the agent; an unset variable raises `ValueError` at config-load time (fail-closed). `git_mcp_server.toml` and `cicd_mcp_server.toml` use the same variable value as the corresponding `agent.toml` entry (shared secret between client and server); `web_search_mcp_server.toml` shares `MCP_WEB_SEARCH_AUTH_TOKEN` with its `agent.toml` entry in the same way. Changes to authentication, MCP server definitions, or bind addresses take effect only after a full agent restart (not `/reload`). Each subprocess server receives only its own `MCP_<SERVER_KEY_UPPER>_AUTH_TOKEN` and `MCP_<SERVER_KEY_UPPER>_CONTROL_TOKEN`, derived from its section name; another server's tokens are absent from its environment. (Explicit in code — `config/agent.toml`, `scripts/shared/config_utils.py`, `scripts/agent/http_lifecycle_launch_spec.py`) For setup and troubleshooting, see [`mcp_06_14_mcp-authentication-setup.md`](../22_mcp/mcp_06_14_mcp-authentication-setup.md).
+Every enabled `[mcp_servers.*]` entry in `config/agent.toml` holds an `"${ENV:VAR_NAME}"` reference as its `auth_token` rather than a literal secret. Set the corresponding `MCP_<SERVER_KEY_UPPER>_AUTH_TOKEN` environment variable (for example `MCP_SHELL_AUTH_TOKEN`, `MCP_GIT_AUTH_TOKEN`) for every server before starting the agent; an unset variable raises `ValueError` at config-load time (fail-closed). Each entry's `[control]` table, and each server's `*_mcp_server.toml`, references `MCP_<SERVER_KEY_UPPER>_CONTROL_TOKEN`; set it for every server too. The agent's config load treats an unset control token as empty (control closed), but `deploy/start_agent.sh` requires every referenced variable and aborts without it. `git_mcp_server.toml` and `cicd_mcp_server.toml` use the same variable value as the corresponding `agent.toml` entry (shared secret between client and server); `web_search_mcp_server.toml` shares `MCP_WEB_SEARCH_AUTH_TOKEN` with its `agent.toml` entry in the same way. Changes to authentication, MCP server definitions, or bind addresses take effect only after a full agent restart (not `/reload`). Each subprocess server receives only its own `MCP_<SERVER_KEY_UPPER>_AUTH_TOKEN` and `MCP_<SERVER_KEY_UPPER>_CONTROL_TOKEN`, derived from its section name; another server's tokens are absent from its environment. (Explicit in code — `config/agent.toml`, `scripts/shared/config_utils.py`, `scripts/agent/http_lifecycle_launch_spec.py`) For setup and troubleshooting, see [`mcp_06_14_mcp-authentication-setup.md`](../22_mcp/mcp_06_14_mcp-authentication-setup.md).
 
 ### 2.5.1 Loading MCP tokens from a .env file
 
@@ -230,6 +230,16 @@ MCP_GITHUB_AUTH_TOKEN=
 MCP_CICD_AUTH_TOKEN=
 MCP_RAG_PIPELINE_AUTH_TOKEN=
 MCP_MDQ_AUTH_TOKEN=
+MCP_SHELL_CONTROL_TOKEN=
+MCP_GIT_CONTROL_TOKEN=
+MCP_WEB_SEARCH_CONTROL_TOKEN=
+MCP_FILE_DELETE_CONTROL_TOKEN=
+MCP_FILE_WRITE_CONTROL_TOKEN=
+MCP_FILE_READ_CONTROL_TOKEN=
+MCP_GITHUB_CONTROL_TOKEN=
+MCP_CICD_CONTROL_TOKEN=
+MCP_RAG_PIPELINE_CONTROL_TOKEN=
+MCP_MDQ_CONTROL_TOKEN=
 EVENTBUS_AUTH_TOKEN=
 ```
 
@@ -246,12 +256,14 @@ Layout on the deployed host:
 - `/opt/llm/bin/` holds the 11 binaries (`agent` plus one `mcp_<server>` per MCP server). Command confinement is on by default: the directory and every `mcp_<server>` binary must be owned by the user running the agent or by root, and neither may be group- or world-writable. A binary that fails these checks aborts startup with a `StartupFailure` naming the server and the path. (Explicit in code — `scripts/agent/http_lifecycle_command_validator.py`)
 - `/opt/llm/dict/system.dic` is the external Sudachi dictionary (built by `deploy/build_binaries.sh`, placed by `deploy/deploy.sh`).
 - `config/` stays external (copied by `deploy/deploy.sh`).
+- `/opt/llm/registry/` holds the machine-readable registry (synced with `rsync --delete` by `deploy/deploy.sh`).
 - `/opt/llm/docs/` holds a copy of the repository `docs/` tree (created and synced with `rsync --delete` by `deploy/deploy.sh`). It is the directory `config/mdq_mcp_server.toml` lists in `allowed_dirs`; without it mdq-mcp has nothing to serve and withholds all its tools.
 
-`deploy/start_agent.sh` exports two variables before launch so the binary resolves these external files:
+`deploy/start_agent.sh` exports three variables before launch so the binary resolves these external files:
 
 - `LLMAGENT_CONFIG_DIR=/opt/llm/config`
 - `LLMAGENT_SUDACHI_DICT=/opt/llm/dict/system.dic`
+- `LLMAGENT_REGISTRY_DIR=/opt/llm/registry`
 
 A missing config directory or dictionary fails startup with an explicit error naming the path.
 
@@ -292,10 +304,13 @@ A healthy post-run state is an empty result: no pytest or pytest-xdist process r
 
 ### 3.0 Platform DB Overview
 
-The agent uses the SQLite databases listed below. Each platform database has a path
-key in `agent.toml` or falls back to `DbConfig`'s Python-level default
-(`scripts/db/config.py`); see the auto-generated DB Path Reference below for which.
-`mdq.sqlite` is the exception: its path is set in the MDQ server's own configuration.
+The agent uses the SQLite databases listed below. The `rag`, `session`,
+and `workflow` databases have a path key in `agent.toml` or fall back to `DbConfig`'s
+Python-level default (`scripts/db/config.py`); see the auto-generated DB Path Reference
+below for which. The other paths are set elsewhere: `eventbus.sqlite` by `db_path` in
+`config/eventbus.toml`, `audit.sqlite` by `store_path` in `config/audit_writer.toml`,
+`mcp_dedup.sqlite` by the `[dedup]` table of each `*_mcp_server.toml`, and `mdq.sqlite`
+in the MDQ server's own configuration.
 
 | DB | Purpose |
 |---|---|
@@ -303,6 +318,8 @@ key in `agent.toml` or falls back to `DbConfig`'s Python-level default
 | `session.sqlite` | Agent sessions, messages |
 | `workflow.sqlite` | Task tracking, event processing |
 | `eventbus.sqlite` | Event Bus records |
+| `audit.sqlite` | Audit store, owned by the Audit Writer |
+| `mcp_dedup.sqlite` | Dedup ledger of the MCP dispatcher |
 | `mdq.sqlite` | Markdown index of the MDQ server (derived store, not a platform database; path is `db_path` in `config/mdq_mcp_server.toml`) |
 
 Default paths are not stated here: the DB Path Reference below shows which keys are set in `agent.toml` and which fall back to a Python-level default.
@@ -324,6 +341,8 @@ bash deploy/init_db.sh
 - Refuses any `rag.sqlite`, `session.sqlite`, or `workflow.sqlite` whose shape does not match the current canonical schema by the shared fingerprint; the refusal names the differing table, column, index, or constraint
 - Extra tables (including the legacy migration marker tables `schema_migrations` and `workflow_schema_version`) and missing tables are refused by the same exact-match comparison; there is no separate marker-table query or name-only table-presence check
 - Verifies `eventbus.sqlite` with `eventbus.db_tools verify` (integrity and the shared schema fingerprint) and aborts on any deviation
+- Initializes the dedup store (`mcp_dedup.sqlite`) through `shared.mcp_dedup` after validating the `[dedup]` table of every `*_mcp_server.toml`, then verifies the store file, `user_version`, identity row, and installation marker; any failure is `[FATAL]`
+- Runs the recovery drill (`db/recovery_drill.py --domain all`) only when `RUN_RECOVERY_DRILL=1`; a failed drill is `[FATAL]`
 
 The generalized gate is the shared validator `scripts/shared/schema_fingerprint`. It derives the canonical shape — tables, columns (name/type/nullability/default/pk), indexes, table-level constraints, foreign keys, and triggers (if any) — from each database's canonical DDL via `PRAGMA` on a fresh in-memory apply, and `assert_matches()` raises on any mismatch against the target connection, independent of any file-header field. `init_db.sh` runs it directly for `workflow.sqlite`, `rag.sqlite`, and `session.sqlite` and through `eventbus.db_tools verify` for `eventbus.sqlite`; the schema-creation entry points (`create_rag_schema`, `create_session_schema`, `create_workflow_schema` in `scripts/db/create_schema.py`) and the EventBus startup path (`_init_schema()` in `scripts/eventbus/schema.py`) enforce the same validator, so a malformed database is refused identically at deployment and at service startup.
 

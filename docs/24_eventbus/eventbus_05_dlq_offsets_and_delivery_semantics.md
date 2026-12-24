@@ -110,7 +110,7 @@ The offset value is monotonically non-decreasing — older-or-equal seq values c
 
 Offsets advance ONLY when a consumer explicitly calls `POST /events/{event_id}/ack?consumer_id={consumer_id}`. They do not advance automatically during streaming. Idempotent duplicate ACKs do not update the offset.
 
-**Note:** Offsets only advance based on the `seq` value provided during ACK. The offset is the highest acknowledged `seq` (a high-water mark), never a contiguous low-water mark, and it never moves backward. On reconnect, the resume position is computed from the stored offset and the set of unacked events at or below it: let `lowest_unacked_seq` be the minimum `seq` among events with `seq <= stored_offset` that the consumer has not acknowledged (`consumer_delivery.acked` not set, or no `consumer_delivery` row for that consumer). If such an event exists, the resume position is `lowest_unacked_seq` (a position at or below `stored_offset`); otherwise it is `stored_offset + 1`. This ensures no unacked event is skipped on reconnect while still allowing fast-forward past already-acked events. For consumers that ACK in order, every event up to the offset is acked, so the resume position equals `stored_offset + 1` (fast-forward). For consumers with out-of-order ACKs, the low-water-mark fallback moves the resume position back to the lowest unacked event so that previously skipped events are re-delivered.
+**Note:** Offsets only advance based on the `seq` value provided during ACK. The offset is the highest acknowledged `seq` (a high-water mark), never a contiguous low-water mark, and it never moves backward. On reconnect, the resume position is computed from the stored offset and the set of unacked events at or below it: let `lowest_unacked_seq` be the minimum `seq` among events with `seq <= stored_offset` that the consumer has not acknowledged (`consumer_delivery.acked` not set, or no `consumer_delivery` row for that consumer). If such an event exists, the resume position is `lowest_unacked_seq` (a position at or below `stored_offset`); otherwise it is `stored_offset + 1`. This ensures no unacked event is skipped on reconnect while still allowing fast-forward past already-acked events. The unacked set covers every event, regardless of topic: an event outside the consumer's topics, or a DLQ event (which cannot be ACKed), also moves the resume position back, and a position below the replay floor yields HTTP 410. Only when every event up to the offset is acked does the resume position equal `stored_offset + 1` (fast-forward). For consumers with out-of-order ACKs, the low-water-mark fallback moves the resume position back to the lowest unacked event so that previously skipped events are re-delivered.
 
 ### Resume Behavior
 
@@ -124,7 +124,7 @@ Reconnecting with a `consumer_id` resumes from the computed resume position desc
 
 ### Queue Overflow Behavior
 
-A subscriber queue holding more than the configured `slow_consumer_threshold` is considered slow.
+A subscriber queue holding at least the configured `slow_consumer_threshold` events is considered slow.
 
 If a subscriber queue becomes full (`subscriber_queue_maxsize`), the broker disconnects that subscriber. The consumer must reconnect and replay from SQLite.
 

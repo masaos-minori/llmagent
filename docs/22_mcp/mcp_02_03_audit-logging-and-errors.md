@@ -118,7 +118,6 @@ The Agent (`HttpTransport.call()`) classifies the response status once, and the 
 | Authentication failure | 401 | `TransportError` | failure |
 | Rate limit | 429 | retried, then `TransportError` | failure after retries |
 | Server or upstream failure | other 5xx | `TransportError` (a write on 502, 503, or 504 is not retried) | failure |
-| Truncated response | 200 | `is_error=false`; content is provided | `record_success` |
 
 The result fields the Agent reads from a response are `output`, `is_error`, `request_id`, `error_type`, `execution_mode`, `side_effect_applied`, `dedup_state`, and `write_outcome` (`ToolCallResult`, `scripts/shared/transport_dto.py`). `error_type` is the code the server reported and is a member of the closed code set, so the audit record stores it as `error_code`; `transport`, `tool`, and `routing` are the classes the Agent uses when the server reported no code, and `routing` marks a failure before any transport call. A reported value outside the code set is refused at the parse boundary, and the display reason stays in `detail`, which is never read as a code. Per-server status mappings live in the server documents.
 
@@ -141,7 +140,7 @@ A tool that declares `reconciliation_policy` `not_required` has nothing to resol
 
 The CI/CD server's status-to-error-code classification is described in `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here. Transport behavior (retry, timeout, health accounting): [mcp_03_03](./mcp_03_03_transport-and-health.md#httptransport).
 
-HTTP transport errors (4xx/5xx) are caught by `HttpTransport.call()`, which raises a `TransportError` exception. The transport error handler converts this into `ToolCallResult(output=str(e), is_error=True, error_type="transport")`.
+For HTTP error statuses other than the tool-level ones in the table above (400, 403, 404, 409, 422), `HttpTransport.call()` raises a `TransportError` exception. The transport error handler converts this into `ToolCallResult(output=str(e), is_error=True, error_type="transport")`.
 
 > **Note:** `HttpTransport.call()` does not directly return `is_error=True` for transport failures. Instead, it raises a `TransportError`. The transport error handler catches this and returns `ToolCallResult(error_type="transport")`. See [mcp_03 HttpTransport](./mcp_03_03_transport-and-health.md#httptransport).
 

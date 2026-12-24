@@ -38,7 +38,7 @@ Human approval is decided before a Tool executes, by the tool-level approval in 
 
 - Risk classification uses each tool's declared `agent_safety_tier`, mapped to its risk level; a tool absent from the registry resolves to `high` (fail-safe).
 - The gate applies per tool call, for MEDIUM and HIGH risk tools only.
-- Every decision, approved or denied, is written to the audit log as a `tool_approval` event; the record is described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md). No separate approval table is kept.
+- Every decision, approved or denied, is written to the audit log as a `tool_approval` event (a plan-mode block is the exception: it writes none); the record is described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md). No separate approval table is kept.
 - A workflow definition that contains the `require_approval` key is rejected at load time.
 
 ### Persistence of Incomplete Workflow Outcomes

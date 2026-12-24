@@ -107,7 +107,7 @@ The set of MCP servers and their ports is defined in `[mcp_servers.*]` of `confi
 
 #### Implementation Notes (LLM Service URL/Port)
 
-The actual connection destinations for `agent-llm`/`embed-llm` are set as individual hosts/ports via `llm.llm_url` / `rag.embed_url` in `config/agent.toml`; the values are representative. Depending on the runtime environment, they may point to different hosts/ports. The MCP server group matches the `[mcp_servers.*].url` in `agent.toml`.
+The actual connection destinations for `agent-llm`/`embed-llm` are set as individual hosts/ports via `llm_url` / `memory_embed_url` in `config/agent.toml`; the values are representative. Depending on the runtime environment, they may point to different hosts/ports. The MCP server group matches the `[mcp_servers.*].url` in `agent.toml`.
 
 ### 2.2 Design Boundaries Requiring Joint Review
 
