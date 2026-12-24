@@ -408,15 +408,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Active Items
 
-#### AAL-051
-
-- **ID:** AAL-051
-- **ADR:** ADR-003
-- **Decision:** Decision Detail 16 states that an unreachable or not-ready server is also excluded from RuntimeToolRegistry and that ADR-004's availability rules decide the startup consequence.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail #16
-
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:
