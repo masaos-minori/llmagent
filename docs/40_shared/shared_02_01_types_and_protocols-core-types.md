@@ -18,9 +18,7 @@ related:
 
 Defines all common types, protocols, DTOs, and constants used across the `agent/`, `mcp_servers/`, `rag/`, and `db/` layers within `shared/`.
 
-**Key Points:**
-- Types live in `shared/` so that they can be imported by every layer without importing a heavier module: `LLMUsage`/`LLMResponse` are decoupled from `LLMClient` for this reason.
-- `shared/` types do not depend on `agent/`, `mcp_servers/`, `rag/` or `db/` (see the import direction constraints in `shared_01_overview.md`).
+Types live in `shared/` so that every layer can import them without importing a heavier module (import direction: `shared_01_overview.md`).
 
 ---
 

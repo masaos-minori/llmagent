@@ -29,7 +29,7 @@ Documents the runtime infrastructure and utilities within `shared/`: configurati
 
 ## 2. `ConfigLoader` (`shared/config_loader.py`)
 
-`ConfigLoader` reads TOML/JSON files sequentially and performs a shallow merge using `dict.update`. Keys prefixed with `_` are excluded. `ConfigMissingError`, `ConfigParseError`, and `ConfigReadError` are all subclasses of `ValueError`. If `restrict_to()` is called, any attempt to access files outside the permitted set raises a `ConfigPermissionError`. `ConfigIsolationError`, also a `RuntimeError`, is raised by `MCPServer.run_http()` when `own_config_file` is falsy. `load_all()` targets only `agent.toml` and raises an error if mandatory files are missing when `strict=True`.
+`ConfigLoader` reads TOML/JSON files sequentially and performs a shallow merge using `dict.update`. Keys prefixed with `_` are excluded. `ConfigMissingError`, `ConfigParseError`, and `ConfigReadError` are all subclasses of `ValueError`. If `restrict_to()` is called, any attempt to access files outside the permitted set raises a `ConfigPermissionError`. `ConfigIsolationError`, also a `RuntimeError`, is raised by `MCPServer.run_http()` when `own_config_file` is falsy. `load_all()` (used by `build_agent_config()`) targets only `agent.toml` (`_BASE_CONFIG_FILES`) and raises an error if mandatory files are missing when `strict=True`.
 
 `restrict_to()` authorization and path resolution share one normalization rule (the basename, with `.toml` appended when the name carries no `.toml` or `.json` suffix), so the file a name is authorized for is the file a read reaches.
 
@@ -53,7 +53,7 @@ The agent, each MCP server, crawler, ingester, and chunk_splitter operate as ind
 
 The RAG validator returns a `ConfigValidationResult(errors, warnings)` (with an `ok` property) and performs two checks on the `rag` section: a warning when `use_rrf=false` (degrades retrieval quality), and an error when a removed semantic-cache key is still present (rejection rule). Rejection messages name the found keys and the removal action without referencing archived issues. It does not check `embedding_dim`/`vec_dim` consistency or cache thresholds.
 
-The production configuration validator (`ProductionConfigValidator`) lives in the agent package (`agent/production_config_validator.py`); its rules are described in `agent_08_04_configuration-mcp-approval-obs.md`.
+The production configuration validator (`ProductionConfigValidator`) lives in the agent package (`agent/production_config_validator.py`); it validates required keys and `allowed_tools`, and a configuration naming the removed per-tool maps is rejected as unknown keys. Its rules are described in `agent_08_04_configuration-mcp-approval-obs.md`.
 
 ---
 
@@ -65,16 +65,14 @@ The production configuration validator (`ProductionConfigValidator`) lives in th
 - If a handler is already set for a logger with the same `name`, initialization is a no-op (safe when several `Logger` instances share a name).
 - `structured_log=True` writes JSON Lines (timestamp, level, function, message, and exception text).
 - File write errors (`OSError`) → A WARNING is logged via the `shared.logger.fallback` logger (displayed on stderr), and execution falls back to `StreamHandler` only; no exception is raised.
-- **Log messages must be in English only** (Japanese is not allowed) — per `rules/coding.md` convention.
 - **Secret redaction:** `register_secret(value)` adds a string to a module-level registry. Redaction is construction-based: the registered-value and Bearer rules are applied to the emitted line by both formatters (`_RedactingFormatter` and `_JsonFormatter`), so formatted exception text is covered regardless of handler or formatter order. `shared.mcp_config._build_single_server()` calls `register_secret()` on every resolved MCP `auth_token` immediately after `resolve_env_ref()` resolves it, so a token never reaches a log line even if a caller accidentally logs a raw header or config value.
 
 - **Configuration validation messages:** shared-layer validation errors carry the field name, expected type, received type name, and a safe category; they never contain the configured value.
 
-- **Known Limitations — value-based coverage:** `_RedactionFilter` redacts only `Bearer <token>`-pattern matches and exact matches against values registered via `register_secret()`; it rewrites `record.msg` for those matches and does not parse or scrub arbitrary log bodies. Coverage is therefore limited to Bearer headers and registered secrets.
-- **Tool-result log line:** `tool_runner._emit_tool_result` logs a result longer than `TOOL_RESULT_MAX_CHARS` as a pattern-masked excerpt capped at that length, never the full text. The masking uses the `agent.secrets_masker` patterns and runs before the cap; the registered-secret and `Bearer` filter still applies on top.
-- **Residual gap:** an unregistered secret that no `agent.secrets_masker` pattern recognizes, inside the capped excerpt (for example a bare API key returned in a JSON payload), is still written to the log file unmasked. This is an inherent limitation of pattern-based redaction, not a code defect.
-- **Why only the logged copy is masked:** tool results must reach the LLM intact, so the LLM copy is never masked; only the copy written to the log is masked and capped.
-- **Extending coverage:** registering additional high-value secrets via `register_secret()` extends redaction coverage.
+- **Known Limitations — value-based coverage:** `_RedactionFilter` redacts only `Bearer <token>`-pattern matches and exact matches against values registered via `register_secret()`; it rewrites `record.msg` for those matches and does not parse or scrub arbitrary log bodies.
+- **Tool-result log line:** `tool_runner._emit_tool_result` logs a result longer than `TOOL_RESULT_MAX_CHARS` as a pattern-masked excerpt capped at that length, never the full text. The masking uses the `agent.secrets_masker` patterns and runs before the cap; the registered-secret and `Bearer` filter still applies on top. Only the logged copy is masked, because tool results must reach the LLM intact.
+- **Residual gap:** an unregistered secret that no `agent.secrets_masker` pattern recognizes, inside the capped excerpt (for example a bare API key returned in a JSON payload), is still written to the log file unmasked. This is an inherent limitation of pattern-based redaction, not a code defect; registering additional high-value secrets with `register_secret()` extends coverage.
+
 
 ### Logging-port decision (2026-12-21)
 

@@ -37,13 +37,6 @@ related:
 
 This document provides an overview of the `shared/` and `db/` layers. It covers purpose, scope, dependencies, import constraints, and the overall architecture of persistent data.
 
-**Key Points:**
-- `shared/` provides cross-cutting infrastructure: configuration loading, logging, types, tool routing, OTel, and DTOs.
-- `db/` provides persistent storage: SQLite connection management, schema creation, and maintenance.
-- Both are low-level dependencies used by all other layers (`agent/`, `mcp_servers/`, `rag/`).
-
----
-
 ## 2. Scope
 
 **In Scope:**
@@ -82,8 +75,6 @@ Import direction is enforced by `.importlinter`. Violations cause `lint-imports`
 
 ## 4. Responsibilities of `shared/`
 
-Bottom layer. All other layers depend on it.
-
 **Ownership:** `shared` owns configuration types, DTOs, logging infrastructure, caching, client abstractions (LLM/MCP), token measurement, format utilities, OTel tracing, constants, streaming protocol, and the capacity vocabulary.
 
 The embedding vector contract is `shared/vector_validation.py`: the element count (when the caller supplies the expected dimension), the numeric element type (booleans, strings, and null are rejected), finiteness, the float32 range, and the stored-BLOB form of the same rules. It also unwraps the embed endpoint response into the flat vector, accepting the object shape and the list-of-one-object shape and returning none for any other shape. It returns a structured violation and imports only the standard library; the dimension itself is also defined there (`get_embedding_dims()`), and the rule functions take the expected value from the caller.
@@ -106,8 +97,6 @@ The consumers read the values from this home, and the pins that keep them equal 
 ---
 
 ## 5. Responsibilities of `db/`
-
-`db/` depends only on `shared/`.
 
 **Ownership:** `db` owns schema management, maintenance, recovery.
 
@@ -138,18 +127,11 @@ The store inventory, the platform-database term and every store count live in [d
 
 ## 8. Other Key Constraints
 
-Constraints not already covered above (import direction, JSON library, HTTP client — see Import Direction Constraints above):
-
 - **Configuration Format:** TOML / JSON under the deployed config directory — see [Process Separation Policy](shared_03_01_runtime_and_execution-config-and-logging.md#2a-process-separation-policy-config-isolation-policy) for the ownership table
-- **Log Messages:** English only (do not use Japanese in code comments or logs)
+- **Log Messages:** English only (do not use Japanese in code comments or logs), per `rules/coding.md`
 - **SQLite WAL:** Use `PRAGMA journal_mode=WAL` for all connections
-- The production configuration validator lives in the agent package (`agent/production_config_validator.py`) and is described in the agent configuration document; it validates required keys and `allowed_tools`; a configuration naming the removed per-tool maps is rejected as unknown keys at validation
 
 ---
-
-## 9. Summary
-
-`shared/` is the lowest dependency layer and `db/` depends only on `shared/`; `db/` is the canonical source for schema definitions. All persistent data resides in SQLite files (see Persistent Data Overview).
 
 ## Keywords
 

@@ -72,12 +72,6 @@ shared_01 Overview → shared_02 Types and Protocols → shared_03 Runtime and E
 
 ---
 
-## Navigation to Known Issues
-
-Refer to [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) (Part 1, Area: Shared/DB) for a full catalog of known inconsistencies.
-
----
-
 ## Canonical Sources
 
 Canonical sources for this area are defined in the [Canonical Source Registry](../00_governance/governance_01_documentation-policy.md#canonical-source-registry). This area guide does not maintain an independent mapping.
@@ -97,7 +91,6 @@ Cross-cutting documentation rules and policies:
 
 1. `load_all()` only includes `agent.toml` (see the Process Separation Policy in [shared_03_01](shared_03_01_runtime_and_execution-config-and-logging.md#2a-process-separation-policy-config-isolation-policy)). Each MCP server (including rag-pipeline-mcp) loads its own `config/<key>_mcp_server.toml` due to process isolation policy, so the agent does not load them.
 2. Do NOT perform manual INSERTs into `chunks_fts`: the rule for this table is stated by [db_02_architecture_and_schema-schema-reference.md](../41_db/db_02_architecture_and_schema-schema-reference.md).
-3. `LLMClient` details are in `agent_05_llm-and-streaming.md` (not covered by this document set).
 
 ## Keywords
 
