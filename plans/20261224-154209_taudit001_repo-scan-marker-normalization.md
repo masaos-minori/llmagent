@@ -18,8 +18,8 @@ Medium
   strings in `rules/toolchain.md`, `tox.ini`, the three `tools/` marker constants, or the skill files
   (`taudit003`'s territory, frozen and archived); adding a taxonomy rule that enforces this marker (a follow-up
   Issue, Phase 9); renaming the marker; marking the 78 rejected candidate defs or the 7 false-positive defs
-  named in Problem D; the 17 `tests/deploy/` HEAD-red failures recorded in `UNK-03`; installing a Python 3.13
-  interpreter on this host.
+  named in Problem D; and the environment cause recorded in `UNK-03`, which upstream `876b3a668` already
+  fixed, so no interpreter install and no `tests/deploy/` repair belongs to this Plan.
 - **Dependencies**: Sequenced after the benchmark group filter Plan (`taudit003`): both edit `rules/
   toolchain.md` section 6 — that Plan edits the filter commands at `:98` and `:139` and inserts a benchmark
   note, this Plan edits the `repo_scan` note at `:120`. That Plan is Frozen and archived; this Plan's Phase 1
@@ -53,16 +53,18 @@ to the marker is `tests/tools/test_run_tests_isolated.py:257`, which asserts the
 in the CI-parity command; the filter strings this Plan does not change.
 
 ## Problem
-Measured at HEAD `7eae6d016`. Collection counts are from `uv run pytest tests/ --collect-only -q -p
-no:cacheprovider` runs (list at `/tmp/opencode/collect_all_7eae.txt`, marked selection at
+Measured at HEAD `6d9ffe117`. Every count below was re-taken after the upstream commits that landed at
+`30598669f`; the 105-def candidate universe and all 27 def lines are byte-identical to the `7eae6d016` pass,
+so only the totals moved. Collection counts are from `uv run pytest tests/ --collect-only -q -p
+no:cacheprovider` runs (list at `/tmp/opencode/collect_all_6d9f.txt`, marked selection at
 `/tmp/opencode/collect_repo_scan.txt`); the mark derivation and rejection lists are
 `/tmp/opencode/taudit001_final_marks.txt` and `/tmp/opencode/taudit001_rejected.txt`.
 
 Inventory of what the marker covers today: `rg -c "^\s*@pytest\.mark\.repo_scan" tests/` reports 29 decorator
 lines in 19 files, and one module uses `pytestmark` (`tests/mcp_servers/mdq/test_mdq_rag_boundary.py:34`).
-`uv run pytest tests/ -m repo_scan --collect-only -q` collects `42/20785 tests collected (20743 deselected)`:
+`uv run pytest tests/ -m repo_scan --collect-only -q` collects `42/20778 tests collected (20736 deselected)`:
 42 collected defs, one test each, in 19 modules (18 decorator-marked modules plus the `pytestmark` module).
-The documented filter collects `20624/20785` with `161 deselected`, and 161 is exactly the 118 `integration`
+The documented filter collects `20617/20778` with `161 deselected`, and 161 is exactly the 118 `integration`
 tests plus the 42 `repo_scan` tests plus the 1 `production_paths_allowed` test.
 
 ### A. 27 live-reading collected defs with no marker
@@ -123,13 +125,13 @@ Consequence: those 36 tests are invisible to `-m repo_scan`. A contributor verif
 gets a selection that omits them, and a change to a checker whose live pin is unmarked passes every local run
 while its whole-tree pin runs only in CI.
 
-Measured cost (`-n logical`, `UV_PYTHON=3.14`, same session, logs at `/tmp/opencode/taudit001_filtered.log`,
+Measured cost (`-n logical`, same session, logs at `/tmp/opencode/taudit001_filtered.log`,
 `/tmp/opencode/taudit001_full.log`, `/tmp/opencode/taudit001_marked.log`): the documented filtered run finished
-in `305.55s` (`17 failed, 20606 passed, 1 skipped, 52 warnings`); the same command without the `not repo_scan`
-term finished in `358.17s` (`17 failed, 20648 passed, 1 skipped, 52 warnings`, i.e. 42 more tests); and the
-selected set alone, `uv run pytest tests/ -n logical -m repo_scan --durations=10`, finished in `70.35s`
-(`42 passed, 4 warnings`). The marked scans therefore cost about 52 s of wall time in the filtered run, and the
-36 newly marked tests currently sit inside the 305.55 s run this Plan measures against.
+in `289.40s` (`20617 passed, 52 warnings`, no failure and no skip); the same command without the `not
+repo_scan` term finished in `344.18s` (`20766 passed, 12 skipped, 52 warnings`, i.e. 42 more tests); and the
+selected set alone, `uv run pytest tests/ -n logical -m repo_scan --durations=10`, finished in `42.62s`
+(`42 passed, 4 warnings`). The marked scans therefore cost about 55 s of wall time in the filtered run, and the
+36 newly marked tests currently sit inside the 289.40 s run this Plan measures against.
 
 ### B. One decorator gates no test
 `tests/tools/test_check_skill_size.py:189-190` places the decorator on the private helper `_headroom`,
@@ -198,8 +200,8 @@ nothing walks the real tree. All 85 stay unmarked, and this Plan writes the boun
 
 ## Reason for Change
 `repo_scan` is the only signal the documented rules give for deciding when repository-reading tests must run.
-Deselecting the marked set removes about 52 s of scan cost from every documented local full run (305.55 s
-filtered versus 358.17 s unfiltered for repo_scan, both at HEAD), and that benefit only holds if the marker
+Deselecting the marked set removes about 55 s of scan cost from every documented local full run (289.40 s
+filtered versus 344.18 s unfiltered for repo_scan, both at HEAD), and that benefit only holds if the marker
 covers the scans. Today it does not: 36 live-reading tests sit in the fast run, and the whole-tree pins of
 `check_skills_references`, `check_tool_descriptions_sync`, `check_adr_authority`, `check_adr_structure`,
 `memory_package_surface_scan`, and `no_compatibility_policy_gate` are not selectable as a group when those
@@ -320,10 +322,10 @@ Write one boundary the marker can be tested against, then let the markers follow
   and `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` still reports the file under its
   ceiling (HEAD: `11421 B, ceiling 20480 B, headroom 9059 B`).
 - `AC-2` (`REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`): `uv run pytest tests/ -m repo_scan --collect-only -q` reports
-  `79/20785 tests collected (20706 deselected)` — the HEAD `42` plus the 36 tests counted in Problem A plus the
+  `79/20778 tests collected (20699 deselected)` — the HEAD `42` plus the 36 tests counted in Problem A plus the
   one test `AC-4` moves onto the marked def — and `uv run pytest tests/ -m "not integration and not
   production_paths_allowed and not repo_scan" --collect-only -q` reports
-  `20587/20785 tests collected (198 deselected)`.
+  `20580/20778 tests collected (198 deselected)`.
 - `AC-3` (`REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`, `REQ-008`): `rg -c "^\s*@pytest\.mark\.repo_scan" tests/` totals 56 decorator lines in 38
   files (HEAD: 29 lines in 19 files) — 29 plus 27 new marks, with the `tests/tools/test_check_skill_size.py` line
   moved rather than added — and an AST pass over `tests/` finds no decorator on a def that is not a collected test
@@ -334,8 +336,8 @@ Write one boundary the marker can be tested against, then let the markers follow
   `_headroom` carries no decorator, and the module docstring quoted in Problem B needs no edit because the marker
   now sits on the def it describes.
 - `AC-5` (`REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`, `REQ-008`): `uv run pytest tests/ -m repo_scan -p no:randomly -q` passes 79 tests, and the
-  documented filtered run reports no failure beyond the 17 pre-existing `tests/deploy/` failures recorded in
-  `UNK-03`.
+  documented filtered run reports no failure at all, as it does at HEAD (`20617 passed, 52 warnings` in
+  `289.40s`; see `UNK-03`).
 - `AC-6` (`REQ-001`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`, `REQ-008`): the excluded defs stay unmarked — the marked counts in
   `tests/tools/test_check_docs_quality.py` (1 class decorator at `:397`, 2 tests),
   `tests/tools/test_check_compat_shims.py` (2 defs), `tests/tools/test_manage_workitem_stage.py` (0), and
@@ -385,6 +387,12 @@ not the `repo_scan` boundary sentence, so they stay untouched (`Out-of-Scope`).
   the pre-change counts and quotes because they reproduce runs as executed.
 - `tools/known_test_failures_baseline.txt` holds no entry for any of the 27 defs, so no baseline row moves
   (verified by `rg -c` in Step 3).
+- Every count in this Plan was re-taken at HEAD `6d9ffe117`, after the 14 upstream commits ending at
+  `30598669f` landed between the Issue's correction pass and this freeze. Two of them change the baseline: the
+  suite total moved from 20785 to 20778 tests, and `876b3a668` pinned `.python-version` at 3.14, which is what
+  closed `UNK-03`. Unchanged under the same re-measurement: the 105-def candidate universe, the 27 def lines,
+  the 36 tests they yield, the 42 marked nodeids, the 29 decorator lines in 19 files, the `118 + 42 + 1 = 161`
+  deselection identity, the `rules/toolchain.md` size-gate figures, and `Contracts: 10 kept, 0 broken`.
 - The `check_plan_target_overlaps.py` finding on `rules/toolchain.md` (this Plan and the benchmark group filter
   Plan, `taudit003`, both Frozen) is compatible, matching that Plan's own judgement: `taudit003` owns the three
   documented `-m` filter strings and adds a benchmark note, while this Plan edits only the `repo_scan` note
@@ -398,16 +406,16 @@ not the `repo_scan` boundary sentence, so they stay untouched (`Out-of-Scope`).
 |---|---|---|---|---|
 | UNK-01 | Needs confirmation: how wide the marker boundary is. The Issue's written rule ("scan the whole repository with a checker") reads both as "invokes a `tools/` checker with no path argument" and as "reads the live repository tree, checker or not". The two readings mark 10 defs versus 27. | No ADR, governance record, or `rules/` sentence states the intended scope; `b6d11725a`, `37a44a9bd`, and `904a534fe` each record only what they added, never the rule behind it. | Proceed with the recommended option — the wider boundary in Implementation Intent — and state it in `rules/toolchain.md` (`REQ-001`). Reasons: the marked set already contains whole-package walks that call no checker (`tests/agent/repository_context/test_loader.py`, `tests/agent/workflow/test_no_workflow_bypass.py`, `tests/mcp_servers/github/test_service_security.py`), the exclusions are written down so the 85 rejected defs are governed rather than ignored, and CI coverage is identical under both readings. If the owner chooses the narrow reading, `REQ-006` and `REQ-007` are dropped, `REQ-003` shrinks to the checker-invocation group, and the note records the narrower clause; the decorator relocation (`REQ-008`) stands either way. | False |
 | UNK-02 | Needs confirmation: whether the checker list in the same sentence should name every checker with marked defs or become illustrative. The named six omit at least seven checkers that have marked defs, and four checkers the Problem A defs exercise have neither a hook nor a gate. | No repository record states which checkers the sentence is meant to enumerate; `tools/_validation_gate_defs.py` and `.pre-commit-config.yaml` record coverage, not intent. | Proceed with the recommended option — reword the list as illustrative and name the marker as the source of truth (`REQ-001`) — because an exhaustive list is stale the moment a checker is added, which is how Problem C arose. The four uncovered checkers are named in the Problem C text and handed to the Phase 9 follow-up Issue as coverage evidence. | False |
-| UNK-03 | 17 tests already fail at HEAD `7eae6d016` for an environment cause outside this Plan: `aab8774d2` added `.python-version` containing `3.13` while this host resolves 3.14, and the curated child environment at `tests/deploy/test_setup_services_eventbus.py:146-147` passes only `PATH` and `HOME`, so `uv run` inside those tests fails with `error: No interpreter found for Python 3.13 in search path or managed installations`. `tools/known_test_failures_baseline.txt` holds no entry. | No Issue in `issues/` names the `.python-version` mismatch, and `AGENTS.md` states Python 3.14 while `pyproject.toml` sets `requires-python = ">=3.13"` with `python_version = "3.13"`. | Report to the owner as a follow-up finding in the cycle report, with the two candidate fixes named (install 3.13, or align the pin with the documented 3.14 runtime). `AC-5` and `AC-7` are phrased as "no new failure beyond these 17" because of it, and every command in this Plan runs with `UV_PYTHON=3.14`. | False |
+| UNK-03 | Resolved upstream, not by this Plan: `aab8774d2` added `.python-version` containing `3.13` while this host resolves 3.14, so 17 `tests/deploy/` tests failed at HEAD `7eae6d016` because the curated child environment at `tests/deploy/test_setup_services_eventbus.py:146-147` passes only `PATH` and `HOME` and `uv run` inside them reported `error: No interpreter found for Python 3.13 in search path or managed installations`. Upstream 876b3a668 moved both pins (`.python-version`, and `requires-python` and `python_version` in `pyproject.toml`) to 3.14, and the filtered run at HEAD `6d9ffe117` reports no failure, so no Issue and no baseline entry is needed. | None left: the failure mode no longer reproduces at HEAD, and the 12 skipped tests in the unfiltered run belong to the deselected groups, not to this cause. | Record the resolution here and in the cycle report; `AC-5` and `AC-7` now read as "no failure", and no command in this Plan needs a `UV_PYTHON` override. | False |
 | UNK-04 | Needs confirmation: whether a gate should enforce the boundary. Nothing pins the marked set today, so the corrected set can drift again. | `tools/check_test_taxonomy.py`'s `TAXONOMY_MARKERS` at `:77` governs `characterization` and `contract` only, and `tools/test_taxonomy_baseline.txt` records counts for those two markers, not for `repo_scan`. | Proceed with the recommended option — file one follow-up Issue in Phase 9 for a `tools/check_test_taxonomy.py` rule that reports an unmarked live-reading def and a decorator that gates no collected def — and keep enforcement out of this Plan, which changes markers and rule text only. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
 | `rules/toolchain.md` | Modify | Medium: it is the only written statement of the marker boundary, and every documented local run and the full-mode gate interpret it | 21 | High (98% single author) | not applicable (not rsynced) |
-| `pyproject.toml` | Modify | Low: one marker comment line; marker registration and addopts are unchanged | 11 | High (96% single author) | not applicable (not rsynced) |
+| `pyproject.toml` | Modify | Medium: it is the config-level statement of the marker, and `deploy/deploy.sh:71` copies the file to `/opt/llm/pyproject.toml` | 13 | High (96% single author) | not applicable (not rsynced) |
 | `tests/audit_store/test_package_contract.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 1 | High (100% single author) | not applicable (rsynced) |
-| `tests/eventbus/test_eventbus_route_registry.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 2 | High (100% single author) | not applicable (rsynced) |
+| `tests/eventbus/test_eventbus_route_registry.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 3 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/test_config_isolation_import.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/test_input_schema_source.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 4 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/test_mcp_server_base.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 7 | High (100% single author) | not applicable (rsynced) |
@@ -431,7 +439,7 @@ not the `repo_scan` boundary sentence, so they stay untouched (`Out-of-Scope`).
 | `tests/tools/test_check_skill_size.py` | Modify | Low: one decorator line moves, so 1 of the module's 27 tests leaves the documented filtered run and 26 stay | 2 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-Path B analyses (all measured at HEAD `7eae6d016`).
+Path B analyses (all re-measured at HEAD `6d9ffe117`).
 
 - Architecture analysis. The change set is 2 rule or config line edits, 28 added decorator lines, and 1
   deleted decorator line in 23 test modules; no file under `scripts/` and no `tools/` Python file is edited, so no import edge is added, removed,
@@ -471,14 +479,14 @@ Path B analyses (all measured at HEAD `7eae6d016`).
   history explains Problem B: `1e916038e` (feat(tools): add the pipeline instruction size budget) introduced
   `tests/tools/test_check_skill_size.py` and placed the decorator on the helper it was thinking about.
   `Churn (30d)` and `Bus Factor` come from `uv run python tools/fill_affected_areas.py` on this Plan;
-  `rules/toolchain.md` is the highest-churn target at 21 commits in 30 days and `pyproject.toml` at 11, which is
+  `rules/toolchain.md` is the highest-churn target at 21 commits in 30 days and `pyproject.toml` at 13, which is
   why Phase 1 re-verifies their citations at implementation time.
 - Operational dependency inspection. No dependency is added or upgraded, so `pip-audit`: N/A. No service, port,
    or DB file is touched: the change edits test decorators and rule text only. `deploy.sh` rsyncs `tests/`
    (`deploy/deploy.sh:204-209`) and copies `pyproject.toml` (`deploy/deploy.sh:71`), so the 23 decorated
    modules and the marker comment reach `/opt/llm/` as files, while `rules/` is not copied and the rewritten
    note stays repository-side. No service restart is implied. Every command in this Plan runs with
-  `UV_PYTHON=3.14` because `.python-version` pins 3.13 on a host that resolves 3.14 (`UNK-03`).
+  `.python-version` pins 3.14 at HEAD, so no `UV_PYTHON` override is needed (`UNK-03` resolved).
   `tools/check_skill_size.py`'s `COVERED_PATTERNS` (`tools/check_skill_size.py:53-55`) includes `rules/*.md`, so
   the rewritten note is size-gated: HEAD reports `11421 B, ceiling 20480 B (limit), headroom 9059 B` for
   `rules/toolchain.md`, which bounds the note's growth. No `tests/` size gate exists —
@@ -612,7 +620,7 @@ Path B analyses (all measured at HEAD `7eae6d016`).
       HEAD — 2 tests, 2 defs, 0, and 0 — so no def named in Problem D gained a decorator (REQ-001 to REQ-008;
       `tests/tools/test_check_skill_size.py`).
    - [ ] Run the documented filtered full suite and `uv run python tools/run_validation_gates.py --full`, and
-      confirm no failure beyond the 17 pre-existing `tests/deploy/` failures recorded in `UNK-03` (all target
+      confirm no failure at all (HEAD baseline `20617 passed, 52 warnings` in `289.40s`; all target
       rows; `tests/tools/test_check_skill_size.py`).
    - [ ] File one follow-up Issue for a `repo_scan` rule in `tools/check_test_taxonomy.py` — an unmarked
       live-reading def and a decorator that gates no collected def — carrying the four hook-and-gate-uncovered
@@ -625,13 +633,13 @@ Path B analyses (all measured at HEAD `7eae6d016`).
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `rules/toolchain.md` | Rule text: selection counts before and after, and the size gate on the rewritten note | `uv run pytest tests/ -m repo_scan --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; `uv run python tools/check_skill_size.py` | `42/20785 (20743 deselected)` becomes `79/20785 (20706 deselected)`; `20624/20785 (161 deselected)` becomes `20587/20785 (198 deselected)`; the size gate reports no finding | `42/20785 (20743 deselected)`; `20624/20785 (161 deselected)`; `rules/toolchain.md: 11421 B, ceiling 20480 B, headroom 9059 B` (HEAD `7eae6d016`) |
+| `rules/toolchain.md` | Rule text: selection counts before and after, and the size gate on the rewritten note | `uv run pytest tests/ -m repo_scan --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; `uv run python tools/check_skill_size.py` | `42/20778 (20736 deselected)` becomes `79/20778 (20699 deselected)`; `20617/20778 (161 deselected)` becomes `20580/20778 (198 deselected)`; the size gate reports no finding | `42/20778 (20736 deselected)`; `20617/20778 (161 deselected)`; `rules/toolchain.md: 11421 B, ceiling 20480 B, headroom 9059 B` (HEAD `6d9ffe117`) |
 | `pyproject.toml` | Config text parity with the rule, and no `addopts` change | `rg -n "repo_scan" pyproject.toml`; `rg -n "^addopts" pyproject.toml` | the marker comment states the boundary; `addopts` stays `--tb=short` with no `-m` filter | `pyproject.toml:149` comment "tests that scan the whole repository"; `addopts = "--tb=short"` at `:145` |
 | 22 marked test modules | Selection contract per module: the newly marked def appears in the marked selection and disappears from the filtered selection | `uv run pytest tests/ -m repo_scan --collect-only -q` compared with `/tmp/opencode/taudit001_final_marks.txt` | all 27 defs appear, yielding 36 additional nodeids and no other change | 42 collected nodeids in `/tmp/opencode/collect_repo_scan.txt` |
-| `tests/tools/test_check_skill_size.py` | Decorator relocation: the module splits 1 marked and 26 unmarked tests | `uv run pytest tests/tools/test_check_skill_size.py -m "not repo_scan" -q`; `uv run pytest tests/tools/test_check_skill_size.py -m repo_scan --collect-only -q` | 26 tests pass unmarked; the marked selection reports 1 collected and 26 deselected | 27 collected tests; `-m repo_scan` selection reports `no tests ran` while 1 decorator line exists |
+| `tests/tools/test_check_skill_size.py` | Decorator relocation: the module splits 1 marked and 26 unmarked tests | `uv run pytest tests/tools/test_check_skill_size.py -m "not repo_scan" -q`; `uv run pytest tests/tools/test_check_skill_size.py -m repo_scan --collect-only -q` | 26 tests pass unmarked; the marked selection reports 1 collected and 26 deselected | 27 collected tests; `-m repo_scan --collect-only` reports 0 collected and 27 deselected while 1 decorator line exists |
 | Exclusion-guard modules | Negative guard: the rejected defs stay unmarked | `uv run pytest tests/tools/test_check_docs_quality.py tests/tools/test_manage_workitem_stage.py tests/tools/test_run_validation_gates.py tests/tools/test_check_compat_shims.py -q -m repo_scan --collect-only -q` | the four modules contribute 4 marked nodeids total, the same as at HEAD, and 0 from the rejected-def modules | 2 marked defs each in the two guard modules, 0 in the other two |
-| whole suite | Full gate mode once at the end of the Plan's diff | `uv run python tools/run_validation_gates.py --full`; `uv run python tools/check_test_taxonomy.py`; `uv run lint-imports` | no failure beyond the 17 pre-existing `tests/deploy/` failures; no taxonomy finding; `Contracts: 10 kept, 0 broken` | HEAD gate run reports the same 17 failures; taxonomy check reports no findings; `Contracts: 10 kept, 0 broken` |
-| whole suite | Wall-time cost of the newly marked 36 tests inside the documented run | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` before and after the diff, same session | the post-change run deselects 37 more tests; the wall-time change is recorded, not asserted | filtered: `17 failed, 20606 passed, 1 skipped, 52 warnings in 305.55s`; unfiltered: `17 failed, 20648 passed, 1 skipped, 52 warnings in 358.17s`; `-m repo_scan` alone: `42 passed, 4 warnings in 70.35s` |
+| whole suite | Full gate mode once at the end of the Plan's diff | `uv run python tools/run_validation_gates.py --full`; `uv run python tools/check_test_taxonomy.py`; `uv run lint-imports` | no failure; no taxonomy finding; `Contracts: 10 kept, 0 broken` | HEAD gate run reports no failure; taxonomy check reports no findings; `Contracts: 10 kept, 0 broken` |
+| whole suite | Wall-time cost of the newly marked 36 tests inside the documented run | `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` before and after the diff, same session | the post-change run deselects 37 more tests; the wall-time change is recorded, not asserted | filtered: `20617 passed, 52 warnings in 289.40s`; unfiltered: `20766 passed, 12 skipped, 52 warnings in 344.18s`; `-m repo_scan` alone: `42 passed, 4 warnings in 42.62s` |
 
 ## Risks
 - **Risk**: marking 36 live-reading tests removes them from every documented local full run, so a contributor
@@ -687,7 +695,7 @@ Path B analyses (all measured at HEAD `7eae6d016`).
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-154209
-- **Evidence revision**: 7eae6d0164b4e5c8c59398163065a66f4600c878
+- **Evidence revision**: 6d9ffe11705ca32dec47a6062a8aa50fc6145007
 - **Related target files**: `rules/toolchain.md`, `pyproject.toml`, `tests/audit_store/test_package_contract.py`, `tests/eventbus/test_eventbus_route_registry.py`, `tests/mcp_servers/test_config_isolation_import.py`, `tests/mcp_servers/test_input_schema_source.py`, `tests/mcp_servers/test_mcp_server_base.py`, `tests/shared/test_runtime_tool.py`, `tests/mcp_servers/test_require_auth_token.py`, `tests/tools/test_adr_authority.py`, `tests/tools/test_check_canonical_document_prose.py`, `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_skills_references.py`, `tests/tools/test_check_tool_descriptions_sync.py`, `tests/tools/test_generate_reference_table.py`, `tests/tools/test_inprocess_checks.py`, `tests/rag/test_removed_rag_config_fields.py`, `tests/tools/test_check_adr_structure.py`, `tests/tools/test_check_docs_structure.py`, `tests/tools/test_check_needs_confirmation_inventory.py`, `tests/tools/test_memory_package_surface_scan.py`, `tests/tools/test_no_compatibility_policy_gate.py`, `tests/rag/test_fts_sync.py`, `tests/shared/test_mcp_dedup_identity.py`, `tests/tools/test_check_skill_size.py`
 
 ### Requirement Traceability
