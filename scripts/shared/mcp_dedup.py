@@ -405,7 +405,7 @@ def read_store_identity(db_path: str | Path) -> tuple[int, str] | None:
             ).fetchone()
         finally:
             conn.close()
-    except (sqlite3.Error, OSError):
+    except sqlite3.Error, OSError:
         return None
     if rec is None:
         return None

@@ -230,7 +230,7 @@ async def _dlq_loop(app: FastAPI) -> None:
                 )
             app.state.last_dlq_cycle_result = "ok"
             app.state.last_dlq_cycle_time = now_iso()
-        except (OSError, sqlite3.Error):
+        except OSError, sqlite3.Error:
             logger.exception("dlq_loop error")
             app.state.last_dlq_cycle_result = "failed"
             app.state.last_dlq_cycle_time = now_iso()

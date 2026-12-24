@@ -103,7 +103,7 @@ class SubprocessRunner:
                     self._groups,
                 ),
             )
-        except (OSError, ValueError):
+        except OSError, ValueError:
             # Nothing was spawned, so there is no process group to account for and no exit
             # evidence to record. The spawn flag is what the mapping reads.
             return ShellProcessResult(

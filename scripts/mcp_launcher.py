@@ -128,7 +128,7 @@ def _resolve_class_attr_literal(
         if module_path not in cache:
             try:
                 parsed = ast.parse(module_path.read_text(encoding="utf-8"))
-            except (OSError, SyntaxError, UnicodeDecodeError):
+            except OSError, SyntaxError, UnicodeDecodeError:
                 cache[module_path] = None
             else:
                 cache[module_path] = _module_bindings(parsed)

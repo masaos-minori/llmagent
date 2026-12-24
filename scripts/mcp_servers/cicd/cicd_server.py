@@ -485,7 +485,7 @@ async def health() -> JSONResponse:
             probe = probe_check(_probe_outcome)
             if probe.status is SecurityCheckStatus.FAILED:
                 deps["credential_probe"] = probe.reason_code
-    except (RuntimeError, OSError):
+    except RuntimeError, OSError:
         deps["config"] = "check failed"
     details: dict[str, object] = {"service": "cicd-mcp"}
     # UNK-02, decided at implementation: the audit-failure counter is exposed here, the

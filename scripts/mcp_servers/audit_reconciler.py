@@ -158,7 +158,7 @@ class AuditReconciler:
             reply = run_command(
                 request, socket_path=self._socket_path, timeout=self._timeout
             )
-        except (ProtocolError, MaintenanceUnreachableError):
+        except ProtocolError, MaintenanceUnreachableError:
             # The redaction filter keeps the socket path out of the line; the failure is
             # reported without the exception text, which can carry the path.
             logger.warning(

@@ -254,7 +254,7 @@ class WorkflowEngine:
                 await self._run_stage_with_retry(task, "plan", plan_fn)
                 await self._run_stage_with_retry(task, "execute", execute_fn)
                 await self._run_stage_with_retry(task, "verify", verify_fn)
-            except (WorkflowHaltError, WorkflowTimeoutError):
+            except WorkflowHaltError, WorkflowTimeoutError:
                 await run_store_call(
                     self._store.update_task_status, task.task_id, "halted"
                 )

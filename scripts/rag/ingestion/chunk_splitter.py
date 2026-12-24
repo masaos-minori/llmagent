@@ -592,7 +592,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             os.replace(manifest_temp, manifest_final)
             validate_generation(self._chunk_dir, stem, generation_id)
             write_pointer(self._chunk_dir, stem, generation_id)
-        except (OSError, ChunkFormatError):
+        except OSError, ChunkFormatError:
             self.cleanup_chunk_files(pairs)
             manifest_temp.unlink(missing_ok=True)
             manifest_final.unlink(missing_ok=True)

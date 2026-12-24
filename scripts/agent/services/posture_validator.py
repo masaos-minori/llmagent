@@ -101,7 +101,7 @@ def parse_posture(
         )
     try:
         posture = SecurityPosture.from_dict(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         # The DTO reports which key or value it rejected, and that text came from the server, so the
         # Agent records the failure kind only.
         return _rejected(

@@ -96,7 +96,7 @@ def parse_int_arg(
         raise CommandValidationError(usage)
     try:
         value = int(raw)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         raise CommandValidationError(usage) from None
     if minimum is not None and value < minimum:
         raise CommandValidationError(usage)

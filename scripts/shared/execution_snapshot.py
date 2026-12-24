@@ -77,7 +77,7 @@ def _read_deployed_rev(path: Path) -> tuple[str, str]:
     try:
         raw = path.read_bytes()
         data = json.loads(raw.decode("utf-8"))
-    except (OSError, ValueError, UnicodeDecodeError):
+    except OSError, ValueError, UnicodeDecodeError:
         return _UNKNOWN, _UNKNOWN
     if not isinstance(data, dict):
         return _UNKNOWN, _UNKNOWN
@@ -110,7 +110,7 @@ def _db_paths_from_config(config_dir: Path) -> dict[str, str]:
     data: dict[str, object] = {}
     try:
         data = tomllib.loads((config_dir / "agent.toml").read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
+    except OSError, tomllib.TOMLDecodeError:
         data = {}
     paths: dict[str, str] = {}
     for label, key in _DB_PATH_KEYS.items():
@@ -164,7 +164,7 @@ def _dedup_component() -> str:
         from shared.mcp_dedup_config import dedup_db_dir
 
         identity = read_store_identity(dedup_db_dir() / "mcp_dedup.sqlite")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return _ABSENT
     if identity is None:
         return _ABSENT

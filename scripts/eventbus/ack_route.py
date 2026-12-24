@@ -112,7 +112,7 @@ async def _do_ack(
                 "SELECT seq, dlq_at FROM events WHERE event_id = ?", (event_id,)
             ).fetchone()
         )
-    except (sqlite3.Error, TypeError):
+    except sqlite3.Error, TypeError:
         pass
     if row is not None and row["dlq_at"] is not None:
         raise HTTPException(status_code=409, detail=ERR_EVENT_IN_DLQ)

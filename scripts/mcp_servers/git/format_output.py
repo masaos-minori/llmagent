@@ -273,7 +273,7 @@ def format_checkout(
     try:
         with RepositoryState.snapshot(state.path) as refreshed:
             _reject_wrong_branch(refreshed, req.branch, allow_detached_head)
-    except (git.exc.InvalidGitRepositoryError, git.exc.NoSuchPathError):
+    except git.exc.InvalidGitRepositoryError, git.exc.NoSuchPathError:
         _reject_wrong_branch(state, req.branch, allow_detached_head)
     return f"Switched to branch '{req.branch}'"
 

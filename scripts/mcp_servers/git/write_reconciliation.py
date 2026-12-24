@@ -111,7 +111,7 @@ def query_remote_ref_shas(
             shell=False,
             timeout=timeout,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return None
     if proc.returncode != 0:
         return None

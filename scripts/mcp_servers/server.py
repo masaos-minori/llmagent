@@ -166,7 +166,7 @@ async def _read_call_tool_body(request: Request) -> dict[str, Any]:
         return {}
     try:
         parsed = json.loads(raw)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return {}
     return parsed if isinstance(parsed, dict) else {}
 

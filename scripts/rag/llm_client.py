@@ -74,7 +74,7 @@ def _get_cached_llm_url() -> str:
         try:
             cfg = ConfigLoader().load_all()
             _llm_url_cache = build_llm_url(cfg.get("llm_url", ""))
-        except (FileNotFoundError, ValueError):
+        except FileNotFoundError, ValueError:
             _llm_url_cache = ""
     assert _llm_url_cache is not None
     return _llm_url_cache
@@ -87,7 +87,7 @@ def _get_cached_embed_url() -> str:
         try:
             cfg = ConfigLoader().load_all()
             _embed_url_cache = build_embed_url(cfg.get("embed_url", ""))
-        except (FileNotFoundError, ValueError):
+        except FileNotFoundError, ValueError:
             _embed_url_cache = ""
     assert _embed_url_cache is not None
     return _embed_url_cache

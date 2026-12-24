@@ -199,7 +199,7 @@ class DiagnosticStore:
                         .decrypt(content.encode("utf-8"))
                         .decode("utf-8")
                     )
-                except (ValueError, TypeError, InvalidToken):
+                except ValueError, TypeError, InvalidToken:
                     entry["storage_format"] = "decrypt_failed"
                     entry["content"] = (
                         None  # never surface ciphertext as ordinary content

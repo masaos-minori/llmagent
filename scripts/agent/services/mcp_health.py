@@ -71,7 +71,7 @@ async def _probe_mcp_health_detail(
         kwargs["headers"] = headers
     try:
         resp = await http.get(f"{base_url}/health", **kwargs)
-    except (httpx.HTTPError, OSError, TimeoutError):
+    except httpx.HTTPError, OSError, TimeoutError:
         return McpHealthProbeResult(
             reachable=False,
             status_code=None,

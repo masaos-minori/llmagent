@@ -412,7 +412,7 @@ class AuditWriterServer:
                     )
                     break
                 await self._send(writer, await self._dispatch(frame, identity), limit)
-        except (ConnectionError, OSError):
+        except ConnectionError, OSError:
             logger.debug("audit writer connection closed by the peer")
         finally:
             writer.close()
@@ -452,7 +452,7 @@ class AuditWriterServer:
                     )
                     break
                 await self._send(writer, await self._maintenance_dispatch(frame), limit)
-        except (ConnectionError, OSError):
+        except ConnectionError, OSError:
             logger.debug("audit writer maintenance connection closed by the peer")
         finally:
             writer.close()

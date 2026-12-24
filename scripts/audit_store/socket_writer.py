@@ -94,7 +94,7 @@ class SocketWriter:
             return {}, False
         try:
             return proto.recv_frame(sock, self._max_frame), True
-        except (OSError, proto.ProtocolError):
+        except OSError, proto.ProtocolError:
             return {}, True
 
     def _open(self) -> socket.socket:
@@ -103,7 +103,7 @@ class SocketWriter:
         try:
             sock.connect(self._path or resolve_socket_path())
             reply = self._send_receive(sock, {"kind": proto.KIND_HELLO})
-        except (OSError, proto.ProtocolError):
+        except OSError, proto.ProtocolError:
             sock.close()
             raise
         if reply.get("ok") is not True or not reply.get("identity"):
@@ -126,7 +126,7 @@ class SocketWriter:
                 try:
                     sock = self._sock or self._open()
                     return self._sent_receive(sock, payload)
-                except (OSError, proto.ProtocolError):
+                except OSError, proto.ProtocolError:
                     self._drop()
                     if attempt == 2 or not reused:
                         break
@@ -205,7 +205,7 @@ class SocketWriter:
                 return self._identity
             try:
                 self._open()
-            except (OSError, proto.ProtocolError):
+            except OSError, proto.ProtocolError:
                 self._drop()
                 return ""
             return self._identity

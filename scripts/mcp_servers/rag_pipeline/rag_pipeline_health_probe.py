@@ -70,7 +70,7 @@ async def _get(caller: Any, url: str, timeout: float) -> int:
 async def _run_probe(base: str, caller: Any, timeout: float) -> str:
     try:
         status = await _get(caller, _health_url(base), timeout)
-    except (httpx.HTTPError, OSError, TimeoutError):
+    except httpx.HTTPError, OSError, TimeoutError:
         return STATE_UNREACHABLE
     return STATE_REACHABLE if status == httpx.codes.OK else STATE_UNREACHABLE
 
@@ -105,14 +105,14 @@ def _probe_rag_db_sync(db_path: str, sqlite_vec_so: str) -> str:
     """
     try:
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    except (sqlite3.Error, OSError, ValueError):
+    except sqlite3.Error, OSError, ValueError:
         return STATE_UNREADABLE
     try:
         try:
             conn.enable_load_extension(True)
             conn.load_extension(sqlite_vec_so)
             conn.enable_load_extension(False)
-        except (sqlite3.Error, OSError, AttributeError):
+        except sqlite3.Error, OSError, AttributeError:
             return STATE_LOAD_FAILED
         try:
             present = {

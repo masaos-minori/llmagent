@@ -359,7 +359,7 @@ class ToolLoopGuard:
         """
         try:
             parsed = orjson.loads(arguments_str)
-        except (orjson.JSONDecodeError, TypeError):
+        except orjson.JSONDecodeError, TypeError:
             parsed = {}
         return tool_hash_key(name, parsed)
 

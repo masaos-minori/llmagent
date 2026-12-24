@@ -85,7 +85,7 @@ class HealthChecker:
         """
         try:
             body = resp.json()
-        except (ValueError, httpx.DecodingError):
+        except ValueError, httpx.DecodingError:
             return None
         try:
             return parse_health_body(body)

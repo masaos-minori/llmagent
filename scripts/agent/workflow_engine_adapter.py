@@ -231,7 +231,7 @@ class WorkflowEngineAdapter:
         """
         try:
             await self._prepare_turn_input(line, ctx, boundary=boundary)
-        except (WorkflowHaltError, WorkflowTimeoutError):
+        except WorkflowHaltError, WorkflowTimeoutError:
             raise
         except Exception as prepared_exc:
             # A turn-entry failure must surface exactly as a stage failure

@@ -342,7 +342,7 @@ class SessionPersister:
             self._ctx.session.record_memory_finalized_marker(
                 snap.session_id, high_water
             )
-        except (RuntimeError, sqlite3.Error, OSError):
+        except RuntimeError, sqlite3.Error, OSError:
             logger.exception(
                 "Memory on_session_stop failed; session data may be incomplete"
             )

@@ -83,7 +83,7 @@ def _already_exited(proc: object) -> bool:
         return False
     try:
         return poll() is not None
-    except (OSError, AttributeError, TypeError):
+    except OSError, AttributeError, TypeError:
         return False
 
 
@@ -98,7 +98,7 @@ def _reap(proc: object) -> None:
         return
     try:
         poll()
-    except (OSError, AttributeError, TypeError):
+    except OSError, AttributeError, TypeError:
         pass
 
 
@@ -109,7 +109,7 @@ def _signal_via_proc(proc: object) -> bool:
         return False
     try:
         terminate_method()
-    except (OSError, AttributeError, TypeError):
+    except OSError, AttributeError, TypeError:
         return False
     return True
 

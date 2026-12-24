@@ -137,7 +137,7 @@ def _load_from_loader(
         config_loader = lambda: ConfigLoader().load_all()  # noqa: E731 — closure capture requires lambda; cannot use def inside try block
     try:
         raw = config_loader()
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError, ValueError:
         raw = {}
     if not raw:
         raw = dict(module)

@@ -189,7 +189,7 @@ class DocumentManager:
         """Run post-ingestion consistency check and callback."""
         try:
             report = check_rag_consistency(self._db, embed_failed=embed_failed)
-        except (sqlite3.OperationalError, sqlite3.DatabaseError, ValueError):
+        except sqlite3.OperationalError, sqlite3.DatabaseError, ValueError:
             logger.exception("Post-ingest consistency check failed")
             return None
         self._log_consistency_issues(report)

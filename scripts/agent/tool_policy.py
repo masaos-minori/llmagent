@@ -422,7 +422,7 @@ def _check_positional_args(
         root = Path(cfg.approval.allowed_root).resolve()
         try:
             resolved = Path(pos).resolve()
-        except (ValueError, OSError):
+        except ValueError, OSError:
             return RiskLevel.HIGH
         if not resolved.is_relative_to(root):
             return RiskLevel.HIGH
@@ -672,7 +672,7 @@ def check_allowed_root(
         for val in _iter_path_arg_values(args, keys):
             try:
                 resolved = Path(val).resolve()
-            except (ValueError, OSError):
+            except ValueError, OSError:
                 return False
             if not resolved.is_relative_to(root):
                 return False

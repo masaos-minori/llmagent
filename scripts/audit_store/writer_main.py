@@ -84,7 +84,7 @@ def _probe(socket_path: str, timeout: float) -> dict[str, object] | None:
         sock.connect(socket_path)
         sock.sendall(proto.encode_frame({"kind": proto.KIND_STATUS}))
         return proto.recv_frame(sock)
-    except (OSError, proto.ProtocolError):
+    except OSError, proto.ProtocolError:
         return None
     finally:
         sock.close()

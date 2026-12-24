@@ -237,7 +237,7 @@ def _audit_host(url: str) -> str:
     try:
         raw = urlsplit(url).hostname or ""
         return normalize_host(raw)
-    except (ValueError, HostNormalizationError):
+    except ValueError, HostNormalizationError:
         return "-"
 
 

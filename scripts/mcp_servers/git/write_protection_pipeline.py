@@ -399,7 +399,7 @@ class WriteProtectionPipeline:
         """
         try:
             return op()
-        except (GitServiceError, subprocess.TimeoutExpired):
+        except GitServiceError, subprocess.TimeoutExpired:
             raise
         except Exception as e:
             logger.error("%s execution error: %s", tool_name, e)

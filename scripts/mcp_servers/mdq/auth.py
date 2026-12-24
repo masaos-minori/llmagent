@@ -27,7 +27,7 @@ def canonicalized_roots(allowed_dirs: list[str]) -> list[str]:
     for root in allowed_dirs:
         try:
             roots.append(str(Path(root).resolve()))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
     return roots
 
@@ -45,7 +45,7 @@ def authorize_path(path: Path, allowed_dirs: list[str]) -> bool:
 
     try:
         resolved = path.resolve()
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
 
     for root in allowed_dirs:
@@ -53,7 +53,7 @@ def authorize_path(path: Path, allowed_dirs: list[str]) -> bool:
             resolved_root = Path(root).resolve()
             if _is_within_root(resolved, resolved_root):
                 return True
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
 
     return False

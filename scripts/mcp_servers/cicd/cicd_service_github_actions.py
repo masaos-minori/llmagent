@@ -184,7 +184,7 @@ class GitHubActionsBackend:
         """Parse 'message' field from JSON response or return default."""
         try:
             body = parse_http_json(resp)
-        except (ValueError, UnicodeDecodeError):
+        except ValueError, UnicodeDecodeError:
             return default
         msg = cast(str, body.get("message", default))
         return GitHubActionsBackend._redact_error_text(msg)

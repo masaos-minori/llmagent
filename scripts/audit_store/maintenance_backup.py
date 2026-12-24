@@ -211,7 +211,7 @@ def read_manifest(path: Path) -> dict[str, Any] | None:
     """The manifest as an object, or None when it cannot be read: such a generation stays."""
     try:
         value = orjson.loads(path.read_bytes())
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     return value if isinstance(value, dict) else None
 

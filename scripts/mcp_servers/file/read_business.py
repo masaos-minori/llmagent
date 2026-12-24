@@ -340,7 +340,7 @@ class ReadFileService(ReadSecurityGuards):
         """Read text from a file for grep. Returns None on decode/permission error."""
         try:
             return path.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, PermissionError):
+        except UnicodeDecodeError, PermissionError:
             return None
 
     def grep_files(self, req: GrepFilesRequest) -> GrepFilesResponse:

@@ -159,7 +159,7 @@ def _check_canonical_values(
         blob = row[0]
         try:
             validate_embedding_blob(blob)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             dimension_mismatch += 1
             continue
         if any(

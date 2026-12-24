@@ -287,7 +287,7 @@ def _existing_file_mismatches(dst: Path, row: sqlite3.Row) -> bool:
     """
     try:
         data = orjson.loads(dst.read_bytes())
-    except (orjson.JSONDecodeError, UnicodeDecodeError):
+    except orjson.JSONDecodeError, UnicodeDecodeError:
         return True
     if not isinstance(data, dict):
         return True
@@ -354,7 +354,7 @@ def _atomic_write(deadletter_dir: str, event_id: str, record: DlqEventRecord) ->
         with os.fdopen(fd, "wb") as f:
             f.write(orjson.dumps(record))
         os.replace(tmp_path, dst)
-    except (OSError, TypeError):
+    except OSError, TypeError:
         try:
             os.unlink(tmp_path)
         except OSError:
