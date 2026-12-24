@@ -82,10 +82,13 @@ optional fields (`status`, `class`):
 
 ```yaml
 ---
-title: Agent Reorganization
+title: Example Document
 area: agent
-tags: [architecture, reorganization]
-related: [governance_01_documentation-policy.md]
+tags:
+  - architecture
+  - reorganization
+related:
+  - governance_01_documentation-policy.md
 status: stable
 class: Reference
 ---
@@ -164,9 +167,9 @@ Internal anchor: `[Section](governance_01_documentation-policy.md#review-rule)`
 
 ### Keywords
 
-- Mandatory: Must, Prohibited, Always
-- Recommended: Recommended, Should, Avoid
-- Optional: Optional, As needed
+- Mandatory: MUST, MUST NOT
+- Recommended: SHOULD, SHOULD NOT
+- Optional: MAY
 
 ### Document Boundaries
 
@@ -224,4 +227,3 @@ execution (a test failing, a config load erroring), not by review.
 - link rules
 - markdown syntax
 - front matter
-- evidence labels

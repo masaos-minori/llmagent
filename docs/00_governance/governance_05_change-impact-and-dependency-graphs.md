@@ -30,7 +30,7 @@ To determine which documents are affected by a change:
 
 1. Identify the change category:
    - architecture
-   - configuration
+   - configuration (including a change to an API contract or interface)
    - command
    - behavioral
    - deployment
@@ -42,7 +42,7 @@ To determine which documents are affected by a change:
    - Deployment changes: Deployment Management Graph
    - Documentation-only changes: Documentation Reference Graph
    - Governance-policy changes: Governance Applicability Matrix
-   - Configuration or API changes: [Resolution Matrix](governance_01_documentation-policy.md#resolution-matrix)
+   - Configuration changes, including API contract changes: [Resolution Matrix](governance_01_documentation-policy.md#resolution-matrix)
 
    Note: owner decision: a dedicated Configuration Ownership Map or API Consumer Map is not adopted. The Resolution Matrix settles the canonical source per claim type (`production-effective-value`, `configuration-schema`, `api-contract`), and consumers of a changed key or interface are found through step 4's reference search. Reconsider only if that search repeatedly misses affected documents.
 
@@ -61,7 +61,7 @@ To determine which documents are affected by a change:
 | Behavior | Medium | Low | High | Low | Yes (RACI) |
 | Doc-Only | Low | Low | Low | High | No |
 
-For the matrix, a command change uses the Behavior row and a deployment change uses the Config row. A
+For the matrix, a command change uses the Behavior row, a deployment change uses the Config row, and an API contract change uses the Config row (it is a configuration-category change). A
 governance-policy change has no impact ratings; it takes its approval from the `Governance-class document
 change` row of the table under `Reading the Approval Required Column`.
 
@@ -81,15 +81,16 @@ change` row of the table under `Reading the Approval Required Column`.
 Each area follows the same role pattern; substitute `<area-lead>` with that area's
 lead role (Overview: `@architect`; Deployment: `@devops`; RAG: `@data-eng`; MCP:
 `@mcp-dev`; Agent: `@agent-dev`; EventBus: `@eventbus-dev`; Shared/DB: `@db-admin`;
-Governance: `@governance-lead`, accountable to `@executive`, consulted `@all-areas`).
+Governance: `@governance-lead`, consulted `@all-areas`). For every area, including
+Governance, the accountable party for approval is `@lead`.
 
 | Role | Responsible | Accountable | Consulted | Informed |
 |------|-------------|-------------|-----------|----------|
 | `<area-lead>` | `<area-lead>` | @lead | @dev-team / @architect | @team / @stakeholders |
-| Developer | @developer | `<area-lead>` | @reviewer | @team |
-| Reviewer | @reviewer | `<area-lead>` | @developer | @team |
+| Developer | @developer | @lead | @reviewer | @team |
+| Reviewer | @reviewer | @lead | @developer | @team |
 
-`@lead` is the repository owner: the accountable party named in `## Merge Conditions` and `### ADR Acceptance Evidence Standard` of [Documentation Policy](governance_01_documentation-policy.md). "RACI approval" is approval by that role.
+`@lead` is the repository owner and the only accountable party in this model: the accountable party named in `## Merge Conditions` and `### ADR Acceptance Evidence Standard` of [Documentation Policy](governance_01_documentation-policy.md). "RACI approval" is approval by that role. An `<area-lead>`, Developer, or Reviewer role is responsible or consulted for a change; it never replaces approval by `@lead`.
 
 ### Required Reviewer Roles
 

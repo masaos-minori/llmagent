@@ -48,6 +48,10 @@ Canonical sources for this area are defined in the [Canonical Source Registry](g
 
 Known limitations, specification gaps, and pending items are centrally managed in `governance_03_issue-and-uncertainty-management.md`. Do not duplicate them in individual chapters.
 
+## Non-Goals
+
+This guide does not define the governance rules themselves. Each rule lives in the file named in the Reading Order table.
+
 ## Reference API
 
 No reference APIs exist in this directory. All files are policy/convention documents.
