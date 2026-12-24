@@ -12,6 +12,10 @@ ADR-009 INV-04, Decision Detail 5, and one Implementation Notes sentence say tha
 - `tests/rag/ingestion/test_chunk_splitter.py` (class documented as `REQ-004: ja .md sources must follow Japanese chunking semantics with normalized pairs`, and `test_ja_markdown_strategy_pin_is_heading`) pins the Japanese behavior (Explicit in code).
 - `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` line 57 already states the correct rule: `Japanese chunks routed through heading chunking therefore carry non-empty normalized_content`; `rag_04_dto-models-types.md` line 37 says `normalized_content` is always `None` for crawl artifacts, English chunks, and code chunks (consistent).
 - Origin: INV-04 and the former Decision Detail 10 carried the broad wording before this review; the ADR-009 cleanup (plan adrimp004, approved as AAL-053) merged it into Decision Detail 5 without comparing it with the chunker. This issue corrects both.
+- Adversarial verification (2026-12-24, issue-to-plan): confirmed. Which side is wrong? The code side is intentional: the test class documented as `REQ-004: ja .md sources must follow Japanese chunking semantics with normalized pairs` in `tests/rag/ingestion/test_chunk_splitter.py` pins `test_ja_in_section_stays_whole_but_carries_normalized` and `test_ja_oversized_chunks_carry_non_empty_normalized`, and `rag_02_03` states the same rule, while ADR-009 Decision Detail 3 and 4 say Japanese text is normalized. The ADR wording is the outlier, so the ADR is narrowed (the alternative, changing the chunker to emit NULL for Japanese Markdown, would break an approved requirement and is rejected).
+- Non-Japanese Markdown heading sections emit an empty value that `scripts/rag/ingestion/chunk_splitter.py` line 663 stores as `None` (`norm_content or None`), so the narrowed INV-04 is true for them.
+- The index and the manifest carry no copy of the INV-04 wording that needs editing (`rg -n "ADR-009 INV-04" docs/10_adr/adr_01_index.md` finds no row; the matrix lists ADR-009 invariants by range), but the plan step must re-check after the edit with `uv run python tools/check_adr_invariant_matrix.py`.
+- Approval path (ADR Change Protocol in `governance_01`): the change alters Decision text and an Invariant, so a new approval is needed; the recommended path is the pending form with ledger entry AAL-054 (the next unused id after AAL-053), as for the earlier ADR-017 and ADR-009 amendments.
 
 ## Problem
 The ADR states, as an invariant, a rule that the implementation and its test contradict for Japanese Markdown sources, so a reader of the ADR would expect NULL where the index holds Sudachi text.
@@ -58,7 +62,7 @@ ADR-009 and the approval ledger.
 
 ## Unresolved Questions
 - Whether any other ADR-009 statement (for example the `min_chunk` discard of short heading sections) differs from `_chunk_markdown_by_heading` is 不明; this issue covers only the normalization clause.
-- Whether a test verifies the non-Japanese heading case under INV-04 is Needs confirmation.
+- Whether a test verifies the non-Japanese heading case under INV-04 is Needs confirmation; the Verification row for INV-04 cites `tests/rag/test_fts_fallback.py` and `tests/rag/test_fts_japanese.py`, which the implementer must read.
 
 ## AI Implementation Instruction
 Edit ADR-009 and the ledger only. Stop and report if the chunker or the test no longer shows the Japanese normalization.

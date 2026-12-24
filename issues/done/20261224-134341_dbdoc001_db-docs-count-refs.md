@@ -11,6 +11,8 @@ Medium
 - `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` line 123 ends a bullet with `(Plan UNK-04)`; `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` line 201 (the `rpo_seconds` row) and line 206 cite `UNK-01`. No document defines `UNK-01` or `UNK-04` (`rg -n "UNK-0[14]" docs --glob '!docs/10_adr/**'` finds only these three uses, and `docs/00_governance/` has no definition); they are ids of a past work-item table, not durable references.
 - `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` line 206 ends with the text `{defer the drill cadence until UNK-01}`, a leftover template placeholder in the published paragraph.
 - Review scope: `docs/24_eventbus/`, `docs/40_shared/`, `docs/41_db/`. Mechanical checks were clean (`check_docs_structure.py`, `check_docs_consistency.py --domain eventbus|shared|db`, `check_docs_content_policy.py`); cited paths and anchors resolve; EventBus routes and table columns match code (ad hoc scripts of this review, Derived). The EventBus and shared documents were not compared with code line by line beyond names and structure.
+- Adversarial verification (2026-12-24, issue-to-plan): findings confirmed, with two corrections. (1) The attribute count is ambiguous, not simply wrong: each store section in `db_08` carries Owner, Config source, Schema authority, Connection owner, and Lifecycle (five), plus Role and Status (the two classification axes) and store-specific lines, while `db_08` line 23 counts six by adding the recovery classification. A corrected number would stay fragile, which supports removing the number. (2) `db_07` line 201 (the `rpo_seconds` row) cites `UNK-05`, not `UNK-01`; the dangling ids are `UNK-04` (`db_03`), `UNK-05` and `UNK-01` (`db_07`). Code comments use the same id style (`deploy/init_db.sh` line 228, `scripts/eventbus/health_route.py` line 234, `config/agent.toml` line 168); they are not documents and stay out of this issue.
+- No document or `governance_03` entry records an owner decision on the drill cadence (`deploy/init_db.sh` line 228 says the cadence is undecided), so the statement `remains an owner decision` is still true and only the id is dangling.
 
 ## Problem
 A numeric fact has two values in the repository, three statements cite ids that cannot be resolved, and one paragraph shows an unfinished placeholder.
@@ -19,9 +21,9 @@ A numeric fact has two values in the repository, three statements cite ids that 
 Medium: the count error is a real inconsistency between a deployment chapter and its owner, and the cause (the count is repeated in five places) will recur; the other items are cosmetic.
 
 ## Implementation Intent
-- Remove the number: in each of the five documents write `its per-store attributes` and keep the link to `docs/41_db/db_08_active_databases.md`, which lists them. If the owner prefers to keep a number, change `docs/90_deployment/deployment_01_deployment.md` to six and leave the other four.
-- `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`: replace `(Plan UNK-04)` by `(an open owner decision)` or delete the parenthesis if the sentence stands without it.
-- `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`: replace `tracked under UNK-01` by `an owner decision that is not made yet`, and delete the `{defer ...}` placeholder; make the `rpo_seconds` row at line 201 consistent in the same way.
+- Remove the number: in each of the five documents write `its per-store attributes` and keep the link to `db_08`, which lists them. Do not correct the number to six: the count depends on how the classification axes are counted.
+- `db_03`: replace `(Plan UNK-04)` by `(no such timestamp is defined)` or delete the parenthesis if the sentence stands without it.
+- `db_07`: replace `tracked under UNK-01` by `an owner decision that is not made yet`, delete the `{defer the drill cadence until UNK-01}` placeholder, and replace `(see UNK-05)` in the `rpo_seconds` row by a statement that the assumed-failure event is a documented operational decision (name the section that documents it, after reading `db_07`).
 
 ## Target Files or Areas
 - `docs/90_deployment/deployment_01_deployment.md`
@@ -39,8 +41,8 @@ Medium: the count error is a real inconsistency between a deployment chapter and
 - Do not decide the drill cadence; the issue only removes the dangling reference.
 
 ## Acceptance Criteria
-- `rg -n "per-store attributes" docs` shows no document stating a number that differs from `docs/41_db/db_08_active_databases.md` (or none states a number).
-- `rg -n "UNK-0[14]|\{defer" docs/41_db` returns nothing.
+- `rg -n "per-store attributes" docs` shows no document stating a number.
+- `rg -n "UNK-0[0-9]|\{defer" docs --glob '!docs/10_adr/**'` returns nothing in the five documents.
 - `uv run python tools/check_docs_structure.py "docs/41_db/*.md"`, `uv run python tools/check_docs_consistency.py --domain db`, and `uv run python tools/run_validation_gates.py` pass.
 
 ## Testing Expectations
@@ -57,7 +59,7 @@ The five documents above.
 - N/A: none (sibling check: `uv run python tools/view_workitem.py list --dir all --since 20261124 --grep "per-store|UNK-01"` shows archived items only).
 
 ## Unresolved Questions
-- Whether an owner decision on the drill cadence exists elsewhere is 不明; `docs/00_governance/governance_03_issue-and-uncertainty-management.md` has no entry for it.
+- Which section of `db_07` documents the assumed-failure event referenced as `UNK-05` is Needs confirmation (read `db_07` first); if none does, state that the assumed-failure event is chosen by the operator at drill time.
 
 ## AI Implementation Instruction
 Edit the five documents only. Prefer deleting the number to correcting it.
