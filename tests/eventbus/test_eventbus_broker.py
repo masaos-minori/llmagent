@@ -3,7 +3,11 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from eventbus.broker import ConsumerAlreadyConnectedError, EventBroker
+from eventbus.broker import (
+    ConsumerAlreadyConnectedError,
+    EventBroker,
+    SubscriberLimitReachedError,
+)
 from eventbus.config import EventBusConfig
 
 
@@ -123,3 +127,19 @@ async def test_overflow_disconnect_on_queue_full():
     assert sub.disconnect.is_set()
     assert broker.overflow_disconnect_count() >= 1
     assert len(broker._subscribers) < 1 or broker._subscribers[0] is not sub
+
+
+def test_subscribe_rejects_a_new_subscriber_at_capacity() -> None:
+    config = _make_config()
+    object.__setattr__(config, "subscriber_count", 1)
+    broker = EventBroker(config)
+    first = broker.subscribe([], consumer_id="a")
+
+    with pytest.raises(SubscriberLimitReachedError):
+        broker.subscribe([], consumer_id="b")
+    with pytest.raises(ConsumerAlreadyConnectedError):
+        broker.subscribe([], consumer_id="a")
+
+    broker.unsubscribe(first)
+    broker.subscribe([], consumer_id="b")
+    assert broker.subscriber_count() == 1

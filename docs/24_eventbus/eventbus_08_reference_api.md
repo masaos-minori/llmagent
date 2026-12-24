@@ -75,6 +75,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/authz_ttl.py` | `sweep_expired_authorizations` | `def sweep_expired_authorizations(app, clock) -> AuthzGeneration \| None` | Run one expiry cycle; return the published removal generation, or None. |
 |  | `authz_sweep_loop` | `async def authz_sweep_loop(app, clock) -> None` | Periodically sweep expired authorization grants (mirrors _dlq_loop). |
 | `scripts/eventbus/broker.py` | `ConsumerAlreadyConnectedError` | `class ConsumerAlreadyConnectedError` | Raised when a second connection attempts the same non-empty consumer_id. |
+|  | `SubscriberLimitReachedError` | `class SubscriberLimitReachedError` | Raised when a new subscriber would exceed `subscriber_count`. |
 |  | `EventBroker` | `class EventBroker` | In-memory pub/sub broker with per-subscriber queues and topic filtering. |
 | `scripts/eventbus/config.py` | `get_config_path` | `def get_config_path() -> Path` | Return the path to the Event Bus TOML configuration file. |
 |  | `get_schema_path` | `def get_schema_path() -> Path` | Return the path to the Event Envelope JSON schema file. |

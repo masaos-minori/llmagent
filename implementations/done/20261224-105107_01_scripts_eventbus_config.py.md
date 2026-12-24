@@ -1,12 +1,12 @@
 ## Goal
-- Modify: note the admission limit beside the `subscribers_at_capacity` alert condition.
+- Modify: delete `publish_rate` from the fields, known keys, types, parsing, and validation.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`.
+- One target file: `scripts/eventbus/config.py`, with its companion tests.
 
 ## Assumptions
-- the alert conditions bullet (checked while the Plan was verified).
+- `rg publish_rate scripts` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,18 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
+`scripts/eventbus/config.py`
 ### Procedure
-- Modify: note the admission limit beside the `subscribers_at_capacity` alert condition.
+- Modify: delete `publish_rate` from the fields, known keys, types, parsing, and validation.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-003`: The documents and ADR-006 state both facts.
+- `REQ-001`: `publish_rate` is not a configuration key.
+
+### Companion test files
+- `tests/eventbus/test_eventbus_config.py`
+  - Procedure: Modify: replace the `publish_rate` cases with an unknown-key case.
+  - Validation: the file's tests pass, or the file is gone when deleted.
 
 ## Compatibility considerations
 N/A: see the Plan's Risks section.
@@ -37,7 +42,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- eventbus_07 and ADR-006 describe the rejection and no longer mention a known gap for these keys.
+- A configuration containing `publish_rate` fails as an unknown key.
 
 ## Out of Scope
 - Every other file.
@@ -47,8 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105603 | 20261224-105603 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-105603 | 20261224-105603 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-105603 | 20261224-105603 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -62,10 +68,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261224-095523_eventbus001_decide-capacity-keys.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104530_eventbus001_decide-capacity-keys.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105107
-- **Related target files**: `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
+- **Related target files**: `scripts/eventbus/config.py`, `tests/eventbus/test_eventbus_config.py`

@@ -112,7 +112,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and documents | In Progress | — | — |  |
+| 1 | Code, tests, and documents | Completed | — | 20261224-105604 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,11 +122,11 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-105107_01_scripts_eventbus_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105107_02_scripts_eventbus_subscribe_route.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105107_05_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105107_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-105107_07_scripts_eventbus_broker.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-105107_01_scripts_eventbus_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105107_02_scripts_eventbus_subscribe_route.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105107_05_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105107_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-105107_07_scripts_eventbus_broker.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

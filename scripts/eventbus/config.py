@@ -78,7 +78,6 @@ _NUMERIC_INT_FIELDS: tuple[str, ...] = (
 )
 
 _NUMERIC_FLOAT_FIELDS: tuple[str, ...] = (
-    "publish_rate",
     "sse_heartbeat_interval",
     "sse_idle_timeout",
     "authz_sweep_interval_seconds",
@@ -103,7 +102,6 @@ class EventBusConfig:
     max_retry: int
     replay_batch_size: int = 1000
     subscriber_count: int = 10
-    publish_rate: float = 100.0
     host: str = "127.0.0.1"
     auth_token: str = ""
     # Per-role tokens (optional, for role-based access control).
@@ -212,8 +210,6 @@ class EventBusConfig:
             raise ValueError(
                 f"subscriber_count must be >= 1, got {self.subscriber_count}"
             )
-        if self.publish_rate <= 0:
-            raise ValueError(f"publish_rate must be > 0, got {self.publish_rate}")
         if self.authz_max_ttl_seconds < 1:
             raise ValueError(
                 f"authz_max_ttl_seconds must be >= 1, got {self.authz_max_ttl_seconds}"
@@ -329,7 +325,6 @@ _KNOWN_CONFIG_KEYS = frozenset(
         "outbox_backoff_base_seconds",
         "outbox_backoff_max_seconds",
         "subscriber_count",
-        "publish_rate",
         "consumer_authorization",
         "authz_max_ttl_seconds",
         "authz_sweep_interval_seconds",
@@ -383,7 +378,6 @@ _CONFIG_KEY_TYPES: dict[str, type] = {
     "outbox_backoff_base_seconds": int,
     "outbox_backoff_max_seconds": int,
     "subscriber_count": int,
-    "publish_rate": float,
     "authz_max_ttl_seconds": int,
     "authz_sweep_interval_seconds": float,
     "retention_enabled": bool,
@@ -482,7 +476,6 @@ def load_config(path: Path | None = None) -> EventBusConfig:
         max_retry=data["max_retry"],
         replay_batch_size=int(data.get("replay_batch_size", 1000)),
         subscriber_count=int(data.get("subscriber_count", 10)),
-        publish_rate=float(data.get("publish_rate", 100.0)),
         host=data.get("host", "127.0.0.1"),
         auth_token=data["auth_token"],
         publisher_token=data.get("publisher_token", ""),

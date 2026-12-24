@@ -434,17 +434,10 @@ retained_event_count = 10000
         load_config(config_file)
 
 
-def test_publish_rate_default_is_100_0() -> None:
-    """publish_rate defaults to 100.0 when not configured."""
-    cfg = EventBusConfig(
-        port=8015,
-        db_path="/tmp/eventbus.sqlite",
-        storage_dir="/tmp/storage",
-        deadletter_dir="/tmp/deadletter",
-        max_retry=3,
-        auth_token="test-token",
-    )
-    assert cfg.publish_rate == 100.0
+def test_publish_rate_is_an_unknown_key(tmp_path: Path) -> None:
+    """No publish rate limit exists, so the key is rejected like any unknown one."""
+    with pytest.raises(ValueError, match="unknown key.*publish_rate"):
+        load_config(_write_strict_toml(tmp_path, publish_rate="120.0"))
 
 
 def test_cross_field_slow_consumer_threshold_exceeds_maxsize() -> None:
@@ -1085,7 +1078,6 @@ _STRICT_TOML_KEYS: dict[str, str] = {
 
 _STRICT_INT_KEYS = ("port", "max_retry", "replay_batch_size", "subscriber_count")
 _STRICT_FLOAT_KEYS = (
-    "publish_rate",
     "sse_heartbeat_interval",
     "authz_sweep_interval_seconds",
     "retention_interval_seconds",
@@ -1291,12 +1283,10 @@ def test_env_token_reference_resolves_under_the_strict_guards(
             tmp_path,
             auth_token='"${ENV:EVENTBUS_AUTH_TOKEN}"',
             replay_batch_size="500",
-            publish_rate="120.0",
         )
     )
     assert cfg.auth_token == "resolved-shared-token"
     assert cfg.replay_batch_size == 500
-    assert cfg.publish_rate == 120.0
 
 
 def test_empty_consumer_authorization_mapping_resolves_to_deny_all(
@@ -1334,7 +1324,9 @@ def test_numeric_rejection_messages_carry_no_token_material(
     assert "max_retry" in message
 
     with pytest.raises(ValueError) as exc_info:
-        _strict_config(auth_token="sekret-direct-4412", publish_rate=float("nan"))
+        _strict_config(
+            auth_token="sekret-direct-4412", sse_heartbeat_interval=float("nan")
+        )
     message = str(exc_info.value)
     assert "sekret-direct-4412" not in message
-    assert "publish_rate must be finite, got nan" in message
+    assert "sse_heartbeat_interval must be finite, got nan" in message

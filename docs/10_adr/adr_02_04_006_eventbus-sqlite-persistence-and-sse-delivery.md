@@ -297,6 +297,7 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 - Logs: Event publish events, ACK events, NACK events, DLQ events
 - Capacity signals and the retention task state (Decision Detail 20) are implemented: `signals`, `retention`, and `retention_task` in the `/health` response (`scripts/eventbus/health_route.py`), verified by `tests/eventbus/test_eventbus_health.py`
 - Alert conditions: `db_unavailable`, `dlq_task_stopped`, `authz_sweep_task_stopped`, `authz_sweep_failing`, `broker_queue_backlog_high`, `slow_consumers_detected`, `broker_unavailable`, `subscribers_at_capacity`, `lock_wait_high`, `query_duration_high`, `dlq_outbox_failed`, `dlq_sweep_failing`, `retention_task_stopped`, and each non-`ok` capacity or retention signal name (`scripts/eventbus/health_route.py`)
+- Admission: `/subscribe` answers 503 to a new subscriber when `subscriber_count` subscribers are connected (`scripts/eventbus/broker.py`)
 - Degraded condition: failure of a dependency
 
 ### Manual Review

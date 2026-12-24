@@ -188,6 +188,20 @@ def test_subscribe_duplicate_consumer_id_returns_409(client: TestClient) -> None
         eb_app.app.state.broker.unsubscribe(sub)
 
 
+def test_subscribe_at_capacity_returns_503(client: TestClient) -> None:
+    from eventbus import app as eb_app
+
+    broker = eb_app.app.state.broker
+    limit = eb_app.app.state.config.subscriber_count
+    subs = [broker.subscribe(["t"], consumer_id=f"fill-{i}") for i in range(limit)]
+    try:
+        resp = client.get("/subscribe?consumer_id=duplicate&topic=t")
+        assert resp.status_code == 503
+    finally:
+        for sub in subs:
+            broker.unsubscribe(sub)
+
+
 def test_subscribe_with_restricted_topic_rejects_disallowed_topic(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

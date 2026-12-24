@@ -1,12 +1,12 @@
 ## Goal
-- Modify: describe the cap and remove `publish_rate`, including the capacity sentence on replay.
+- Modify: note the admission limit beside the `subscribers_at_capacity` alert condition.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `docs/24_eventbus/eventbus_07_configuration-and-operations.md`.
+- One target file: `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`.
 
 ## Assumptions
-- `rg subscriber_count docs/24_eventbus` (checked while the Plan was verified).
+- the alert conditions bullet (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,9 +16,9 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`docs/24_eventbus/eventbus_07_configuration-and-operations.md`
+`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
 ### Procedure
-- Modify: describe the cap and remove `publish_rate`, including the capacity sentence on replay.
+- Modify: note the admission limit beside the `subscribers_at_capacity` alert condition.
 ### Method
 - Direct edit of the file.
 ### Details
@@ -47,8 +47,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105603 | 20261224-105603 |  |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261224-105603 | 20261224-105603 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,4 +68,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-104530_eventbus001_decide-capacity-keys.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105107
-- **Related target files**: `docs/24_eventbus/eventbus_07_configuration-and-operations.md`
+- **Related target files**: `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`

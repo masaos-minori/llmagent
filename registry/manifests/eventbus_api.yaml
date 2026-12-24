@@ -159,6 +159,11 @@ entries:
   summary: Raised when a second connection attempts the same non-empty consumer_id.
 - file: scripts/eventbus/broker.py
   kind: class
+  name: SubscriberLimitReachedError
+  signature: class SubscriberLimitReachedError
+  summary: Raised when a new subscriber would exceed `subscriber_count`.
+- file: scripts/eventbus/broker.py
+  kind: class
   name: EventBroker
   signature: class EventBroker
   summary: In-memory pub/sub broker with per-subscriber queues and topic filtering.

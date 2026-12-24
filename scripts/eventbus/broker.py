@@ -40,6 +40,10 @@ class ConsumerAlreadyConnectedError(Exception):
     """Raised when a second connection attempts the same non-empty consumer_id."""
 
 
+class SubscriberLimitReachedError(Exception):
+    """Raised when a new subscriber would exceed `subscriber_count`."""
+
+
 class EventBroker:
     """In-memory pub/sub broker with per-subscriber queues and topic filtering."""
 
@@ -53,6 +57,7 @@ class EventBroker:
         self._consumer_subs: dict[str, _Subscriber] = {}
         self._overflow_disconnect_count = 0
         self._duplicate_rejection_count = 0
+        self._subscriber_limit = config.subscriber_count
         self._slow_consumer_threshold = config.slow_consumer_threshold
         self._subscriber_queue_maxsize = config.subscriber_queue_maxsize
         self._backlog_health_threshold = config.backlog_health_threshold
@@ -62,6 +67,9 @@ class EventBroker:
         if consumer_id and consumer_id in self._consumer_subs:
             self._duplicate_rejection_count += 1
             raise ConsumerAlreadyConnectedError(consumer_id)
+        # After the duplicate check, so a reconnect attempt keeps its own answer.
+        if len(self._subscribers) >= self._subscriber_limit:
+            raise SubscriberLimitReachedError(self._subscriber_limit)
         sub = _Subscriber(
             queue=asyncio.Queue(maxsize=self._subscriber_queue_maxsize),
             topics=list(topics),

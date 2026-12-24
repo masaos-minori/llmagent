@@ -1,12 +1,12 @@
 ## Goal
-- Modify: delete `publish_rate` from the fields, known keys, types, parsing, and validation.
+- Modify: keep `subscriber_count` and raise `SubscriberLimitReachedError` after the duplicate check.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One target file: `scripts/eventbus/config.py`, with its companion tests.
+- One target file: `scripts/eventbus/broker.py`, with its companion tests.
 
 ## Assumptions
-- `rg publish_rate scripts` (checked while the Plan was verified).
+- `EventBroker.subscribe` (checked while the Plan was verified).
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,17 +16,17 @@ N/A: settled in the Plan.
 
 ## Implementation
 ### Target file
-`scripts/eventbus/config.py`
+`scripts/eventbus/broker.py`
 ### Procedure
-- Modify: delete `publish_rate` from the fields, known keys, types, parsing, and validation.
+- Modify: keep `subscriber_count` and raise `SubscriberLimitReachedError` after the duplicate check.
 ### Method
 - Direct edit of the file.
 ### Details
-- `REQ-001`: `publish_rate` is not a configuration key.
+- `REQ-002`: `/subscribe` rejects a new subscriber with 503 at capacity and writes no offset.
 
 ### Companion test files
-- `tests/eventbus/test_eventbus_config.py`
-  - Procedure: Modify: replace the `publish_rate` cases with an unknown-key case.
+- `tests/eventbus/test_eventbus_broker.py`
+  - Procedure: Modify: add limit and duplicate-at-limit cases.
   - Validation: the file's tests pass, or the file is gone when deleted.
 
 ## Compatibility considerations
@@ -42,7 +42,7 @@ N/A: revert the commit.
 - Targeted tests of the changed module, then the repository validation gates.
 
 ## Completion criteria
-- A configuration containing `publish_rate` fails as an unknown key.
+- With the capacity reached, a new consumer gets 503 and a duplicate consumer gets 409; offsets are unchanged.
 
 ## Out of Scope
 - Every other file.
@@ -52,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261224-105603 | 20261224-105603 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261224-105603 | 20261224-105603 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261224-105603 | 20261224-105603 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +68,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261224-095523_eventbus001_decide-capacity-keys.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-104530_eventbus001_decide-capacity-keys.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-105107
-- **Related target files**: `scripts/eventbus/config.py`, `tests/eventbus/test_eventbus_config.py`
+- **Related target files**: `scripts/eventbus/broker.py`, `tests/eventbus/test_eventbus_broker.py`

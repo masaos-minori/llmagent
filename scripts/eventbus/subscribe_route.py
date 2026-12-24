@@ -18,7 +18,10 @@ from eventbus.auth import (
     require_role,
     resolve_principal,
 )
-from eventbus.broker import ConsumerAlreadyConnectedError
+from eventbus.broker import (
+    ConsumerAlreadyConnectedError,
+    SubscriberLimitReachedError,
+)
 from eventbus.json_utils import dumps as json_dumps
 from eventbus.retention import get_earliest_available_seq
 from eventbus.route_helpers import (
@@ -156,6 +159,8 @@ async def subscribe(
         sub = broker.subscribe(list(topic), consumer_id=consumer_id)
     except ConsumerAlreadyConnectedError:
         raise HTTPException(status_code=409, detail=ERR_CONSUMER_ALREADY_CONNECTED)
+    except SubscriberLimitReachedError:
+        raise HTTPException(status_code=503, detail="subscriber limit reached")
 
     async def _sse_gen() -> AsyncGenerator[str]:
         """Generate Server-Sent Events by replaying from SQLite and streaming live broker events."""
