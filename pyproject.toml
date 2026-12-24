@@ -165,8 +165,6 @@ omit = [
     "scripts/mcp_servers/shell/shell_server.py",
     "scripts/mcp_servers/web_search/web_search_server.py",
     "scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py",
-    # MCP installer — scaffolding tool, not production logic
-    "scripts/mcp_servers/installer.py",
     # REPL entry points — interactive CLI; no unit tests by design (documented in CLAUDE.md)
     "scripts/agent/repl.py",
     # Ingestion pipeline scripts — bulk I/O; integration-tested separately
