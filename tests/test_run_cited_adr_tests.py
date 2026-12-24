@@ -186,5 +186,9 @@ class TestRealMatrixRegression:
         # backup-recovery cases, the vector-disabled lifecycle case and the two retired-name scan cases
         # (7 newly counted node ids; the two EventBus publish cases the INV-22 row now names are
         # deduplicated against the ADR-006 INV-18 row that already cites them).
+        # 139 after 2026-12-24: the ADR follow-up review (commit 700304617) added the two qualified
+        # dedup and audit table access cases in tests/tools/test_check_db_separation.py.
+        # 143 after 2026-12-24: the ADR directory review (commit 8ee905ac6) added four
+        # token-redaction cases.
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 137
+        assert len(helper.extract_cited_node_ids(lines)) == 143

@@ -22,7 +22,6 @@ from tools.check_adr_structure import (
     _OPTIONAL_HEADINGS,
     _REQUIRED_HEADINGS,
     _ledger_ids_from_lines,
-    _load_ledger_ids,
     check_approval_record_format,
     check_decision_identifiers,
     check_known_deviations_heading,
@@ -554,9 +553,12 @@ class TestLedgerIds:
         ]
         assert _ledger_ids_from_lines(lines) == frozenset({"AAL-001", "AAL-014"})
 
-    def test_ledger_document_exists_and_lists_entries(self) -> None:
-        assert _LEDGER_DOC.is_file()
-        assert _load_ledger_ids()
+    def test_live_ledger_keeps_the_active_items_section(self) -> None:
+        # No entry is a valid state: an entry is removed once its approval is recorded.
+        # A renamed heading would also read as empty, so pin the headings themselves.
+        lines = _LEDGER_DOC.read_text(encoding="utf-8").splitlines()
+        part5 = lines.index("## Part 5: ADR Approval Ledger")
+        assert "### Active Items" in lines[part5:]
 
 
 def _adr_doc(name: str, *lines: str) -> DocFile:
