@@ -47,7 +47,7 @@ Consequence for the derived indexes: the canonical delete and the derived FTS an
 
 ## 7. DB Rotation (`db/rotation.py`)
 
-This document owns maintenance and rotation operations; the SQLite-store inventory and its six per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
+This document owns maintenance and rotation operations; the SQLite-store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
 
 `db/rotation.py` archives databases with a timestamp suffix using the SQLite online backup API: per-database rotation for `session.sqlite` and `workflow.sqlite`, and `rotate_all_dbs()` for the three platform databases it owns (rag, session, and workflow, three of the four platform databases in the scope [db_08](db_08_active_databases.md) defines; ADR-008). The fourth platform database, `eventbus.sqlite`, is archived by the EventBus-owned tool `python -m eventbus.db_tools rotate`, not by `rotation.py`.
 

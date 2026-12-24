@@ -37,7 +37,7 @@ Reword `agent_04_03` to the db_08 wording (three databases have DB-layer path ke
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | Modify line 38. | It says all four platform databases have DB-layer path keys. | `REQ-001`, `AC-1` | Line 38; `db_08` line 33 (checked in Step 3) | N/A: documentation | Verified |
-| `docs/23_agent/agent_07_01_cli-and-commands-cli-reference.md` | Modify the table rows for `agent_07_08` and `agent_07_09` (lines 38 and 39). | `/compact` is documented in `agent_07_08` and `agent_07_09` documents only `/debug`. | `REQ-001`, `AC-1` | Lines 38-39 and the table rows of the two chapters (checked in Step 3) | N/A: documentation | Verified |
+| `docs/23_agent/agent_07_01_cli-and-commands-cli-reference.md` | Modify the table rows for `agent_07_08` and `agent_07_09` (lines 38 and 39); implementation finding: no change needed (see Assumptions). | `/compact` is documented in `agent_07_08` and `agent_07_09` documents only `/debug`. | `REQ-001`, `AC-1` | Lines 38-39 and the table rows of the two chapters (checked in Step 3) | N/A: documentation | Verified |
 | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | Modify the Degraded mode bullet (line 93). | It says the threshold can be configured in `embedding_client.py`, but `factory.py` passes only url, timeout, and local_only. | `REQ-001`, `AC-1` | Line 93; `scripts/agent/factory.py` lines 232-237 (checked in Step 3) | N/A: documentation | Verified |
 
 ## Reference Files
@@ -59,6 +59,7 @@ Reword `agent_04_03` to the db_08 wording (three databases have DB-layer path ke
 ## Assumptions
 - Which chapter documents which slash command is read from the chapter tables at edit time.
 - No document outside `docs/23_agent/` needs to change.
+- Implementation-time finding (checked against the chapters before the edit): both `agent_07_01` descriptions were already accurate. `agent_07_09` has a `Compact Category` section, and `agent_07_08` lists `/compact` in its Context table. The adversarial narrowing of Finding 2 therefore did not hold, so the `agent_07_01` row is left unchanged and no edit is made to that file; the `agent_07_01` target row and Step 1 item for it are closed as `no change needed`.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -101,8 +102,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the three chapters | Pending | — | — | |
-| 2 | Verify | Pending | — | — | |
+| 1 | Edit the three chapters | Completed | — | 20261224-140201 |  |
+| 2 | Verify | Completed | — | — | gates 18 Pass, full suite no new failure |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -112,7 +113,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-140113_01_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140113_02_docs_23_agent_agent_07_01_cli-and-commands-cli-reference.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140113_03_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,3 +136,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/23_agent/agent_07_01_cli-and-commands-cli-reference.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 1, 2 | AC-1 | N/A: documentation only | Verified |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-140113 -->

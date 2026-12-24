@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the five documents | Pending | — | — | |
-| 2 | Verify | Pending | — | — | |
+| 1 | Edit the five documents | Completed | — | 20261224-140235 |  |
+| 2 | Verify | Completed | — | — | gates 18 Pass, full suite no new failure |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,7 +116,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-140225_01_docs_90_deployment_deployment_01_deployment.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140225_02_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140225_03_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140225_04_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140225_05_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +143,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 1, 2 | AC-1 | N/A: documentation only | Verified |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-140225 -->

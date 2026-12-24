@@ -61,8 +61,8 @@ See `PreparedChunk` in `scripts/rag/models_data.py` for exact fields.
 
 #### TwoStageFetchResult — Result of the two-stage fetch
 See `TwoStageFetchResult` in `scripts/rag/models_data.py` for exact fields. `hits` is
-`list[RagHit]`; the HTTP-mode variant of the element type was removed with the removed
-`rag_query_service_url` key, which `scripts/shared/config_validator.py` rejects at config load.
+`list[RagHit]`. The removed `rag_query_service_url` key is rejected at config load by
+`scripts/shared/config_validator.py`.
 
 #### CrawlPayload — Output payload of WebCrawler
 See `CrawlJsonPayload` in `scripts/rag/ingestion/pipeline_utils.py` for the exact

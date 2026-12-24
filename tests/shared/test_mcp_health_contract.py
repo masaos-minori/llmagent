@@ -10,6 +10,8 @@ ready derivation carries no code (REQ-005, REQ-006, AC-2, AC-5, AC-6, REQ-007).
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from shared.mcp_health_contract import (
     AUDIT_AVAILABILITY_DEFAULT,
@@ -26,13 +28,17 @@ from shared.mcp_health_contract import (
     LEGACY_HEALTH_SCHEMA_VERSION,
     PREREQUISITE_REASON_CODES,
     PREREQUISITE_RULE_REASON_CODES,
+    PREREQUISITE_STATUS_BY_STATE,
     READINESS_COUNT_PROVEN,
     READINESS_PREREQUISITE_NAMES,
     CapabilityState,
+    CapabilityStateName,
     HealthReport,
     derive_readiness,
     parse_health_body,
     prerequisite_result,
+    prerequisites_from_report,
+    result_from_capability_state,
 )
 from shared.security.result_dto import (
     REASON_CAPABILITY_UNAVAILABLE,
@@ -41,6 +47,7 @@ from shared.security.result_dto import (
     REASON_CWD_POLICY_MISMATCH,
     REASON_IDENTITY_UNAVAILABLE,
     REASON_LIMITS_NOT_APPLIABLE,
+    REASON_NOT_APPLICABLE,
     REASON_OK,
     REASON_READINESS_SCOPE_MISMATCH,
     REASON_SANDBOX_OPTION_UNSUPPORTED,
@@ -367,3 +374,218 @@ class TestAuditAvailabilityField:
     def test_unknown_availability_state_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="audit_availability"):
             parse_health_body({"ready": True, "audit_availability": "broken"})
+
+
+class TestResultFromCapabilityState:
+    """One parsed capability entry becomes one prerequisite result."""
+
+    _NAME = "sandbox_contract"
+
+    @pytest.mark.parametrize(
+        ("state", "status"), sorted(PREREQUISITE_STATUS_BY_STATE.items())
+    )
+    def test_each_state_maps_to_its_status(
+        self, state: CapabilityStateName, status: SecurityCheckStatus
+    ) -> None:
+        result = result_from_capability_state(self._NAME, state)
+
+        assert result.check_id == self._NAME
+        assert result.status is status
+
+    def test_the_table_covers_exactly_the_capability_states(self) -> None:
+        assert set(PREREQUISITE_STATUS_BY_STATE) == {
+            CAPABILITY_STATE_OK,
+            CAPABILITY_STATE_DEGRADED,
+            CAPABILITY_STATE_UNAVAILABLE,
+        }
+
+    def test_a_code_less_ok_entry_gets_the_ok_code(self) -> None:
+        result = result_from_capability_state(self._NAME, CAPABILITY_STATE_OK)
+
+        assert result.reason_code == REASON_OK
+
+    @pytest.mark.parametrize(
+        "state", [CAPABILITY_STATE_DEGRADED, CAPABILITY_STATE_UNAVAILABLE]
+    )
+    def test_a_code_less_unproven_entry_gets_the_unavailable_code(
+        self, state: CapabilityStateName
+    ) -> None:
+        result = result_from_capability_state(self._NAME, state)
+
+        assert result.reason_code == REASON_CAPABILITY_UNAVAILABLE
+
+    def test_a_named_code_is_kept(self) -> None:
+        result = result_from_capability_state(
+            self._NAME,
+            CAPABILITY_STATE_UNAVAILABLE,
+            REASON_SANDBOX_OPTION_UNSUPPORTED,
+        )
+
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_SANDBOX_OPTION_UNSUPPORTED
+
+    def test_an_unknown_state_is_refused_and_named(self) -> None:
+        with pytest.raises(ValueError, match="'broken'"):
+            result_from_capability_state(
+                self._NAME, cast("CapabilityStateName", "broken")
+            )
+
+    def test_a_code_outside_the_vocabulary_is_refused(self) -> None:
+        code = "dependency_failure"
+        assert code not in SECURITY_REASON_CODES
+
+        with pytest.raises(ValueError, match="closed vocabulary"):
+            result_from_capability_state(self._NAME, CAPABILITY_STATE_UNAVAILABLE, code)
+
+    def test_an_ok_entry_cannot_carry_a_failure_code(self) -> None:
+        with pytest.raises(ValueError, match="requires reason ok"):
+            result_from_capability_state(
+                self._NAME, CAPABILITY_STATE_OK, REASON_CAPABILITY_UNAVAILABLE
+            )
+
+
+class TestPrerequisitesFromReport:
+    """A parsed report becomes the mapping the readiness derivation reads."""
+
+    _CAPABILITY = "github.api"
+
+    def test_a_multi_entry_report_becomes_the_expected_mapping(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "liveness": True,
+                "audit_availability": CAPABILITY_STATE_OK,
+                "capabilities": {
+                    "sandbox_contract": CAPABILITY_STATE_OK,
+                    "cwd_policy": {
+                        "state": CAPABILITY_STATE_UNAVAILABLE,
+                        "reason_code": REASON_CWD_POLICY_MISMATCH,
+                    },
+                    "resource_limits": CAPABILITY_STATE_DEGRADED,
+                },
+            }
+        )
+
+        results = prerequisites_from_report(report)
+
+        assert set(results) == {
+            "sandbox_contract",
+            "cwd_policy",
+            "resource_limits",
+            "audit_writer_readiness",
+        }
+        assert results["sandbox_contract"].status is SecurityCheckStatus.OK
+        assert results["cwd_policy"].status is SecurityCheckStatus.FAILED
+        assert results["cwd_policy"].reason_code == REASON_CWD_POLICY_MISMATCH
+        assert results["resource_limits"].status is SecurityCheckStatus.WARNING
+        assert results["resource_limits"].reason_code == REASON_CAPABILITY_UNAVAILABLE
+        assert set(results) <= READINESS_PREREQUISITE_NAMES
+
+    def test_a_capability_outside_the_prerequisite_set_is_left_out(self) -> None:
+        name = self._CAPABILITY
+        assert name not in READINESS_PREREQUISITE_NAMES
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {name: CAPABILITY_STATE_OK},
+            }
+        )
+
+        assert name not in prerequisites_from_report(report)
+
+    @pytest.mark.parametrize(
+        ("field", "status"),
+        [
+            (CAPABILITY_STATE_OK, SecurityCheckStatus.OK),
+            (CAPABILITY_STATE_DEGRADED, SecurityCheckStatus.WARNING),
+            (CAPABILITY_STATE_UNAVAILABLE, SecurityCheckStatus.FAILED),
+        ],
+    )
+    def test_the_audit_field_supplies_audit_writer_readiness(
+        self, field: str, status: SecurityCheckStatus
+    ) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {"sandbox_contract": CAPABILITY_STATE_OK},
+                "audit_availability": field,
+            }
+        )
+
+        result = prerequisites_from_report(report)["audit_writer_readiness"]
+
+        assert result.status is status
+
+    def test_an_omitted_audit_field_fails_closed(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {"sandbox_contract": CAPABILITY_STATE_OK},
+            }
+        )
+
+        result = prerequisites_from_report(report)["audit_writer_readiness"]
+
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_CAPABILITY_UNAVAILABLE
+
+    def test_an_entry_naming_audit_writer_readiness_is_not_overwritten(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "audit_availability": CAPABILITY_STATE_UNAVAILABLE,
+                "capabilities": {"audit_writer_readiness": CAPABILITY_STATE_OK},
+            }
+        )
+
+        result = prerequisites_from_report(report)["audit_writer_readiness"]
+
+        assert result.status is SecurityCheckStatus.OK
+
+    def test_a_carried_required_capability_is_read_through_its_entry(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {self._CAPABILITY: CAPABILITY_STATE_UNAVAILABLE},
+            }
+        )
+
+        result = prerequisites_from_report(report, self._CAPABILITY)[self._CAPABILITY]
+
+        assert result.check_id == self._CAPABILITY
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_CAPABILITY_UNAVAILABLE
+
+    def test_an_absent_required_capability_is_not_applicable(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {"sandbox_contract": CAPABILITY_STATE_OK},
+            }
+        )
+
+        result = prerequisites_from_report(report, self._CAPABILITY)[self._CAPABILITY]
+
+        assert result.status is SecurityCheckStatus.NOT_APPLICABLE
+        assert result.reason_code == REASON_NOT_APPLICABLE
+
+    def test_a_legacy_body_adds_neither_audit_nor_required_entry(self) -> None:
+        report = parse_health_body({"status": "ok", "ready": True, "liveness": True})
+        assert report.is_legacy
+
+        assert dict(prerequisites_from_report(report, self._CAPABILITY)) == {}
+
+    def test_a_value_that_is_not_a_report_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="parsed health report"):
+            prerequisites_from_report(cast("HealthReport", {"ready": True}))
+
+    def test_the_returned_mapping_is_read_only(self) -> None:
+        report = parse_health_body(
+            {
+                "ready": True,
+                "capabilities": {"sandbox_contract": CAPABILITY_STATE_OK},
+            }
+        )
+
+        with pytest.raises(TypeError):
+            cast("dict[str, object]", prerequisites_from_report(report))["x"] = None

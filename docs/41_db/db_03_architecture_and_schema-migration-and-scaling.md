@@ -120,7 +120,7 @@ Retention is implemented as a dedicated maintenance task (`retention_loop` in `s
 
 **Mitigation status:**
 - Implemented: the state-aware, blocker-checked purge above, run by the dedicated task within its configured bounds.
-- Not implemented and not the rule: age-based deletion. No EventBus-generated event timestamp exists in the `events` table, so eligibility is the blocker set only (Plan UNK-04).
+- Not implemented and not the rule: age-based deletion. No EventBus-generated event timestamp exists in the `events` table, so eligibility is the blocker set only.
 - Not implemented and not planned: partitioning by consumer_id or event_id, and a separate database per consumer.
 
 The `consumer_offsets` table has constant-size growth (one row per consumer), regardless of the number of events.

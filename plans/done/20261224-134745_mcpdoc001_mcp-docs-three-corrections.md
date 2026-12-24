@@ -100,8 +100,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the three documents | Pending | — | — | |
-| 2 | Verify | Pending | — | — | |
+| 1 | Edit the three documents | Completed | — | 20261224-140054 |  |
+| 2 | Verify | Completed | — | — | gates 18 Pass, full suite no new failure |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,7 +111,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-140039_01_docs_22_mcp_mcp_06_03_long-running-http-operation-startup_modesubprocess.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140039_02_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140039_03_docs_23_agent_agent_08_04_configuration-mcp-approval-obs.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -132,3 +134,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/22_mcp/mcp_06_03_long-running-http-operation-startup_modesubprocess.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md` | 1, 2 | AC-1 | N/A: documentation only | Verified |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-140039 -->

@@ -408,6 +408,15 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Active Items
 
+#### AAL-054
+
+- **ID:** AAL-054
+- **ADR:** ADR-009
+- **Decision:** Decision Detail 5, INV-04, and the ChunkSplitter Implementation Notes sentence limit the NULL normalized_content rule for Markdown heading chunks to non-Japanese sources and state that a Japanese Markdown heading chunk carries the normalized value.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 5, INV-04, and the Implementation Notes sentence
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:

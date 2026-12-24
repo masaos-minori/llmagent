@@ -67,7 +67,7 @@ Japanese BM25 search requires normalization by morphological analysis, but the c
 2. `chunks.normalized_content` is text normalized for search and is used only for the FTS5 Index.
 3. FTS5 indexes `COALESCE(normalized_content, content)`.
 4. Japanese text may be normalized by Sudachi or a similar tool; the choice of tool is outside this decision (Out of Scope).
-5. For English, code, and text not subject to normalization, including Markdown heading chunks, `normalized_content = NULL`, falling back to `content`.
+5. For English, code, and text not subject to normalization, including Markdown heading chunks of non-Japanese sources, `normalized_content = NULL`, falling back to `content`. A Japanese Markdown heading chunk carries the normalized value, as every other Japanese chunk does.
 6. A normalization failure never alters `content`: normalized text never replaces it, and a source file whose Japanese normalization fails produces no chunks.
 7. The original text is not restored from `normalized_content`.
 8. The FTS Trigger and manual rebuilds use the same text-selection rule.
@@ -165,7 +165,7 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 - INV-01: `chunks.content` is the only text used for the LLM Context.
 - INV-02: `chunks.normalized_content` is used only for the FTS5 Index.
 - INV-03: FTS5 indexes `COALESCE(normalized_content, content)`.
-- INV-04: For English, code, and text not subject to normalization — including Markdown heading chunks — `normalized_content = NULL`, falling back to `content`.
+- INV-04: For English, code, and text not subject to normalization — including Markdown heading chunks of non-Japanese sources — `normalized_content = NULL`, falling back to `content`; a Japanese Markdown heading chunk carries the normalized value.
 - INV-05: A normalization failure never alters `content`: normalized text never replaces it, and a source file whose Japanese normalization fails produces no chunks.
 - INV-06: The original text is not restored from `normalized_content`.
 - INV-07: The FTS Trigger and manual rebuilds use the same text-selection rule.
@@ -263,7 +263,7 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 
 ## Implementation Notes
 
-- `ChunkSplitter` produces `(chunk_type, content, normalized_content)` triples: Japanese text is split and normalized by `ChunkJapaneseMixin`; English text, code blocks, and Markdown heading chunks (selected by `_is_markdown_source()`) get an empty `normalized_content`.
+- `ChunkSplitter` produces `(chunk_type, content, normalized_content)` triples: Japanese text is split and normalized by `ChunkJapaneseMixin`; English text, code blocks, and non-Japanese Markdown heading chunks (selected by `_is_markdown_source()`) get an empty `normalized_content`; a Japanese Markdown heading chunk is normalized.
 - The ingestion transaction stores an empty `normalized_content` as NULL in `chunks`; the chunk embedding is computed from `content`.
 
 See Implementation References for the current file/symbol list.
@@ -307,6 +307,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval (Shape B, English normalization)**: Approved as of 2026-11-19 under the task-level approval decision (repository owner). Scope: English `chunks.normalized_content` is `NULL` and `chunks.content` is the original crawled text (Shape B); records the rejected Shape-A tradeoff. Individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-06)**: The Startup Validation verification bullet states the startup classification as ADR-004 Decision Group 2 item 7 defines it, and the Fail-Open or Degraded Conditions entry refers to ADR-004 item 7 and ADR-005 instead of stating that no downgrade to warnings exists. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 - **Current Decision Approval (amendment, 2026-12-24)**: Decision Details 4, 5, and 10 are reworded without changing any rule or invariant (Decision Detail 10 is merged into 5), and the invariant numbering note is added. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-24 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-053.
+- **Current Decision Approval (pending)**: ADR-009 Decision Detail 5, INV-04, and the `ChunkSplitter` Implementation Notes sentence limit the NULL `normalized_content` rule for Markdown heading chunks to non-Japanese sources and state that a Japanese Markdown heading chunk carries the normalized value, as the chunker already behaves; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-054.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

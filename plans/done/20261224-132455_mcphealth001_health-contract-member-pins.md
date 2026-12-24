@@ -17,35 +17,37 @@ High
 
 ## Background
 `scripts/shared/mcp_health_contract.py` is the shared contract that turns a server's parsed health
-body into the readiness derivation the agent acts on. `readiness_from_report` (line 421) is the
+body into the readiness derivation the agent acts on. `readiness_from_report` (line 456) is the
 entry point production callers use: `scripts/agent/http_lifecycle_health_checker.py:105` gates a
 lifecycle decision on `readiness_from_report(report, required_capability).proven(...)`, and
 `scripts/agent/services/mcp_health.py:236` and `scripts/agent/services/mcp_status.py:70` read the
 same derivation. `readiness_from_report` builds its prerequisite mapping through
-`prerequisites_from_report` (line 361), which reads each capability entry through
-`result_from_capability_state` (line 330).
+`prerequisites_from_report` (line 396), which reads each capability entry through
+`result_from_capability_state` (line 365).
+
+Re-verification at HEAD `b85a53c50` (2026-12-24, before the procedures were created): commit `aab8774d2` added an `__all__` list (35 lines, which already exports both members) to `scripts/shared/mcp_health_contract.py` and changed `rules/toolchain.md` and `tools/check_test_taxonomy.py`; the members' behavior is unchanged, so the cited line numbers below were shifted to the current file (the members are now at `:365` and `:396`). Both known failures of UNK-01 were reproduced at this HEAD (`uv run pytest` on the two node ids: `2 failed`).
 
 Adversarial verification at HEAD `55e91d2a4` (2026-12-24):
 - Confirmed: `rg -c 'result_from_capability_state|prerequisites_from_report' tests/` reports no file;
-  the member definitions are at `:330` and `:361`; `PREREQUISITE_STATUS_BY_STATE` is at `:199`.
+  the member definitions are at `:365` and `:396`; `PREREQUISITE_STATUS_BY_STATE` is at `:234`.
 - Confirmed: peers are pinned — `parse_health_body` 69 references, `derive_readiness` 28,
   `prerequisite_result` 22 across `tests/`; the test home holds 19 `parse_health_body` references.
 - Missed by the Issue: the `--fail-under=90` diff-cover criterion is vacuous for this diff, because
   `rules/toolchain.md` section 7 measures coverage only for changed lines under `scripts/` and this
   Plan changes none (AC-7).
 - Added by verification: the mapping has three `required_capability` outcomes and a legacy-body branch
-  (`:393`, `:411`) the Issue does not list; both are pinned (`REQ-002`).
+  (`:428`, `:446`) the Issue does not list; both are pinned (`REQ-002`).
 
 ## Problem
 The two members have no test reference: `rg -c 'result_from_capability_state|prerequisites_from_report'
 tests/` reports no file. The uncovered logic decides a prerequisite's status and reason code.
 `result_from_capability_state` maps a capability state to a prerequisite status through
-`PREREQUISITE_STATUS_BY_STATE` (`:199`: ok -> OK, degraded -> WARNING, unavailable -> FAILED), raises
-`ValueError` for a state outside the capability vocabulary (`:349`) or a code outside the closed
+`PREREQUISITE_STATUS_BY_STATE` (`:234`: ok -> OK, degraded -> WARNING, unavailable -> FAILED), raises
+`ValueError` for a state outside the capability vocabulary (`:384`) or a code outside the closed
 reason-code vocabulary, and substitutes `REASON_OK` or `REASON_CAPABILITY_UNAVAILABLE` for an entry
-that carries none (`:350-355`). `prerequisites_from_report` decides which entries become results
-(`:383-392`), supplies `audit_writer_readiness` from the audit-availability field (`:411-417`), and
-inserts the caller's `required_capability` (`:393-408`). A regression here changes a readiness verdict,
+that carries none (`:385-390`). `prerequisites_from_report` decides which entries become results
+(`:418-427`), supplies `audit_writer_readiness` from the audit-availability field (`:446-452`), and
+inserts the caller's `required_capability` (`:428-443`). A regression here changes a readiness verdict,
 which changes what the agent treats as a usable server.
 
 ## Reason for Change
@@ -95,7 +97,7 @@ helper ran, and they read the module's own constants rather than a copied list.
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `scripts/shared/mcp_health_contract.py` | The members and vocabularies being pinned: `result_from_capability_state` :330, `prerequisites_from_report` :361, `PREREQUISITE_STATUS_BY_STATE` :199, `READINESS_PREREQUISITE_NAMES` :143, `readiness_from_report` :421. Read only; a failing pin is a defect finding, not a pin to adjust. | `tests/shared/test_mcp_health_contract.py`; `REQ-001`, `REQ-002` |
+| `scripts/shared/mcp_health_contract.py` | The members and vocabularies being pinned: `result_from_capability_state` :365, `prerequisites_from_report` :396, `PREREQUISITE_STATUS_BY_STATE` :234, `READINESS_PREREQUISITE_NAMES` :178, `readiness_from_report` :456. Read only; a failing pin is a defect finding, not a pin to adjust. | `tests/shared/test_mcp_health_contract.py`; `REQ-001`, `REQ-002` |
 | `scripts/shared/security/result_dto.py` | `SecurityCheckResult` validates its own status/code pairing (`:201`, `:203`), so a pin that mixes them fails for the wrong reason; `REASON_NOT_APPLICABLE` is defined here (`:52`). | `REQ-001`, `REQ-002` |
 | `tests/agent/test_mcp_health_posture.py` | Existing consumer-side coverage of the derivation; read before writing so the new pins do not restate it. | `REQ-004` |
 | `tests/agent/test_http_lifecycle_health_check.py` | The lifecycle consumer whose gating decision the mapping feeds; confirms the pinned values are the ones production reads. | `REQ-002` |
@@ -205,7 +207,7 @@ recorded as a finding before either side changes (`REQ-004`).
 ## Implementation steps
 1. **Phase 1: Preparation — pin inventory**
    - [ ] Read the docstrings and vocabulary constants of `scripts/shared/mcp_health_contract.py`
-     (`:199`, `:330`, `:361`) and list the branches each member owns (`REQ-001`, `REQ-002`).
+     (`:234`, `:365`, `:396`) and list the branches each member owns (`REQ-001`, `REQ-002`).
    - [ ] Review the existing pins in `tests/shared/test_mcp_health_contract.py` (`:89-369`) and the two
      consumer test files, and record any behavior already pinned so the new pins do not restate it
      (`REQ-004`).
@@ -261,9 +263,9 @@ N/A: no release unit. Every phase touches one test file and passes validation on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: pin inventory over `scripts/shared/mcp_health_contract.py` and `tests/shared/test_mcp_health_contract.py` | Pending | — | — | |
-| 2 | Phase 2: add the import names and the two pin classes to `tests/shared/test_mcp_health_contract.py` | Pending | — | — | |
-| 3 | Phase 3: mutation check, gates, full filtered run | Pending | — | — | |
+| 1 | Phase 1: pin inventory over `scripts/shared/mcp_health_contract.py` and `tests/shared/test_mcp_health_contract.py` | Completed | — | 20261224-135918 |  |
+| 2 | Phase 2: add the import names and the two pin classes to `tests/shared/test_mcp_health_contract.py` | Completed | — | 20261224-135918 |  |
+| 3 | Phase 3: mutation check, gates, full filtered run | Completed | — | — | mutations caught, gates Pass, suite no new failure |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -273,7 +275,7 @@ N/A: no release unit. Every phase touches one test file and passes validation on
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-135713_01_tests_shared_test_mcp_health_contract.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -282,7 +284,7 @@ N/A: no release unit. Every phase touches one test file and passes validation on
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-132455
-- **Evidence revision**: 55e91d2a405da317819167cd4125d915e0184532
+- **Evidence revision**: b85a53c50ec8ad22672e1d3588b410a581d8023b
 - **Related target files**: `tests/shared/test_mcp_health_contract.py`
 
 ### Requirement Traceability
@@ -290,7 +292,9 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes (first bullet); `scripts/shared/mcp_health_contract.py`:330-355 | `tests/shared/test_mcp_health_contract.py` | 1, 2 | AC-1, AC-2, AC-4, AC-5 | `tests/shared/test_mcp_health_contract.py` | Explicit in issue |
+| REQ-001 | Required Changes (first bullet); `scripts/shared/mcp_health_contract.py`:365-355 | `tests/shared/test_mcp_health_contract.py` | 1, 2 | AC-1, AC-2, AC-4, AC-5 | `tests/shared/test_mcp_health_contract.py` | Explicit in issue |
 | REQ-002 | Required Changes (second bullet); `scripts/shared/mcp_health_contract.py`:383-417 | `tests/shared/test_mcp_health_contract.py` | 1, 2 | AC-1, AC-2, AC-4, AC-5 | `tests/shared/test_mcp_health_contract.py` | Confirmed by repository evidence |
 | REQ-003 | Constraints (first bullet) | `tests/shared/test_mcp_health_contract.py` | 1, 2 | AC-1, AC-2, AC-4, AC-5 | `tests/shared/test_mcp_health_contract.py` | Explicit in issue |
 | REQ-004 | Constraints (second bullet); Out of Scope | `tests/shared/test_mcp_health_contract.py` | 1, 2 | AC-1, AC-2, AC-4, AC-5 | `tests/shared/test_mcp_health_contract.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-135713 -->

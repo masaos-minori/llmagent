@@ -21,7 +21,7 @@ related:
 
 ## 1. Purpose
 
-Describes the `db/` layer responsibilities, DB file separation, `DbConfig` boundaries, and `SQLiteHelper` connection behavior (WAL, FTS5, sqlite-vec). This document owns the separation rationale, `DbConfig`, `SQLiteHelper`, and connection behavior; the SQLite-store inventory and its six per-store attributes are maintained by [db_08](db_08_active_databases.md), which this document reaches by link.
+Describes the `db/` layer responsibilities, DB file separation, `DbConfig` boundaries, and `SQLiteHelper` connection behavior (WAL, FTS5, sqlite-vec). This document owns the separation rationale, `DbConfig`, `SQLiteHelper`, and connection behavior; the SQLite-store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this document reaches by link.
 
 ---
 

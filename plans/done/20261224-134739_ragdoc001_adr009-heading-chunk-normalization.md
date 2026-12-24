@@ -103,8 +103,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit ADR-009 and add the ledger entry | Pending | — | — | |
-| 2 | Verify | Pending | — | — | |
+| 1 | Edit ADR-009 and add the ledger entry | Completed | — | 20261224-140329 |  |
+| 2 | Verify | Completed | — | — | gates 18 Pass, full suite no new failure |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -114,7 +114,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261224-140306_01_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261224-140306_02_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +135,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` | 1 | AC-1 | N/A: documentation only | Verified |
 | REQ-001 | Issue Required Changes (adversarially re-verified) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-1 | N/A: documentation only | Verified |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261224-140306 -->

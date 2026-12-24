@@ -53,8 +53,8 @@ related:
   `is_stale_incoming()` returns `False`, and `resolve_incoming()` keeps the stored
   `etag`/`last_modified` when a stored row exists, or the incoming values otherwise. The commit path does not call it: a replace writes the incoming values (section 4.9).
 
-The write entry point `update()` has been retired: freshness now persists only
-through `TransactionManager.commit` (`scripts/rag/ingestion/transaction_commit.py`).
+Freshness persists only through `TransactionManager.commit`
+(`scripts/rag/ingestion/transaction_commit.py`); `ETagManager` never writes.
 
 See [rag_02_04_ingestion_pipeline-ingester.md](rag_02_04_ingestion_pipeline-ingester.md)
 and [rag_02_05_ingestion_pipeline-document-manager.md](rag_02_05_ingestion_pipeline-document-manager.md)
