@@ -10,15 +10,20 @@ pruned by recording justifications at the suppression sites, or kept as they are
 ## Background
 `tools/check_suppression_justification.py` reports `# noqa`, `# type: ignore`, `# nosec`, and
 similar suppressions that carry no justification, with an allowlist that exempts files or lines the
-maintainer accepted. During the test-suite audit the allowlist was pruned from 59 entries to 40:
-two entries pointed at files that no longer exist and 17 covered zero unjustified suppressions. The
-remaining 40 entries cover 310 suppressions.
+maintainer accepted (`DEFAULT_ALLOWLIST`, line 42; `--allowlist PATH` at line 141 overrides it with a
+file of one path per line). During the test-suite audit the allowlist was pruned from 59 entries to 40:
+two entries pointed at files that no longer exist and 17 covered zero unjustified suppressions. At
+HEAD `1ccb5881b` the list holds 40 entries, every entry names a file that still exists
+(`ls` over the parsed `DEFAULT_ALLOWLIST` reports none missing), and the exemptions hide 309
+suppressations: the tool reports "All checks passed" with the default allowlist and
+"309 issue(s) found" with an empty one (`uv run python tools/check_suppression_justification.py
+--allowlist <empty file>`).
 
 ## Problem
 Every allowlist entry is an accepted unjustified suppression with no recorded reason. A suppression
 that is exempted cannot be reviewed later, and pruning the list is the only mechanism that turns an
 accepted exemption into a documented decision. Whether the remaining 40 are worth converting into
-justifications — and which of the 310 suppressions they hide — is a maintainer judgment, not a
+justifications — and which of the 309 suppressions they hide — is a maintainer judgment, not a
 mechanical cleanup.
 
 ## Reason for Change

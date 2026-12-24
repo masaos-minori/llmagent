@@ -11,21 +11,28 @@ repository is actually in.
 `docs/test_audit_report.md` is the stored report of an earlier test-suite audit. Its
 `F-002`/`T-002` rows describe a gap between a documented startup failure and the code, and route
 the fix through the maintainer decision of 2026-12-09 recorded in
-`issues/done/20261209-180644_test002_embedding-dimension-pins.md`.
+`issues/done/20261209-180644_test002_embedding-dimension-pins.md`. The status claims below were
+re-measured at HEAD `1ccb5881b`.
 
 ## Problem
 The finding is implemented, and the report still presents it as unimplemented:
 - `docs/test_audit_report.md:44` states "No implementation exists: `memory_embed_dim` appears in no
   file under `scripts/`, `config/`, or `docs/`, and `embedding_dimensions` appears nowhere in
-  `scripts/`." At HEAD the key is configured (`config/agent.toml:142`), the startup check exists
+  `scripts/`." At HEAD the key is configured (`config/agent.toml:151`), the startup check exists
   (`scripts/agent/startup_validation.py:152` `_check_embedding_dimensions`, called at line 336, and
   it reads `ctx.cfg.memory.memory_embed_dim` at line 163), and the module it cites has no skip
   marker left (`rg -n "skip" tests/agent/test_startup_memory_failures.py` reports nothing, over 8
-  defs).
+  defs, including `test_embedding_dimensions_fatal_when_mismatch` at line 97 and
+  `test_embedding_dimensions_ok_when_match` at line 109).
+- The same row names a "third unconditional skip": `tests/agent/test_context.py:22`
+  (`skipif(True)`, "Requires real `config/agent.toml`"). At HEAD that decorator is a conditional
+  `@pytest.mark.skipif(not _AGENT_TOML.is_file(), ...)` at line 28 on
+  `class TestRestrictToUnconditional`, and `config/agent.toml` exists, so the class runs.
 - `docs/test_audit_report.md:24` still summarizes "three pins never execute because they carry an
-  unconditional skip (F-002)", and the traceability table at line 85 keeps `F-002` at
-  "Confirmed; decision recorded 2026-12-09" while the execution order at line 95 still lists
-  `T-002` as pending work.
+  unconditional skip (F-002)", the task table at line 61 still lists `T-002` as work to do
+  ("Implement the check per the maintainer's 2026-12-09 decision"), the traceability table at line 85
+  keeps `F-002` at "Confirmed; decision recorded 2026-12-09", and the execution order at line 95 still
+  lists `T-002` as pending work.
 The report's other findings (`F-001`, `F-003`, `F-004`) are not re-examined here.
 
 ## Reason for Change
@@ -44,6 +51,8 @@ execution order. Keep the finding's original description so the history stays re
 
 ## Required Changes
 - Update the `F-002` detail paragraph so it no longer claims the key and the check are absent.
+- Update the same paragraph's `tests/agent/test_context.py` skip claim so it names the conditional
+  decorator the file actually carries.
 - Update the summary sentence that names `F-002` as three never-executing pins.
 - Move `F-002` and `T-002` to a completed status in the traceability table and the execution order.
 - Re-verify each replacement statement against the live tree before writing it.
@@ -57,6 +66,8 @@ execution order. Keep the finding's original description so the history stays re
 ## Acceptance Criteria
 - `rg -n "No implementation exists" docs/test_audit_report.md` reports no stale claim about
   `memory_embed_dim`.
+- `rg -n "skipif\\(True\\)" docs/test_audit_report.md` reports no match, and any skip the row still
+  names is quoted from the file it cites.
 - The `F-002` row and the `T-002` row read as closed, with the closing evidence and date named.
 - Every file path and symbol named in the updated rows exists at HEAD.
 - `uv run python tools/check_docs_structure.py` and the validation gates that cover `docs/` pass.

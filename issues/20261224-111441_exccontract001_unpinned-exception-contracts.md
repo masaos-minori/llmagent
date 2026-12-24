@@ -1,4 +1,4 @@
-# Five raised error types have no test that asserts the raise
+# Four raised error types have no test that asserts the raise
 
 ## Priority
 Medium
@@ -17,23 +17,32 @@ places `MqeParseError` in the RAG-layer error hierarchy, and
 dry-run preview returns an explicit error result".
 
 ## Problem
-At HEAD `bdc4230a9`, `rg -c -F 'pytest.raises(<Class>)' tests/` reports 0 for all four named types:
+At HEAD `1ccb5881b`, `rg -c -F 'pytest.raises(<Class>)' tests/` reports 0 for all four named types:
 - `MqeParseError` (`scripts/rag/llm_prompts.py:48`) is raised at three sites (lines 197, 201, 203)
-  when an MQE response carries no JSON array, is malformed, or parses to an unusable shape. It has
-  no reference anywhere in `tests/`; the nearest pin,
-  `tests/rag/test_stage_lifecycle.py::test_mqe_exception_search_still_runs` (docstring "a malformed
-  MQE response degrades to the original query"), asserts the degradation, not which error the parser
-  raised.
+  when an MQE response carries no JSON array, is malformed, or parses to an unusable shape. The name
+  appears nowhere in `tests/` (`rg -c -F "MqeParseError" tests/` → no file). What is pinned is the
+  layer around it: `tests/rag/test_llm_client_timeout.py:234
+  test_expand_queries_malformed_response_converts` asserts the outer conversion to
+  `RagExpansionError` with `isinstance(exc_info.value.__cause__, ValueError)`, and
+  `tests/rag/test_stage_lifecycle.py:538 TestMqeMalformedResponseFallback` asserts the degradation
+  ("no exception, queries stay [query], status is degraded/mqe_exception"). No pin names the
+  intermediate type, so replacing `MqeParseError` with a bare `ValueError` keeps every test green.
 - `ApprovalPreviewError` (`scripts/agent/tool_exceptions.py:22`) is raised when a dry-run preview
   execution fails, and `ApprovalPreviewBlockingError` (line 26, its subclass) when the dry-run
   returns an error result. Both are raised in `scripts/agent/tool_approval.py` (lines 154 and 163)
-  and the first is caught at line 268, yet neither name appears in `tests/`. `rg -c -F
+  and the base type is caught at line 268, where line 269 discriminates the subclass with
+  `isinstance`, yet neither name appears in `tests/`. `rg -c -F
   'ApprovalPreviewError' tests/` reports nothing, so the catch path's behavior is also unpinned.
 - `TokenizationError` (`scripts/rag/exceptions.py:21`) is raised at `scripts/rag/ingestion/chunk_japanese.py:107`.
-  Two test files mention the name textually — `tests/rag/ingestion/test_chunk_splitter.py` (a stub
-  docstring naming "the TokenizationError conversion") and
-  `tests/tools/test_check_docs_content_policy.py` (a docs-table fixture) — but no pin asserts the
-  conversion happens.
+  Two test files mention the name textually — 3 occurrences in total, in
+  `tests/rag/ingestion/test_chunk_splitter.py` (a stub docstring naming "the TokenizationError
+  conversion") and `tests/tools/test_check_docs_content_policy.py` (a docs-table fixture) — and the
+  conversion does run inside a pin
+  (`tests/rag/ingestion/test_chunk_splitter.py:2186
+  TestNormalizationFailureIngest::test_normalization_failure_produces_no_chunks`, which injects the
+  `_RaisingTokenizer` stub at line 2219), but that pin asserts the ingestion result
+  (`result.failures == {src_page: IngestionFailureReason.UNEXPECTED_FAILURE}`), not the exception
+  type or its cause chain.
 
 ## Reason for Change
 An unpinned raise is a contract only the docs keep: a change that swaps the exception type, or one
@@ -68,8 +77,9 @@ that reaches the raise.
   existing stubs.
 - Do not change any production exception type, message text, or catch policy. If a pin exposes a
   mismatch with the docs, report it as a finding before editing either side.
-- `HistoryCompressionError` is excluded: it has 10 textual references in `tests/` and its behavior is
-  exercised there, so only the `pytest.raises` shape is missing; the Plan may add it after the four.
+- `HistoryCompressionError` is excluded: at HEAD it has 10 textual references in `tests/` and 0
+  `pytest.raises` pins, and its behavior is exercised there, so only the `pytest.raises` shape is
+  missing; the Plan may add it after the four.
 
 ## Acceptance Criteria
 - `rg -c -F 'pytest.raises(MqeParseError' tests/`, `...ApprovalPreviewError`,
@@ -99,8 +109,10 @@ None. History to respect: `issues/done/20261214-204012_piprev012_leg-failure-tax
 consolidated the rag retrieval catch policies that mention `MqeParseError`.
 
 ## Unresolved Questions
-- Is the MQE parse degradation the intended contract (the raise is caught and the query degrades), or
-  should the type reach the caller? The pins must state which.
+- Is `MqeParseError` part of the public contract, or an internal detail of `scripts/rag/llm_prompts.py`?
+  It is exported (`scripts/rag/llm_prompts.py:304`) and imported by `scripts/rag/llm_client.py:55`,
+  which converts it to `RagExpansionError` at line 175, and `MqeStage` then swallows that to degrade
+  the query. The pins must state which layer owns the type before they assert it.
 
 ## AI Implementation Instruction
 Pin the raise with the smallest stub input that reaches it. Assert message content that distinguishes

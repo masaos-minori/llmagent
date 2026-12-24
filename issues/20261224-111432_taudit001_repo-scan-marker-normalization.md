@@ -12,11 +12,12 @@ written boundary.
 `rules/toolchain.md` section 6 states the rule: "The `repo_scan` marker labels tests that scan the
 whole repository with a checker", deselects them in local full-suite runs, and names six checkers
 whose changes require running `-m repo_scan`. `pyproject.toml:150` declares the marker. Counts at
-HEAD `bdc4230a9`:
+HEAD `1ccb5881b`:
 `rg -c "^\s*@pytest\.mark\.repo_scan" tests/` → 29 decorator lines across 19 files
 (`rg -l "^\s*@pytest\.mark\.repo_scan" tests/ | wc -l` → 19); one additional `pytestmark` list at
 `tests/mcp_servers/mdq/test_mdq_rag_boundary.py:34`. `uv run pytest tests/ -m repo_scan
---collect-only -q` → `42/20645 tests collected (20603 deselected)`.
+--collect-only -q` → `42/20718 tests collected (20676 deselected)`. All 17 defs named below were
+re-checked at this HEAD: each still carries no `repo_scan` decorator.
 
 ## Problem
 17 defs read repository-wide state and carry no marker, so they run in every local full run and are
@@ -44,12 +45,13 @@ The marker is applied per def, and `tests/tools/test_check_compat_shims.py` alre
 four above unmarked, so the inconsistency is inside one file.
 
 ## Reason for Change
-The local full filtered run measures 351 s (`uv run pytest tests/ -n logical -m "not integration
-and not production_paths_allowed and not repo_scan" --durations=40`), and the marker is the only
-signal the documented rules give an agent for deciding when repository-scanning tests must run. A
-scan the marker does not cover is a scan the rule cannot gate: a change to a checker can pass every
-local run while its whole-tree pin runs only in CI, and an unmarked scan adds cost to every local
-iteration for a def its author believed was deselected.
+The local full filtered run measures 414.55 s at this HEAD (`uv run pytest tests/ -n logical -m "not
+integration and not production_paths_allowed and not repo_scan" --durations=40`; a repeat of the same
+command finished in 336.27 s, so the figure is a load-dependent measurement, not a constant), and the
+marker is the only signal the documented rules give an agent for deciding when repository-scanning
+tests must run. A scan the marker does not cover is a scan the rule cannot gate: a change to a checker
+can pass every local run while its whole-tree pin runs only in CI, and an unmarked scan adds cost to
+every local iteration for a def its author believed was deselected.
 
 ## Implementation Intent
 The owner fixes the boundary in one sentence, then the markers follow it:

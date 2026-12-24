@@ -11,23 +11,26 @@ Pin the WAL/SHM sidecar move and the identity-row generation read in
 `resolve_store` (line 433) is the operator resolution for a lost, replaced, legacy, or drifted dedup
 store: it validates the start state, reads the previous generation, archives the old file as
 `<path>.corrupt-<ts>` (ADR-008 Decision 22), removes the installation marker, and stamps the new
-generation into the recreated store. Four pins exist in
+generation into the recreated store. At HEAD `1ccb5881b` four pins exist in
 `tests/shared/test_mcp_dedup_identity.py::TestOperatorResolution` — generation rollover with the
 decision log, archiving the old file, refusal for a healthy store, and the removed-shape scan — plus
-one in `tests/shared/test_execution_snapshot.py::test_generation_rollover_flags_only_dedup`.
+one in `tests/shared/test_execution_snapshot.py::TestDedupComponent::test_generation_rollover_flags_only_dedup`
+(line 374).
 
 ## Problem
 Two branches inside the pinned function are never taken by a test:
-- The sidecar move. After archiving, the function walks `("-wal", "-shm")` and moves each existing
-  sidecar next to the archive. `rg -n "resolve_store" -A 14 tests/shared | rg -n "wal|shm"` reports
-  no match, so a regression that drops or misdirects the sidecar move leaves a live WAL from the
-  old store beside a freshly created generation.
+- The sidecar move. After archiving (`os.replace(resolved, archive)`, line 490), the function walks
+  `("-wal", "-shm")` (line 492) and `os.replace`s each existing sidecar to `<archive><suffix>` (lines
+  493-494). `rg -n "resolve_store" -A 14 tests/shared | rg -n "wal|shm"` reports no match, and
+  `rg -n -F -e "-wal" tests/` and `rg -n -F -e "-shm" tests/` reach only the WAL-backup and
+  production-isolation tests, never this function. So a regression that drops or misdirects the
+  sidecar move leaves a live WAL from the old store beside a freshly created generation.
 - The identity-row generation read. When the store file exists, the function reads
-  `SELECT generation FROM store_meta` before archiving and falls back to the installation marker
-  only when that read fails or returns nothing. The rollover pin deletes the file first, so it
-  exercises only the marker fallback, and the archive pin builds a legacy database without a
-  `store_meta` table, so it exercises only the failure path. The branch that reads a real
-  `store_meta.generation` and increments it is untested.
+  `SELECT generation FROM store_meta` before archiving (line 473) and falls back to the installation
+  marker only when that read fails or returns nothing (lines 481-484). The rollover pin deletes the
+  file first, so it exercises only the marker fallback, and the archive pin builds a legacy database
+  without a `store_meta` table, so it exercises only the failure path. The branch that reads a real
+  `store_meta.generation` and increments it (line 499) is untested.
 
 ## Reason for Change
 Generation continuity is what makes a resolved store auditable: the wrong previous generation, or a
@@ -80,7 +83,7 @@ module docstring only if a pin shows the documented sequence differs from the co
 - Changing the archive naming, the marker semantics, or the generation stamping.
 - The `dedup_call_state` status vocabulary question.
 - `tools/check_db_separation.py` changes proposed by
-  `plans/20261224-101116_adrrev009_adr-matrix-consistency.md`.
+  `plans/done/20261224-101116_adrrev009_adr-matrix-consistency.md`.
 
 ## Dependencies
 None.

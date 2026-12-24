@@ -1,4 +1,4 @@
-# Schema CHECK constraints exist in five DDL owners and only one store's vocabulary is pinned
+# Schema CHECK constraints exist in four DDL owners and only one store's vocabulary is pinned
 
 ## Priority
 Medium
@@ -8,11 +8,13 @@ Extend the existing CHECK-violation test pattern to the schema constraints that 
 reaches.
 
 ## Background
-`CHECK` clauses at HEAD `bdc4230a9` (`rg -c -F 'CHECK (' scripts/db/schema_sql.py
-scripts/eventbus/schema.sql scripts/audit_store/ddl.py scripts/eventbus/retention.py
-scripts/shared/mcp_dedup_schema.py`): `scripts/db/schema_sql.py` 13, `scripts/eventbus/schema.sql` 3,
-`scripts/audit_store/ddl.py` 2, `scripts/eventbus/retention.py` 1,
-`scripts/shared/mcp_dedup_schema.py` 1. One store's vocabulary is pinned by real violation attempts:
+`CHECK` clauses at HEAD `1ccb5881b` (`rg -c -F 'CHECK (' scripts/db/schema_sql.py
+scripts/eventbus/schema.sql scripts/audit_store/ddl.py scripts/shared/mcp_dedup_schema.py`):
+`scripts/db/schema_sql.py` 13, `scripts/eventbus/schema.sql` 3, `scripts/audit_store/ddl.py` 2,
+`scripts/shared/mcp_dedup_schema.py` 1 — four DDL owners, 19 clauses. `scripts/eventbus/retention.py`
+is not one of them: its only `CHECK` hit is the line 38 comment, which describes the clause that
+lives in `scripts/eventbus/schema.sql:80`. One store's vocabulary is pinned by real violation
+attempts:
 `tests/db/test_create_schema.py` holds 9 `pytest.raises(sqlite3.IntegrityError)` attempts and includes
 `test_tasks_rejects_out_of_vocabulary_insert` (line 719), `test_tasks_rejects_out_of_vocabulary_update`
 (line 724), `test_attempts_rejects_out_of_vocabulary_insert` (line 734), and
@@ -29,11 +31,15 @@ range guards (`event_type`, `resolution_state`, `recurrence >= 1`, the `importan
 `relation_type`) whose values are substituted from Python constants
 (`EVENT_TYPE_VALUES`, `RESOLUTION_STATE_VALUES`, `RELATION_TYPE_VALUES` at
 `scripts/db/schema_sql.py:208-210`); `attempts.owner_id` non-empty; the workflow idempotency `state`
-vocabulary; `scripts/eventbus/schema.sql`'s `dlq_outbox.status`, consumer `status`, and
-`retention_state.id = 1`; `scripts/audit_store/ddl.py`'s two `id = 1` singleton guards; and
-`scripts/shared/mcp_dedup_schema.py`'s `dedup_call_state.status` vocabulary. The eventbus and
-audit_store test directories contain 3 and 3 `sqlite3.IntegrityError` attempts respectively, and all
-of them target unique/foreign-key/NOT NULL enforcement, not a CHECK.
+vocabulary; `scripts/eventbus/schema.sql`'s `dlq_outbox.status` (line 55), `retention_participants.status`
+(line 71), and
+`retention_state.id = 1`; `scripts/audit_store/ddl.py`'s two `id = 1` singleton guards (lines 68 and
+90); and `scripts/shared/mcp_dedup_schema.py`'s `dedup_call_state.status` vocabulary (line 56). The
+eventbus test directory holds 9 `sqlite3.IntegrityError` references across three modules
+(`test_eventbus_crash_ack.py:232`, `:240`, `test_eventbus_requeue_edge_cases.py:443`, `:448`, `:517`,
+`:524`, `test_eventbus_concurrent.py:289`, `:298`, `:333`) and `tests/audit_store/test_ddl.py` holds 3
+attempt pins (lines 66, 98, 106); every one of them is an injected error or a unique-key,
+foreign-key, or NOT NULL violation, not a CHECK violation.
 
 ## Reason for Change
 A CHECK clause is the last line of defense when a Python-side validator is bypassed by a direct
@@ -52,13 +58,13 @@ the Python layer alone owns it.
 - `tests/db/test_create_schema.py` (the pattern and the session/workflow store pins)
 - `tests/eventbus/`, `tests/audit_store/test_ddl.py`, `tests/shared/`
 - `scripts/db/schema_sql.py`, `scripts/eventbus/schema.sql`, `scripts/audit_store/ddl.py`,
-  `scripts/eventbus/retention.py`, `scripts/shared/mcp_dedup_schema.py` (read only)
+  `scripts/shared/mcp_dedup_schema.py` (read only)
 
 ## Required Changes
 - Add violation pins for the session-store vocabulary and range guards built from
   `build_session_schema_sql`.
-- Add violation pins for the eventbus `dlq_outbox.status`, consumer `status`, and `retention_state`
-  singleton constraints, built from the eventbus schema the tests already load.
+- Add violation pins for the eventbus `dlq_outbox.status`, `retention_participants.status`, and
+  `retention_state` singleton constraints, built from the eventbus schema the tests already load.
 - Add violation pins for the two `audit_store` `id = 1` singleton guards.
 - Add a violation pin for the `dedup_call_state.status` vocabulary.
 - Record, per skipped constraint, which layer owns the invariant.
@@ -118,4 +124,4 @@ fails by removing the clause locally, then restore it.
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261224-111443
-- **Related target files**: `tests/db/test_create_schema.py`, `tests/eventbus`, `tests/audit_store/test_ddl.py`, `tests/shared`, `scripts/db/schema_sql.py`, `scripts/eventbus/schema.sql`, `scripts/audit_store/ddl.py`, `scripts/eventbus/retention.py`, `scripts/shared/mcp_dedup_schema.py`
+- **Related target files**: `tests/db/test_create_schema.py`, `tests/eventbus`, `tests/audit_store/test_ddl.py`, `tests/shared`, `scripts/db/schema_sql.py`, `scripts/eventbus/schema.sql`, `scripts/audit_store/ddl.py`, `scripts/shared/mcp_dedup_schema.py`

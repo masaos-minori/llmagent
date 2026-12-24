@@ -11,22 +11,26 @@ methods against a real database instead of replacing the class with a mock.
 `scripts/agent/services/db_maintenance_service.py` defines `DbMaintenanceService` (line 42) as the
 owner of maintenance operations on `session.sqlite`: `stats`, `health`, `checkpoint`, `vacuum`,
 `purge`, `run_retention`, and `recover_session`, each opening the database through `SQLiteHelper`
-and the typed `DbConfig`/`DbMaintenanceConfig` values the owning process supplies. The only test
-references replace the class: `rg -c 'db_session_ops.DbMaintenanceService'
+and the typed `DbConfig`/`DbMaintenanceConfig` values the owning process supplies. At HEAD
+`1ccb5881b` the only test references replace the class: `rg -c 'db_session_ops.DbMaintenanceService'
 tests/agent/commands/test_agent_cmd_session.py tests/agent/commands/test_command_blocking_offload.py`
 reports 28 and 3 patch sites, and `rg -c -F 'DbMaintenanceService(' tests/` reports no constructor
-call anywhere in `tests/`, while `scripts/agent/commands/db_session_ops.py` is the only production
-construction site.
+call anywhere in `tests/`, while `scripts/agent/commands/db_session_ops.py:43` is the only production
+construction site. `rg -ln "db_maintenance_service" tests/` reports only
+`tests/agent/commands/test_agent_cmd_session.py`.
 
 ## Problem
 The command-layer tests assert the shape of a call into a mock — for example
-`tests/agent/commands/test_agent_cmd_session.py` sets `mock_svc.run_retention.return_value` and
-asserts `mock_svc.recover_session.assert_called_once_with("/path/to/backup.db")`. Nothing asserts
-that the real methods do the thing their names state: that `stats` counts sessions and messages,
-that `checkpoint` and `vacuum` act on the database the config names, that `run_retention` applies
-the retention policy it is handed, or that `recover_session` behaves as its result type claims.
+`tests/agent/commands/test_agent_cmd_session.py` sets `mock_svc.run_retention.return_value` (line
+1494) and asserts `mock_svc.recover_session.assert_called_once_with("/path/to/backup.db")` (line
+1602). Nothing asserts
+that the real methods do the thing their names state: that `stats` (line 54) counts sessions and
+messages, that `checkpoint` (line 73) and `vacuum` (line 106) act on the database the config names,
+that `run_retention` (line 171) applies the retention policy it is handed, or that `recover_session`
+(line 214) behaves as its result type claims.
 `tests/agent/services/` has no maintenance-service test file (`ls tests/agent/services/ | rg
-maintenance` returns only `test_maintenance_jobs.py` and `test_rag_maintenance_persistence.py`).
+maintenance` returns only `test_maintenance_jobs.py` and `test_rag_maintenance_persistence.py`, which
+import `agent.services.maintenance_jobs` and `agent.services.rag_maintenance_service` respectively).
 
 ## Reason for Change
 Maintenance operations touch database state directly and run on operator commands; a broken

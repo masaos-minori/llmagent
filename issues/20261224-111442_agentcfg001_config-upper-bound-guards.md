@@ -11,13 +11,16 @@ Decide which agent configuration values need an upper bound, and add the guards 
 It defines three guard helpers — `_require_non_negative` (line 60), `_require_at_least` (line 66),
 `_require_positive` (line 72) — and no upper-bound helper: `rg -n 'def _require'
 scripts/agent/services/config_validators.py` returns exactly those three. Their call sites number 36
-in the module (`rg -c '_require_non_negative|_require_at_least|_require_positive'
-scripts/agent/services/config_validators.py` → 36, counting the three definitions). Four values carry
-an upper bound by other means (`llm_budget_warn_ratio`, `llm_temperature`,
-`llm_response_reserve_tokens`, `memory_max_content_chars`).
+lines in the module (`rg -c '_require_non_negative|_require_at_least|_require_positive'
+scripts/agent/services/config_validators.py` → 36, counting the three definitions; an `ast` pass over
+the same module counts 33 call sites over 31 distinct guarded names). Four values carry
+an upper bound by other means (`llm_budget_warn_ratio` at line 90, `llm_temperature` against
+`LLM_TEMPERATURE_MAX` at line 104, `llm_response_reserve_tokens` against `LLM_RESPONSE_RESERVE_MAX`
+at line 165, `memory_max_content_chars` against `MEMORY_MAX_CONTENT_CHARS` at line 334; the first two
+constants are module-local, defined at lines 52 and 56).
 
 ## Problem
-33 guard call sites accept any arbitrarily large value. The named values include
+At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value. The named values include
 `llm_context_char_limit`, `llm_max_tokens`, `llm_retry_base_delay`, `llm_sse_reconnect_max`,
 `llm_context_window_tokens`, `llm_safety_margin_tokens`, `tool_dedup_max_repeats`,
 `tool_cycle_detect_window`, `tool_error_max_consecutive`, `tool_error_retry_max`,

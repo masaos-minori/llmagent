@@ -8,13 +8,20 @@ Give the untested `tools/check_*.py` checkers a test home, starting with the two
 at all.
 
 ## Background
-The repository ships 45 `tools/check_*.py` checkers (`ls tools/check_*.py | wc -l` → 45). Two of
-their names appear in no test file — `rg -c -F "<basename>" tests/` reports zero for
-`tools/check_import_cycles.py` and `tools/check_procedure_mutations.py`. Five of the 45 have no
+The repository ships 45 `tools/check_*.py` checkers (`ls tools/check_*.py | wc -l` → 45, at HEAD
+`1ccb5881b`). Two of their names appear in no test file — `rg -c -F "<basename>" tests/` reports zero
+for `tools/check_import_cycles.py` and `tools/check_procedure_mutations.py`. Five of the 45 have no
 same-named companion test file (`for t in tools/check_*.py; do n=tests/tools/test_$(basename "$t"
 .py).py; [ -f "$n" ] || echo "$t"; done`): `check_adr_authority.py`, `check_docs_consistency.py`,
-`check_import_cycles.py`, `check_procedure_mutations.py`, `check_procedures.py`. `check_procedures.py`
-is named by existing tests, so its gap is the missing companion file, not missing exercise.
+`check_import_cycles.py`, `check_procedure_mutations.py`, `check_procedures.py`. The three that are
+named by existing tests are named by differently-shaped modules: `check_adr_authority` appears in
+`tests/tools/test_adr_authority.py` (2) and `tests/tools/test_tool_report_output.py` (1),
+`check_docs_consistency` in `tests/tools/test_check_docs_consistency_checks.py` (3),
+`tests/tools/test_check_docs_consistency_port.py` (2), `tests/tools/test_check_command_contracts.py`
+(2), `tests/tools/test_check_agent_docs_consistency.py` (1) and
+`tests/tools/test_removed_memory_surface_scan.py` (1), and `check_procedures` in
+`tests/tools/test_procedure_checks.py` (2). Their gap is therefore the missing companion file, not
+missing exercise.
 
 ## Problem
 These checkers are gates: `check_import_cycles.py` guards the import-layer contract that

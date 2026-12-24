@@ -8,7 +8,8 @@ Remove the four defs that assert nothing and decide how far to strengthen the de
 verification is a trivial assertion or an ignored exception.
 
 ## Background
-A test-suite audit pass measured `tests/` at HEAD `bdc4230a9`: 16,929 `test_*` defs. An AST walk
+A test-suite audit pass measured `tests/` at HEAD `1ccb5881b`: 16,963 `test_*` defs (AST pass; the
+looser `rg -c "def test_" tests/ --glob 'test_*.py'` reports 17,032 matching lines). An AST walk
 counts a def as verification-weak when its only verification is a single `assert` and the def
 contains no `with pytest.raises(...)`, no mock `assert_*` call, and no `call_args` read. Results:
 4 defs whose sole assertion is `assert True`, 35 defs whose sole assertion is a bare `x is not
@@ -22,15 +23,15 @@ Four defs are mechanically deletable: they exist as comments and execute nothing
   (line 956), body `pass  # Placeholder — actual validation is tested in test_ingester.py`
 - `tests/db/test_create_schema.py::test_duplicate_chunk_index_is_validated_by_ingester` (line 964)
 - `tests/db/test_create_schema.py::test_11_field_mismatch_rejected_by_ingester` (line 970)
-- `tests/db/test_db_recovery.py::test_classify_error_health_invariant` (line 657), whose docstring
+- `tests/db/test_db_recovery.py::test_classify_error_health_invariant` (line 684), whose docstring
   names an invariant and whose body is `pass  # No assertion needed`
 The three ingester-shaped placeholders are already pinned by real tests in
 `tests/rag/ingestion/test_ingester.py` (`rg -n "def test_.*rejects_group" tests/rag/ingestion/test_ingester.py`
 → three defs): `test_mismatched_field_rejects_group` (line 1315), `test_duplicate_chunk_index_rejects_group`
 (line 1357), `test_non_contiguous_chunk_index_rejects_group` (line 1394).
 `test_classify_error_health_invariant` states an invariant no pin asserts: the classifier's other
-mappings are pinned in the same file (`test_classify_error_corruption_generic` at line 662 and its
-neighbors under the `# --- _classify_error() direct unit tests ---` header at line 611), but nothing
+mappings are pinned in the same file (`test_classify_error_corruption_generic` at line 689 and its
+neighbors under the `# --- _classify_error() direct unit tests ---` header at line 638), but nothing
 asserts that `_classify_error` never returns `DbCondition.HEALTHY`.
 Weak-only assertions are a different class: they pass for any non-None value and cannot fail a
 regression that changes the value's content. Examples:

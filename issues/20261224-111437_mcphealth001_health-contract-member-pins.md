@@ -12,13 +12,13 @@ Add pins for `result_from_capability_state` and `prerequisites_from_report` in
 body into the readiness derivation the agent acts on. `readiness_from_report` (line 421) is the
 entry point production callers use: `scripts/agent/http_lifecycle_health_checker.py:105` gates a
 lifecycle decision on `readiness_from_report(report, required_capability).proven(...)`, and
-`scripts/agent/mcp_health.py:234` and `scripts/agent/services/mcp_status.py:69` read the same
-derivation. `readiness_from_report` builds its prerequisite mapping through
+`scripts/agent/services/mcp_health.py:236` and `scripts/agent/services/mcp_status.py:69` read the
+same derivation. `readiness_from_report` builds its prerequisite mapping through
 `prerequisites_from_report` (line 361), which reads each capability entry through
 `result_from_capability_state` (line 330).
 
 ## Problem
-The two members have no test reference at HEAD: `rg -c 'result_from_capability_state|prerequisites_from_report'
+The two members have no test reference at HEAD `1ccb5881b`: `rg -c 'result_from_capability_state|prerequisites_from_report'
 tests/` reports no file. Their covered peers show what coverage looks like in the same module:
 `parse_health_body` 69 references, `derive_readiness` 28, `prerequisite_result` 22. The uncovered
 logic is the mapping that decides a prerequisite's status and reason code:
@@ -41,7 +41,8 @@ for a code-less entry, and the `required_capability` insertion path in
 
 ## Target Files or Areas
 - `scripts/shared/mcp_health_contract.py` (read only, unless a pin exposes a defect)
-- The existing test home for the module — locate it with `rg -l "mcp_health_contract" tests/`
+- `tests/shared/test_mcp_health_contract.py` — the module's test home (`rg -l "mcp_health_contract"
+  tests/` → 21 files; this one holds 19 `parse_health_body` references, the most of any file)
 - `tests/agent/test_mcp_health_posture.py`, `tests/agent/test_http_lifecycle_health_check.py` (the
   consumers whose behavior the members feed)
 
@@ -85,15 +86,17 @@ side.
 ## Out of Scope
 - Changing the readiness derivation or the vocabularies.
 - Adding a new integration test that starts real MCP servers.
-- Changing `scripts/agent/mcp_health.py` or the lifecycle checker.
+- Changing `scripts/agent/services/mcp_health.py` or the lifecycle checker.
 
 ## Dependencies
 None.
 
 ## Unresolved Questions
-- Which existing test file is the intended home for these pins: the shared-contract test file, or the
-  agent-side posture test file? `rg -l "mcp_health_contract" tests/` lists the candidates; the Plan
-  should pick the one the module's peers are pinned in.
+- Which home the two pins belong in: the measurement shows the peers are pinned in
+  `tests/shared/test_mcp_health_contract.py`, while `tests/agent/test_mcp_health_posture.py` and
+  `tests/agent/test_http_lifecycle_health_check.py` exercise the derivation through consumers. The
+  Plan must decide whether the members get direct unit pins in the shared file, consumer-side pins, or
+  both.
 
 ## AI Implementation Instruction
 Read the module's docstrings and vocabulary constants first and write pins that assert concrete
