@@ -89,10 +89,6 @@ The RAG working directory is set by `rag_src_dir` in `config/crawler.toml`, `con
 
 **Vector search extension** — SQLite extension module providing vector search capability. Runtime dependency of the RAG pipeline's vector store layer.
 
-### Data Flow Dependencies
-
-Crawler produces crawled content consumed by chunk_splitter; chunk_splitter produces chunks consumed by ingester for database insertion; ingester moves processed files to post-ingestion staging; vector search extension supports embedding similarity queries across all stages.
-
 ## 3.3 Scripts: Agent Core and Memory
 
 ### Key Directories and Responsibilities
@@ -145,21 +141,17 @@ See `config/` for the current file layout.
 
 **`config/workflows/default.json`** — Default workflow definition file; required by deploy.sh and setup_services.sh for startup validation. Owned by the deployment process; consumed by all services requiring workflow definitions.
 
-**`config/agent.toml`** — Settings read only by the agent process: DB paths, embedding URLs, and the MCP server connection descriptors the Agent uses. No other process (including MCP servers) reads this file.
+**`config/agent.toml`** — Settings read only by the agent process: DB paths, embedding URLs, and the MCP server connection descriptors the Agent uses.
 
-**`config/<key>_mcp_server.toml`** — Per-MCP-server configuration files (one per server, for example `shell_mcp_server.toml`); each contains the server's service-specific settings such as allowlists and the auth token reference.
+**`config/<key>_mcp_server.toml`** — Per-MCP-server configuration files (one per server, for example `shell_mcp_server.toml`); each contains the server's service-specific settings (allowlists, limits, auth token reference). Each server operates independently and may have different requirements. Transport, URL, and startup settings for each server are defined in `config/agent.toml` (`McpServerConfig`).
 
 ### Per-Process Config Isolation Policy
 
-Each process reads only its own config file; the MCP servers read their respective `<key>_mcp_server.toml` files and the agent reads `agent.toml`. The policy, its enforcement and exceptions are defined in [overview_01_01-arch-process.md](overview_01_01-arch-process.md) and ADR-002.
-
-### MCP Server Configuration Responsibilities
-
-MCP server configs define service-specific settings (allowlists, limits, auth token reference). Transport, URL, and startup settings for each server are defined in `config/agent.toml` (`McpServerConfig`). Each MCP server has its own config file because each server operates independently and may have different requirements.
+Each process reads only its own config file. The policy, its enforcement and exceptions are defined in [overview_01_01-arch-process.md](overview_01_01-arch-process.md) and ADR-002.
 
 ## 3.6 Miscellaneous
 
-See `scripts/eventbus/` for the current file layout. See `conf.d/` for per-server environment files holding operational credentials (the TOML configuration files are under `config/`).
+See `scripts/eventbus/` for the current file layout.
 
 ### Event Bus Architecture
 

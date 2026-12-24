@@ -60,7 +60,7 @@ The Agent does not run retrieval before the LLM call. RAG runs only when the LLM
 - **Turn processing is separated into 4 layers**: `AgentREPL` (REPL loop) → `Orchestrator` (Turn control / Workflow management) → `LlmTurnExecutor` (LLM streaming + internal tool loop) → `agent/tool_runner.py` (Tool execution). The responsibilities of each layer are declared in the docstrings of `agent/repl.py`.
 - **MDQ/RAG Tool Selection**: `agent/mode_classification.py` analyzes the query string; if it contains keywords related to Markdown structure, it injects a hint into the history as an ephemeral message with the `system` role to prioritize MDQ tools, otherwise prioritizing RAG tools. This can also be fixed via configuration. (Explicit in code — `agent/mode_classification.py`)
 - **Tool Loop Guard**: Detects abnormal repetitive tool calling patterns within a turn and returns a stop hint to the LLM to force termination. Details → [`agent_03_02_turn-processing-flow-llm-tool-loop.md`](../23_agent/agent_03_02_turn-processing-flow-llm-tool-loop.md) (Explicit in code — `agent/tool_loop_guard.py`)
-- **Workflow Engine**: `agent/workflow/workflow_engine.py` manages stage transitions: plan → execute → verify. The workflow has no approval stage: human approval is decided before a Tool executes, by the tool-level approval. (Explicit in code — `agent/workflow/workflow_engine.py`)
+- **Workflow Engine**: `agent/workflow/workflow_engine.py` manages stage transitions: plan → execute → verify (see No Approval Stage below). (Explicit in code — `agent/workflow/workflow_engine.py`)
 
 **Processing Order within a Turn**
 
