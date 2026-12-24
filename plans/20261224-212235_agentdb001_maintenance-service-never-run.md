@@ -32,8 +32,8 @@ reports `489 passed` and `94` statements with `46` missed (`51%`, missing `65-67
 
 The module this Plan freezes was written during the Issue's adversarial verification, as the instrument that
 produced every number below, and it landed with the corrected Issue in commit
-`7acdf054772708e014f1b0206692c8b0a5521c16`, whose message names the service `AC-12` requires. A three-line
-docstring follow-up in commit `7bc02707d51490494f1595baaeced53dc8970230` records the layer split the Issue's
+`c8da522dc174413a854ea3d60863ad0c572e2acf`, whose message names the service `AC-12` requires. A three-line
+docstring follow-up in commit `1e04b51950591776e4cafe31527af4c436fb2c64` records the layer split the Issue's
 Documentation Impact asks for. `## Traceability` records the later commit as the Plan's evidence revision, and
 `uv run python tools/check_evidence_freshness.py check` against it reports
 `unchanged: 33; changed: 0; uncommitted: 0; unrecorded: 0`. The Implementation steps are the procedure that
@@ -80,7 +80,7 @@ Every test that names the service replaces it with a mock, so no pin can see the
   uncovered.
 - `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md:55-60` states the ownership this service
   carries — `session.sqlite` stats, health, checkpoint, vacuum, purge, session recovery, and Episodic retention —
-  and `docs/23_agent/agent_09_02_data-layer-access-patterns.md:30` names `DbMaintenanceService.stats()` as the
+  and `docs/23_agent/agent_09_02_data-layer-access-patterns.md:29` names `DbMaintenanceService.stats()` as the
   statistics path. None of those written statements is pinned.
 
 ## Reason for Change
@@ -439,12 +439,12 @@ the Issue's Documentation Impact asks: the module owns the service layer against
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Re-verify citations, counts, and the coverage baseline at the implementation HEAD | Completed | 2026-12-24 | 2026-12-24 | re-ran at 9cdb3814b974931fcf3b8b6979fca3fe1f89d883: `489 passed`, 94 statements with 46 missed (51%); 28 + 3 patch sites; `--drift` reports `absent 0` |
-| 2 | Create the module: docstring, marker, fixtures, `stats()` and `health()` defs | Completed | 2026-12-24 | 2026-12-24 | committed in 7acdf054772708e014f1b0206692c8b0a5521c16; `36 passed` |
+| 2 | Create the module: docstring, marker, fixtures, `stats()` and `health()` defs | Completed | 2026-12-24 | 2026-12-24 | committed in c8da522dc174413a854ea3d60863ad0c572e2acf; `36 passed` |
 | 3 | `checkpoint()` defs and the interrupt pair | Completed | 2026-12-24 | 2026-12-24 | the real pre-set-event run reported `interrupted=False`, which is why the patched case is kept |
 | 4 | `vacuum()` and `purge()` defs | Completed | 2026-12-24 | 2026-12-24 | `tests/agent/services` ran green with the module present |
 | 5 | `run_retention()` defs including the failure-and-log case | Completed | 2026-12-24 | 2026-12-24 | `deleted=2, blocked=5`; `blocked=1` for an empty `periods`; `result='failed'` with one WARNING record |
 | 6 | `recover_session()` defs | Completed | 2026-12-24 | 2026-12-24 | the checkpoint-then-zero-a-page recipe reached the restore path; the corrupt original archived beside the DB |
-| 7 | Gates, mutation battery, coverage, collect-only counts, area runs, filtered full run, single commit | Completed | 2026-12-24 | 2026-12-24 | `24/24 mutations killed`; `98%` (missing `261-262`); `20822` and `20661/20822` collect counts; `20661 passed, 54 warnings in 305.75s`; `run_validation_gates.py --full` exit 0; commit 7acdf054772708e014f1b0206692c8b0a5521c16 |
+| 7 | Gates, mutation battery, coverage, collect-only counts, area runs, filtered full run, single commit | Completed | 2026-12-24 | 2026-12-24 | `24/24 mutations killed`; `98%` (missing `261-262`); `20822` and `20661/20822` collect counts; `20661 passed, 54 warnings in 305.75s`; `run_validation_gates.py --full` exit 0; commit c8da522dc174413a854ea3d60863ad0c572e2acf |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -463,7 +463,7 @@ the Issue's Documentation Impact asks: the module owns the service layer against
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-212235
-- **Evidence revision**: 7bc02707d51490494f1595baaeced53dc8970230
+- **Evidence revision**: 405b99a96255f3f3760c7b1db65a0168a77991f3
 - **Related target files**: `tests/agent/services/test_db_maintenance_service.py`
 
 ### Requirement Traceability

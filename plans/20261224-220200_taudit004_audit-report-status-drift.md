@@ -1,5 +1,5 @@
 ## Goal
-- Amend the stored audit report `docs/test_audit_report.md` so its `F-002` finding, its `T-002` task, its `TC-003` test-case row, the `F-002` traceability status, the section 1 verdict sentence, and the section 8 ordering entry record the implemented state the repository is in at HEAD `7acdf0547`, while keeping the audited-pass observations as recorded history.
+- Amend the stored audit report `docs/test_audit_report.md` so its `F-002` finding, its `T-002` task, its `TC-003` test-case row, the `F-002` traceability status, the section 1 verdict sentence, and the section 8 ordering entry record the implemented state the repository is in at HEAD `c8da522dc`, while keeping the audited-pass observations as recorded history.
 
 ## Priority
 Medium
@@ -56,7 +56,7 @@ rows of the findings this Issue excludes.
 - `REQ-004`: Update the `F-002` traceability status cell (line 85) from "Confirmed; decision recorded 2026-12-09" to a status that also names the implementation of 2026-12-10.
 - `REQ-005`: Update the section 8 item 5 entry (line 95) so it records `T-002` as executed last, as ordered, and completed.
 - `REQ-006`: Rewrite the section 1 weakest-area sentence (line 24) so its `F-002` clause no longer claims the pins never execute; keep the `F-001` clause and the rest of the sentence unchanged.
-- `REQ-007`: Add one amendment marker in section 1 (after line 20) recording that `F-002`/`T-002`/`TC-003` were re-measured at HEAD `7acdf0547` on 2026-12-24 and updated; keep "Audited revision: `7b09b5caf`" unchanged.
+- `REQ-007`: Add one amendment marker in section 1 (after line 20) recording that `F-002`/`T-002`/`TC-003` were re-measured at HEAD `c8da522dc` on 2026-12-24 and updated; keep "Audited revision: `7b09b5caf`" unchanged.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -65,7 +65,7 @@ rows of the findings this Issue excludes.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `docs/test_audit_report.md` | Modify seven locations: the `F-002` row (line 44), the `T-002` row (line 61), the `TC-003` row (line 75), the `F-002` status cell (line 85), the section 8 item 5 (line 95), the section 1 verdict sentence (line 24), and one new section 1 amendment marker after line 20. | The finding is implemented (`config/agent.toml:151`; `scripts/agent/startup_validation.py:152,166,336`; skip-free test module with the two pins at `tests/agent/test_startup_memory_failures.py:97,109`; implementation commit `0191819d7` 2026-12-10) and the report still states the opposite (verified 2026-12-24 at HEAD `7acdf0547`) | REQ-001 to REQ-007; AC-1 to AC-7 | itself | none (content gates) | Verified |
+| `docs/test_audit_report.md` | Modify seven locations: the `F-002` row (line 44), the `T-002` row (line 61), the `TC-003` row (line 75), the `F-002` status cell (line 85), the section 8 item 5 (line 95), the section 1 verdict sentence (line 24), and one new section 1 amendment marker after line 20. | The finding is implemented (`config/agent.toml:151`; `scripts/agent/startup_validation.py:152,166,336`; skip-free test module with the two pins at `tests/agent/test_startup_memory_failures.py:97,109`; implementation commit `0191819d7` 2026-12-10) and the report still states the opposite (verified 2026-12-24 at HEAD `c8da522dc`) | REQ-001 to REQ-007; AC-1 to AC-7 | itself | none (content gates) | Verified |
 
 ### Direct route details
 - `docs/test_audit_report.md`: location: the seven cited lines in place, no section renumbering and no
@@ -90,7 +90,7 @@ rows of the findings this Issue excludes.
 - `AC-1` (`REQ-001`): `rg -n 'No implementation exists' docs/test_audit_report.md` reports no match. Baseline: one match at line 44.
 - `AC-2` (`REQ-001`, `REQ-006`): `rg -n 'skipif\(True\)|never execute' docs/test_audit_report.md` reports matches only in the section 9 decision record (line 101), and none in sections 1, 4, 5, or 8. Baseline: matches at lines 24, 44, and 101.
 - `AC-3` (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`): `rg -n 'Implemented on 2026-12-10' docs/test_audit_report.md` reports matches on the `F-002` row, the `T-002` row, the `TC-003` row, the `F-002` status cell, and the section 8 item 5. Baseline: no match.
-- `AC-4` (`REQ-007`): `rg -n 'Amended' docs/test_audit_report.md` reports exactly one section 1 line naming HEAD `7acdf0547` and the re-measured ids, and `rg -n 'Audited revision: .7b09b5caf'` still reports one match. Baseline: no `Amended` match.
+- `AC-4` (`REQ-007`): `rg -n 'Amended' docs/test_audit_report.md` reports exactly one section 1 line naming HEAD `c8da522dc` and the re-measured ids, and `rg -n 'Audited revision: .7b09b5caf'` still reports one match. Baseline: no `Amended` match.
 - `AC-5` (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`): `uv run python tools/check_docs_structure.py` reports `All checks passed`. Baseline: `All checks passed` at plan time.
 - `AC-6` (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`): `uv run python tools/generate_reference_table.py --check` reports no drift. Baseline: `No drift found` at plan time.
 - `AC-7` (`REQ-001`, `REQ-003`): the code claims the rewritten rows make stay true: `uv run pytest tests/agent/test_startup_memory_failures.py tests/agent/test_context.py -q` reports `29 passed` with no skip. Baseline: `29 passed in 0.72s` at plan time.
@@ -135,7 +135,7 @@ other `docs/*.md` change: the implementation claims the rewritten rows state are
    clause and appends the HEAD-state sentence. The report stays a truthful record of the audit at
    `7b09b5caf` and becomes accurate about the repository at HEAD.
 2. Evidence discipline: every new state claim cites only artifacts verified on 2026-12-24 at HEAD
-   `7acdf0547` — `config/agent.toml:151`, `scripts/agent/startup_validation.py:152,166,336`,
+   `c8da522dc` — `config/agent.toml:151`, `scripts/agent/startup_validation.py:152,166,336`,
    `tests/agent/test_startup_memory_failures.py:93,97,109` (skip-free, 8 defs),
    `tests/agent/test_context.py:28`, `tools/check_test_taxonomy.py:27`, and commit `0191819d7`.
    No new tool or file path is introduced into the document, so the reference table cannot drift
@@ -145,7 +145,7 @@ other `docs/*.md` change: the implementation claims the rewritten rows state are
    rule exists at `tools/check_test_taxonomy.py:27`) and a docstring-citation complaint already fixed
    (`tests/agent/test_startup_memory_failures.py:93` shows the full path); the `TC-003` row at line 75
    reads as a test still to add although both pins exist and pass. All three join the amendment scope.
-   Every Issue claim was confirmed unchanged at HEAD `7acdf0547`.
+   Every Issue claim was confirmed unchanged at HEAD `c8da522dc`.
 4. Step 8b overlap judgment: three open plans (`taudit001`, `taudit003`, `toolcheck001`) cite
    `docs/test_audit_report.md` as recorded history they deliberately do not rewrite, and none of them
    has it as a target row. This Plan is the only writer; the edit preserves the section 2 command
@@ -178,7 +178,7 @@ N/A: no release unit
 | `docs/test_audit_report.md` | content detector | `rg -n 'No implementation exists' docs/test_audit_report.md` | no match after the fix | 1 match at line 44 |
 | `docs/test_audit_report.md` | content detector | `rg -n 'skipif\(True\)\|never execute' docs/test_audit_report.md` | matches only in the section 9 decision record | 3 matches at lines 24, 44, 101 |
 | `docs/test_audit_report.md` | content detector | `rg -n 'Implemented on 2026-12-10' docs/test_audit_report.md` | matches on the `F-002` row, `T-002` row, `TC-003` row, status cell, and section 8 item 5 | 0 matches |
-| `docs/test_audit_report.md` | content detector | `rg -n 'Amended' docs/test_audit_report.md` | exactly 1 section 1 marker line naming `7acdf0547` | 0 matches |
+| `docs/test_audit_report.md` | content detector | `rg -n 'Amended' docs/test_audit_report.md` | exactly 1 section 1 marker line naming `c8da522dc` | 0 matches |
 | `docs/test_audit_report.md` | docs gate | `uv run python tools/check_docs_structure.py` | `All checks passed` | `All checks passed` (2026-12-24) |
 | `docs/` reference domain | generated-reference gate | `uv run python tools/generate_reference_table.py --check` | `No drift found` | `No drift found` (2026-12-24) |
 | `tests/agent/test_startup_memory_failures.py`, `tests/agent/test_context.py` | regression pins behind the rewritten claims | `uv run pytest tests/agent/test_startup_memory_failures.py tests/agent/test_context.py -q` | `29 passed`, no skips | `29 passed in 0.72s` (2026-12-24) |
@@ -213,7 +213,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 2026-12-24
-- **Evidence revision**: 7acdf054772708e014f1b0206692c8b0a5521c16 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 405b99a96255f3f3760c7b1db65a0168a77991f3
 - **Related target files**: `docs/test_audit_report.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
