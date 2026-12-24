@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-005`) to `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`.
+Apply the ADR split (`REQ-004`) to `docs/10_adr/adr_00_document-guide.md`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,18 +15,19 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+`docs/10_adr/adr_00_document-guide.md`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-ADR-008 INV-18
+| SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-sqlite-store-separation.md` |
 ~~~
 
 with:
 
 ~~~text
-ADR-020 INV-06
+| SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-sqlite-store-separation.md` |
+| SQLite Stores: Recovery and Schema Mismatch | `adr_02_05_020_db-sqlite-store-recovery.md` |
 ~~~
 
 ### Method
@@ -57,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261224-184931_adrsplit001_split-recovery-policy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+- **Related target files**: `docs/10_adr/adr_00_document-guide.md`

@@ -189,12 +189,12 @@ Required: the change is documentation (ADR-008, ADR-020, the index and guide, an
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Approve and create ADR-020 | In Progress | — | — |  |
-| 2 | Reduce ADR-008 | In Progress | — | — |  |
-| 3 | Register ADR-020 | In Progress | — | — |  |
-| 4 | Repoint documentation citations | In Progress | — | — |  |
-| 5 | Repoint code and test comments | In Progress | — | — |  |
-| 6 | Verify and hand off deployment | Pending | — | — | |
+| 1 | Approve and create ADR-020 | Completed | — | 20261224-192537 |  |
+| 2 | Reduce ADR-008 | Completed | — | 20261224-192537 |  |
+| 3 | Register ADR-020 | Completed | — | 20261224-192537 |  |
+| 4 | Repoint documentation citations | Completed | — | 20261224-192537 |  |
+| 5 | Repoint code and test comments | Completed | — | 20261224-192537 |  |
+| 6 | Verify and hand off deployment | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -204,35 +204,35 @@ Required: the change is documentation (ADR-008, ADR-020, the index and guide, an
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-190553_01_docs_10_adr_adr_02_05_020_db-sqlite-store-recovery.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-190553_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-190553_03_config_adr_authority.toml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-190553_04_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-190553_05_docs_10_adr_adr_00_document-guide.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-190553_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_07_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_08_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_09_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_10_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_11_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_12_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_13_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_14_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_15_docs_41_db_db_08_active_databases.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_16_docs_41_db_db_10_audit_store.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_17_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_18_docs_24_eventbus_eventbus_00_document-guide.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_19_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_20_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_21_docs_40_shared_shared_00_document-guide.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-190553_22_scripts_db_schema_sql.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_23_scripts_shared_schema_fingerprint.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_24_scripts_mcp_servers_mdq_db_schema.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_25_scripts_shared_mcp_dedup.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_26_scripts_db_recovery.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_27_scripts_db_recovery_restore.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_28_scripts_db_artifact_retention.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261224-190553_29_tests_db_test_db_recovery.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261224-190553_01_docs_10_adr_adr_02_05_020_db-sqlite-store-recovery.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-190553_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-190553_03_config_adr_authority.toml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-190553_04_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-190553_05_docs_10_adr_adr_00_document-guide.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-190553_06_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_07_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_08_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_09_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_10_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_11_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_12_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_13_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_14_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_15_docs_41_db_db_08_active_databases.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_16_docs_41_db_db_10_audit_store.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_17_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_18_docs_24_eventbus_eventbus_00_document-guide.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_19_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_20_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_21_docs_40_shared_shared_00_document-guide.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-190553_22_scripts_db_schema_sql.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_23_scripts_shared_schema_fingerprint.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_24_scripts_mcp_servers_mdq_db_schema.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_25_scripts_shared_mcp_dedup.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_26_scripts_db_recovery.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_27_scripts_db_recovery_restore.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_28_scripts_db_artifact_retention.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261224-190553_29_tests_db_test_db_recovery.py.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

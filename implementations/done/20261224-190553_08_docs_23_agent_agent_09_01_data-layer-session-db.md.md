@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-003`) to `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`.
+Apply the ADR split (`REQ-005`) to `docs/23_agent/agent_09_01_data-layer-session-db.md`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,10 +15,20 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
+`docs/23_agent/agent_09_01_data-layer-session-db.md`
 ### Procedure
-1. Delete the content moved to ADR-020 and rename the matrix to Store Lifecycle Matrix.
-2. Declare DD-14..DD-22 and INV-13..INV-18 unused and rewrite the remaining citations of them to ADR-020.
+1. Replace (1 occurrence(s)):
+
+~~~text
+(ADR-008 Decision Detail #22)
+~~~
+
+with:
+
+~~~text
+(ADR-020 DD-09)
+~~~
+
 ### Method
 Exact text replacement; each old text must occur the stated number of times.
 ### Details
@@ -47,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -62,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-005`
 - **Source issue**: issues/20261224-184931_adrsplit001_split-recovery-policy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
+- **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`

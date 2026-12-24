@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-005`) to `docs/23_agent/agent_09_01_data-layer-session-db.md`.
+Apply the ADR split (`REQ-005`) to `docs/24_eventbus/eventbus_00_document-guide.md`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,18 +15,30 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_09_01_data-layer-session-db.md`
+`docs/24_eventbus/eventbus_00_document-guide.md`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-(ADR-008 Decision Detail #22)
+ADR-008 (recovery separation)
 ~~~
 
 with:
 
 ~~~text
-(ADR-020 DD-09)
+ADR-008 (store separation), ADR-020 (recovery)
+~~~
+
+2. Replace (1 occurrence(s)):
+
+~~~text
+| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md) |
+~~~
+
+with:
+
+~~~text
+| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md), [ADR-020](../10_adr/adr_02_05_020_db-sqlite-store-recovery.md) |
 ~~~
 
 ### Method
@@ -57,8 +69,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +90,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`
+- **Related target files**: `docs/24_eventbus/eventbus_00_document-guide.md`

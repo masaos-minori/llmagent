@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-004`) to `docs/10_adr/adr_00_document-guide.md`.
+Apply the ADR split (`REQ-005`) to `scripts/db/recovery_restore.py`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,19 +15,18 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_00_document-guide.md`
+`scripts/db/recovery_restore.py`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-| SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-sqlite-store-separation.md` |
+ADR-008 recovery policy:
 ~~~
 
 with:
 
 ~~~text
-| SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-sqlite-store-separation.md` |
-| SQLite Stores: Recovery and Schema Mismatch | `adr_02_05_020_db-sqlite-store-recovery.md` |
+ADR-020 recovery policy:
 ~~~
 
 ### Method
@@ -45,7 +44,7 @@ N/A: no security decision changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_adr_structure.py && uv run python tools/check_docs_structure.py "docs/**/*.md"`
+- `uv run pytest tests/db/test_db_recovery.py`
 
 ## Completion criteria
 - The replacements are applied and the validation command passes.
@@ -58,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-005`
 - **Source issue**: issues/20261224-184931_adrsplit001_split-recovery-policy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/10_adr/adr_00_document-guide.md`
+- **Related target files**: `scripts/db/recovery_restore.py`

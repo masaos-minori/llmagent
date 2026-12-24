@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-005`) to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`.
+Apply the ADR split (`REQ-005`) to `scripts/db/artifact_retention.py`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,18 +15,18 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
+`scripts/db/artifact_retention.py`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-(ADR-008 INV-18)
+ADR-008 recovery policy;
 ~~~
 
 with:
 
 ~~~text
-(ADR-020 INV-06)
+ADR-020 recovery policy;
 ~~~
 
 ### Method
@@ -44,7 +44,7 @@ N/A: no security decision changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_adr_structure.py && uv run python tools/check_docs_structure.py "docs/**/*.md"`
+- `uv run pytest tests/db/test_db_recovery.py`
 
 ## Completion criteria
 - The replacements are applied and the validation command passes.
@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
+- **Related target files**: `scripts/db/artifact_retention.py`

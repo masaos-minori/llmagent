@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-005`) to `docs/41_db/db_08_active_databases.md`.
+Apply the ADR split (`REQ-005`) to `scripts/shared/mcp_dedup.py`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,42 +15,18 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/41_db/db_08_active_databases.md`
+`scripts/shared/mcp_dedup.py`
 ### Procedure
-1. Replace (1 occurrence(s)):
+1. Replace (2 occurrence(s)):
 
 ~~~text
-ADR-008 INV-18
+(ADR-008 Decision 22)
 ~~~
 
 with:
 
 ~~~text
-ADR-020 INV-06
-~~~
-
-2. Replace (1 occurrence(s)):
-
-~~~text
-the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-sqlite-store-separation.md)'s Recovery Policy Matrix
-~~~
-
-with:
-
-~~~text
-the `audit.sqlite` column of [ADR-020](../10_adr/adr_02_05_020_db-sqlite-store-recovery.md)'s Recovery Policy Matrix
-~~~
-
-3. Replace (1 occurrence(s)):
-
-~~~text
-which is the point INV-14 covers
-~~~
-
-with:
-
-~~~text
-which is the point ADR-020 INV-02 covers
+(ADR-020 DD-09)
 ~~~
 
 ### Method
@@ -68,7 +44,7 @@ N/A: no security decision changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_adr_structure.py && uv run python tools/check_docs_structure.py "docs/**/*.md"`
+- `uv run pytest tests/db/test_db_recovery.py`
 
 ## Completion criteria
 - The replacements are applied and the validation command passes.
@@ -81,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -102,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/41_db/db_08_active_databases.md`
+- **Related target files**: `scripts/shared/mcp_dedup.py`

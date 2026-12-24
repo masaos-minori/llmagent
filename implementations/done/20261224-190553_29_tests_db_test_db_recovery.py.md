@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-005`) to `scripts/mcp_servers/mdq/db_schema.py`.
+Apply the ADR split (`REQ-005`) to `tests/db/test_db_recovery.py`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,30 +15,18 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`scripts/mcp_servers/mdq/db_schema.py`
+`tests/db/test_db_recovery.py`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-(ADR-008: no automatic migration
+(ADR-008 domain-policy bypass
 ~~~
 
 with:
 
 ~~~text
-(ADR-020: no automatic migration
-~~~
-
-2. Replace (1 occurrence(s)):
-
-~~~text
-refused, not repaired (ADR-008).
-~~~
-
-with:
-
-~~~text
-refused, not repaired (ADR-020).
+(ADR-020 domain-policy bypass
 ~~~
 
 ### Method
@@ -69,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `scripts/mcp_servers/mdq/db_schema.py`
+- **Related target files**: `tests/db/test_db_recovery.py`

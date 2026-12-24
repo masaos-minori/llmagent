@@ -1,5 +1,5 @@
 ## Goal
-Apply the ADR split (`REQ-004`) to `docs/10_adr/adr_01_index.md`.
+Apply the ADR split (`REQ-005`) to `scripts/mcp_servers/mdq/db_schema.py`.
 
 ## Scope
 **Release unit**: adr-split
@@ -15,31 +15,30 @@ N/A: the Plan fixes the split boundary and identifier map.
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_01_index.md`
+`scripts/mcp_servers/mdq/db_schema.py`
 ### Procedure
 1. Replace (1 occurrence(s)):
 
 ~~~text
-`10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
+(ADR-008: no automatic migration
 ~~~
 
 with:
 
 ~~~text
-`10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
-| ADR-020 | Recovery and Schema-Mismatch Policy for the SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_020_db-sqlite-store-recovery.md` |
+(ADR-020: no automatic migration
 ~~~
 
 2. Replace (1 occurrence(s)):
 
 ~~~text
-No two stores of the Recovery Policy Matrix
+refused, not repaired (ADR-008).
 ~~~
 
 with:
 
 ~~~text
-No two stores of the Store Lifecycle Matrix
+refused, not repaired (ADR-020).
 ~~~
 
 ### Method
@@ -57,7 +56,7 @@ N/A: no security decision changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_adr_structure.py && uv run python tools/check_docs_structure.py "docs/**/*.md"`
+- `uv run pytest tests/db/test_db_recovery.py`
 
 ## Completion criteria
 - The replacements are applied and the validation command passes.
@@ -70,8 +69,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation command | Pending | — | — | |
+| 1 | Apply the change in Implementation > Procedure | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
+| 2 | Run the validation command | Completed | 20261224-192537 | 20261224-192537 | Applied and verified: ADR checkers and full pytest pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -85,10 +84,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-005`
 - **Source issue**: issues/20261224-184931_adrsplit001_split-recovery-policy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261224-185705_adrsplit001_split-recovery-policy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-190553
-- **Related target files**: `docs/10_adr/adr_01_index.md`
+- **Related target files**: `scripts/mcp_servers/mdq/db_schema.py`
