@@ -318,7 +318,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/eventbus/admin_route.py` — `update_topics_authorization()`
 - `scripts/eventbus/authz_ttl.py` — `sweep_expired_authorizations()`, `authz_sweep_loop()`
 - `scripts/mcp_servers/server.py` — `attach_auth_middleware()` (precedent pattern)
-- `scripts/mcp_servers/audit.py` — `AuditRecord` (precedent pattern)
+- `scripts/mcp_servers/audit.py` — MCP-side audit boundary (builds contract events and appends them through the audit client)
 - `scripts/eventbus/app.py` — request-ID middleware registration and route dependencies
 - `scripts/eventbus/config.py` — fail-closed validation
 - Tests — `tests/eventbus/test_eventbus_auth.py`, `tests/eventbus/test_eventbus_config.py`, `tests/eventbus/test_admin_topics_authorization.py`, `tests/eventbus/test_authz_generation_ttl.py`

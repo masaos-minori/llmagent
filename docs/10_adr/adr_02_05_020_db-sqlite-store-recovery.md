@@ -52,8 +52,8 @@ Without an explicit safety contract, recovery across several SQLite files is dan
 
 ### Recovery Category Glossary
 
-- **initialization**: Creating a fresh, empty database or required schema when no valid database exists (`scripts/db/create_schema.py`; section 11 "DB Recreation Procedure").
-- **schema-repair**: Correcting a missing or incompatible schema by archiving the refused file and recreating it from the current canonical DDL (section 11 "DB Recreation Procedure"); recreation is the only repair path.
+- **initialization**: Creating a fresh, empty database or required schema when no valid database exists (`scripts/db/create_schema.py`; section 11 "DB Recreation Procedure" of `db_07_api_and_operations-recovery-and-reference.md`).
+- **schema-repair**: Correcting a missing or incompatible schema by archiving the refused file and recreating it from the current canonical DDL (section 11 "DB Recreation Procedure" of `db_07_api_and_operations-recovery-and-reference.md`); recreation is the only repair path.
 - **logical-repair**: Correcting application-level inconsistencies while the SQLite file remains physically valid (`RagMaintenanceService.consistency()` in `scripts/agent/services/rag_maintenance_service.py`).
 - **derived-data-rebuild**: Recreating data derived from an authoritative source (`RagMaintenanceService.rebuild_fts()` in `scripts/agent/services/rag_maintenance_service.py`; `rag.sqlite`-only per ADR-020 DD-07).
 - **physical-recovery**: Restoring usability after SQLite file corruption (`DbCondition.CORRUPTION` path in `scripts/db/recovery.py`; the `DbCondition` states are listed in ADR-020 DD-01).

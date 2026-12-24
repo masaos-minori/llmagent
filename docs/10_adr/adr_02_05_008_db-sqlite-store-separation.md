@@ -329,7 +329,7 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 - A store that is a system of record is added outside the platform domains, mdq.sqlite starts holding data that cannot be rebuilt, or two domains are merged (a recovery policy must then be defined for it)
 - Persistent storage moves to something other than files
 - A schema migration mechanism is proposed for any SQLite store, or replicated storage is introduced
-- The backup method changes from periodic file copies to another method, or the backup-retention policy changes
+- The backup method changes from periodic online-backup copies to another method, or the backup-retention policy changes
 
 ## Approval
 
@@ -396,7 +396,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `rag.sqlite` (`documents`, `chunks`, `chunks_fts`, `chunks_vec`)
 - `session.sqlite` (`sessions`, `messages`, `session_diagnostics`, and the Episodic Memory events, relations, and derived indexes)
 - `workflow.sqlite` (`tasks`, `attempts`, `processed_events`, `artifacts`, `tool_call_state`)
-- `eventbus.sqlite` (`events`, `consumer_delivery`, `consumer_offsets`, `dlq_outbox`; see ADR-006)
+- `eventbus.sqlite` (`events`, `consumer_delivery`, `consumer_offsets`, `dlq_outbox`, `retention_participants`, `retention_state`; see ADR-006)
 - `mcp_dedup.sqlite` (`tool_call_state`; `scripts/shared/mcp_dedup.py`)
 - `mdq.sqlite` (`documents`, `chunks`, `chunks_fts`, `index_state`; `scripts/mcp_servers/mdq/db_schema.py`)
 - Tests — `tests/db/test_db_maintenance.py`, `tests/db/test_db_recovery.py`, `tests/db/test_sqlite_helper.py`, `tests/db/test_create_schema.py`, `tests/integration/test_session_recovery.py`
