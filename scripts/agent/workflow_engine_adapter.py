@@ -433,7 +433,7 @@ class WorkflowEngineAdapter:
         """Run turn-entry input preparation once, before the engine runs.
 
         Clears the previous turn's ephemeral messages, injects memory, classifies
-        the turn mode, appends the user message, and compresses history. Runs once
+        the turn mode, and appends the user message. Runs once
         per execute_turn() regardless of execute-stage retries. Called
         from execute_turn(), before engine.run().
         """
@@ -442,7 +442,6 @@ class WorkflowEngineAdapter:
         await self._conversation_manager.handle_memory_injection(line)
         await classify_and_inject_mode(line, ctx)
         await self._conversation_manager.append_user_message(line, boundary=boundary)
-        await self._conversation_manager.handle_history_compression(boundary=boundary)
 
     async def _run_execute_attempt(
         self,

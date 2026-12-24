@@ -43,7 +43,7 @@ Diagnostics expose aggregate state only. They never expose individual Episodic M
 
 ### Compact Category
 
-`/compact` forces immediate compression of the conversation history through `HistoryManager.force_compress()` (see `agent_04_02_state-and-persistence-history-compression.md`). It reports "Nothing to compact" when the history is too short. Session export is not a separate slash command; it is the `export` action of `/session`.
+`/compact` summarizes every earlier turn older than the protected tail now, without deleting or rewriting stored messages (see `agent_04_02_state-and-persistence-history-compression.md`). It reports "Nothing to compact" when no turn qualifies. Session export is not a separate slash command; it is the `export` action of `/session`.
 
 RAG search is not provided as a slash command — it is automatically called by the LLM as the `rag_run_pipeline` tool during normal conversation (via MCP). There is no dedicated slash command for direct user invocation.
 

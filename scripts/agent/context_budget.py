@@ -83,11 +83,14 @@ class ReductionStage:
     """The category this stage reduces."""
 
 
-# The reduction order, in plan order (REQ-002): low-ranked Episodic Memory, low-ranked
-# Repository Context, old conversation history, non-required tool result details. Both
-# the enforcement point and the verbose diagnostics view read this same order, so a stage
-# never reduces a protected category.
+# The reduction order of ADR-021 DD-06: earlier tool results, memory, Repository
+# Context, old turns, then the current turn's older tool results. The verbose
+# diagnostics view and the enforcement point read this same order, so a stage never
+# reduces a protected category.
 REDUCTION_ORDER: Final[tuple[ReductionStage, ...]] = (
+    ReductionStage(
+        stage="earlier_tool_result_details", category=BudgetCategory.TOOL_RESULTS
+    ),
     ReductionStage(
         stage="low_ranked_episodic_memory", category=BudgetCategory.EPISODIC_MEMORY
     ),
@@ -97,9 +100,6 @@ REDUCTION_ORDER: Final[tuple[ReductionStage, ...]] = (
     ),
     ReductionStage(
         stage="old_conversation_history", category=BudgetCategory.CONVERSATION_HISTORY
-    ),
-    ReductionStage(
-        stage="non_required_tool_result_details", category=BudgetCategory.TOOL_RESULTS
     ),
 )
 

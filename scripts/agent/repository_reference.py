@@ -2,8 +2,8 @@
 """scripts/agent/repository_reference.py
 
 Repository reference — per-turn Repository Context: snapshot access, exact token counting, selection,
-and framing. `build_repository_reference` returns the framed block to append, or `None`;
-it never writes the history, so the caller keeps the append and its failure boundary.
+and framing. `build_repository_reference` returns the framed sections, best first; it
+never writes the history, so the caller keeps them and its failure boundary.
 
 It measures one tokenizer request per candidate section per turn (REQ-001), with the
 retained 3.0 s default timeout. An empty `tokenize_url`, an unavailable client, or a
@@ -37,28 +37,27 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-async def build_repository_reference(ctx: AgentContext, line: str) -> str | None:
-    """Return the framed Repository Context reference block for this turn.
+async def build_repository_reference(ctx: AgentContext, line: str) -> list[str]:
+    """Return the framed Repository Context sections for this turn, best first.
 
     The snapshot is read through the read-only accessor; the first turn builds the
     initial candidate here, which is what keeps Decision D1's no-signature-change rule
     for `AppServices`. Selection and framing are reached only through the package public
     API, so the role decision stays inside the framing module.
 
-    Returns `None` when the section is disabled, when the turn budget is not configured
-    (0), or when the selection is empty. The selector's snapshot copy, which carries the
+    Returns an empty list when the section is disabled, when its budget is 0, or when
+    the selection is empty. The selector's snapshot copy, which carries the
     per-turn counters, is written to `ctx.services_required.repository_context`
     (Decision D3). Exceptions propagate: an unsafe or rejected candidate is contained by
     the caller's failure boundary.
     """
     repo_cfg = ctx.cfg.repository_context
     if not repo_cfg.repository_context_enabled:
-        return None
-    # The per-turn budget is the configured token limit; 0 is not configured, so the
-    # selector is not called and no block is returned.
-    budget = ctx.cfg.llm.context_token_limit
+        return []
+    # A budget of 0 is not configured: the selector is not called.
+    budget = repo_cfg.repository_context_max_tokens
     if not budget:
-        return None
+        return []
     snapshot = ctx.repository_context
     if snapshot is None:
         snapshot = swap(None, build_candidate(repo_cfg, resolve_repo_root()))
@@ -70,9 +69,7 @@ async def build_repository_reference(ctx: AgentContext, line: str) -> str | None
     # The per-turn counters live on the copy the selector returns, and the
     # diagnostics rows read that copy through the accessor (Decision D3).
     ctx.services_required.repository_context = result.snapshot
-    if not result.selected:
-        return None
-    return "\n".join(frame(section) for section in result.selected)
+    return [frame(section) for section in result.selected]
 
 
 async def _exact_count_lookup(

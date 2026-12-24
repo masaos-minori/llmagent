@@ -202,13 +202,13 @@ class TestPendingStartupOnlyFields:
 
     def test_a_startup_only_change_is_pending_and_never_applied(self) -> None:
         ctx = _reload_ctx()
-        before = ctx.cfg.llm.context_char_limit
+        before = ctx.cfg.llm.context_protected_tokens
 
-        outcome = _reload(ctx, {"context_char_limit": 1234})
+        outcome = _reload(ctx, {"context_protected_tokens": 1234})
 
-        assert "context_char_limit" in outcome.startup_only
-        assert "context_char_limit" in _pending(ctx).pending_startup_only()
-        assert ctx.cfg.llm.context_char_limit == before
+        assert "context_protected_tokens" in outcome.startup_only
+        assert "context_protected_tokens" in _pending(ctx).pending_startup_only()
+        assert ctx.cfg.llm.context_protected_tokens == before
         assert "llm" not in outcome.applied
 
     def test_an_unchanged_field_records_nothing(self) -> None:
@@ -393,9 +393,9 @@ class TestPendingStateIsNotConfiguration:
     def test_a_pending_record_stores_no_value(self) -> None:
         state = PendingConfigState()
 
-        state.set_startup_only(["context_char_limit"])
+        state.set_startup_only(["context_protected_tokens"])
 
-        assert state.pending_startup_only() == ("context_char_limit",)
+        assert state.pending_startup_only() == ("context_protected_tokens",)
         assert "1234" not in repr(state)
 
     def test_the_reload_request_shape_is_still_validated_at_construction(self) -> None:

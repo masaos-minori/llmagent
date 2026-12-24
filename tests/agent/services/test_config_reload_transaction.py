@@ -562,12 +562,12 @@ class TestMcpPathIsNotACommitStep:
         ctx.services_required.runtime_tools = None
 
         outcome = ConfigReloadService(ctx).apply_config_dict(
-            {"context_char_limit": 1234}
+            {"context_protected_tokens": 1234}
         )
 
         assert outcome.stage is ReloadStage.PREPARED
         assert outcome.applied == []
-        assert "context_char_limit" in outcome.startup_only
+        assert "context_protected_tokens" in outcome.startup_only
 
 
 class TestConfigReloadRequestShape:

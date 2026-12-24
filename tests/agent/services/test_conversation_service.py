@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.context import RuntimeStats
+from agent.reduction_state import ReductionState
 from agent.services.conversation_service import clear_conversation
 from agent.services.enums import ConversationActionType
 
@@ -62,6 +63,18 @@ class TestClearConversation:
         await clear_conversation(ctx)
         assert len(ctx.conv.history) == 1
         assert ctx.conv.history[0]["role"] == "system"
+
+    async def test_reduction_state_is_reset_and_counts_the_hidden_rows(self) -> None:
+        ctx = _make_ctx(
+            history=[
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": "hi"},
+                {"role": "assistant", "content": "hello"},
+            ]
+        )
+        ctx.conv.reduction = ReductionState(covered_rows=2, summary="s", hidden_rows=3)
+        await clear_conversation(ctx)
+        assert ctx.conv.reduction == ReductionState(hidden_rows=5)
 
     async def test_returns_clear_action_result(self) -> None:
         ctx = _make_ctx()

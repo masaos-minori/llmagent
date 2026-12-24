@@ -56,11 +56,10 @@ def _cfg(**overrides: Any) -> AgentConfig:
     production-ready.
     """
     defaults: dict[str, Any] = {
-        "context_char_limit": 8000,
-        "context_compress_turns": 4,
+        "context_protected_tokens": 8000,
         "llm_retry_base_delay": 1.0,
         "serial_tool_calls": False,
-        "tool_result_max_llm_chars": 4000,
+        "tool_result_max_llm_tokens": 4000,
         "masked_fields": [],
         "allowed_tools": ["shell_execute"],
         "tool_definitions": [],

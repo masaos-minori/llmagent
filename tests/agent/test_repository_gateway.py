@@ -56,7 +56,7 @@ def _make_ctx():
         cfg=MagicMock(),
         services=SimpleNamespace(gateway=None, tools=AsyncMock()),
         services_required=SimpleNamespace(
-            gateway=None, tools=AsyncMock(), runtime_tools=None
+            gateway=None, tools=AsyncMock(), runtime_tools=None, http=None
         ),
         turn=SimpleNamespace(current_turn_id="turn-1"),
         workflow=workflow,
@@ -248,7 +248,7 @@ def _make_denial_ctx(executor: AsyncMock) -> SimpleNamespace:
     ctx.audit = attach_audit(ctx)
     ctx.services_required.gateway = _make_gateway(executor=executor)
     ctx.cfg.tool.masked_fields = []
-    ctx.cfg.tool.tool_result_max_llm_chars = 4000
+    ctx.cfg.tool.tool_result_max_llm_tokens = 4000
     ctx.cfg.approval.approval_resource_keys = {}
     return ctx
 
@@ -596,8 +596,7 @@ def _make_real_cfg(**overrides: object):
     return build_agent_config(
         {
             "allowed_tools": ALL_TOOL_NAMES,
-            "context_char_limit": 8000,
-            "context_compress_turns": 4,
+            "context_protected_tokens": 8000,
             "llm_retry_base_delay": 1.0,
             "masked_fields": [],
             "plan_blocked_tools": [],

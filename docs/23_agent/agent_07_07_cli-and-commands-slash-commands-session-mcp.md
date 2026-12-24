@@ -50,7 +50,7 @@ For `/session export`, the format defaults to Markdown (`md` is the permanent sh
 
 | Form | Effect |
 |---|---|
-| `/session list [n]` | Shows recent sessions with their message count (default 20); `n` accepts `1..200`, and a non-integer, `0`, a negative, or a value above `200` is a usage error |
+| `/session list [n]` | Shows recent sessions with their message count (`system` rows are not counted) (default 20); `n` accepts `1..200`, and a non-integer, `0`, a negative, or a value above `200` is a usage error |
 | `/session load <id>` | Resumes a session by id (atomic transition described above) |
 | `/session rename <title>` | Sets the title of the current session |
 | `/session delete <id>` | Removes a session by id |

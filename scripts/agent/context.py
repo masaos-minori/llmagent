@@ -36,7 +36,9 @@ from shared.types import LLMMessage
 
 from agent.capacity_monitor import CapacityMonitor
 from agent.config_builders import build_agent_config
+from agent.context_assembly import AssemblyReport
 from agent.message_schema import ROLE_KEY_WHITELIST, TRUSTED_SOURCES, validate_message
+from agent.reduction_state import ReductionState
 from agent.services.config_pending_state import PendingConfigState
 from agent.session import AgentSession
 
@@ -117,6 +119,10 @@ class ConversationState:
     memory_disabled: bool = False
     # True once the one-shot memory-disabled warning was shown for this degraded period.
     memory_warning_shown: bool = False
+    # What the payload omits from `history` (ADR-021); `history` itself is not reduced.
+    reduction: ReductionState = field(default_factory=ReductionState)
+    # Content-free report of the latest payload assembly, for `/context`.
+    last_assembly: AssemblyReport | None = None
 
     @property
     def _ensure_lock(self) -> asyncio.Lock:
@@ -212,35 +218,6 @@ class ConversationState:
             self.history.clear()
             self.history.extend(snapshot)
 
-    async def swap_history(
-        self,
-        new_history: list[LLMMessage],
-        base_history: list[LLMMessage],
-        base_len: int,
-    ) -> None:
-        """Atomically replace the stable history prefix with a compressed list.
-
-        Trusted-input contract: `new_history` must come from validated history
-        (the boundary's own compressed snapshot). Unlike ``replace_history``,
-        this method never re-validates or sanitizes, so ephemeral and summary
-        markers pass through untouched; use ``replace_history`` for untrusted
-        DB restores and ``restore_messages`` for a full turn-start snapshot.
-
-        Identity semantics:
-        - ``new_history is base_history`` (nothing compressed): no-op.
-        - rows appended to the live list after the snapshot
-          (``base_history[base_len:]``) are preserved after the compressed
-          rows, and skipped when already present in ``new_history`` by identity.
-        - if another writer reassigned ``self.history`` after the snapshot,
-          nothing is preserved: plain swap.
-        """
-        async with self._ensure_lock:
-            if new_history is base_history:
-                return
-            extra = base_history[base_len:] if self.history is base_history else []
-            new_ids = {id(m) for m in new_history}
-            self.history = [*new_history, *(m for m in extra if id(m) not in new_ids)]
-
 
 @dataclass
 class TurnState:
@@ -266,6 +243,19 @@ class TurnState:
     # TurnState is constructed once with AgentContext and is not reset between turns,
     # so the per-turn semantics come from the adapter assigning the field.
     replay_directives: list[ReplayDirective] = field(default_factory=list)
+    # Reference material of the current turn, ranked best first, and how much of it
+    # the reduction has dropped. Reset at each turn entry by ConversationStateManager.
+    memory_entries: list[str] = field(default_factory=list)
+    reference_sections: list[str] = field(default_factory=list)
+    memory_dropped: int = 0
+    sections_dropped: int = 0
+
+    def reset_reference_material(self) -> None:
+        """Forget the previous turn's memory entries and reference sections."""
+        self.memory_entries = []
+        self.reference_sections = []
+        self.memory_dropped = 0
+        self.sections_dropped = 0
 
 
 @dataclass

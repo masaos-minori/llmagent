@@ -129,13 +129,13 @@ times out.
 
 ## `/context` Interpretation
 
-- **Remaining:** Distance to `context_char_limit` → trigger for compression.
+- **Watermarks / protected tokens / summarized rows:** the reduction settings and the number of rows the summary covers ([agent_04_02](agent_04_02_state-and-persistence-history-compression.md)).
 - **Token count / Token estimate:** `Token count` is shown when the LLM has reported `usage`; it is the input token count accumulated since the statistics were last reset, not the size of the next request. Otherwise `Token estimate` uses category-aware estimation (ratios have a single source, `shared/token_estimation.py`).
-- **Token limit:** Set to `disabled` if `context_token_limit` is not configured.
+- **Last assembly:** token count per payload section and items removed per reduction stage; no message content.
 - **Memory layer:** `/context` prints no memory line; use `/stats`.
 
 **Implementation Notes:**
-- `/context` does not call `/tokenize`; the exact tokenizer count is used only by the history-compression and pre-send budget decisions.
+- `/context` does not call `/tokenize`; the exact tokenizer count is used only by context assembly and the pre-send budget check.
 - `agent/services/context_view.py` defines no local ratio constants.
 
 ## `/stats` Interpretation

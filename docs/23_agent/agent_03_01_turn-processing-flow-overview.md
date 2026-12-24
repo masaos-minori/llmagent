@@ -51,13 +51,9 @@ User input (line)
          │    → Add user message to history
          │    → boundary.save("user", content)
          │
-        ④ History Compression
-         │    → HistoryManager.compress(history)
-         │    → If character/token limit exceeded, replace oldest turns with LLM summary
-         │
-         ⑤ LLM Turn Processing                    [WorkflowEngine's execute stage — per-attempt, retried per policy]
+        ④ LLM Turn Processing                    [WorkflowEngine's execute stage — per-attempt, retried per policy]
          │    → Start WorkflowEngine.run(task, plan_fn, execute_fn, verify_fn)
-         │         (plan_fn does nothing; steps ①-④ are already completed here)
+         │         (plan_fn does nothing; steps ①-③ are already completed here)
           │    → LlmTurnExecutor.handle_llm_turn(llm_url)
          │         → per-turn loop body delegated to a fresh LLMTurnRunner (created per turn, not retained)
          │         ├─ LLMClient.stream(url, history, tool_defs)
@@ -73,7 +69,7 @@ User input (line)
          │              → Re-send history to LLM
          │              → ToolLoopGuard: Guards against duplication/cycles/retries/consecutive errors
          │
-        ⑥ Turn End Processing                    [Within the Orchestrator's _execute_turn bracket]
+        ⑤ Turn End Processing                    [Within the Orchestrator's _execute_turn bracket]
              → Issue audit log: turn_end on every exit path  (same _execute_turn bracket)
              → Set current_turn_id = None
 ```
@@ -108,10 +104,10 @@ The session title generation task scheduled on the first turn manages consecutiv
 - If `ctx.conv.history[0]` is already in the `"system"` role, its `content` is overwritten.
 - New system messages are validated before insertion.
 
-### History Compression
+### Context Assembly
 
-- Triggered every turn in step ④ (does nothing if below threshold); on success a compression notification is displayed.
-- Selection, turn protection, and LLM-failure fallback: [agent_04_02](agent_04_02_state-and-persistence-history-compression.md).
+- Runs before every LLM call of step ④; reduces the payload only when it exceeds the high watermark.
+- Stages and protected content: [agent_04_02](agent_04_02_state-and-persistence-history-compression.md).
 
 ## Operational Notes
 
@@ -126,4 +122,4 @@ The session title generation task scheduled on the first turn manages consecutiv
 - validated history append/insert
 - validated tool result/denied-message append
 - workflow engine mandatory execution path
-- history compression detail
+- context assembly detail

@@ -62,10 +62,10 @@ Full details: [agent_02_runtime-architecture.md AgentREPL](agent_02_runtime-arch
 
 ## Orchestrator (`agent/orchestrator.py`)
 
-- **Role:** Turn-level facade. Manages memory injection → compression → LLM → tool loop.
+- **Role:** Turn-level facade. Manages memory injection → LLM → tool loop.
 - **Primary API:** `await Orchestrator.handle_turn(line)`, `workflow_status() -> dict[str, str]`
 - **Caller:** REPL loop driver
-- **Callees:** `LlmTurnExecutor`, `HistoryManager` (`ctx.services_required.hist_mgr.compress()`), `AgentSession`, `MemoryServices` (`ctx.services_required.memory.on_user_prompt()`), `WorkflowEngine` / `StateStore` / `WorkflowLoader` (`agent/workflow/`), `ToolLoopGuard`
+- **Callees:** `LlmTurnExecutor`, `AgentSession`, `MemoryServices` (`ctx.services_required.memory.on_user_prompt()`), `WorkflowEngine` / `StateStore` / `WorkflowLoader` (`agent/workflow/`), `ToolLoopGuard`
 - **Configuration:** `cfg.llm.*`, `cfg.tool.*`, `cfg.memory.*`
 - **On Failure:** `LLMTransportError` is caught internally; REPL continues. If `WorkflowLoader().load()` fails during `__init__()`, a `RuntimeError` is raised, causing construction of the `Orchestrator` itself to fail (workflow definitions are mandatory).
 
@@ -129,12 +129,12 @@ Full details: [mcp_03_01_dispatch-and-routing.md Reliable source of routing info
 
 ## HistoryManager (`agent/history.py`)
 
-- **Role:** Conversation history size management and LLM-based compression.
-- **Primary API:** `await mgr.compress(history)`, `await mgr.force_compress(history)`, `mgr.count_chars(history)`, `mgr.count_tokens(history, last_input_tokens=None)`
-- **Caller:** Orchestrator's history compression process, `/compact` command (`force_compress`)
-- **Callee:** `httpx.AsyncClient` (injected via constructor `http`; summary LLM calls use it directly, bypassing `shared/llm_client.py::LLMClient`), `HistorySelectionPolicy`
-- **Configuration:** `cfg.llm.context_char_limit`, `context_compress_turns`, `history_protect_turns`
-- **On Failure:** If LLM summarization fails (`HistoryCompressionError`) → If character limit exceeded, fall back to truncation starting from least important messages (`stat_fallback_truncate_count` is incremented). If only token limit exceeded, return history unchanged.
+- **Role:** History size measurement and conversation summarization.
+- **Primary API:** `await mgr.summarize(previous_summary, rows)`, `mgr.count_chars(history)`, `mgr.count_tokens(history, last_input_tokens=None)`
+- **Caller:** `agent/context_payload.py` (context assembly and `/compact`)
+- **Callee:** `httpx.AsyncClient` (injected via constructor `http`; summary LLM calls use it directly, bypassing `shared/llm_client.py::LLMClient`)
+- **Configuration:** `cfg.llm.llm_compress_temperature`, `llm_compress_max_tokens`
+- **On Failure:** `summarize()` returns `None`; context assembly then drops the oldest turns from the payload.
 
 Full details: [agent_04_02_state-and-persistence-history-compression.md](agent_04_02_state-and-persistence-history-compression.md)
 

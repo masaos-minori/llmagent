@@ -12,6 +12,7 @@ import logging
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
@@ -34,10 +35,11 @@ from agent.tool_preparation import (
 )
 from agent.tool_result_audit import TOOL_RESULT_MAX_CHARS
 from agent.tool_runner import (
-    _apply_turn_char_limit,
+    _apply_turn_token_limit,
     _collect_tool_result_msgs,
     _emit_tool_result,
     _execute_with_dag,
+    _truncate_for_llm,
     _update_stats_for_result,
     execute_all_tool_calls,
     execute_one_tool_call,
@@ -72,11 +74,10 @@ def _cfg(**overrides: Any) -> AgentConfig:
     either is empty.
     """
     defaults: dict[str, Any] = {
-        "context_char_limit": 8000,
-        "context_compress_turns": 4,
+        "context_protected_tokens": 8000,
         "llm_retry_base_delay": 1.0,
         "serial_tool_calls": False,
-        "tool_result_max_llm_chars": 4000,
+        "tool_result_max_llm_tokens": 4000,
         "masked_fields": [],
         "allowed_tools": list(ALL_TOOL_NAMES),
         "tool_definitions": [],
@@ -88,7 +89,7 @@ def _cfg(**overrides: Any) -> AgentConfig:
         "approval_shell_safe_prefixes": [],
         "approval_resource_keys": {"path_keys": [], "branch_keys": []},
         "allowed_root": PERMISSIVE_ALLOWED_ROOT,
-        "tool_results_turn_max_chars": 0,
+        "tool_results_turn_max_tokens": 0,
         # memory_embed_enabled now defaults to True; memory_embed_url must be non-empty
         # to satisfy MemoryConfig.__post_init__'s cross-field validation.
         "memory_embed_url": "http://127.0.0.1:9999",
@@ -569,7 +570,7 @@ class TestExecuteWithDag:
     @pytest.mark.asyncio
     async def test_long_output_truncated_without_summarize(self) -> None:
         long_text = "x" * 5000
-        cfg = _cfg(tool_result_max_llm_chars=100)
+        cfg = _cfg(tool_result_max_llm_tokens=100)
         ctx = _make_ctx(cfg)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -580,12 +581,12 @@ class TestExecuteWithDag:
         result = await execute_one_tool_call(
             ctx, _pc("shell_run", {}), guard=ToolLoopGuard(ctx)
         )
-        assert len(result.llm_text) <= 100 + len("\n... (truncated)")
+        assert len(result.llm_text) <= 400 + len("\n... (truncated)")
 
     @pytest.mark.asyncio
     async def test_short_output_passes_through_unchanged(self) -> None:
         short_text = "hello world"
-        cfg = _cfg(tool_result_max_llm_chars=4000)
+        cfg = _cfg(tool_result_max_llm_tokens=4000)
         ctx = _make_ctx(cfg)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -601,9 +602,9 @@ class TestExecuteWithDag:
 
     @pytest.mark.asyncio
     async def test_error_output_truncated_only_no_summarize(self) -> None:
-        cfg = _cfg(tool_result_max_llm_chars=10)
+        cfg = _cfg(tool_result_max_llm_tokens=10)
         ctx = _make_ctx(cfg)
-        long_error_text = "e" * 50
+        long_error_text = "e" * 500
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output=long_error_text, is_error=True, request_id="req-1", server_key=""
@@ -615,7 +616,8 @@ class TestExecuteWithDag:
         )
 
         assert result.is_error
-        assert result.llm_text == long_error_text[:10] + "\n... (truncated)"
+        assert result.llm_text.endswith("\n... (truncated)")
+        assert len(result.llm_text) < len(long_error_text) + 16
 
 
 class TestExecuteOneToolCallRecordsOnGuard:
@@ -660,7 +662,7 @@ class TestExecuteOneToolCallRecordsOnGuard:
     @pytest.mark.asyncio
     async def test_empty_result_is_recorded_from_the_untruncated_output(self) -> None:
         ctx = self._ctx()
-        ctx.cfg.tool.tool_result_max_llm_chars = 5
+        ctx.cfg.tool.tool_result_max_llm_tokens = 5
         ctx.services_required.tools.execute = AsyncMock(
             side_effect=[
                 ToolCallResult(
@@ -1022,7 +1024,7 @@ class TestBatchFailureTotality:
 
     @pytest.mark.asyncio
     async def test_error_row_llm_copy_respects_the_char_limit(self) -> None:
-        ctx = _make_ctx(_cfg(tool_result_max_llm_chars=20))
+        ctx = _make_ctx(_cfg(tool_result_max_llm_tokens=20))
         ctx.services_required.tools.execute = AsyncMock(
             side_effect=RuntimeError("x" * 500)
         )
@@ -1034,7 +1036,7 @@ class TestBatchFailureTotality:
         )
 
         llm_text = collected["c1"].llm_text
-        assert len(llm_text) <= 20 + len("\n... (truncated)")
+        assert len(llm_text) <= 80 + len("\n... (truncated)")
         assert "... (truncated)" in llm_text
 
     @pytest.mark.asyncio
@@ -1891,25 +1893,36 @@ class TestExecuteAllToolCallsDuplicateCallId:
 
 
 class TestApplyTurnCharLimit:
-    def test_apply_turn_char_limit_over_limit_returns_hint_with_sizes(self) -> None:
+    async def test_turn_token_limit_over_limit_returns_hint_with_sizes(self) -> None:
         llm_text = "line1\nline2\nline3"
-        result = _apply_turn_char_limit(llm_text, turn_chars=0, limit=5)
+        result, _used = await _apply_turn_token_limit(_cap_ctx(2), llm_text, 0)
         assert str(len(llm_text)) in result
         assert str(len(llm_text.splitlines())) in result
-        assert "5" in result
+        assert "2" in result
         assert llm_text not in result
 
-    def test_apply_turn_char_limit_under_limit_returns_text_unchanged(self) -> None:
-        llm_text = "short text"
-        result = _apply_turn_char_limit(llm_text, turn_chars=0, limit=4000)
-        assert result == llm_text
+    async def test_turn_token_limit_under_limit_returns_text_unchanged(self) -> None:
+        result, used = await _apply_turn_token_limit(_cap_ctx(4000), "short text", 0)
+        assert result == "short text"
+        assert used > 0
 
-    def test_apply_turn_char_limit_exact_boundary_returns_text_unchanged(self) -> None:
-        llm_text = "12345"
-        turn_chars = 5
-        limit = turn_chars + len(llm_text)
-        result = _apply_turn_char_limit(llm_text, turn_chars=turn_chars, limit=limit)
-        assert result == llm_text
+    async def test_result_is_cut_to_the_token_cap(self) -> None:
+        text = "x" * 4000
+        result = await _truncate_for_llm(_cap_ctx(10), text)
+        assert result.endswith("... (truncated)")
+        assert len(result) < 200
+
+
+def _cap_ctx(limit: int) -> SimpleNamespace:
+    """A ctx with both caps and no tokenizer, so counts are the length estimate."""
+    return SimpleNamespace(
+        cfg=SimpleNamespace(
+            tool=SimpleNamespace(
+                tool_result_max_llm_tokens=limit, tool_results_turn_max_tokens=limit
+            )
+        ),
+        services_required=SimpleNamespace(http=None),
+    )
 
 
 def _write_registry(is_write_by_name: dict[str, bool]) -> MagicMock:

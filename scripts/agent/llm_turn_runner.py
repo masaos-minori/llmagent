@@ -20,6 +20,7 @@ from shared.otel_tracer import NoOpSpan, SpanProtocol, TracerProtocol
 from shared.types import LLMMessage
 
 from agent.context_budget_gate import check_final_payload_budget
+from agent.context_payload import build_payload
 from agent.tool_loop_guard import ToolLoopGuard, TurnLoopState
 from agent.tool_runner import execute_all_tool_calls
 from agent.turn_result import TurnResult
@@ -51,6 +52,7 @@ class LLMTurnRunner:
         self._tracer = tracer
         self.llm_url: str = ""
         self._control_entry: LLMMessage | None = None
+        self._boundary: TurnPersistence | None = None
 
     def _build_control_entry(self, control_message: str | None) -> LLMMessage | None:
         """Build the per-request system-role control entry, or None.
@@ -89,11 +91,11 @@ class LLMTurnRunner:
         control_message: str | None = None,
         boundary: TurnPersistence,
     ) -> TurnResult:
-        """Send ctx.conv.history to LLM, execute tool calls, return TurnResult.
+        """Send the assembled payload to the LLM, execute tool calls, return TurnResult.
 
         `control_message` (toolexec001 row 09) is the workflow engine's per-turn
         replay control text; when provided it is appended to the per-request
-        history copy only — persistent conversation history is never mutated.
+        payload only — persistent conversation history is never mutated.
         `boundary` is the turn's persistence boundary: every write this turn
         makes (the per-round assistant row, the tool-round rows) goes through it.
         """
@@ -107,6 +109,7 @@ class LLMTurnRunner:
         ctx = self._ctx
         state = TurnLoopState()
         self._control_entry = self._build_control_entry(control_message)
+        self._boundary = boundary
 
         for turn in range(ctx.cfg.tool.max_tool_turns):
             try:
@@ -308,12 +311,28 @@ class LLMTurnRunner:
         """Call LLM with empty tool_defs to get a final answer."""
         ctx = self._ctx
         with self._span_ctx("final_answer"):
-            await check_final_payload_budget(ctx, ctx.conv.history, [])
+            payload = await self._build_payload([])
+            await check_final_payload_budget(ctx, payload, [])
             return await ctx.services_required.llm.stream(
                 self.llm_url,
-                ctx.conv.history,
+                payload,
                 [],  # tool_defs=[]
             )
+
+    async def _build_payload(
+        self,
+        tool_defs: list[dict[str, Any]],
+        control_entry: LLMMessage | None = None,
+    ) -> list[LLMMessage]:
+        """Assemble one payload, storing any reduction through the turn boundary."""
+        if self._boundary is None:
+            raise RuntimeError("LLMTurnRunner has no turn persistence boundary")
+        return await build_payload(
+            self._ctx,
+            tool_defs,
+            boundary=self._boundary,
+            control_entry=control_entry,
+        )
 
     async def _finalize_after_guard(self) -> TurnResult:
         """Handle final-answer fallback after ToolLoopGuard triggers."""
@@ -354,14 +373,12 @@ class LLMTurnRunner:
                 "sole source of LLM-facing tool definitions (no config-driven fallback)."
             )
         tool_defs = registry.llm_tool_definitions()
-        history = ctx.conv.history
-        if self._control_entry is not None:
-            # Per-request copy: the control entry reaches this turn's LLM calls
-            # only; persistent history is untouched (row 09 contract).
-            history = [*ctx.conv.history, self._control_entry]
-        await check_final_payload_budget(ctx, history, tool_defs)
+        # The control entry reaches this turn's LLM calls only; persistent history
+        # is untouched (row 09 contract).
+        payload = await self._build_payload(tool_defs, self._control_entry)
+        await check_final_payload_budget(ctx, payload, tool_defs)
         return await ctx.services_required.llm.stream(
             llm_url,
-            history,
+            payload,
             tool_defs,
         )

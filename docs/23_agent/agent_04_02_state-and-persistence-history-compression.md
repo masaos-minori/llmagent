@@ -21,115 +21,100 @@ Data layer (schema) → [agent_09_01_data-layer-session-db.md](agent_09_01_data-
 
 ## Purpose
 
-Document the history compression mechanism, including triggers, selection policies, fallback procedures for failures, and the persistence model.
+Document how the conversation is reduced to fit the LLM input budget while the stored record stays complete
+([ADR-021](../10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md)).
 
 ## Design Intent
 
-### Compression Triggers
+### One Assembly Function
 
-Triggered during each turn if either of the following conditions is met:
+`assemble_context()` (`scripts/agent/context_assembly.py`) builds the messages for every LLM call from the
+conversation record, the reduction state and the turn's inputs. Apart from calling the tokenizer it has no side
+effect: the record is never edited, and the new reduction state is returned to the caller
+(`scripts/agent/context_payload.py`), which stores it.
 
-- `len(history_chars) > context_char_limit` (threshold value: see `config/agent.toml`)
-- `token_count > context_token_limit` (if greater than 0)
+Payload order:
 
-### Selection of Targets for Compression
+1. tool definitions (sent beside the messages)
+2. system messages
+3. the conversation summary
+4. earlier turns
+5. reference material: memory entries, repository context sections, turn hints
+6. the current user input
+7. tool rounds of the current turn
+8. control entries
 
-`HistorySelectionPolicy.select_turns_to_compress()` groups the non-`system` messages into turn units and selects
-whole units:
+### Trigger and Target
 
-1. **Unit grouping** — a unit starts at a `user` message and holds every `assistant` and `tool` message until the
-   next `user` message; messages before the first `user` message form a leading unit, so a `tool` row whose
-   `assistant` message was compressed in an earlier cycle is a unit of its own. Concatenating the units reproduces
-   the input exactly.
-2. **Oldest-first selection** — whole units are taken from the front until the cumulative message count reaches
-   `context_compress_turns * 2`; the last unit may overshoot it, so `compressed_count` can exceed the quota.
-   `to_compress` and `remaining` are returned in history order.
-3. **Pinned units** — a unit containing a message with the `pinned` key set is never selected for summarization and stays in
-   `remaining` in place (the guarantee scope is stated under Ensuring Protected Pairs).
-4. **Protection** — whole units are protected from the end until the cumulative message count reaches
-   `history_protect_turns * 2`; the boundary rounds outward and never splits a unit.
-5. **System messages** — every `system` message is split out before selection and is never a candidate; summary
-   rows are taken out of them and recompressed with the transcript (see Compression Results).
-6. **No selection** — returns `None` when the non-`system` messages number fewer than
-   `(context_compress_turns + history_protect_turns) * 2`, or when no whole unit can be taken, and `compress()` then
-   logs a skip warning without modifying history.
+The variable budget is the input limit minus the protected content. Reduction starts when the variable content
+exceeds `context_high_watermark` of that budget and stops when it is at or below `context_low_watermark` (values:
+`config/agent.toml`). The input limit is the context window minus the response reserve and the safety margin. All
+counts come from the `/tokenize` endpoint.
 
-Selection identifies messages by unit position, never by value equality, so
-`len(system_msgs) + len(to_compress) + len(remaining) == len(history)` for every input and two messages with
-identical content are both accounted for. Importance scoring does not order selection; it orders fallback drops (see
-Fallback Decision on Failure).
+### Reduction Stages
 
-### Compression Results
+Each stage runs only while the payload is still above the low watermark:
 
-The selected units are replaced by exactly one `system` message whose content starts with `[Conversation summary]`.
-The previous summary text is handed to the summariser in a `PREVIOUS SUMMARY:` block ahead of the transcript, and
-the old summary row is removed, so the summary is carried forward in place instead of accumulating rows: an input
-that already holds several summary rows produces one. `HistoryManager`'s compression counter increments, and
-`CompressResult` reports `compressed_count` (messages replaced), `protected_count` (retained turn messages),
-`summary_added=True` and `summary_chars` (the length of the new summary). The INFO log names `summary_chars`, and a
-WARNING is logged when `summary_chars >= count_chars(to_compress)` — the summary is not smaller than the messages it
-replaced. The relative comparison is used because the summariser input caps every message at 300 characters
-(`_build_history_text()`), which is what let a 16-message history produce a 1296-character summary block.
+1. Replace tool results of earlier turns with a one-line placeholder naming the tool, its arguments and the size.
+2. Drop memory entries, lowest ranked first.
+3. Drop repository context sections, lowest ranked first.
+4. Summarize the oldest turns.
+5. Drop the oldest turns without a summary. This happens only when no summary can be produced, or when the payload
+   would otherwise exceed the input limit.
+6. Replace older tool results of the current turn with placeholders.
 
-The compressed history is ordered as: the other `system` rows, the summary row, then the kept turns. Rows injected
-for the current turn (`_ephemeral` / `_memory_injected`) stay immediately before the last `user` message.
+A payload that is still over the input limit is refused by the context budget check.
 
-### Fallback Decision on Failure
+### Protected Content
 
-If `HistoryManager.compress()` fails to call the summarization LLM, a `HistoryCompressionError` is raised but caught
-internally, returning `None` and logging a WARNING. Subsequent branching:
+No stage changes the system messages, the current user input, the latest tool round, or control entries. The newest
+turn units that fit within `context_protected_tokens` are not summarized, replaced or dropped; a single turn larger
+than that value is not protected. A turn unit starts at a `user` message and holds every `assistant` and `tool`
+message until the next one, so a tool call and its result stay together. Selection stops at a unit holding a
+`pinned` message. No production path sets `pinned`.
 
-- **If over the character limit or the token limit** → Falls through to fallback truncation, dropping whole turn units
-  without summarization.
-- **If neither the character nor the token limit is exceeded** → Returns as a no-op without modifying history
-  (`CompressResult(compressed_count=0, ...)`).
+### Reduction State and Persistence
 
-Fallback truncation protects every `system` message plus the whole units covering the last `history_protect_turns`
-pairs, groups the remaining candidates into whole units, orders them by `HistorySelectionPolicy.group_importance()`
-(the highest `classify_importance()` score inside the unit) ascending (a pinned message scores infinity, so a
-pinned unit is dropped last, not protected), and deletes one whole unit per iteration from
-candidates that exclude the `system` role and the protected units until **both the character and token limits are met (token-aware)** or a further drop
-would leave fewer than one message (soft-limit behavior: see Key Constraints, Character Limit Behavior). A
-`user`/`assistant` unit and its `tool` results are never split, so no `tool` row is orphaned. This path sets
-`CompressResult.is_fallback=True`, `summary_added=False` and `summary_chars=0`, reports `compressed_count` as the
-number of dropped messages, and increments `HistoryManager.stat_fallback_truncate_count`.
+A reduction is monotonic within a session. The state (`scripts/agent/reduction_state.py`) holds the number of rows
+the summary covers, the summary, and the ids of the replaced tool results. It is stored by appending `system` rows
+through the turn's persistence boundary: the summary row (`[Conversation summary]`) and a state row
+(`[Reduction state]`). The latest row of each kind wins. No stored message is deleted or rewritten, so `/session load`
+rebuilds the same payload, and a failed turn's compensation removes the rows it appended. `/session list` does not
+count `system` rows. A state row that cannot be read is ignored with a warning.
 
-### Compression Persistence Model
+`/clear` empties the in-memory history and records how many stored rows it hid, so a later load applies the covered
+count correctly.
 
-After each history compression (automatic or via `/compact`), the compressed snapshot is written back to `session.sqlite` through the persistence boundary, by one shared helper (`commit_compressed_history` in `scripts/agent/turn_persistence.py`) that both entry points call. The turn path uses the turn's boundary; `/compact` builds its own with `AgentSession.turn_boundary` before it compresses. This ensures that `/session load` restores a semantically consistent state.
+### Summary
 
-Key behaviors:
+There is one summary. A new one is produced from the previous summary and the rows leaving the payload, with the
+headings: goal, decisions, constraints, changed files, open items, failures. The transcript given to the summarizer
+keeps tool names and arguments and truncates each message. Before rows are covered, Episodic Memory is extracted
+from them (`SessionPersister.persist_rows_before_coverage`); a failed extraction is logged and does not stop the
+reduction.
 
-- The summarized `[Conversation summary]` system message is persisted as a row with `role=system`.
-- A compression does not persist ephemeral system rows: `replace_messages` stores only `role`, `content`, `tool_calls`, and `tool_call_id`, so `_ephemeral` / `_memory_injected` rows are dropped from the stored set. The single canonical summary row (`role=system`, content starting with the shared `CONVERSATION_SUMMARY_PREFIX`) is persisted and is restored by `/session load` after the current system prompt; every other persisted system row is still dropped. See [agent_04_01](agent_04_01_state-and-persistence-state-model.md).
-- Fallback truncation (discarding without summarization) also triggers persistence to maintain database consistency.
-- The in-memory `ctx.conv.history` remains the source of truth for the current session; database persistence serves as a backup for reloads.
-- `/session export` operates against `ctx.conv.history`.
-- In-memory statistics such as `stat_turns` are reset upon reload.
-- A failed `/compact` rewrite is compensated like a turn write: the session rows and the in-memory history return to their pre-compress values, and the command reports `Compression failed`. A failed compensation marks the session degraded, and a degraded session refuses `/compact` before it compresses.
+When the summary call fails, the state keeps its previous summary and stage 5 drops turns.
 
 ## Responsibility Boundary
 
 ### Memory Boundary
 
-History compression changes conversation history only. It does not create,
-modify, or delete Episodic Memory. Memory extraction at session
-end operates on the current compressed history; details already removed by
-compression are not available for extraction.
+Reduction changes what is sent to the LLM only. It does not modify or delete Episodic Memory or stored messages.
 
 ### Token Counting
 
-Three token values are kept distinct:
-
-- **Measured**: an exact count, either the input token count accumulated from the LLM `usage.prompt_tokens` values (`stat_input_tokens`, passed as `last_input_tokens`) or the count returned by the `/tokenize` endpoint when `tokenize_url` is set.
-- **Estimated**: the category-aware estimate in `scripts/shared/token_estimation.py` (4.0 characters per token for text, 2.5 for serialized tool calls, 3.5 for `system` messages), used for display when no measured value exists.
-- **Compression decision value**: `HistoryManager.compress()` compares only an exact `/tokenize` count against `context_token_limit`, and only when the character limit is not already exceeded and `context_token_limit` is greater than 0. Without an exact count (for example an empty `tokenize_url`) it records the fail-closed reason and reduces nothing. The `/context` view instead calls `count_tokens()` from `scripts/agent/services/context_view.py`, passing the input token count accumulated from the LLM `usage` values; its `token_is_exact` flag tells that value apart from the estimate (Explicit in code — `scripts/agent/history.py`).
+Reduction decisions use exact `/tokenize` counts. When the tokenizer cannot be reached, the payload is built
+without further reduction and the context budget check, which needs the same tokenizer, refuses the call. The
+`/context` view shows the last assembly's token count per section and the items removed per stage; neither holds
+message content. A warning is logged when the server's reported prompt token count differs from the assembled count
+by more than the safety margin.
 
 ### Data Classification
 
 | Data type | Scope | Storage | When persisted | Cleared by |
 |---|---|---|---|---|
 | `ctx.conv.history` | Session | In-memory | Per message (asynchronously, before LLM call); a `/session load` or `/clear new` transition finalizes the previous session first, then replaces the history (from the saved rows for a load) | `/clear` (in-memory conversation history only; the saved `messages` rows remain and return on `/session load`) or end of session |
+| `ctx.conv.reduction` | Session | In-memory, stored as `system` rows | When a reduction changes it | `/clear` or a session transition (rebuilt from the stored rows on load) |
 | `ctx.conv.*` flags | Session | In-memory | — (not persisted) | Session restart |
 | `ctx.turn.current_turn_id` | Turn | In-memory | — (not persisted) | End of each turn |
 | `ctx.stats.*` | Session | In-memory | — (reported via `/stats`) | `/clear` or a session transition (`/session load`, `/clear new`) |
@@ -137,37 +122,24 @@ Three token values are kept distinct:
 | `messages` table | Persistent | SQLite | Every call to `AgentSession.save()` | `/session delete`; never by `/clear` |
 | Episodic Memory (`session.sqlite`) | Persistent | SQLite only | During Episodic Memory generation (asynchronously) | Internal retention only (not cleared by `/session delete`; state-aware, per event type, period values undecided, SHARED-005) |
 
-## Key Constraints
-
-### Ensuring Protected Pairs
-
-The last `history_protect_turns` user+assistant pairs are protected as whole units: the boundary rounds outward to
-the start of the unit it enters, and `select_turns_to_compress()` and `_build_protected_ids()` apply the same rule so
-selection and fallback protection agree. A unit containing a pinned message is never selected for summarization compression. It is not protected in
-fallback truncation, where it is dropped last. No production path sets the `pinned` key on a message; the message
-schema accepts it and the selection policy honors it.
-
-### Character Limit Behavior
-
-Fallback truncation drops only unprotected whole units, lowest unit importance first, until both the character limit
-is met and, when a token limit is configured (`context_token_limit > 0`), the token limit is met, or a further drop
-would leave fewer than one message. The `system` messages (including the summary) and the
-protected recent units are never dropped, so when they alone exceed the limit the limit is a soft limit: processing
-continues and a WARNING is logged. Protected messages are never dropped silently to reach the limit. Individual
-messages can also exceed `char_limit`.
-
 ## Operational Notes
 
-- The `/compact` command calls `HistoryManager.force_compress()`, which temporarily sets `char_limit` to `1` and `token_limit` to `0`, calls `compress()`, and then restores the original limits. It has no separate compression path; it reuses `compress()` by forcing an "over-limit" state.
-- `stat_compress_count` and `stat_fallback_truncate_count` are counters maintained by the `HistoryManager` instance itself, not fields under `ctx.stats`. Display commands must access them via `ctx.services.hist_mgr`.
+- `/compact` summarizes every earlier turn older than the protected tail now. It refuses a degraded session, reports
+  `Compression failed` when no summary can be produced or the write fails (the state and the stored rows are left as
+  they were), and reports that there is nothing to compact when no turn qualifies.
+- `stat_compress_count` (summaries produced) and `stat_fallback_truncate_count` (assemblies that dropped turns) are
+  counters of the `HistoryManager` instance, accessed through `ctx.services.hist_mgr`.
+- `/session export` operates against `ctx.conv.history`, which keeps every message.
 
 ## Known Limitations
 
-- Memory extraction at session end operates on the current conversation history. Details already removed by history compression are not available for extraction.
+- Content that `/clear` hid before any summary covered it is not included in a later summary.
+- Whether the deployed LLM server reports prompt token usage for streamed responses has not been verified against a
+  live server, so the difference warning may never fire there.
 
 ## Keywords
 
-- HistoryManager compression
-- compression trigger
-- compression selection
+- context assembly
+- reduction stages
+- conversation summary
 - data classification

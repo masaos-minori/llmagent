@@ -56,7 +56,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `sse_heartbeat_timeout`, `sse_malformed_retry`, `sse_reconnect_max`,
   `llm_stream_retry_on_heartbeat_timeout`, `llm_stream_retry_on_malformed_chunk`
 - Tool policy: `tool_policy_mode`, `allowed_tools`, `allowed_root`, `disabled_tools`,
-  `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_chars`
+  `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_tokens`
 - Approval: `approval_github_allowed_repos`, `approval_high_risk_branches`,
   `approval_protected_paths`, `approval_shell_safe_prefixes`
 - Memory: `memory_embed_url`, `memory_local_only`,
@@ -64,7 +64,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
   `memory_episodic_retention_recurrence_step`
 - Repository Context: `repository_context_enabled`, `repository_context_sources`,
-  `repository_context_max_files`, `repository_context_max_total_chars`,
+  `repository_context_max_files`, `repository_context_max_total_chars`, `repository_context_max_tokens`,
   `repository_context_reload_behavior`
 - Capacity thresholds: `db_size_warning_mb`, `db_size_critical_mb`, `wal_size_warning_mb`,
   `wal_size_critical_mb`, `free_disk_warning_mb`, `free_disk_critical_mb`,
@@ -75,8 +75,8 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
 `ConfigReloadRequest.masked_fields`, so it is reported as applied.
 
-- Startup-only: the entries `startup_only_for` returns — `context_char_limit`,
-  `context_compress_turns`, `context_token_limit`, `llm_context_window_tokens`,
+- Startup-only: the entries `startup_only_for` returns — `context_high_watermark`,
+  `context_low_watermark`, `context_protected_tokens`, `llm_context_window_tokens`,
   `llm_response_reserve_tokens`, `llm_safety_margin_tokens`, `use_memory_layer`, `memory_embed_enabled`,
   `memory_embed_dim`, `memory_max_content_chars`, `memory_max_events_per_session`,
   `approval_medium_preview_fallback`, `gitops_push_blocked`. `/reload` records a changed one as pending
@@ -176,14 +176,13 @@ the policy means comparing each key the file states with the Code default column
 | `llm_url` | LLMClient | string | URL | `''` | [OK] |
 | `llm_retry_base_delay` | LLMClient | float | seconds | `1.0` | [OK] |
 | `http_timeout` | LLMClient | float | seconds | `30.0` | [OK] |
-| `context_char_limit` | HistoryManager | integer | characters | `8000` | [STARTUP-ONLY] |
-| `context_compress_turns` | HistoryManager | integer | turns | `4` | [STARTUP-ONLY] |
-| `context_token_limit` | HistoryManager | integer | tokens | `0` | [STARTUP-ONLY] |
+| `context_high_watermark` | context assembly | float | fraction of the variable budget | `0.8` | [STARTUP-ONLY] |
+| `context_low_watermark` | context assembly | float | fraction of the variable budget | `0.6` | [STARTUP-ONLY] |
+| `context_protected_tokens` | context assembly | integer | tokens | `4000` | [STARTUP-ONLY] |
 | `llm_context_window_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
 | `llm_response_reserve_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
 | `llm_safety_margin_tokens` | check_final_payload_budget() | integer | tokens | `None` | [STARTUP-ONLY] |
 | `tokenize_url` | HistoryManager | string | URL | `''` | [RESTART] |
-| `history_protect_turns` | HistoryManager | integer | turns | `2` | [RESTART] |
 | `llm_max_tokens` | LLMClient | integer | tokens | `1024` | [OK] |
 | `llm_temperature` | LLMClient | float | n/a | `0.2` | [OK] |
 | `sse_heartbeat_timeout` | LlmSseStreamHandler | float | seconds | `30.0` | [OK] |
@@ -203,8 +202,8 @@ the policy means comparing each key the file states with the Code default column
 | `tool_error_max_consecutive` | ToolLoopGuard | integer | consecutive failures | `3` | [RESTART] |
 | `tool_error_retry_max` | ToolLoopGuard | integer | retries | `1` | [RESTART] |
 | `tool_concurrency_limits` | ToolTransportInvoker | mapping | concurrent calls | `{}` | [RESTART] |
-| `tool_result_max_llm_chars` | execute_one_tool_call() | integer | characters | `8000` | [OK] |
-| `tool_results_turn_max_chars` | _collect_tool_result_msgs() | integer | characters | `50000` | [RESTART] |
+| `tool_result_max_llm_tokens` | execute_one_tool_call() | integer | tokens | `2000` | [OK] |
+| `tool_results_turn_max_tokens` | _collect_tool_result_msgs() | integer | tokens | `12000` | [RESTART] |
 | `masked_fields` | mask_args() | string list | field name | `['content', 'old_text', 'new_text']` | [OK] |
 | `plan_blocked_tools` | ToolPolicy | string list | tool name | `list(_DEFAULT_PLAN_BLOCKED_TOOLS))` | [OK] |
 | `tool_policy_mode` | check_preflight() | string | mode name | `'explicit_allowlist'` | [OK] |
@@ -247,6 +246,7 @@ the policy means comparing each key the file states with the Code default column
 | `repository_context_sources` | Repository Context loader | table list | n/a | `[]` | [OK] |
 | `repository_context_max_files` | Repository Context loader | integer | files | `0` | [OK] |
 | `repository_context_max_total_chars` | Repository Context loader | integer | characters | `0` | [OK] |
+| `repository_context_max_tokens` | Repository Context framing | integer | tokens | `4000` | [OK] |
 | `repository_context_reload_behavior` | Repository Context reload | string | mode name | `'atomic_candidate'` | [OK] |
 
 ### Observability

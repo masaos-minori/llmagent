@@ -1,629 +1,164 @@
-"""tests/test_history_compression_consistency.py
-History compression consistency tests.
+"""tests/agent/test_history_compression_consistency.py
 
-Locks down: replace_messages() atomicity after compression and fallback truncation in-memory contract.
+`/compact` moves earlier turns into the summary without touching stored messages, and
+a failure leaves the record and the reduction state as they were.
 """
 
 from __future__ import annotations
 
-import asyncio
 import sqlite3
 from collections.abc import Generator
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
-import orjson
 import pytest
 from agent.commands.cmd_context import _ContextMixin
-from agent.context import AgentContext, ConversationState
-from agent.conversation_state_manager import ConversationStateManager
-from agent.history import HistoryManager, is_conversation_summary
-from agent.services.session_restore import restore_session
+from agent.context import AgentContext, ConversationState, TurnState
+from agent.context_assembly import TokenCounter
+from agent.reduction_state import ReductionState, decode_state, summary_content
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
-from agent.turn_persistence import ConversationPersistenceError
 from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
-from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
+from tests.agent._session_test_store import (
+    FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper,
+)
 from tests.agent._session_test_store import session_ddl
 
-
-def _msgs(result):
-    """Unwrap (messages, session_found) tuple returned by fetch_messages."""
-    if isinstance(result, tuple):
-        return result[0]
-    return result
+_SUMMARY = summary_content("Goal: g")
 
 
-_SCHEMA_SQL = session_ddl()
+async def _size(messages: list[LLMMessage], _tools: object = None) -> int:
+    return sum(len(str(m.get("content") or "")) for m in messages)
 
 
-@pytest.fixture
-def repo() -> Generator[SessionMessageRepository]:
-    conn = sqlite3.connect(":memory:")
-    conn.executescript(_SCHEMA_SQL)
-    conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-    conn.commit()
-    fake = _FakeSQLiteHelper(conn)
-
-    with patch("agent.session_message_repo.SQLiteHelper", return_value=fake):
-        yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
+@pytest.fixture(autouse=True)
+def length_counter() -> Generator[None]:
+    with patch(
+        "agent.context_payload.token_counter",
+        return_value=TokenCounter(request=_size, messages=_size),
+    ):
+        yield
 
 
 @pytest.fixture
-def session_and_conn() -> Generator[tuple[AgentSession, sqlite3.Connection]]:
-    # check_same_thread=False: boundary writes run on worker threads (REQ-005).
+def stored() -> Generator[tuple[AgentSession, sqlite3.Connection]]:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
-    conn.executescript(_SCHEMA_SQL)
+    conn.executescript(session_ddl())
     conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
     conn.commit()
-    fake = _FakeSQLiteHelper(conn)
+    _FakeSQLiteHelper._initialized_conns.clear()
+
+    def _make(target: str = "session", **_kwargs: object) -> _FakeSQLiteHelper:  # noqa: ARG001 — signature of SQLiteHelper
+        return _FakeSQLiteHelper(conn)
 
     with (
-        patch("agent.session_store_repo.SQLiteHelper", return_value=fake),
-        patch("agent.session_message_repo.SQLiteHelper", return_value=fake),
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
+        patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
     ):
-        s = AgentSession(db_config=MIN_DB_CONFIG)
-        s.session_id = 1
-        s._message_repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-        yield s, conn
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        yield session, conn
 
 
-def _make_history(n_turns: int) -> list[LLMMessage]:
-    messages: list[LLMMessage] = []
-    for i in range(n_turns):
-        messages.append({"role": "user", "content": f"User message {i}"})
-        messages.append({"role": "assistant", "content": f"Assistant reply {i}"})
-    return messages
-
-
-def _make_manager(char_limit: int = 1) -> HistoryManager:
-    return HistoryManager(
-        http=AsyncMock(spec=httpx.AsyncClient),
-        llm_url="http://localhost:8002/v1/chat/completions",
-        char_limit=char_limit,
-        compress_turns=2,
-        compress_temperature=0.1,
-        compress_max_tokens=200,
-        protect_turns=0,
-    )
-
-
-# --- Compression -> reload ---
-
-
-def test_reload_after_compression_restores_compressed_history(
-    repo: SessionMessageRepository,
-) -> None:
-    """After replace_messages(), fetch_messages() must return only the summary."""
-    for msg in _make_history(5):
-        repo.save(1, msg["role"], msg["content"])
-
-    summary_msg: LLMMessage = {"role": "assistant", "content": "[SUMMARY] compressed"}
-    repo.replace_messages(1, [summary_msg])
-
-    loaded = _msgs(repo.fetch_messages(1))
-    assert len(loaded) == 1
-    assert loaded[0]["content"] == "[SUMMARY] compressed"
-
-
-def test_reload_after_compression_no_original_rows_remain(
-    repo: SessionMessageRepository,
-) -> None:
-    """replace_messages() must remove ALL prior rows for the session."""
-    for msg in _make_history(3):
-        repo.save(1, msg["role"], msg["content"])
-
-    repo.replace_messages(1, [{"role": "assistant", "content": "[SUMMARY]"}])
-
-    loaded = _msgs(repo.fetch_messages(1))
-    assert all("[SUMMARY]" in m["content"] for m in loaded)
-
-
-def test_replace_messages_preserves_role_sequence(
-    repo: SessionMessageRepository,
-) -> None:
-    for msg in _make_history(2):
-        repo.save(1, msg["role"], msg["content"])
-    compressed: list[LLMMessage] = [
-        {"role": "user", "content": "summarized user context"},
-        {"role": "assistant", "content": "[SUMMARY]"},
-    ]
-    repo.replace_messages(1, compressed)
-    loaded = _msgs(repo.fetch_messages(1))
-    assert [m["role"] for m in loaded] == ["user", "assistant"]
-
-
-# --- Fallback truncation (in-memory only) ---
-
-
-async def test_fallback_truncation_reduces_history_size() -> None:
-    """_fallback_truncate() returns a shorter history; operates in-memory only."""
-    mgr = _make_manager(char_limit=100)
-    history = _make_history(10)  # 20 messages, well over 100 chars
-    new_history, result = await mgr._fallback_truncate(history)
-    assert len(new_history) < len(history)
-    assert result.is_fallback is True
-
-
-async def test_fallback_truncation_result_flags() -> None:
-    """_fallback_truncate() returns is_fallback=True and summary_added=False."""
-    mgr = _make_manager(char_limit=100)
-    history = _make_history(5)
-    _, result = await mgr._fallback_truncate(history)
-    assert result.is_fallback is True
-    assert result.summary_added is False
-
-
-# --- Message count invariants ---
-
-
-def test_compress_result_count_matches_replace(repo: SessionMessageRepository) -> None:
-    """Number of messages passed to replace_messages() must match fetch_messages() output."""
-    for msg in _make_history(4):
-        repo.save(1, msg["role"], msg["content"])
-
-    compressed_messages: list[LLMMessage] = [
-        {"role": "assistant", "content": "[SUMMARY of 8 messages]"}
-    ]
-    repo.replace_messages(1, compressed_messages)
-    loaded = _msgs(repo.fetch_messages(1))
-    assert len(loaded) == len(compressed_messages)
-
-
-# --- Compression entry points persist the compressed history (rows 08/09) ---
-
-
-class _TurnBoundaryStub:
-    """Minimal persistence-boundary stand-in delegating to the real session.
-
-    Lets ``ConversationStateManager`` route its compression write through the
-    ``boundary=`` parameter (SEQ-06) against the real patched DB used by these
-    consistency tests, without constructing a full ``TurnPersistence``.
-    """
-
-    def __init__(self, session: AgentSession) -> None:
-        self._session = session
-
-    async def replace_messages(self, messages: list[LLMMessage]) -> int | None:
-        assert self._session.session_id is not None
-        return self._session.replace_session_messages(
-            self._session.session_id, messages
-        )
-
-
-def _compression_ctx(
-    session: AgentSession,
-    history: list[LLMMessage],
-    *,
-    force: bool,
-) -> object:
-    """Build a minimal ctx driving a compression entry point.
-
-    ``session`` is backed by a real (patched) in-memory DB so that
-    ``replace_messages()`` persists the rows; ``hist_mgr`` is stubbed to
-    return a compressed result with ``compressed_count > 0``.
-    """
+def _mixin(
+    session: AgentSession, summary: str | None
+) -> tuple[_ContextMixin, AgentContext, MagicMock, AsyncMock]:
+    """A /compact command over two stored turns with the given summary outcome."""
     conv = ConversationState()
-    conv.history = list(history)
-    conv.system_prompt_content = ""
-    result = SimpleNamespace(compressed_count=1, summary_added=True, is_fallback=False)
-    if force:
-        hist_mgr = SimpleNamespace(
-            compress_turns=2,
-            force_compress=AsyncMock(return_value=(list(history), result)),
-        )
-    else:
-        hist_mgr = SimpleNamespace(
-            compress=AsyncMock(return_value=(list(history), result)),
-        )
-    return SimpleNamespace(
-        conv=conv,
-        session=session,
-        services_required=SimpleNamespace(hist_mgr=hist_mgr),
+    for role, content in [("user", "q1"), ("assistant", "a1"), ("user", "q2")]:
+        session.save(role, content)
+        conv.history.append({"role": role, "content": content})  # type: ignore[typeddict-item] — literal roles
+    summarize = AsyncMock(return_value=summary)
+    ctx = cast(
+        AgentContext,
+        SimpleNamespace(
+            conv=conv,
+            turn=TurnState(),
+            session=session,
+            services=None,
+            diagnostics=MagicMock(),
+            capacity_monitor=MagicMock(),
+            cfg=SimpleNamespace(llm=SimpleNamespace(context_protected_tokens=0)),
+            services_required=SimpleNamespace(
+                hist_mgr=SimpleNamespace(summarize=summarize)
+            ),
+        ),
     )
-
-
-async def test_manager_path_persists_the_compressed_history(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)  # 8 messages
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=False))
-    mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-    await mgr.handle_history_compression(boundary=_TurnBoundaryStub(session))
-    assert _compact_state(conn) == len(history)
-
-
-async def test_compact_path_persists_the_compressed_history(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)  # 8 messages
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
     mixin = _ContextMixin()
     mixin._ctx = ctx
-    mixin._out = MagicMock()
-    await mixin._cmd_compact()
-    assert _compact_state(conn) == len(history)
-
-
-def _seed_rows(
-    session: AgentSession, conn: sqlite3.Connection, history: list[LLMMessage]
-) -> None:
-    """Persist `history` as the session's rows."""
-    for m in history:
-        session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    conn.commit()
-
-
-def _compact_mixin(ctx: object) -> tuple[_ContextMixin, MagicMock]:
-    mixin = _ContextMixin()
-    mixin._ctx = cast(AgentContext, ctx)
     out = MagicMock()
     mixin._out = out
-    return mixin, out
+    return mixin, ctx, out, summarize
 
 
-def _compact_state(conn: sqlite3.Connection) -> int:
-    rows = conn.execute(
-        "SELECT COUNT(*) FROM messages WHERE session_id = 1"
-    ).fetchone()[0]
-    return rows
+def _rows(conn: sqlite3.Connection) -> list[tuple]:
+    return conn.execute("SELECT * FROM messages ORDER BY message_id").fetchall()
 
 
-async def test_compact_failure_restores_rows_and_memory(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)
-    _seed_rows(session, conn, history)
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
-    before = _compact_state(conn)
-    mixin, out = _compact_mixin(ctx)
+async def test_compact_appends_the_summary_and_keeps_every_row(stored) -> None:
+    session, conn = stored
+    mixin, ctx, _out, _ = _mixin(session, _SUMMARY)
+    before = _rows(conn)
+
+    await mixin._cmd_compact()
+
+    assert _rows(conn)[: len(before)] == before
+    assert ctx.conv.reduction == ReductionState(covered_rows=3, summary=_SUMMARY)
+    loaded, _found = session.fetch_messages(1)
+    assert decode_state(loaded) == ctx.conv.reduction
+    assert [m["content"] for m in ctx.conv.history] == ["q1", "a1", "q2"]
+
+
+async def test_compact_without_a_summary_changes_nothing(stored) -> None:
+    session, conn = stored
+    mixin, ctx, out, _ = _mixin(session, None)
+    before = _rows(conn)
+
+    await mixin._cmd_compact()
+
+    assert "Compression failed" in out.write_error.call_args.args[0]
+    assert _rows(conn) == before
+    assert ctx.conv.reduction == ReductionState()
+
+
+async def test_compact_write_failure_restores_the_state(stored) -> None:
+    session, conn = stored
+    mixin, ctx, out, _ = _mixin(session, _SUMMARY)
+    before = _rows(conn)
 
     with patch.object(
         SessionMessageRepository,
-        "replace_messages",
+        "save_phase_grouped",
         side_effect=sqlite3.OperationalError("injected disk failure"),
     ):
         await mixin._cmd_compact()
 
     assert "Compression failed" in out.write_error.call_args.args[0]
-    assert _compact_state(conn) == before
-    assert [m["content"] for m in ctx.conv.history] == [m["content"] for m in history]
+    assert _rows(conn) == before
+    assert ctx.conv.reduction == ReductionState()
     assert not session.is_degraded
 
 
-async def test_compact_failed_compensation_degrades_the_session(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)
-    _seed_rows(session, conn, history)
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
-    mixin, out = _compact_mixin(ctx)
-
-    with (
-        patch.object(
-            SessionMessageRepository,
-            "replace_messages",
-            side_effect=sqlite3.OperationalError("injected disk failure"),
-        ),
-        patch.object(
-            SessionMessageRepository,
-            "delete_messages_from",
-            side_effect=sqlite3.OperationalError("injected compensation failure"),
-        ),
-    ):
-        await mixin._cmd_compact()
-
-    assert session.is_degraded
-    out.write_error.assert_called_once()
-
-
-async def test_compact_refuses_a_degraded_session(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)
-    _seed_rows(session, conn, history)
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
+async def test_compact_refuses_a_degraded_session(stored) -> None:
+    session, _conn = stored
+    mixin, _ctx, out, summarize = _mixin(session, _SUMMARY)
     session.mark_degraded()
-    before = _compact_state(conn)
-    mixin, out = _compact_mixin(ctx)
 
     await mixin._cmd_compact()
 
-    ctx.services_required.hist_mgr.force_compress.assert_not_awaited()
+    summarize.assert_not_awaited()
     assert "degraded" in out.write_error.call_args.args[0]
-    assert _compact_state(conn) == before
 
 
-async def test_compact_keeps_rows_appended_during_force_compress(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    session, conn = session_and_conn
-    history = _make_history(4)
-    _seed_rows(session, conn, history)
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
-    late: LLMMessage = {"role": "user", "content": "appended during compress"}
-    compressed: list[LLMMessage] = [{"role": "assistant", "content": "[SUMMARY]"}]
-    result = SimpleNamespace(compressed_count=1, summary_added=True, is_fallback=False)
-
-    async def _force(base: list[LLMMessage]) -> tuple[list[LLMMessage], object]:
-        ctx.conv.history.append(late)
-        return compressed, result
-
-    ctx.services_required.hist_mgr.force_compress = _force
-    mixin, _out = _compact_mixin(ctx)
+async def test_compact_with_nothing_earlier_reports_it(stored) -> None:
+    session, _conn = stored
+    mixin, ctx, out, summarize = _mixin(session, _SUMMARY)
+    ctx.cfg.llm.context_protected_tokens = 10_000
 
     await mixin._cmd_compact()
 
-    assert late in ctx.conv.history
-    assert ctx.conv.history[0] is compressed[0]
-
-
-# --- Mid-turn compression failure compensates (rows 06/07) ---
-
-
-async def test_compression_failure_restores_pre_turn_state(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """A failure during the boundary-routed compression persist compensates:
-    DB rows and conversation memory return to
-    their pre-turn values (SEQ-06, AC-006, REQ-004)."""
-    session, conn = session_and_conn
-
-    # Pre-turn turn: two rows (ids 1..2).
-    pre_history = _make_history(1)
-    for m in pre_history:
-        session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
-    conn.commit()
-
-    # Materialize the real boundary at turn start (marker = 2, snapshot = pre-turn).
-    conv = ConversationState()
-    conv.history = list(pre_history)
-    conv.system_prompt_content = ""
-    boundary = await session.turn_boundary(conv)
-
-    # This turn's own rows (ids 3..4) persisted before compression ran.
-    turn_history = _make_history(1)
-    for m in turn_history:
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
-            (m["role"], m["content"]),
-        )
-    conn.commit()
-
-    hist_mgr = SimpleNamespace(
-        compress=AsyncMock(
-            return_value=(
-                list(turn_history),
-                SimpleNamespace(
-                    compressed_count=1, summary_added=True, is_fallback=False
-                ),
-            )
-        )
-    )
-    ctx = cast(
-        AgentContext,
-        SimpleNamespace(
-            conv=conv,
-            session=session,
-            services_required=SimpleNamespace(hist_mgr=hist_mgr),
-        ),
-    )
-    mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-
-    with patch.object(
-        SessionMessageRepository,
-        "replace_messages",
-        side_effect=sqlite3.OperationalError("injected disk failure"),
-    ):
-        with pytest.raises(ConversationPersistenceError):
-            await mgr.handle_history_compression(boundary=boundary)
-
-    # Rows restored to pre-turn (ids 1..2); this turn's rows were compensated.
-    remaining = conn.execute(
-        "SELECT COUNT(*) FROM messages WHERE session_id = 1"
-    ).fetchone()[0]
-    assert remaining == 2
-
-    # Memory restored element-wise to the pre-turn snapshot.
-    assert [m["content"] for m in conv.history] == [
-        "User message 0",
-        "Assistant reply 0",
-    ]
-
-
-async def test_compress_then_later_write_failure_restores_turn_start_rows(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """Compress-then-fail: a successful rewrite then a failing later write restores.
-
-    The turn compresses (the boundary rewrite succeeds and captures a pre-image)
-    and a later boundary write fails: compensation must restore the turn-start
-    rows (ids 1..6 with original ``created_at``) and ``conv.history``, not wipe
-    the session
-    (REQ-001, REQ-002, REQ-003, REQ-005; AC-5, AC-6).
-    """
-    session, conn = session_and_conn
-
-    turn_history = _make_history(3)  # 6 messages -> ids 1..6
-    for m in turn_history:
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
-            (m["role"], m["content"]),
-        )
-    conn.commit()
-    pre_turn_rows = conn.execute(
-        "SELECT message_id, created_at FROM messages WHERE session_id = 1"
-        " ORDER BY message_id"
-    ).fetchall()
-
-    conv = ConversationState()
-    conv.history = list(turn_history)
-    conv.system_prompt_content = ""
-    boundary = await session.turn_boundary(conv)  # marker = 6, snapshot = pre-turn
-
-    await boundary.save("user", "this turn's question")  # id 7
-
-    hist_mgr = SimpleNamespace(
-        compress=AsyncMock(
-            return_value=(
-                list(conv.history),
-                SimpleNamespace(
-                    compressed_count=1, summary_added=True, is_fallback=False
-                ),
-            )
-        )
-    )
-    ctx = cast(
-        AgentContext,
-        SimpleNamespace(
-            conv=conv,
-            session=session,
-            services_required=SimpleNamespace(hist_mgr=hist_mgr),
-        ),
-    )
-    mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-    # Real manager path: the rewrite succeeds and the pre-image is captured.
-    await mgr.handle_history_compression(boundary=boundary)
-
-    with patch.object(
-        SessionMessageRepository,
-        "save_phase_grouped",
-        side_effect=sqlite3.OperationalError("injected later-write failure"),
-    ):
-        with pytest.raises(ConversationPersistenceError):
-            await boundary.save_phase_grouped([("assistant", "partial", None, None)])
-
-    # Turn-start rows are back with their original ids and created_at (AC-5, AC-6).
-    rows = conn.execute(
-        "SELECT message_id, created_at FROM messages WHERE session_id = 1"
-        " ORDER BY message_id"
-    ).fetchall()
-    assert rows == pre_turn_rows
-
-    # Memory matches its turn-start value (AC-3).
-    assert [m["content"] for m in conv.history] == [m["content"] for m in turn_history]
-
-
-# --- Interleaving: a concurrent append survives the compression swap (REQ-002, AC-2) ---
-
-
-async def test_append_during_compression_survives_swap(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """A message appended while `compress` awaits survives the swap exactly once,
-    after the compressed messages (AC-2)."""
-    session, conn = session_and_conn
-    history = _make_history(4)  # 8 messages
-    ctx = cast(AgentContext, _compression_ctx(session, history, force=False))
-    mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-
-    gate = asyncio.Event()
-    release = asyncio.Event()
-    compressed = _make_history(1)  # summary-shaped: 2 messages
-    result = SimpleNamespace(compressed_count=1, summary_added=True, is_fallback=False)
-
-    async def fake_compress(base: list[LLMMessage]) -> tuple[list[LLMMessage], object]:
-        gate.set()
-        await release.wait()
-        return list(compressed), result
-
-    ctx.services_required.hist_mgr.compress = fake_compress
-
-    task = asyncio.create_task(
-        mgr.handle_history_compression(boundary=_TurnBoundaryStub(session))
-    )
-    await gate.wait()
-    await ctx.conv.append_message(
-        {"role": "user", "content": "late-during-compression"}
-    )
-    tail = ctx.conv.history[-1]
-    release.set()
-    await task
-
-    live = ctx.conv.history
-    assert sum(m is tail for m in live) == 1
-    assert live[:2] == compressed
-    assert live[2] is tail
-    rows = conn.execute(
-        "SELECT role, content FROM messages WHERE session_id = 1 ORDER BY message_id"
-    ).fetchall()
-    assert [(r[0], r[1]) for r in rows] == [(m["role"], m["content"]) for m in live]
-
-
-# --- Compress -> persist -> restore round trip (RESTORESUMMARY001 row 06) ---
-
-
-def _make_http_with_summary(summary: str = "compressed conversation") -> AsyncMock:
-    """httpx.AsyncClient stub whose post() resolves to a chat-completion body.
-
-    ``_call_compress_llm`` parses ``orjson.loads(resp.content)`` after
-    ``raise_for_status()``, so the stub only needs those two members.
-    """
-    response = MagicMock()
-    response.content = orjson.dumps({"choices": [{"message": {"content": summary}}]})
-    response.raise_for_status.return_value = None
-    http = AsyncMock(spec=httpx.AsyncClient)
-    http.post = AsyncMock(return_value=response)
-    return http
-
-
-async def test_compress_persist_restore_keeps_summary_drops_ephemeral(
-    session_and_conn: tuple[AgentSession, sqlite3.Connection],
-) -> None:
-    """Round trip: compress -> replace_messages -> restore_session.
-
-    Stored rows must hold no ephemeral row and exactly one canonical summary;
-    the rebuilt history is [prompt, canonical summary, ...], and a forged
-    non-summary system row is not restored.
-    """
-    session, conn = session_and_conn
-    history = _make_history(4)
-    history.insert(
-        0, {"role": "system", "content": "mem block", "_memory_injected": True}
-    )
-
-    mgr = _make_manager(char_limit=1)
-    mgr._http = _make_http_with_summary()
-    compressed, result = await mgr.compress(history)
-    assert result.summary_added is True
-    assert result.is_fallback is False
-
-    # Persist through the synchronous session write (scripts/agent/session.py).
-    session.replace_session_messages(1, compressed)
-    loaded = _msgs(session.fetch_messages(1))
-    # AC-5: no ephemeral row may be stored.
-    assert not any(m.get("_memory_injected") or "_ephemeral" in m for m in loaded)
-    # AC-2: exactly one canonical summary row is stored.
-    stored_summaries = [m for m in loaded if is_conversation_summary(m)]
-    assert len(stored_summaries) == 1
-
-    # AC-3: a forged "[summary]" row (no canonical prefix) is persisted, then
-    # must not be restored.
-    conn.execute(
-        "INSERT INTO messages (session_id, role, content) VALUES (1, 'system', '[summary]')"
-    )
-    conn.commit()
-
-    ctx = MagicMock()
-    ctx.session.fetch_messages = session.fetch_messages
-    ctx.conv = ConversationState()
-    ctx.conv.system_prompt_content = "Canonical prompt."
-    state = await restore_session(ctx, session_id=1)
-
-    rebuilt = state.history
-    sys_idx = [i for i, m in enumerate(rebuilt) if m["role"] == "system"]
-    assert sys_idx == [0, 1]
-    assert rebuilt[0]["content"] == "Canonical prompt."
-    assert is_conversation_summary(rebuilt[1])
-    assert sum(1 for m in rebuilt if is_conversation_summary(m)) == 1
-    assert not any(m["content"] == "[summary]" for m in rebuilt)
-    assert not any(m["content"] == "mem block" for m in rebuilt)
+    summarize.assert_not_awaited()
+    assert "Nothing to compact" in out.write.call_args.args[0]

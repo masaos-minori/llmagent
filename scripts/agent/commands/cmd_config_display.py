@@ -44,13 +44,14 @@ class _ConfigDisplayMixin(MixinBase):
             ("llm_url", redact_url(str(ctx.cfg.llm.llm_url))),
             ("max_tool_turns", str(ctx.cfg.tool.max_tool_turns)),
             ("http_timeout", f"{ctx.cfg.llm.http_timeout}s"),
-            ("context_char_limit", str(ctx.cfg.llm.context_char_limit)),
-            ("context_compress", f"{ctx.cfg.llm.context_compress_turns} turn pairs"),
+            ("context_high_watermark", str(ctx.cfg.llm.context_high_watermark)),
+            ("context_low_watermark", str(ctx.cfg.llm.context_low_watermark)),
+            ("context_protected_tokens", str(ctx.cfg.llm.context_protected_tokens)),
             ("llm_retry_base_delay", f"{ctx.cfg.llm.llm_retry_base_delay}s"),
             ("llm_temperature", str(ctx.cfg.llm.llm_temperature)),
             ("llm_max_tokens", str(ctx.cfg.llm.llm_max_tokens)),
         ]
-        self._out.write_kv(pairs, key_width=20)
+        self._out.write_kv(pairs, key_width=24)
 
     def _print_sse_settings(self, ctx: AgentContext) -> None:
         """Print SSE streaming settings."""

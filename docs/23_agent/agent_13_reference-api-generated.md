@@ -65,6 +65,14 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `WorkflowState` | `class WorkflowState` | Per-session workflow runtime state; transient, not persisted. |
 |  | `AppServices` | `class AppServices` | Fully-initialized service references built by factory.py. |
 |  | `AgentContext` | `class AgentContext` | Mutable runtime state shared between AgentREPL and CommandRegistry. |
+| `scripts/agent/context_assembly.py` | `SummaryStep` | `class SummaryStep` | What the caller can still do about a summary. |
+|  | `TokenCounter` | `class TokenCounter` | Exact token counts: of one whole request, and of a list of messages. |
+|  | `AssemblyLimits` | `class AssemblyLimits` | Token budget of one call. |
+|  | `AssemblyInputs` | `class AssemblyInputs` | Everything a payload is built from. |
+|  | `AssemblyReport` | `class AssemblyReport` | Token counts per section and removals per stage; holds no content. |
+|  | `AssemblyResult` | `class AssemblyResult` | The payload, the state it was built with, and what the caller must do next. |
+|  | `compactable_rows` | `async def compactable_rows(history, state, protected_tokens, counter) -> list[LLMMessage]` | Return the rows ``/compact`` moves into the summary, between turns. |
+|  | `assemble_context` | `async def assemble_context(inputs, limits, counter, summary_step) -> AssemblyResult` | Build one payload, reducing its variable content between the watermarks. |
 | `scripts/agent/context_budget.py` | `BudgetCategory` | `class BudgetCategory` | One aggregate-count category of the final payload. |
 |  | `ReductionStage` | `class ReductionStage` | One step of the deterministic reduction order. |
 |  | `BudgetCounts` | `class BudgetCounts` | Per-category aggregate counts, plus the protected sub-counts the caller knows. |
@@ -72,16 +80,17 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `BudgetResult` | `class BudgetResult` | Aggregate outcome of one budget evaluation. No content field. |
 |  | `evaluate_budget` | `def evaluate_budget(*, window, reserve, margin, counts, tokenizer_failed, model_limit_failed) -> BudgetResult` | Evaluate the final payload against the effective budget. |
 | `scripts/agent/context_budget_gate.py` | `check_final_payload_budget` | `async def check_final_payload_budget(ctx, history, tool_defs) -> None` | Raise the typed error when the payload about to be sent does not fit. |
+| `scripts/agent/context_payload.py` | `token_counter` | `def token_counter(ctx) -> TokenCounter` | Return the exact counter of this deployment's tokenizer. |
+|  | `build_payload` | `async def build_payload(ctx, tool_defs, *, boundary, control_entry) -> list[LLMMessage]` | Return the messages to send, storing any reduction made on the way. |
+|  | `compact` | `async def compact(ctx, boundary) -> int` | Move every unprotected earlier turn into the summary; return the row count. |
 | `scripts/agent/conversation_state_manager.py` | `ConversationStateManager` | `class ConversationStateManager` | Manages conversation history state across turns. |
 | `scripts/agent/diagnostic_store.py` | `DiagnosticStore` | `class DiagnosticStore` | Dedicated store for diagnostic messages, separate from conversation history. |
 | `scripts/agent/factory.py` | `init_tracer` | `def init_tracer(ctx) -> TracerProtocol` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |
 |  | `build_agent_context` | `def build_agent_context(ctx, view, *, on_client_created) -> None` | Inject all services into ctx.services. |
-| `scripts/agent/history.py` | `is_conversation_summary` | `def is_conversation_summary(message) -> bool` | Return True when *message* is a canonical conversation-summary row. |
-|  | `HistoryCompressionError` | `class HistoryCompressionError` | Raised when LLM-based history compression fails. |
-|  | `CompressResult` | `class CompressResult` | Metadata returned by compress() and force_compress(). |
-|  | `HistoryManager` | `class HistoryManager` | Manages conversation history size via LLM-based compression. |
-| `scripts/agent/history_selection_policy.py` | `SelectionResult` | `class SelectionResult` | Typed result of select_turns_to_compress(). |
-|  | `HistorySelectionPolicy` | `class HistorySelectionPolicy` | Determines which messages to compress based on importance scoring. |
+| `scripts/agent/history.py` | `HistoryCompressionError` | `class HistoryCompressionError` | Raised when LLM-based history compression fails. |
+|  | `HistoryManager` | `class HistoryManager` | Produces the conversation summary and measures history size. |
+| `scripts/agent/history_selection_policy.py` | `group_turn_messages` | `def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]` | Split turn messages into chronological turn units. |
+|  | `reducible_units` | `def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]` | Units older than the protected tail, stopping at a pinned message. |
 | `scripts/agent/http_lifecycle.py` | `HttpServerLifecycleManager` | `class HttpServerLifecycleManager` | Manages HTTP subprocess MCP servers: start, health-poll, restart, shutdown. |
 | `scripts/agent/http_lifecycle_command_validator.py` | `CommandValidator` | `class CommandValidator` | Validates commands for HTTP subprocess MCP servers. |
 | `scripts/agent/http_lifecycle_errors.py` | `StartupCode` | `class StartupCode` | Stable public error codes for lifecycle startup failures. |
@@ -130,6 +139,16 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `PromptSource` | `class PromptSource` | Prompt name to content, as read from the single source (read-only). |
 |  | `default_source_path` | `def default_source_path() -> Path` | Return the source file path for the resolved registry directory. |
 |  | `load_prompt_source` | `def load_prompt_source(path) -> PromptSource` | Load and validate the single prompt source. |
+| `scripts/agent/reduction_state.py` | `is_conversation_summary` | `def is_conversation_summary(message) -> bool` | Return True when *message* is a canonical conversation-summary row. |
+|  | `is_reduction_state_row` | `def is_reduction_state_row(message) -> bool` | Return True when *message* is a stored reduction-state row. |
+|  | `is_conversation_row` | `def is_conversation_row(message) -> bool` | Return True for a user, assistant, or tool message. |
+|  | `ReductionState` | `class ReductionState` | What the payload omits from the conversation held in memory. |
+|  | `summary_content` | `def summary_content(text) -> str` | Return the content of the summary row for the summary *text*. |
+|  | `encode_state_row` | `def encode_state_row(state) -> LLMMessage` | Return the state row for *state*, with counts relative to the stored session. |
+|  | `rows_to_persist` | `def rows_to_persist(before, after) -> list[LLMMessage]` | Return the rows to append so that the stored state becomes *after*. |
+|  | `decode_state` | `def decode_state(rows) -> ReductionState` | Rebuild the state from the stored rows of a session. |
+|  | `covered_length` | `def covered_length(rows, covered_rows) -> int` | Return how many of the conversation *rows* the covered count spans. |
+|  | `stored_row_count` | `def stored_row_count(rows) -> int` | Count the conversation *rows* that are stored in the database. |
 | `scripts/agent/repl.py` | `builtin_command_names` | `def builtin_command_names() -> frozenset[str]` | Return names of all built-in commands from _COMMANDS. |
 |  | `reserved_repl_command_names` | `def reserved_repl_command_names() -> frozenset[str]` | Return names of REPL-reserved commands. |
 |  | `completion_command_names` | `def completion_command_names() -> frozenset[str]` | Return all commands available for tab completion. |
@@ -147,7 +166,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `reset_input_controller` | `def reset_input_controller() -> None` | Drop the shared instance so the next get_input_controller() builds a fresh one. |
 | `scripts/agent/repl_input_loop.py` | `ReplInputLoop` | `class ReplInputLoop` | Manages REPL input reading, dispatch, and exit conditions. |
 | `scripts/agent/repository_gateway.py` | `RepositoryGateway` | `class RepositoryGateway` | Agent-side enforcement boundary for all repository mutation operations. |
-| `scripts/agent/repository_reference.py` | `build_repository_reference` | `async def build_repository_reference(ctx, line) -> str \| None` | Return the framed Repository Context reference block for this turn. |
+| `scripts/agent/repository_reference.py` | `build_repository_reference` | `async def build_repository_reference(ctx, line) -> list[str]` | Return the framed Repository Context sections for this turn, best first. |
 | `scripts/agent/resource_shutdown_coordinator.py` | `ResourceShutdownCoordinator` | `class ResourceShutdownCoordinator` | Coordinates resource shutdown as one bounded, reported step sequence. |
 | `scripts/agent/secrets_masker.py` | `mask_secrets` | `def mask_secrets(text) -> str` | Mask sensitive values in text using regex patterns. |
 |  | `detects_secrets` | `def detects_secrets(text) -> bool` | Return True when any SECRET_PATTERNS substitution would change the text. |

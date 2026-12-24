@@ -170,13 +170,15 @@ class ContextStateView:
     """Current context state view including character/token budgets and compression info."""
 
     total_chars: int
-    compress_limit: int
+    high_watermark: float
+    low_watermark: float
+    protected_tokens: int
+    covered_rows: int
     n_msgs: int
     sys_preview: str
     compress_count: int
     token_is_exact: bool
     token_estimate: int | None
-    token_limit: int
     tokenize_configured: bool
     git_branch: str | None
     git_commit: str | None
@@ -184,6 +186,9 @@ class ContextStateView:
     fallback_truncate_count: int = 0
     partial_completions: int = 0
     repo_status: str = ""
+    # Latest payload assembly: tokens per section and removals per stage, no content.
+    section_tokens: dict[str, int] = field(default_factory=dict)
+    removed: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

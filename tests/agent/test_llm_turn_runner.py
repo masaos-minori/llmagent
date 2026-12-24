@@ -16,7 +16,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from agent.context import ConversationState
+from agent.context import ConversationState, TurnState
 from agent.context_budget import (
     REASON_IRREDUCIBLE_OVERFLOW,
     REASON_MODEL_LIMIT_FAILURE,
@@ -54,6 +54,11 @@ def _make_ctx() -> MagicMock:
     ctx.cfg.tool.tool_cycle_detect_window = 0
     ctx.cfg.tool.tool_error_max_consecutive = 3
     ctx.conv = ConversationState()
+    ctx.turn = TurnState()
+    ctx.cfg.llm.context_high_watermark = 0.8
+    ctx.cfg.llm.context_low_watermark = 0.6
+    ctx.cfg.llm.context_protected_tokens = 4000
+    ctx.cfg.llm.llm_compress_max_tokens = 300
     ctx.stats.stat_tool_errors = 0
     ctx.services_required.llm = AsyncMock()
     ctx.services_required.llm.stream = AsyncMock()
@@ -74,6 +79,13 @@ def _make_ctx() -> MagicMock:
     return ctx
 
 
+def _make_runner(ctx: MagicMock, guard: Any) -> LLMTurnRunner:
+    """A runner bound to the context's boundary, as run() binds it."""
+    runner = LLMTurnRunner(ctx, guard)
+    runner._boundary = ctx.boundary
+    return runner
+
+
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
@@ -84,7 +96,8 @@ def _persistence_boundary_mock() -> MagicMock:
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
     boundary.save_phase_grouped = AsyncMock(return_value=None)
-    boundary.replace_messages = AsyncMock(return_value=None)
+    boundary.save_reduction = AsyncMock(return_value=None)
+    boundary.turn_start_message_id = 0
     return boundary
 
 
@@ -150,7 +163,7 @@ def exact_token_counts():
 def runner() -> LLMTurnRunner:
     ctx = _make_ctx()
     guard = _make_guard()
-    return LLMTurnRunner(ctx, guard)
+    return _make_runner(ctx, guard)
 
 
 class TestStreamLlm:
@@ -785,7 +798,7 @@ class TestAllFailingRoundGuardReachable:
         ctx.cfg.tool.tool_empty_result_max_repeats = 0
         ctx.cfg.tool.tool_unavailable_repeat_max_repeats = 0
         guard = ToolLoopGuard(ctx)
-        return LLMTurnRunner(ctx, guard), ctx
+        return _make_runner(ctx, guard), ctx
 
     @pytest.mark.asyncio
     async def test_full_failure_stops_turn_at_error_limit(self) -> None:
@@ -917,7 +930,7 @@ class TestRunRoundAtomicity:
             ctx.conv = conv
             ctx.stats.stat_tool_errors = 0
             ctx.cfg.tool.max_tool_turns = 5
-            runner = LLMTurnRunner(ctx, guard)
+            runner = _make_runner(ctx, guard)
 
             tool_calls = [{"id": "c1", "function": {"name": "read_file"}}]
             tool_response = LLMResponse(
@@ -1019,7 +1032,7 @@ class TestUnavailableRepeatBoundIntegration:
         registry.llm_tool_definitions.return_value = [dict(d) for d in self._TOOL_DEFS]
         ctx.services_required.runtime_tools = registry
         ctx.services_required.llm.stream = AsyncMock(side_effect=responses)
-        return LLMTurnRunner(ctx, guard), ctx, guard
+        return _make_runner(ctx, guard), ctx, guard
 
     @staticmethod
     def _tool_response(round_idx: int) -> LLMResponse:
@@ -1197,7 +1210,7 @@ class TestControlMessageInjection:
     def _make_runner(self) -> LLMTurnRunner:
         ctx = _make_ctx()
         ctx.conv.history = [{"role": "user", "content": "hi"}]
-        return LLMTurnRunner(ctx, _make_guard())
+        return _make_runner(ctx, _make_guard())
 
     def test_kwarg_exists_with_none_default(self) -> None:
         import inspect

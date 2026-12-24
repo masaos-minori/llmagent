@@ -203,12 +203,12 @@ One assembly function and a content-free report make it possible to say why any 
 
 | Test | Verifies | Type | Blocking | Implementation |
 | --- | --- | --- | --- | --- |
-| Stored messages are unchanged after compression and reduction | INV-01 | Unit | No | Not verified: the decision is not implemented |
-| Order and call/result pairing hold after each stage | INV-02 | Unit | No | Not verified: the decision is not implemented |
-| Protected content survives every stage | INV-03 | Unit | No | Not verified: the decision is not implemented |
-| A tool loop with large results completes within the budget | INV-04 | Unit | No | Not verified: the decision is not implemented |
-| Repeated assembly gives the same payload | INV-05 | Unit | No | Not verified: the decision is not implemented |
-| An oversized protected payload is refused and nothing is removed by the check | INV-06 | Unit | No | Not verified: the decision is not implemented for the assembled payload |
+| Stored messages are unchanged after compression and reduction | INV-01 | Unit | No | `tests/agent/test_regression_history_compress_reload.py::test_compression_keeps_every_row_and_reload_gives_the_same_payload`, `tests/agent/test_history_compression_consistency.py::test_compact_appends_the_summary_and_keeps_every_row` |
+| Order and call/result pairing hold after each stage | INV-02 | Unit | No | `tests/agent/test_context_assembly.py`: `test_payload_follows_the_decision_order`, `test_every_reduction_keeps_calls_with_their_results` |
+| Protected content survives every stage | INV-03 | Unit | No | `tests/agent/test_context_assembly.py`: `test_every_reduction_keeps_calls_with_their_results`, `test_recent_turns_within_the_protected_tokens_are_kept`, `test_tool_definitions_are_never_reduced` |
+| A tool loop with large results completes within the budget | INV-04 | Unit | No | `tests/agent/test_context_assembly.py`: `test_current_older_results_are_replaced_and_latest_round_is_kept` |
+| Repeated assembly gives the same payload | INV-05 | Unit | No | `tests/agent/test_context_assembly.py`: `test_reduction_is_monotonic_and_deterministic` |
+| An oversized protected payload is refused and nothing is removed by the check | INV-06 | Unit | No | `tests/agent/test_context_assembly.py`: `test_over_budget_payload_is_returned_for_the_gate_to_refuse`; `tests/agent/test_llm_turn_runner.py`: `test_irreducible_overflow_with_both_injected_blocks_fails_closed_before_the_client` |
 
 ### Startup Validation
 
@@ -217,7 +217,8 @@ context size, abort startup. A low watermark that is not below the high watermar
 
 ### Deployment Validation
 
-The session store schema version matches the release that carries the reduction state.
+The reduction state is stored as `system` rows of the existing message table, so no schema version change
+accompanies it. A host configuration that still sets a retired key aborts startup.
 
 ### Runtime Monitoring
 
@@ -232,13 +233,15 @@ function.
 
 ## Implementation Notes
 
-Not implemented. The request-level token count and the refusal of an oversized payload already exist and
-are reused. See Implementation References.
+`assemble_context()` is the assembly function and `agent/context_payload.py` its caller, which runs the
+summary step and stores the state. The state is appended as `system` rows (summary row and state row);
+the latest of each wins. No Repository Context section is marked mandatory, so every selected section is
+optional in stage 3. `/clear` records how many stored rows it hid so that the covered row count stays
+valid on load; content hidden that way before a summary covered it is not summarized.
 
 ## Known Deviations
 
-- AGENT-014 — the decision is not implemented. Compression still replaces stored messages, the send point
-  removes nothing, and history and tool result limits are still counted in characters.
+Not applicable
 
 ## Review Triggers
 
@@ -272,16 +275,18 @@ are reused. See Implementation References.
 
 ## Implementation References
 
+- `scripts/agent/context_assembly.py` — assembly function and reduction stages
+- `scripts/agent/context_payload.py` — summary step, state storage, `/compact`
+- `scripts/agent/reduction_state.py` — reduction state and its stored rows
+- `scripts/agent/history.py` — conversation summary
+- `scripts/agent/history_selection_policy.py` — turn units and the protected tail
 - `scripts/agent/context_budget.py` — reduction order and protected set
 - `scripts/agent/context_budget_gate.py` — the pre-send check
-- `scripts/agent/history.py` — compression
-- `scripts/agent/conversation_state_manager.py` — injection and turn-entry compression
 - `scripts/agent/tool_runner.py` — tool result limits
-- `scripts/agent/session_message_repo.py` — stored messages
 - `scripts/shared/chat_template.py` — request rendering for the token count
 
 ## Completion Checklist
 
 - [x] Approval recorded (task-level approval decision)
-- [ ] Invariant tests implemented and cited in Verification
-- [ ] Documents that describe compression and the reduction order updated
+- [x] Invariant tests implemented and cited in Verification
+- [x] Documents that describe compression and the reduction order updated

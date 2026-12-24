@@ -323,8 +323,8 @@ class ConfigReloadService:
             txn.add_step(CommitPhase.RUNTIME_TOOLS, runtime_tools_step)
 
         # No HistoryManager step: every value the manager reads from a reload
-        # (context_char_limit, context_compress_turns, context_token_limit,
-        # tokenize_url) is startup-only, so a reload can never change them and a
+        # (llm_compress_temperature, llm_compress_max_tokens, llm_url) is
+        # startup-only, so a reload can never change them and a
         # step would only claim an apply that did not happen (REQ-003, AC-2).
 
         llm_step = syncer.prepare_llm()

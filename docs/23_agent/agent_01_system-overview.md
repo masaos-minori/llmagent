@@ -54,7 +54,7 @@ The system overview should answer "what does this agent do" and "how does it fit
 | `AgentContext` | Session-scoped DI hub |
 | `LLMClient` | SSE streaming, retry |
 | `ToolExecutor` | MCP routing |
-| `HistoryManager` | Character counting, LLM-based compression |
+| `HistoryManager` | Character counting, conversation summary |
 | `CommandRegistry` | All `/cmd` dispatch |
 | `CLIView` | readline, progress display, multiline input |
 | `AgentSession` | sessions/messages SQLite |

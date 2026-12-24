@@ -105,10 +105,10 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 | verify | Required hook: the adapter supplies an empty callback (`verify_fn` returns `None`); no verification work runs there today | Yes |
 
 > Turn-entry preparation — clearing the previous turn's ephemeral messages, injecting memory,
-> classifying the turn mode, appending the user message, and compressing history — runs once per
+> classifying the turn mode, and appending the user message — runs once per
 > turn before the engine runs. It is not a stage and is not re-run when the `execute` stage is
-> retried. It is not retried itself and is not bounded by `execute.timeout_sec`; memory search and
-> history compression keep their own timeouts. A preparation failure marks the task `halted` and the turn returns `error_kind`
+> retried. It is not retried itself and is not bounded by `execute.timeout_sec`; memory search keeps
+> its own timeout. A preparation failure marks the task `halted` and the turn returns `error_kind`
 > `workflow_halted` (see "Task Status Transitions"), while a cancellation propagates to the
 > caller instead.
 
@@ -191,7 +191,7 @@ Per-turn state changes follow the step order in [agent_03_01](agent_03_01_turn-p
 
 | State Field | Modification Timing | Persistence | Remarks |
 |---|---|---|---|
-| `ctx.conv.history` | Each LLM/tool round (addition) | Yes — saved to SQLite per message | Also subject to compression by HistoryManager |
+| `ctx.conv.history` | Each LLM/tool round (addition) | Yes — saved to SQLite per message | Context reduction changes the payload, not this list |
 | `ctx.turn.current_turn_id` | At TurnStart (UUID4) / TurnEnd (None) | No — in-memory only | Used for correlation within a turn |
 | `ctx.turn.attempt_side_effect` | Set before a non-READ tool call executes; cleared at each `execute`-stage attempt start | No — in-memory only | Makes a failure after an attempted side effect terminal instead of retried |
 | `ctx.stats.stat_turns` | After each user message addition | No — in-memory (reported via stats command) | |

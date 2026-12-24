@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from agent.commands.mixin_base import MixinBase
 from agent.commands.utils import parse_command_args
+from agent.context_payload import compact
 from agent.history import HistoryCompressionError
 from agent.services.context_view import collect_context_state
 from agent.services.conversation_service import clear_conversation
@@ -49,21 +50,22 @@ class _ContextMixin(MixinBase):
     def _print_token_line(self, state: ContextStateView) -> None:
         """Print token count / estimate with source label and optional limit info."""
         token_estimate = state.token_estimate or 0
-        token_limit = state.token_limit
-        token_limit_str = f"{token_limit:,}" if token_limit > 0 else "disabled"
         token_label = "Token count  " if state.token_is_exact else "Token estimate"
         src = _token_source_label(state.token_is_exact, state.tokenize_configured)
-        if token_limit > 0:
-            token_pct = int(token_estimate * 100 / token_limit)
-            token_value = f"{token_estimate:,} ({src}, limit={token_limit:,} [active] {token_pct}%)"
-        else:
-            token_value = f"{token_estimate:,} ({src})"
-        self._out.write_kv(
-            [
-                (token_label, token_value),
-                ("Token limit     ", token_limit_str),
-            ]
-        )
+        self._out.write_kv([(token_label, f"{token_estimate:,} ({src})")])
+
+    def _print_assembly_report(self, state: ContextStateView) -> None:
+        """Print the latest assembly's tokens per section and removals per stage."""
+        if not state.section_tokens:
+            self._out.write("Last payload: none assembled yet")
+            return
+        self._out.write("Last payload (tokens per section):")
+        for name, tokens in state.section_tokens.items():
+            self._out.write(f"  {name:<22}: {tokens:>8,}")
+        if state.removed:
+            self._out.write("Removed in the last payload (items per stage):")
+            for name, count in state.removed.items():
+                self._out.write(f"  {name:<22}: {count:>8,}")
 
     def _print_budget_breakdown(self, state: ContextStateView, total_bd: int) -> None:
         """Print the per-category char shares, and token estimates when not exact."""
@@ -110,11 +112,12 @@ class _ContextMixin(MixinBase):
             [
                 ("Messages        ", str(state.n_msgs)),
                 ("Total chars     ", f"{state.total_chars:,}"),
-                ("Compress limit  ", f"{state.compress_limit:,}"),
                 (
-                    "Remaining       ",
-                    f"{state.compress_limit - state.total_chars:,} chars until compression",
+                    "Watermarks      ",
+                    f"high {state.high_watermark:.0%} / low {state.low_watermark:.0%}",
                 ),
+                ("Protected tokens", f"{state.protected_tokens:,}"),
+                ("Summarized rows ", str(state.covered_rows)),
                 ("Compress count  ", str(state.compress_count)),
                 ("Fallback trunc  ", str(state.fallback_truncate_count)),
                 ("System prompt   ", ctx.conv.system_prompt_name),
@@ -138,6 +141,7 @@ class _ContextMixin(MixinBase):
             ]
         )
         self._print_budget_breakdown(state, total_bd)
+        self._print_assembly_report(state)
         # Reserve and margin are the rest of the budget, so the two values the view resolved are
         # printed as they are; nothing is calculated here. An unresolved value keeps the empty form,
         # because a zero would read as a zero-size budget.
@@ -178,40 +182,26 @@ class _ContextMixin(MixinBase):
         self._out.write_success(result.message)
 
     async def _cmd_compact(self) -> None:
-        """Force immediate compression of conversation history.
+        """Summarize the earlier turns now.
 
-        Bypasses the context_char_limit threshold and compresses the oldest
-        context_compress_turns pairs unconditionally.
+        Moves every turn older than the protected tail into the conversation summary.
+        No stored message is deleted or rewritten.
         """
         ctx = self._ctx
         if ctx.services_required.hist_mgr is None:
             self._out.write("History manager not available.")
             return
-        turn_msgs = [m for m in ctx.conv.history if m["role"] != "system"]
-        # compress_turns * 2: each "turn" = 1 user + 1 assistant message
-        n_compress = ctx.services_required.hist_mgr.compress_turns * 2
-        if len(turn_msgs) <= n_compress:
-            self._out.write("Nothing to compact: history too short.")
-            return
         if ctx.session.is_degraded:
             self._out.write_error("Compression refused: session is degraded")
             return
         try:
-            # The boundary is built before the compress: compensation restores
+            # The boundary is built before the state changes: compensation restores
             # memory from the snapshot it takes here.
             boundary = await ctx.session.turn_boundary(ctx.conv)
-            base = ctx.conv.history
-            base_len = len(base)
-            new_history, result = await ctx.services_required.hist_mgr.force_compress(
-                base
-            )
-            await ctx.conv.swap_history(new_history, base, base_len)
-            if (
-                result.compressed_count > 0
-                or result.summary_added
-                or result.is_fallback
-            ):
-                await boundary.replace_messages(ctx.conv.history)
+            covered = await compact(ctx, boundary)
         except (HistoryCompressionError, ConversationPersistenceError) as e:
             self._out.write_error(f"Compression failed: {e}")
+            return
+        if not covered:
+            self._out.write("Nothing to compact: history too short.")
             return

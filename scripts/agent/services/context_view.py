@@ -250,9 +250,15 @@ def collect_context_state(
         else _int_or_none_safe(ctx.cfg.llm, "llm_safety_margin_tokens")
     )
     repo_result = get_repo_info()
+    report = ctx.conv.last_assembly
     return ContextStateView(
         total_chars=total_chars,
-        compress_limit=ctx.cfg.llm.context_char_limit,
+        high_watermark=ctx.cfg.llm.context_high_watermark,
+        low_watermark=ctx.cfg.llm.context_low_watermark,
+        protected_tokens=ctx.cfg.llm.context_protected_tokens,
+        covered_rows=ctx.conv.reduction.covered_rows,
+        section_tokens=dict(report.section_tokens) if report else {},
+        removed=dict(report.removed) if report else {},
         n_msgs=len(history),
         sys_preview=_extract_sys_preview(history),
         compress_count=compress_count,
@@ -260,7 +266,6 @@ def collect_context_state(
         partial_completions=_int_safe(ctx.stats, "stat_partial_completions", 0),
         token_is_exact=token_is_exact,
         token_estimate=token_estimate,
-        token_limit=ctx.cfg.llm.context_token_limit,
         tokenize_configured=bool(ctx.cfg.llm.tokenize_url),
         repo_status=format_repository_context_status(ctx),
         git_branch=repo_result.data["branch"]

@@ -103,10 +103,9 @@ class _FakeSQLiteHelper:
 
 def _cfg() -> AgentConfig:
     defaults: dict[str, Any] = {
-        "context_char_limit": 8000,
-        "context_compress_turns": 4,
+        "context_protected_tokens": 8000,
         "llm_retry_base_delay": 1.0,
-        "tool_result_max_llm_chars": 4000,
+        "tool_result_max_llm_tokens": 4000,
         "masked_fields": [],
         "allowed_tools": list(ALL_TOOL_NAMES),
         "tool_definitions": [],
@@ -118,7 +117,7 @@ def _cfg() -> AgentConfig:
         "approval_shell_safe_prefixes": [],
         "approval_resource_keys": {"path_keys": [], "branch_keys": []},
         "allowed_root": PERMISSIVE_ALLOWED_ROOT,
-        "tool_results_turn_max_chars": 0,
+        "tool_results_turn_max_tokens": 0,
         "memory_embed_url": "http://127.0.0.1:9999",
         **SHIPPED_DB_PATH_KEYS,
         "mcp_servers": {

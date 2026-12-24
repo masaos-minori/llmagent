@@ -12,7 +12,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from agent.context import ConversationState
-from agent.history import is_conversation_summary
+from agent.reduction_state import (
+    INTERRUPTED_TOOL_CALL_MARKER,
+    ReductionState,
+    decode_state,
+    is_conversation_row,
+    is_conversation_summary,
+    is_reduction_state_row,
+)
 from agent.services.exceptions import SessionNoMessagesError, SessionNotFoundError
 from agent.services.models import SessionRestoreResult
 
@@ -22,12 +29,6 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
 
 logger = logging.getLogger(__name__)
-
-# Identifiable signature written into tool-result rows synthesized at load
-# time for assistant tool_calls that were never answered (interrupted turn).
-INTERRUPTED_TOOL_CALL_MARKER = (
-    "[interrupted] tool call did not complete before session termination"
-)
 
 
 def _scan_tool_run(
@@ -111,30 +112,6 @@ def repair_orphan_tool_calls(
     return repaired
 
 
-def _restored_summary_msgs(
-    repaired: list[LLMMessage], session_id: int
-) -> list[LLMMessage]:
-    """Return the canonical summary row to re-insert after the prompt, or [].
-
-    Keeps the last summary-shaped row (the most recent compression) and warns
-    once when older extra summary rows are dropped (Plan: single-summary rule).
-    The row is rebuilt with only ``role``/``content`` so it carries no stored
-    markers (untrusted-restore).
-    """
-    summary_rows = [m for m in repaired if is_conversation_summary(m)]
-    if len(summary_rows) > 1:
-        logger.warning(
-            "Session %s dropped %d extra summary row(s); kept the most recent",
-            session_id,
-            len(summary_rows) - 1,
-        )
-    return (
-        [{"role": "system", "content": summary_rows[-1]["content"]}]
-        if summary_rows
-        else []
-    )
-
-
 @dataclass(frozen=True)
 class RestoredSessionState:
     """State rebuilt from a stored session, ready to be committed atomically.
@@ -144,6 +121,7 @@ class RestoredSessionState:
 
     result: SessionRestoreResult
     history: tuple[LLMMessage, ...]
+    reduction: ReductionState
 
 
 async def _validated_history(candidate: list[LLMMessage]) -> list[LLMMessage]:
@@ -170,16 +148,19 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
         raise SessionNoMessagesError(f"Session {session_id} has no messages.")
     # Pair orphaned tool_calls rows so the restored history is always well-formed.
     repaired = repair_orphan_tool_calls(messages, session_id)
-    candidate: list[LLMMessage] = repaired
+    # Summary and state rows describe the payload, not the conversation.
+    reduction = decode_state(repaired)
+    candidate = [
+        m
+        for m in repaired
+        if not (is_conversation_summary(m) or is_reduction_state_row(m))
+    ]
     if ctx.conv.system_prompt_content:
         system_msgs: list[LLMMessage] = cast(
             "list[LLMMessage]",
             [{"role": "system", "content": ctx.conv.system_prompt_content}],
         )
-        non_system = [m for m in repaired if m["role"] != "system"]
-        candidate = (
-            system_msgs + _restored_summary_msgs(repaired, session_id) + non_system
-        )
+        candidate = system_msgs + [m for m in candidate if is_conversation_row(m)]
     history = await _validated_history(candidate)
     logger.info("Session %s loaded: %s messages", session_id, len(messages))
     result = SessionRestoreResult(
@@ -189,4 +170,6 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
         dropped=len(candidate) - len(history),
         restored=len(history),
     )
-    return RestoredSessionState(result=result, history=tuple(history))
+    return RestoredSessionState(
+        result=result, history=tuple(history), reduction=reduction
+    )

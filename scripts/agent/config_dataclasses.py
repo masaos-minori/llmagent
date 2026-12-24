@@ -56,7 +56,10 @@ from agent.services.config_validators import (
     validate_llm_budget_warn_ratio as _v_llm_bwr,
 )
 from agent.services.config_validators import (
-    validate_llm_context_char_limit as _v_llm_ccl,
+    validate_llm_context_protected_tokens as _v_llm_cpt,
+)
+from agent.services.config_validators import (
+    validate_llm_context_watermarks as _v_llm_wm,
 )
 from agent.services.config_validators import (
     validate_llm_context_window_tokens as _v_llm_cwt,
@@ -167,16 +170,16 @@ class LLMConfig:
     llm_stream_retry_on_heartbeat_timeout: bool = True
     llm_stream_retry_on_malformed_chunk: bool = False
     tokenize_url: str = ""
-    context_token_limit: int = 0
     # Budget model inputs. None is the automatic-value marker, meaning "derive from
     # the window"; a configured value is validated as positive by the validators.
-    # The zero-as-disabled meaning of context_token_limit is not reused here.
     llm_context_window_tokens: int | None = None
     llm_response_reserve_tokens: int | None = None
     llm_safety_margin_tokens: int | None = None
-    context_char_limit: int = 8000
-    context_compress_turns: int = 4
-    history_protect_turns: int = 2
+    # Reduction of the payload (ADR-021): it starts above the high watermark and
+    # stops at the low one, both fractions of the variable token budget.
+    context_high_watermark: float = 0.8
+    context_low_watermark: float = 0.6
+    context_protected_tokens: int = 4000
     budget_warn_ratio: float = 0.8
     # Compression LLM parameters (mirrors title_llm_* pattern, no validators per repo convention)
     llm_compress_temperature: float = 0.3
@@ -184,7 +187,8 @@ class LLMConfig:
 
     def __post_init__(self) -> None:
         """Validate LLM configuration fields after initialization."""
-        _v_llm_ccl(self)
+        _v_llm_wm(self)
+        _v_llm_cpt(self)
         _v_llm_bwr(self)
         _v_llm_rbd(self)
         _v_llm_temp(self)
@@ -236,10 +240,10 @@ class ToolConfig:
         default_factory=lambda: list(_DEFAULT_PLAN_BLOCKED_TOOLS),
     )
     max_tool_turns: int = 5
-    # Max chars of a tool result injected into LLM context
-    tool_result_max_llm_chars: int = 8000
-    # Max total chars of all tool results within one turn
-    tool_results_turn_max_chars: int = 50000
+    # Max tokens of a tool result injected into LLM context
+    tool_result_max_llm_tokens: int = 2000
+    # Max total tokens of all tool results within one turn
+    tool_results_turn_max_tokens: int = 12000
     # Exposure contract is mode-dependent (tool_policy_mode): empty is valid and
     # non-denying in discovered, but fatal in explicit_allowlist. Non-empty limits
     # visibility to the listed tools in both modes.
@@ -350,6 +354,8 @@ class RepositoryContextConfig:
     )
     repository_context_max_files: int = 0
     repository_context_max_total_chars: int = 0
+    # Token budget of the sections selected for one turn; 0 selects none.
+    repository_context_max_tokens: int = 4000
     # The only approved behavior is the atomic candidate-snapshot model (ADR-008)
     repository_context_reload_behavior: str = "atomic_candidate"
 

@@ -3,7 +3,7 @@
 Per-turn repository reference injection: `build_repository_reference` in
 `agent/repository_reference.py`, reached through the manager's injection hook
 (REQ-003, REQ-005). The first turn builds the snapshot, the per-turn counters are recorded on
-the copy the selector returns, and injected content does not accumulate in history.
+the copy the selector returns, and selected sections do not accumulate across turns.
 
 The caller measures each candidate section once with the exact tokenizer and hands the
 selection stage a read-only lookup (REQ-001), so a turn with an available tokenizer decides
@@ -35,7 +35,6 @@ from agent.repository_context import (
     SnapshotSection,
     SnapshotSourceEntry,
 )
-from shared.types import LLMMessage
 
 from tests.agent._state_manager_stubs import (
     StubCtx,
@@ -70,7 +69,7 @@ class TestRepositoryReferenceInjection:
         assert stored.candidate_count == 1
         assert stored.selected_count == 0
         assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
-        assert ctx.conv.history == []
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_counters_are_recorded_on_the_copy_not_the_held_snapshot(
@@ -134,7 +133,7 @@ class TestRepositoryReferenceInjection:
         assert held.candidate_count == 0
         assert held.selected_count == 0
         assert held.exclusion_reasons == ()
-        assert ctx.conv.history == []
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_nothing_accumulates_across_turns_while_the_fill_fails_closed(
@@ -150,7 +149,7 @@ class TestRepositoryReferenceInjection:
             manager.clear_previous_turn_ephemeral_messages()
             await manager.handle_memory_injection("reference term alpha")
 
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
         assert ctx.services.repository_context.selected_count == 0
         assert ctx.services.repository_context.candidate_count == 1
 
@@ -162,19 +161,19 @@ class TestRepositoryReferenceInjection:
         ):
             await make_manager(ctx).handle_memory_injection("reference term alpha")
         assert ctx.services.repository_context is None
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_unconfigured_budget_appends_nothing(self, tmp_path) -> None:
         cfg = make_config("docs/note.md")
-        cfg.llm.context_token_limit = 0
+        cfg.repository_context.repository_context_max_tokens = 0
         ctx = StubCtx(cfg)
         with patch(
             "agent.repository_reference.resolve_repo_root", return_value=tmp_path
         ):
             await make_manager(ctx).handle_memory_injection("reference term alpha")
         assert ctx.services.repository_context is None
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_rejected_candidate_appends_nothing(self, tmp_path) -> None:
@@ -186,7 +185,7 @@ class TestRepositoryReferenceInjection:
         ):
             await make_manager(ctx).handle_memory_injection("reference term alpha")
         assert ctx.services.repository_context is None
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
 
 class TestCallerSupplyPath:
@@ -221,7 +220,7 @@ class TestCallerSupplyPath:
         assert stored.candidate_count == 1
         assert stored.selected_count == 1
         assert stored.exclusion_reasons == ("no-match:2",)
-        assert len(ctx.conv.history) == 1
+        assert len(ctx.turn.reference_sections) == 1
 
     @pytest.mark.asyncio
     async def test_the_stage_decides_on_the_measured_count_not_an_estimate(
@@ -252,7 +251,7 @@ class TestCallerSupplyPath:
         assert stored.candidate_count == 1
         assert stored.selected_count == 0
         assert stored.exclusion_reasons == ("no-match:2", "budget:1")
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_empty_tokenize_url_requests_nothing_and_fails_closed(
@@ -273,7 +272,7 @@ class TestCallerSupplyPath:
         assert stub.contents == []
         stored = ctx.services.repository_context
         assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_unavailable_client_requests_nothing_and_fails_closed(
@@ -299,7 +298,7 @@ class TestCallerSupplyPath:
         assert stub.contents == []
         stored = ctx.services.repository_context
         assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
     async def test_raising_tokenizer_fails_closed_and_appends_nothing(
@@ -327,10 +326,10 @@ class TestCallerSupplyPath:
         assert stub.contents == [stored.sections[0].content]
         assert stored.selected_count == 0
         assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
-        assert len(ctx.conv.history) == 0
+        assert ctx.turn.reference_sections == []
 
     @pytest.mark.asyncio
-    async def test_appended_block_shape_and_no_accumulation(self, tmp_path) -> None:
+    async def test_section_shape_and_no_accumulation(self, tmp_path) -> None:
         write_sections(tmp_path)
         ctx = StubCtx(
             make_config(
@@ -338,36 +337,24 @@ class TestCallerSupplyPath:
             ),
             http=object(),
         )
-        stub = TokenizerStub()
-        appended: list[tuple[LLMMessage, str]] = []
-        original = ctx.conv.append_message
-
-        async def record(msg: LLMMessage, *, source: str = "") -> None:
-            appended.append((msg, source))
-            await original(msg, source=source)
-
-        ctx.conv.append_message = record
         manager = make_manager(ctx)
         with (
             patch(
                 "agent.repository_reference.resolve_repo_root",
                 return_value=tmp_path,
             ),
-            patch("agent.repository_reference.get_exact_token_count", stub),
+            patch("agent.repository_reference.get_exact_token_count", TokenizerStub()),
         ):
             await manager.handle_memory_injection(self._QUERY)
-            assert len(appended) == 1
-            msg, source = appended[0]
-            assert msg["role"] == "system"
-            assert source == "memory_injection"
-            assert msg["content"].startswith(BLOCK_START)
-            # The previous turn's injected block is cleared before the next turn, so the
-            # second turn appends one block rather than two.
+            (section,) = ctx.turn.reference_sections
+            assert section.startswith(BLOCK_START)
+            # The previous turn's sections are cleared before the next turn.
             manager.clear_previous_turn_ephemeral_messages()
+            assert ctx.turn.reference_sections == []
             await manager.handle_memory_injection(self._QUERY)
 
-        assert len(appended) == 2
-        assert len(ctx.conv.history) == 1
+        assert len(ctx.turn.reference_sections) == 1
+        assert ctx.conv.history == []
 
     @pytest.mark.asyncio
     async def test_one_turn_records_counters_on_the_copy_it_returns(self) -> None:
@@ -437,6 +424,6 @@ class TestCallerSupplyPath:
         assert held.exclusion_reasons == ()
         # The turn's payload carries the framed section, so the block keeps the framing
         # boundary markers on the caller path.
-        assert len(ctx.conv.history) == 1
-        assert ctx.conv.history[0]["content"].startswith(BLOCK_START)
-        assert ctx.conv.history[0]["content"].endswith(BLOCK_END)
+        assert len(ctx.turn.reference_sections) == 1
+        assert ctx.turn.reference_sections[0].startswith(BLOCK_START)
+        assert ctx.turn.reference_sections[0].endswith(BLOCK_END)

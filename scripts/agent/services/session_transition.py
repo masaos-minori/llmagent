@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from agent.diagnostic_store import DiagnosticStore
+from agent.reduction_state import ReductionState
 from agent.services.session_restore import RestoredSessionState, restore_session
 from agent.session_lifecycle import refresh_session_correlation, reset_session_stats
 from agent.session_persister import LogWarningSink, SessionPersister, WarningSink
@@ -51,6 +52,7 @@ class SessionTransitionSnapshot:
     session_id: int | None
     generation: int
     history: tuple[LLMMessage, ...]
+    reduction: ReductionState
     stats: RuntimeStats
 
 
@@ -61,6 +63,7 @@ def _capture(ctx: AgentContext) -> SessionTransitionSnapshot:
         session_id=session_id,
         generation=ctx.session.generation,
         history=tuple(copy.deepcopy(m) for m in ctx.conv.history),
+        reduction=ctx.conv.reduction,
         stats=copy.deepcopy(ctx.stats),
     )
 
@@ -177,6 +180,8 @@ class SessionTransitionService:
         ctx = self._ctx
         ctx.session.switch_session(session_id)
         await ctx.conv.restore_messages(list(state.history))
+        ctx.conv.reduction = state.reduction
+        ctx.conv.last_assembly = None
         _refresh_correlation(ctx)
         reset_session_stats(ctx)
 
@@ -184,6 +189,8 @@ class SessionTransitionService:
         """Apply the empty-history state for ``/clear new`` (new session already set)."""
         ctx = self._ctx
         await ctx.conv.restore_messages(list(ctx.conv.history[:1]))
+        ctx.conv.reduction = ReductionState()
+        ctx.conv.last_assembly = None
         _refresh_correlation(ctx)
         reset_session_stats(ctx)
 
@@ -192,6 +199,7 @@ class SessionTransitionService:
         ctx = self._ctx
         try:
             await ctx.conv.restore_messages(list(snapshot.history))
+            ctx.conv.reduction = snapshot.reduction
             ctx.session.restore_identity(snapshot.session_id, snapshot.generation)
             for field in dataclasses.fields(snapshot.stats):
                 setattr(ctx.stats, field.name, getattr(snapshot.stats, field.name))

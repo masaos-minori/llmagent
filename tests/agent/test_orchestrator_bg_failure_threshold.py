@@ -22,7 +22,7 @@ from agent.services.models import SessionTarget
 def _make_ctx() -> MagicMock:
     ctx = MagicMock()
     ctx.cfg.tool.max_tool_turns = 3
-    ctx.cfg.llm.context_char_limit = 0
+    ctx.cfg.llm.context_protected_tokens = 0
     ctx.cfg.llm.context_token_limit = 0
     ctx.cfg.llm.budget_warn_ratio = 0.8
     ctx.cfg.tool.tool_definitions = []

@@ -265,6 +265,48 @@ entries:
   name: AgentContext
   signature: class AgentContext
   summary: Mutable runtime state shared between AgentREPL and CommandRegistry.
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: SummaryStep
+  signature: class SummaryStep
+  summary: What the caller can still do about a summary.
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: TokenCounter
+  signature: class TokenCounter
+  summary: 'Exact token counts: of one whole request, and of a list of messages.'
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: AssemblyLimits
+  signature: class AssemblyLimits
+  summary: Token budget of one call.
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: AssemblyInputs
+  signature: class AssemblyInputs
+  summary: Everything a payload is built from.
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: AssemblyReport
+  signature: class AssemblyReport
+  summary: Token counts per section and removals per stage; holds no content.
+- file: scripts/agent/context_assembly.py
+  kind: class
+  name: AssemblyResult
+  signature: class AssemblyResult
+  summary: The payload, the state it was built with, and what the caller must do next.
+- file: scripts/agent/context_assembly.py
+  kind: async function
+  name: compactable_rows
+  signature: async def compactable_rows(history, state, protected_tokens, counter)
+    -> list[LLMMessage]
+  summary: Return the rows ``/compact`` moves into the summary, between turns.
+- file: scripts/agent/context_assembly.py
+  kind: async function
+  name: assemble_context
+  signature: async def assemble_context(inputs, limits, counter, summary_step) ->
+    AssemblyResult
+  summary: Build one payload, reducing its variable content between the watermarks.
 - file: scripts/agent/context_budget.py
   kind: class
   name: BudgetCategory
@@ -302,6 +344,22 @@ entries:
   name: check_final_payload_budget
   signature: async def check_final_payload_budget(ctx, history, tool_defs) -> None
   summary: Raise the typed error when the payload about to be sent does not fit.
+- file: scripts/agent/context_payload.py
+  kind: function
+  name: token_counter
+  signature: def token_counter(ctx) -> TokenCounter
+  summary: Return the exact counter of this deployment's tokenizer.
+- file: scripts/agent/context_payload.py
+  kind: async function
+  name: build_payload
+  signature: async def build_payload(ctx, tool_defs, *, boundary, control_entry) ->
+    list[LLMMessage]
+  summary: Return the messages to send, storing any reduction made on the way.
+- file: scripts/agent/context_payload.py
+  kind: async function
+  name: compact
+  signature: async def compact(ctx, boundary) -> int
+  summary: Move every unprotected earlier turn into the summary; return the row count.
 - file: scripts/agent/conversation_state_manager.py
   kind: class
   name: ConversationStateManager
@@ -323,35 +381,25 @@ entries:
   signature: def build_agent_context(ctx, view, *, on_client_created) -> None
   summary: Inject all services into ctx.services.
 - file: scripts/agent/history.py
-  kind: function
-  name: is_conversation_summary
-  signature: def is_conversation_summary(message) -> bool
-  summary: Return True when *message* is a canonical conversation-summary row.
-- file: scripts/agent/history.py
   kind: class
   name: HistoryCompressionError
   signature: class HistoryCompressionError
   summary: Raised when LLM-based history compression fails.
 - file: scripts/agent/history.py
   kind: class
-  name: CompressResult
-  signature: class CompressResult
-  summary: Metadata returned by compress() and force_compress().
-- file: scripts/agent/history.py
-  kind: class
   name: HistoryManager
   signature: class HistoryManager
-  summary: Manages conversation history size via LLM-based compression.
+  summary: Produces the conversation summary and measures history size.
 - file: scripts/agent/history_selection_policy.py
-  kind: class
-  name: SelectionResult
-  signature: class SelectionResult
-  summary: Typed result of select_turns_to_compress().
+  kind: function
+  name: group_turn_messages
+  signature: def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]
+  summary: Split turn messages into chronological turn units.
 - file: scripts/agent/history_selection_policy.py
-  kind: class
-  name: HistorySelectionPolicy
-  signature: class HistorySelectionPolicy
-  summary: Determines which messages to compress based on importance scoring.
+  kind: function
+  name: reducible_units
+  signature: def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]
+  summary: Units older than the protected tail, stopping at a pinned message.
 - file: scripts/agent/http_lifecycle.py
   kind: class
   name: HttpServerLifecycleManager
@@ -598,6 +646,56 @@ entries:
   name: load_prompt_source
   signature: def load_prompt_source(path) -> PromptSource
   summary: Load and validate the single prompt source.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: is_conversation_summary
+  signature: def is_conversation_summary(message) -> bool
+  summary: Return True when *message* is a canonical conversation-summary row.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: is_reduction_state_row
+  signature: def is_reduction_state_row(message) -> bool
+  summary: Return True when *message* is a stored reduction-state row.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: is_conversation_row
+  signature: def is_conversation_row(message) -> bool
+  summary: Return True for a user, assistant, or tool message.
+- file: scripts/agent/reduction_state.py
+  kind: class
+  name: ReductionState
+  signature: class ReductionState
+  summary: What the payload omits from the conversation held in memory.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: summary_content
+  signature: def summary_content(text) -> str
+  summary: Return the content of the summary row for the summary *text*.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: encode_state_row
+  signature: def encode_state_row(state) -> LLMMessage
+  summary: Return the state row for *state*, with counts relative to the stored session.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: rows_to_persist
+  signature: def rows_to_persist(before, after) -> list[LLMMessage]
+  summary: Return the rows to append so that the stored state becomes *after*.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: decode_state
+  signature: def decode_state(rows) -> ReductionState
+  summary: Rebuild the state from the stored rows of a session.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: covered_length
+  signature: def covered_length(rows, covered_rows) -> int
+  summary: Return how many of the conversation *rows* the covered count spans.
+- file: scripts/agent/reduction_state.py
+  kind: function
+  name: stored_row_count
+  signature: def stored_row_count(rows) -> int
+  summary: Count the conversation *rows* that are stored in the database.
 - file: scripts/agent/repl.py
   kind: function
   name: builtin_command_names
@@ -749,8 +847,8 @@ entries:
 - file: scripts/agent/repository_reference.py
   kind: async function
   name: build_repository_reference
-  signature: async def build_repository_reference(ctx, line) -> str | None
-  summary: Return the framed Repository Context reference block for this turn.
+  signature: async def build_repository_reference(ctx, line) -> list[str]
+  summary: Return the framed Repository Context sections for this turn, best first.
 - file: scripts/agent/resource_shutdown_coordinator.py
   kind: class
   name: ResourceShutdownCoordinator
@@ -884,9 +982,14 @@ entries:
   summary: Propagates config changes to live service instances.
 - file: scripts/agent/services/config_validators.py
   kind: function
-  name: validate_llm_context_char_limit
-  signature: def validate_llm_context_char_limit(cfg) -> None
-  summary: Validate that context_char_limit is a non-negative int.
+  name: validate_llm_context_watermarks
+  signature: def validate_llm_context_watermarks(cfg) -> None
+  summary: Validate 0 < context_low_watermark < context_high_watermark <= 1.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_llm_context_protected_tokens
+  signature: def validate_llm_context_protected_tokens(cfg) -> None
+  summary: Validate that context_protected_tokens is a non-negative int.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_llm_budget_warn_ratio
@@ -1081,29 +1184,19 @@ entries:
   summary: Validate that http_timeout is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
-  name: validate_llm_context_token_limit
-  signature: def validate_llm_context_token_limit(cfg) -> None
-  summary: Validate that context_token_limit is a non-negative int.
-- file: scripts/agent/services/config_validators.py
-  kind: function
   name: validate_tool_max_tool_turns
   signature: def validate_tool_max_tool_turns(cfg) -> None
   summary: Validate that max_tool_turns is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
-  name: validate_tool_result_max_llm_chars
-  signature: def validate_tool_result_max_llm_chars(cfg) -> None
-  summary: Validate that tool_result_max_llm_chars is positive.
+  name: validate_tool_result_max_llm_tokens
+  signature: def validate_tool_result_max_llm_tokens(cfg) -> None
+  summary: Validate that tool_result_max_llm_tokens is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_llm_url
   signature: def validate_llm_url(cfg) -> None
   summary: Validate that llm_url is a string (an empty value means no LLM endpoint).
-- file: scripts/agent/services/config_validators.py
-  kind: function
-  name: validate_context_compress_turns
-  signature: def validate_context_compress_turns(cfg) -> None
-  summary: Validate that context_compress_turns is an int.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_llm_stream_retry_on_heartbeat_timeout
@@ -1198,6 +1291,11 @@ entries:
   name: validate_repository_context_max_total_chars
   signature: def validate_repository_context_max_total_chars(cfg) -> None
   summary: Validate that repository_context_max_total_chars is a non-negative int.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_max_tokens
+  signature: def validate_repository_context_max_tokens(cfg) -> None
+  summary: Validate that repository_context_max_tokens is a non-negative int.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_repository_context_reload_behavior

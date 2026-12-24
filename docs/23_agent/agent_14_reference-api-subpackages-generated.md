@@ -89,7 +89,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `prepare_validated_section` | `def prepare_validated_section(ctx, section_path, candidate_section, extra_changed_fields) -> SectionCandidate \| None` | Diff one hot-reloadable section of the typed candidate against the live section and run its validators. |
 |  | `apply_validated_section` | `def apply_validated_section(ctx, candidate) -> UndoToken` | Commit a prepared validated-section candidate onto ctx.cfg. |
 | `scripts/agent/services/config_service_sync.py` | `ServiceSyncer` | `class ServiceSyncer` | Propagates config changes to live service instances. |
-| `scripts/agent/services/config_validators.py` | `validate_llm_context_char_limit` | `def validate_llm_context_char_limit(cfg) -> None` | Validate that context_char_limit is a non-negative int. |
+| `scripts/agent/services/config_validators.py` | `validate_llm_context_watermarks` | `def validate_llm_context_watermarks(cfg) -> None` | Validate 0 < context_low_watermark < context_high_watermark <= 1. |
+|  | `validate_llm_context_protected_tokens` | `def validate_llm_context_protected_tokens(cfg) -> None` | Validate that context_protected_tokens is a non-negative int. |
 |  | `validate_llm_budget_warn_ratio` | `def validate_llm_budget_warn_ratio(cfg) -> None` | Validate that budget_warn_ratio is in (0.0, 1.0]. |
 |  | `validate_llm_retry_base_delay` | `def validate_llm_retry_base_delay(cfg) -> None` | Validate that llm_retry_base_delay is positive. |
 |  | `validate_llm_temperature` | `def validate_llm_temperature(cfg) -> None` | Validate that llm_temperature is in [0.0, LLM_TEMPERATURE_MAX]. |
@@ -128,11 +129,9 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_diagnostics_sensitive_fields` | `def validate_diagnostics_sensitive_fields(cfg) -> None` | Validate sensitive_fields is a frozenset of strings. |
 |  | `validate_allowed_root` | `def validate_allowed_root(cfg) -> None` | Validate that allowed_root is a non-empty absolute path. |
 |  | `validate_llm_http_timeout` | `def validate_llm_http_timeout(cfg) -> None` | Validate that http_timeout is positive. |
-|  | `validate_llm_context_token_limit` | `def validate_llm_context_token_limit(cfg) -> None` | Validate that context_token_limit is a non-negative int. |
 |  | `validate_tool_max_tool_turns` | `def validate_tool_max_tool_turns(cfg) -> None` | Validate that max_tool_turns is positive. |
-|  | `validate_tool_result_max_llm_chars` | `def validate_tool_result_max_llm_chars(cfg) -> None` | Validate that tool_result_max_llm_chars is positive. |
+|  | `validate_tool_result_max_llm_tokens` | `def validate_tool_result_max_llm_tokens(cfg) -> None` | Validate that tool_result_max_llm_tokens is positive. |
 |  | `validate_llm_url` | `def validate_llm_url(cfg) -> None` | Validate that llm_url is a string (an empty value means no LLM endpoint). |
-|  | `validate_context_compress_turns` | `def validate_context_compress_turns(cfg) -> None` | Validate that context_compress_turns is an int. |
 |  | `validate_llm_stream_retry_on_heartbeat_timeout` | `def validate_llm_stream_retry_on_heartbeat_timeout(cfg) -> None` | Validate that llm_stream_retry_on_heartbeat_timeout is a bool. |
 |  | `validate_llm_stream_retry_on_malformed_chunk` | `def validate_llm_stream_retry_on_malformed_chunk(cfg) -> None` | Validate that llm_stream_retry_on_malformed_chunk is a bool. |
 |  | `validate_serial_tool_calls` | `def validate_serial_tool_calls(cfg) -> None` | Validate that serial_tool_calls is a bool. |
@@ -151,6 +150,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_repository_context_sources` | `def validate_repository_context_sources(cfg) -> None` | Validate the source list: entry shape, path, authority, and duplicates. |
 |  | `validate_repository_context_max_files` | `def validate_repository_context_max_files(cfg) -> None` | Validate that repository_context_max_files is a non-negative int. |
 |  | `validate_repository_context_max_total_chars` | `def validate_repository_context_max_total_chars(cfg) -> None` | Validate that repository_context_max_total_chars is a non-negative int. |
+|  | `validate_repository_context_max_tokens` | `def validate_repository_context_max_tokens(cfg) -> None` | Validate that repository_context_max_tokens is a non-negative int. |
 |  | `validate_repository_context_reload_behavior` | `def validate_repository_context_reload_behavior(cfg) -> None` | Validate that repository_context_reload_behavior is the approved value. |
 |  | `validate_capacity_thresholds` | `def validate_capacity_thresholds(cfg) -> None` | Validate that every configured capacity pair follows the severity direction. |
 | `scripts/agent/services/context_view.py` | `budget_breakdown` | `def budget_breakdown(messages) -> ContextBudget` | Compute per-category character counts (system / history / tool_messages). |

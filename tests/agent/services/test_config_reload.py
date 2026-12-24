@@ -989,24 +989,26 @@ class TestApprovalGitopsPushBlocked:
         with pytest.raises(ConfigReloadValidationError):
             svc.apply_config(req)  # type: ignore[attr-defined]
 
-    def test_invalid_tool_result_max_llm_chars_raises(self, svc: object) -> None:
+    def test_invalid_tool_result_max_llm_tokens_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
         from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(rag_tool={"tool_result_max_llm_chars": 0})
+        req = ConfigReloadRequest(rag_tool={"tool_result_max_llm_tokens": 0})
         with pytest.raises(ConfigReloadValidationError):
             svc.apply_config(req)  # type: ignore[attr-defined]
 
-    def test_startup_only_context_token_limit_is_not_applied(self, svc: object) -> None:
+    def test_startup_only_context_protected_tokens_is_not_applied(
+        self, svc: object
+    ) -> None:
         """A startup-only field is validated by the candidate build but never applied:
         reload reports it as pending and leaves the live value alone (REQ-003)."""
         from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(llm={"context_token_limit": 5000})
+        req = ConfigReloadRequest(llm={"context_protected_tokens": 5000})
         result = svc.apply_config(req)  # type: ignore[attr-defined]
-        assert "context_token_limit" in result.startup_only
+        assert "context_protected_tokens" in result.startup_only
         assert "llm" not in result.applied
-        assert svc._ctx.cfg.llm.context_token_limit != 5000  # type: ignore[attr-defined]
+        assert svc._ctx.cfg.llm.context_protected_tokens != 5000  # type: ignore[attr-defined]
 
 
 class TestRegistryFieldClassification:
@@ -1022,9 +1024,9 @@ class TestRegistryFieldClassification:
         ]
         expected = {
             "http_timeout",
-            "context_token_limit",
-            "context_char_limit",
-            "context_compress_turns",
+            "context_protected_tokens",
+            "context_high_watermark",
+            "context_low_watermark",
             "llm_temperature",
             "llm_max_tokens",
             "llm_url",
@@ -1052,7 +1054,7 @@ class TestRegistryFieldClassification:
         ]
         expected = {
             "max_tool_turns",
-            "tool_result_max_llm_chars",
+            "tool_result_max_llm_tokens",
             "serial_tool_calls",
             "plan_blocked_tools",
             "allowed_tools",
@@ -1118,6 +1120,7 @@ class TestRegistryFieldClassification:
             "repository_context_sources",
             "repository_context_max_files",
             "repository_context_max_total_chars",
+            "repository_context_max_tokens",
             "repository_context_reload_behavior",
         }
         assert set(repo_fields) == expected
@@ -1132,6 +1135,7 @@ class TestRegistryFieldClassification:
             "repository_context_sources",
             "repository_context_max_files",
             "repository_context_max_total_chars",
+            "repository_context_max_tokens",
             "repository_context_reload_behavior",
         }
 
@@ -1248,9 +1252,9 @@ class TestConfigFieldRegistrySectionCategorization:
             for entry in startup_only_for(section)
         }
         assert pending == {
-            "context_token_limit",
-            "context_char_limit",
-            "context_compress_turns",
+            "context_protected_tokens",
+            "context_high_watermark",
+            "context_low_watermark",
             "gitops_push_blocked",
             "approval_medium_preview_fallback",
             "use_memory_layer",

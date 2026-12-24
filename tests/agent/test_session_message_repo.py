@@ -353,154 +353,7 @@ class TestNoneContentNormalization:
         assert msgs[1]["content"] == "Hello"
 
 
-class TestReplaceMessages:
-    """Tests for SessionMessageRepository.replace_messages()."""
-
-    def test_replace_messages_clears_existing_rows(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        repo.save(1, "user", "old")
-        assert len(_msgs(repo.fetch_messages(1))) == 1
-        repo.replace_messages(1, [{"role": "assistant", "content": "new"}])
-        msgs = _msgs(repo.fetch_messages(1))
-        assert len(msgs) == 1
-        assert msgs[0]["content"] == "new"
-
-    def test_replace_messages_inserts_compressed_set(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        msgs_in = [
-            {"role": "system", "content": "summary"},
-            {"role": "user", "content": "user msg"},
-            {"role": "assistant", "content": "assistant msg"},
-        ]
-        repo.replace_messages(1, msgs_in)
-        assert len(_msgs(repo.fetch_messages(1))) == 3
-
-    def test_replace_messages_with_summary_message(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        repo.replace_messages(
-            1, [{"role": "system", "content": "[Conversation summary]"}]
-        )
-        msgs = _msgs(repo.fetch_messages(1))
-        assert len(msgs) == 1
-        assert msgs[0]["role"] == "system"
-        assert "[Conversation summary]" in msgs[0]["content"]
-
-    def test_replace_messages_with_tool_calls(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """replace_messages() correctly serializes tool_calls."""
-        msgs = [
-            {
-                "role": "assistant",
-                "content": "",
-                "tool_calls": [{"id": "call_1", "type": "function"}],
-            }
-        ]
-        repo.replace_messages(1, msgs)
-        rows = _msgs(repo.fetch_messages(1))
-        assert len(rows) == 1
-        assert rows[0]["tool_calls"] == [{"id": "call_1", "type": "function"}]
-
-    def test_replace_messages_empty_list_skips(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """replace_messages() with empty list does nothing."""
-        repo.save(1, "user", "existing")
-        assert len(_msgs(repo.fetch_messages(1))) == 1
-        repo.replace_messages(1, [])
-        assert len(_msgs(repo.fetch_messages(1))) == 1
-
-    def test_replace_messages_deletes_all_then_inserts(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """replace_messages() fully replaces all messages — old rows are gone."""
-        repo.save(1, "user", "old1")
-        repo.save(1, "assistant", "old2")
-        repo.save(1, "tool", "old3", tool_call_id="call_1")
-        assert len(_msgs(repo.fetch_messages(1))) == 3
-        new_msgs = [
-            {"role": "system", "content": "[Conversation summary]"},
-            {"role": "user", "content": "new user"},
-        ]
-        repo.replace_messages(1, new_msgs)
-        rows = _msgs(repo.fetch_messages(1))
-        assert len(rows) == 2
-        assert rows[0]["content"] == "[Conversation summary]"
-        assert rows[1]["content"] == "new user"
-
-    def test_replace_messages_skips_ephemeral_system_rows(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """AC-5: rows marked _memory_injected or _ephemeral are not persisted."""
-        messages_in = [
-            {"role": "user", "content": "keep me"},
-            {
-                "role": "system",
-                "content": "[Conversation summary]\nm",
-                "_memory_injected": True,
-            },
-            {"role": "system", "content": "hint", "_ephemeral": {"memory": True}},
-        ]
-        repo.replace_messages(1, messages_in)
-        msgs = _msgs(repo.fetch_messages(1))
-        assert len(msgs) == 1
-        assert msgs[0]["content"] == "keep me"
-
-    def test_replace_messages_skips_a_row_with_a_falsy_ephemeral_flag(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """Key presence decides: a falsy flag value is still ephemeral."""
-        repo.replace_messages(
-            1,
-            [
-                {"role": "user", "content": "keep me"},
-                {"role": "system", "content": "mem", "_memory_injected": False},
-                {"role": "system", "content": "hint", "_ephemeral": False},
-            ],
-        )
-
-        msgs = _msgs(repo.fetch_messages(1))
-        assert [m["content"] for m in msgs] == ["keep me"]
-
-    def test_replace_messages_all_ephemeral_persists_nothing(self) -> None:
-        """REQ-004: an all-ephemeral input persists nothing and returns None."""
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, 'user', 'old')"
-        )
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            result = r.replace_messages(
-                1,
-                [
-                    {"role": "system", "content": "mem", "_memory_injected": True},
-                    {
-                        "role": "system",
-                        "content": "hint",
-                        "_ephemeral": {"memory": True},
-                    },
-                ],
-            )
-            assert result is None
-            # nothing persisted: the transaction never ran, existing rows intact
-            rows = conn.execute(
-                "SELECT content FROM messages WHERE session_id = 1"
-            ).fetchall()
-            assert [r0[0] for r0 in rows] == ["old"]
-
+class TestStoredUndoFloor:
     def test_load_ignores_a_stored_undo_floor_value(self) -> None:
         import sqlite3
         from unittest.mock import patch
@@ -515,7 +368,7 @@ class TestReplaceMessages:
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
             r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            r.replace_messages(1, [{"role": "user", "content": "u"}])
+            r.save(1, "user", "u")
             conn.execute("UPDATE sessions SET undo_floor_message_id = 1")
             messages, found = r.fetch_messages(1)
             assert found is True
@@ -650,151 +503,6 @@ class TestDeleteMessagesFrom:
         assert repo.delete_messages_from(None, 1) == 0
 
 
-class TestCaptureAndRestoreImage:
-    """capture_session_image / restore_session_image unit tests (Row 01)."""
-
-    def test_capture_returns_rows_with_message_id_and_created_at(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        repo, conn, _state = grouped_repo
-        repo.save_phase_grouped(
-            1,
-            [
-                ("user", "a", None, None),
-                ("assistant", "b", None, None),
-                ("tool", "c", None, "x"),
-            ],
-        )
-        rows = repo.capture_session_image(1)
-        stored = conn.execute(
-            "SELECT message_id, created_at FROM messages ORDER BY message_id"
-        ).fetchall()
-        # The capture carries message_id (index 0) and created_at (index 5)
-        # verbatim, not only the role/content/tool fields (REQ-001, AC-1).
-        assert [(row[0], row[5]) for row in rows] == stored
-
-    def test_capture_works_when_sessions_row_is_missing(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        # Malformed state via the fixture's raw connection (FK pragma off):
-        # message rows exist but the parent sessions row is deleted.
-        repo, conn, _state = grouped_repo
-        repo.save_phase_grouped(1, [("user", "a", None, None)])
-        conn.execute("DELETE FROM sessions WHERE session_id = 1")
-        conn.commit()
-
-        rows = repo.capture_session_image(1)
-
-        # Same row content as the row-present lock, no exception (REQ-003, AC-1).
-        assert (
-            rows
-            == conn.execute(
-                "SELECT message_id, role, content, tool_calls, tool_call_id, created_at"
-                " FROM messages ORDER BY message_id"
-            ).fetchall()
-        )
-
-    def test_restore_keeps_only_rows_at_or_below_marker(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        repo, conn, _state = grouped_repo
-        repo.save_phase_grouped(
-            1,
-            [
-                ("user", "m1", None, None),
-                ("assistant", "m2", None, None),
-                ("user", "m3", None, None),
-                ("assistant", "m4", None, None),
-                ("user", "m5", None, None),
-                ("assistant", "m6", None, None),
-            ],
-        )
-        image = repo.capture_session_image(1)
-        # Simulate a compression rewrite: all rows cleared, new summary above
-        # the marker (AUTOINCREMENT advances to id 7).
-        conn.execute("DELETE FROM messages WHERE session_id = 1")
-        conn.execute(
-            "INSERT INTO messages (message_id, session_id, role, content)"
-            " VALUES (7, 1, 'assistant', 'summary')"
-        )
-        conn.commit()
-
-        repo.restore_session_image(1, image, 6)
-
-        ids = [
-            row[0]
-            for row in conn.execute(
-                "SELECT message_id FROM messages WHERE session_id = 1"
-                " ORDER BY message_id"
-            ).fetchall()
-        ]
-        assert ids == [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-        ]  # id 7 gone: above the marker, not in the image
-
-    def test_restore_preserves_original_created_at(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        repo, conn, _state = grouped_repo
-        repo.save_phase_grouped(
-            1,
-            [
-                ("user", "a", None, None),
-                ("assistant", "b", None, None),
-                ("tool", "c", None, "x"),
-            ],
-        )
-        image = repo.capture_session_image(1)
-        original_created_at = image[0][5]
-        # Mutate the live row after the capture.
-        conn.execute(
-            "UPDATE messages SET created_at = '2000-01-01T00:00:00Z' WHERE message_id = 1"
-        )
-        conn.commit()
-
-        repo.restore_session_image(1, image, 3)
-        # The restore re-inserts from the pre-mutation image with explicit ids,
-        # so row 1 carries its original created_at, not the mutated value and
-        # not a fresh CURRENT_TIMESTAMP (AC-1).
-        restored = conn.execute(
-            "SELECT created_at FROM messages WHERE message_id = 1"
-        ).fetchone()[0]
-        assert restored == original_created_at
-        assert restored != "2000-01-01T00:00:00Z"
-
-    def test_failing_restore_leaves_rows_untouched_and_raises(
-        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
-    ) -> None:
-        repo, conn, state = grouped_repo
-        repo.save_phase_grouped(
-            1,
-            [
-                ("user", "a", None, None),
-                ("assistant", "b", None, None),
-                ("tool", "c", None, "x"),
-            ],
-        )
-        image = repo.capture_session_image(1)
-        state["fail_next"] = 1
-        with pytest.raises(sqlite3.Error):
-            repo.restore_session_image(1, image, 3)
-        # The failed transaction rolled back before any delete committed: rows
-        # are exactly the original ids 1..3, untouched (REQ-002, AC-4).
-        ids = [
-            row[0]
-            for row in conn.execute(
-                "SELECT message_id FROM messages WHERE session_id = 1"
-                " ORDER BY message_id"
-            ).fetchall()
-        ]
-        assert ids == [1, 2, 3]
-
-
 class TestSavePhaseGrouped:
     def test_writes_all_rows_in_one_call(self, repo: SessionMessageRepository) -> None:
         repo.save_phase_grouped(
@@ -927,15 +635,6 @@ class TestInsertedRowCounts:
         assert repo.save_phase_grouped(1, [("bogus", "b", None, None)]) == 0
 
 
-class TestReplaceMessagesInvalidRole:
-    def test_invalid_role_is_skipped_with_warning(
-        self, repo: SessionMessageRepository, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        # Non-empty input with only skipped rows still reports None.
-        assert repo.replace_messages(1, [{"role": "bogus", "content": "x"}]) is None
-        assert "skipping invalid role 'bogus'" in caplog.text
-
-
 class TestFetchMessagesAfter:
     """REQ-002, AC-5: fetch_messages_after returns persisted rows strictly above the
     marker in message_id order, with the rows' high-water id (0 for an empty suffix)."""
@@ -963,6 +662,15 @@ class TestFetchMessagesAfter:
         assert [m["role"] for m in messages] == ["user", "assistant"]
         assert high_water == 2
 
+    def test_upto_bounds_the_suffix(self, repo: SessionMessageRepository) -> None:
+        for content in ("first", "second", "third"):
+            repo.save(1, "user", content)
+
+        messages, high_water = repo.fetch_messages_after(1, 1, upto=2)
+
+        assert [m["content"] for m in messages] == ["second"]
+        assert high_water == 2
+
     def test_empty_suffix_reports_zero_marker(
         self, repo: SessionMessageRepository
     ) -> None:
@@ -972,20 +680,3 @@ class TestFetchMessagesAfter:
 
         assert messages == []
         assert high_water == 0
-
-    def test_post_compression_rows_land_above_the_pre_compression_marker(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        # Compression persistence pattern (TestStrictModeReplaceMessages):
-        # replace_messages deletes the rows and re-inserts them with higher ids.
-        repo.save(1, "user", "kept")  # message_id 1
-        repo.save(1, "assistant", "turn")  # message_id 2
-        marker = 1
-
-        repo.replace_messages(1, [{"role": "assistant", "content": "compressed"}])
-
-        messages, high_water = repo.fetch_messages_after(1, marker)
-
-        assert len(messages) == 1
-        assert messages[0]["content"] == "compressed"
-        assert high_water > marker

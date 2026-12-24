@@ -91,26 +91,6 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly (`gover
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
-#### AGENT-014
-
-- **ID:** AGENT-014
-- **Title:** ADR-021 context assembly and reduction is not implemented
-- **Status**: open
-- **Severity:** Medium
-- **Area:** Agent
-- **Type:** document-code-mismatch
-- **Source:** ADR-021 Decision Details compared with `scripts/agent/history.py`, `scripts/agent/context_budget_gate.py`, and `scripts/agent/session_message_repo.py`
-- **Owner:** Repository owner
-- **First Found:** ADR-021 acceptance
-- **Target:** `docs/10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md`
-- **Related:** `docs/23_agent/agent_11_01_memory-overview-and-modes.md`, `docs/23_agent/agent_04_02_state-and-persistence-history-compression.md`
-- **Summary:** ADR-021 is Accepted while the runtime still works as before the decision.
-- **Current Description:** the Agent specifications describe the current behavior: refusal without reduction, the old reduction order, and compression that rewrites the stored session.
-- **Observed Implementation:** there is no assembly function; compression deletes and re-inserts the session's messages; the budget check refuses a payload that needs a reduction; tool results are limited by characters.
-- **Impact:** original messages are still lost at compression, and a turn can be refused while reducible content exists.
-- **Recommended Action:** plan and implement ADR-021, passing the persisted-schema procedure for the reduction state.
-- **Resolution Target:** the implementation passes the ADR-021 invariant tests and the Agent specifications describe it
-
 #### MCP-003
 
 - **ID:** MCP-003

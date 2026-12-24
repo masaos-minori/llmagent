@@ -113,10 +113,10 @@ class TestCategories:
 class TestReductionOrder:
     def test_the_order_is_the_plan_order(self) -> None:
         assert [entry.stage for entry in REDUCTION_ORDER] == [
+            "earlier_tool_result_details",
             "low_ranked_episodic_memory",
             "low_ranked_repository_context",
             "old_conversation_history",
-            "non_required_tool_result_details",
         ]
 
     def test_no_stage_targets_a_fully_protected_category(self) -> None:
@@ -149,10 +149,10 @@ class TestReductionOrder:
         # whole reducible part of Repository Context (300), then 40 tokens of history.
         reduced = {step.stage: step.tokens_reduced for step in result.reductions}
         assert reduced == {
+            "earlier_tool_result_details": 0,
             "low_ranked_episodic_memory": 240,
             "low_ranked_repository_context": 300,
             "old_conversation_history": 40,
-            "non_required_tool_result_details": 0,
         }
         assert result.reason == REASON_FITS
         assert result.counts == OVERFLOW_COUNTS.counts

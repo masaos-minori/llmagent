@@ -34,7 +34,7 @@ import httpx
 import pytest
 import respx
 from agent.config_dataclasses import AgentConfig, MemoryConfig
-from agent.context import ConversationState
+from agent.context import ConversationState, TurnState
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.tool_enums import ToolCallStopReason
 from shared.llm_exceptions import LLMTransportError
@@ -136,6 +136,7 @@ def _make_turn_ctx(
     # REQ-002: empty allowed_tools denies every call, so allow the tools under test.
     ctx.cfg.tool.allowed_tools = list(risk_none_for)
     ctx.conv = ConversationState(plan_mode=False)
+    ctx.turn = TurnState()
     ctx.stats.stat_tool_calls = 0
     ctx.stats.stat_tool_errors = 0
     ctx.services_required.llm = AsyncMock()
@@ -210,7 +211,8 @@ def _persistence_boundary_mock() -> MagicMock:
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
     boundary.save_phase_grouped = AsyncMock(return_value=None)
-    boundary.replace_messages = AsyncMock(return_value=None)
+    boundary.save_reduction = AsyncMock(return_value=None)
+    boundary.turn_start_message_id = 0
     return boundary
 
 

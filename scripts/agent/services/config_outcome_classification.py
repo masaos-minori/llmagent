@@ -32,7 +32,7 @@ class PendingChange:
 
     Attributes:
         field_path: Config key path the record names: the bare config key
-            (``context_char_limit``).  An MCP definition change is recorded as a
+            (``context_low_watermark``).  An MCP definition change is recorded as a
             `PendingMcpRecord` instead, because the display names the server and
             each field that differs rather than one key.
         reason: Why the change cannot be applied live.

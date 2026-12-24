@@ -11,6 +11,11 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+from agent.reduction_state import (
+    ReductionState,
+    is_conversation_row,
+    stored_row_count,
+)
 from agent.services.enums import ConversationActionType
 from agent.services.models import ConversationActionResult
 from agent.services.session_transition import SessionTransitionService
@@ -45,6 +50,14 @@ async def clear_conversation(
                 "in the database (/session load restores them)."
             ),
         )
+    # The cleared rows stay in the database, so the state remembers how many stored
+    # rows precede the in-memory history.
+    previous = ctx.conv.reduction
+    ctx.conv.reduction = ReductionState(
+        hidden_rows=previous.hidden_rows
+        + stored_row_count([m for m in ctx.conv.history if is_conversation_row(m)])
+    )
+    ctx.conv.last_assembly = None
     ctx.conv.history = ctx.conv.history[:1]
     reset_session_stats(ctx)
     logger.info("History cleared; per-session counters reset")

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -17,6 +18,7 @@ import pytest
 from agent.factory import (
     _build_tool_executor,
     _resolve_branch_for_memory,
+    _warn_on_token_difference,
     build_agent_context,
     init_tracer,
 )
@@ -67,9 +69,7 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.tool.tool_concurrency_limits = {}
     ctx.cfg.mcp.mcp_servers = {}
     ctx.cfg.llm.llm_url = "http://localhost:8080"
-    ctx.cfg.llm.context_char_limit = 8000
-    ctx.cfg.llm.context_compress_turns = 5
-    ctx.cfg.llm.history_protect_turns = 2
+    ctx.cfg.llm.context_protected_tokens = 8000
     ctx.cfg.llm.context_token_limit = 0
     ctx.cfg.llm.tokenize_url = ""
     ctx.cfg.memory.memory_max_inject_episodic = 5
@@ -251,6 +251,7 @@ class TestBuildAgentContext:
         view = _make_view()
         ctx.stats.stat_input_tokens = None
         ctx.stats.stat_output_tokens = None
+        ctx.conv.last_assembly = None
 
         # LLMClient のコンストラクタに渡された on_usage コールバックを取り出して直接呼ぶ
         build_agent_context(ctx, view)
@@ -825,3 +826,24 @@ class TestMemoryServicesWiring:
             ),
         )
         assert _resolve_branch_for_memory() == ""
+
+
+class TestPromptTokenDifferenceWarning:
+    """ADR-021: a large difference from the server's prompt count is logged."""
+
+    @staticmethod
+    def _ctx(total: int) -> SimpleNamespace:
+        return SimpleNamespace(
+            conv=SimpleNamespace(last_assembly=SimpleNamespace(total_tokens=total)),
+            cfg=SimpleNamespace(llm=SimpleNamespace(llm_safety_margin_tokens=100)),
+        )
+
+    def test_warns_above_the_margin(self, caplog: Any) -> None:
+        with caplog.at_level(logging.WARNING, logger="agent.factory"):
+            _warn_on_token_difference(self._ctx(1000), 1200)
+        assert "differs" in caplog.text
+
+    def test_silent_within_the_margin(self, caplog: Any) -> None:
+        with caplog.at_level(logging.WARNING, logger="agent.factory"):
+            _warn_on_token_difference(self._ctx(1000), 1100)
+        assert caplog.text == ""

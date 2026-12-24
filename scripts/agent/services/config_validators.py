@@ -75,11 +75,22 @@ def _require_positive(name: str, value: float) -> None:
         raise ValueError(f"{name} must be > 0, got {value}")
 
 
-def validate_llm_context_char_limit(cfg: LLMConfig) -> None:
-    """Validate that context_char_limit is a non-negative int."""
+def validate_llm_context_watermarks(cfg: LLMConfig) -> None:
+    """Validate 0 < context_low_watermark < context_high_watermark <= 1."""
+    high = strict_float(cfg.context_high_watermark, "context_high_watermark")
+    low = strict_float(cfg.context_low_watermark, "context_low_watermark")
+    if not 0.0 < low < high <= 1.0:
+        raise ValueError(
+            "context watermarks must satisfy 0 < context_low_watermark"
+            " < context_high_watermark <= 1.0"
+        )
+
+
+def validate_llm_context_protected_tokens(cfg: LLMConfig) -> None:
+    """Validate that context_protected_tokens is a non-negative int."""
     _require_non_negative(
-        "context_char_limit",
-        strict_int(cfg.context_char_limit, "context_char_limit"),
+        "context_protected_tokens",
+        strict_int(cfg.context_protected_tokens, "context_protected_tokens"),
     )
 
 
@@ -478,14 +489,6 @@ def validate_llm_http_timeout(cfg: LLMConfig) -> None:
     _require_positive("http_timeout", strict_float(cfg.http_timeout, "http_timeout"))
 
 
-def validate_llm_context_token_limit(cfg: LLMConfig) -> None:
-    """Validate that context_token_limit is a non-negative int."""
-    _require_non_negative(
-        "context_token_limit",
-        strict_int(cfg.context_token_limit, "context_token_limit"),
-    )
-
-
 def validate_tool_max_tool_turns(cfg: ToolConfig) -> None:
     """Validate that max_tool_turns is positive."""
     _require_positive(
@@ -493,11 +496,11 @@ def validate_tool_max_tool_turns(cfg: ToolConfig) -> None:
     )
 
 
-def validate_tool_result_max_llm_chars(cfg: ToolConfig) -> None:
-    """Validate that tool_result_max_llm_chars is positive."""
+def validate_tool_result_max_llm_tokens(cfg: ToolConfig) -> None:
+    """Validate that tool_result_max_llm_tokens is positive."""
     _require_positive(
-        "tool_result_max_llm_chars",
-        strict_int(cfg.tool_result_max_llm_chars, "tool_result_max_llm_chars"),
+        "tool_result_max_llm_tokens",
+        strict_int(cfg.tool_result_max_llm_tokens, "tool_result_max_llm_tokens"),
     )
 
 
@@ -508,15 +511,6 @@ def validate_tool_result_max_llm_chars(cfg: ToolConfig) -> None:
 def validate_llm_url(cfg: LLMConfig) -> None:
     """Validate that llm_url is a string (an empty value means no LLM endpoint)."""
     strict_str(cfg.llm_url, "llm_url", allow_empty=True)
-
-
-def validate_context_compress_turns(cfg: LLMConfig) -> None:
-    """Validate that context_compress_turns is an int.
-
-    No range rule is added: the strictness this Plan publishes for this field is
-    the type rule, not a new range.
-    """
-    strict_int(cfg.context_compress_turns, "context_compress_turns")
 
 
 def validate_llm_stream_retry_on_heartbeat_timeout(cfg: LLMConfig) -> None:
@@ -691,7 +685,7 @@ def validate_repository_context_max_files(cfg: RepositoryContextConfig) -> None:
     """Validate that repository_context_max_files is a non-negative int.
 
     0 is the row 1 default and means "not configured", the same reading
-    `validate_llm_context_char_limit` gives to a 0 limit, so only a negative value
+    `validate_llm_context_protected_tokens` gives to 0, so only a negative value
     is rejected.
     """
     _require_non_negative(
@@ -711,6 +705,14 @@ def validate_repository_context_max_total_chars(cfg: RepositoryContextConfig) ->
         strict_int(
             cfg.repository_context_max_total_chars, "repository_context_max_total_chars"
         ),
+    )
+
+
+def validate_repository_context_max_tokens(cfg: RepositoryContextConfig) -> None:
+    """Validate that repository_context_max_tokens is a non-negative int."""
+    _require_non_negative(
+        "repository_context_max_tokens",
+        strict_int(cfg.repository_context_max_tokens, "repository_context_max_tokens"),
     )
 
 

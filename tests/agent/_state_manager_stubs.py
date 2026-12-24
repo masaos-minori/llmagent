@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent.context import ConversationState
+from agent.context import ConversationState, TurnState
 from agent.conversation_state_manager import ConversationStateManager
 from agent.repository_context import RepositoryContextSnapshot
 from shared.token_counter import TokenizerUnavailableError
@@ -38,8 +38,9 @@ def make_config(
             repository_context_sources=entries,
             repository_context_max_files=0,
             repository_context_max_total_chars=0,
+            repository_context_max_tokens=200,
         ),
-        llm=SimpleNamespace(context_token_limit=200, tokenize_url=tokenize_url),
+        llm=SimpleNamespace(tokenize_url=tokenize_url),
     )
 
 
@@ -53,6 +54,7 @@ class StubCtx:
         memory: object | None = None,
     ) -> None:
         self.conv = ConversationState()
+        self.turn = TurnState()
         self.session = SimpleNamespace(session_id="test-session")
         self.cfg = cfg
         self.services = SimpleNamespace(

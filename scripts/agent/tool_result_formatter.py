@@ -15,7 +15,7 @@ from agent.secrets_masker import mask_secrets
 
 def turn_limit_hint(omitted_chars: int, omitted_lines: int, limit: int) -> str:
     """Build the hint shown to the LLM in place of a tool result dropped for
-    exceeding the per-turn char limit.
+    exceeding the per-turn token limit.
 
     Reports the omitted result's size (so the LLM can gauge how much was cut)
     without including the omitted content itself.
@@ -23,7 +23,7 @@ def turn_limit_hint(omitted_chars: int, omitted_lines: int, limit: int) -> str:
     return (
         f"[Result omitted: per-turn tool result limit reached. "
         f"Omitted result: {omitted_chars} chars, {omitted_lines} lines. "
-        f"Configured per-turn limit: {limit} chars.]"
+        f"Configured per-turn limit: {limit} tokens.]"
     )
 
 

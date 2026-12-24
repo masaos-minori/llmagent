@@ -14,8 +14,6 @@ from db.helper import SQLiteHelper
 from shared.json_utils import dumps as _json_dumps
 from shared.types import LLMMessage
 
-from agent.message_schema import is_ephemeral_message
-
 logger = logging.getLogger(__name__)
 
 _DEFAULT_VALID_ROLES: frozenset[str] = frozenset(
@@ -26,19 +24,6 @@ _INSERT_MESSAGE_SQL = (
     "INSERT INTO messages (session_id, role, content, tool_calls, tool_call_id)"
     " VALUES (?, ?, ?, ?, ?)"
 )
-
-# Restore-path variant: re-inserts captured rows with their explicit message_id
-# and created_at so ids and timestamps survive a compensation restore.
-_INSERT_MESSAGE_SQL_WITH_IDS = (
-    "INSERT INTO messages (message_id, session_id, role, content, tool_calls,"
-    " tool_call_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-)
-
-# Pre-image row captured by capture_session_image: the columns the restore
-# re-inserts verbatim, ordered by message_id.
-type SessionImageRow = tuple[int, str, str, str | None, str | None, str]
-# Captured session pre-image: rows ordered by message_id.
-type SessionImage = list[SessionImageRow]
 
 # Insert row built by SessionMessageRepository._build_message_rows: the
 # (session_id, role, content, tool_calls_json, tool_call_id) tuple of
@@ -74,12 +59,7 @@ class SessionMessageRepository:
         ``invalid_roles`` in input order; warning on a skip stays with each
         entry point.
 
-        Rule stated once here (REQ-005):
-        - The default-role rule is confined to ``replace_messages()``: only
-          that dict-shaped entry point defaults a missing role to
-          ``"user"`` (defensive - ``LLMMessage`` always requires ``role``);
-          the other entry points take ``role`` positionally and apply no
-          default.
+        Entry points take ``role`` positionally and apply no default.
         """
         rows: list[MessageRow] = []
         invalid_roles: list[str] = []
@@ -129,48 +109,6 @@ class SessionMessageRepository:
         # sqlite3.Error propagates to caller
         return 1
 
-    def replace_messages(
-        self, session_id: int, messages: list[LLMMessage]
-    ) -> int | None:
-        """Atomically clear and re-insert all messages for a session.
-
-        Used after history compression to persist the compressed snapshot.
-        Runs in a single transaction: DELETE + executemany INSERT. Returns the
-        largest stored message_id, or None when nothing was persisted. Invalid roles are skipped with a warning.
-        """
-        if not messages:
-            return None
-        # Ephemeral/memory-injected filter first, silent (REQ-004): this is
-        # the entry point's own rule and stays out of the shared helper.
-        entries = [
-            (
-                msg.get("role", "user"),
-                msg.get("content") or "",
-                msg.get("tool_calls"),
-                msg.get("tool_call_id"),
-            )
-            for msg in messages
-            if not is_ephemeral_message(msg)
-        ]
-        rows, invalid_roles = self._build_message_rows(session_id, entries)
-        for role in invalid_roles:
-            logger.warning("replace_messages: skipping invalid role %r", role)
-        if not rows:
-            # Nothing to persist: clear nothing and report None, matching
-            # the "nothing persisted" contract of the other writers.
-            return None
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            db.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
-            db.executemany(_INSERT_MESSAGE_SQL, rows)
-            last_id = db.execute(
-                "SELECT COALESCE(MAX(message_id), 0) FROM messages WHERE session_id = ?",
-                (session_id,),
-            ).fetchone()[0]
-            db.commit()
-        return int(last_id)
-
     def turn_start_marker(self, session_id: int | None) -> int:
         """Return the largest ``message_id`` for a session (``0`` when none yet).
 
@@ -209,76 +147,6 @@ class SessionMessageRepository:
             ).rowcount
             db.commit()
         # sqlite3.Error propagates to the boundary, which wraps and compensates
-        return int(deleted)
-
-    def capture_session_image(self, session_id: int | None) -> SessionImage:
-        """Capture the session's whole row image.
-
-        Read-only, same connection pattern as ``fetch_messages``. Returns a
-        :data:`SessionImage`: the session's rows (``message_id``, ``role``,
-        ``content``, ``tool_calls``, ``tool_call_id``, ``created_at``) ordered
-        by ``message_id``. The boundary captures this image immediately before a
-        compression rewrite so the compensation can restore the turn-start state.
-        Raises ``sqlite3.Error`` on DB failure.
-        """
-        if session_id is None:
-            return []
-        with SQLiteHelper("session", db_config=self._db_config).open() as db:
-            rows = db.fetchall(
-                "SELECT message_id, role, content, tool_calls, tool_call_id,"
-                " created_at FROM messages WHERE session_id = ?"
-                " ORDER BY message_id",
-                (session_id,),
-            )
-        return rows
-
-    def restore_session_image(
-        self,
-        session_id: int | None,
-        image: SessionImage,
-        marker: int,
-    ) -> int:
-        """Restore a captured pre-image in one ``begin_immediate`` transaction.
-
-        Deletes every row of the session, re-inserts the captured rows whose
-        ``message_id`` is at or below ``marker`` with their original
-        ``message_id`` and ``created_at``.
-        Rows above ``marker`` (this turn's partial rows) are discarded; rows at
-        or below it are restored, so the turn-start content survives even when
-        ``replace_messages`` rewrote the session earlier in the turn. Returns
-        the number of rows deleted. Raises ``sqlite3.Error`` on DB failure;
-        the failure rolls the whole transaction back, leaving existing rows
-        untouched (AC-4).
-        """
-        if session_id is None:
-            return 0
-        with (
-            SQLiteHelper("session", db_config=self._db_config).open(
-                write_mode=True
-            ) as db,
-            db.begin_immediate(),
-        ):
-            deleted = db.execute(
-                "DELETE FROM messages WHERE session_id = ?",
-                (session_id,),
-            ).rowcount
-            db.executemany(
-                _INSERT_MESSAGE_SQL_WITH_IDS,
-                [
-                    (
-                        message_id,
-                        session_id,
-                        role,
-                        content,
-                        tool_calls,
-                        tool_call_id,
-                        created_at,
-                    )
-                    for message_id, role, content, tool_calls, tool_call_id, created_at in image
-                    if message_id <= marker
-                ],
-            )
-        # sqlite3.Error propagates: the failed transaction rolls back atomically
         return int(deleted)
 
     def save_phase_grouped(
@@ -360,14 +228,15 @@ class SessionMessageRepository:
         return (messages, True)
 
     def fetch_messages_after(
-        self, session_id: int, marker: int
+        self, session_id: int, marker: int, upto: int | None = None
     ) -> tuple[list[LLMMessage], int]:
         """Fetch the persisted rows strictly above ``marker`` in message_id order.
 
         The read-side sibling of the `> marker` boundary queries
         (`turn_start_marker`, `delete_messages_from`). Returns
         (messages, high-water message_id of the rows), with 0 when no rows
-        exist beyond the marker. Raises sqlite3.Error on DB failure.
+        exist beyond the marker. ``upto`` excludes rows above that message_id.
+        Raises sqlite3.Error on DB failure.
         """
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
@@ -375,8 +244,9 @@ class SessionMessageRepository:
             rows = db.fetchall(
                 "SELECT message_id, role, content, tool_calls, tool_call_id"
                 " FROM messages WHERE session_id = ? AND message_id > ?"
+                " AND (? IS NULL OR message_id <= ?)"
                 " ORDER BY message_id",
-                (session_id, marker),
+                (session_id, marker, upto, upto),
             )
         messages = [self._parse_row(session_id, r) for r in rows]
         return (messages, rows[-1]["message_id"] if rows else 0)

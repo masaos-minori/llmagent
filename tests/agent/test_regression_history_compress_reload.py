@@ -1,113 +1,147 @@
-"""
-tests/test_regression_history_compress_reload.py
-Regression tests: compression result consistency.
+"""tests/agent/test_regression_history_compress_reload.py
 
-Locks down: summary_added=True when LLM succeeds;
-is_fallback=True and valid (non-empty) history when LLM fails.
+Regression tests: compression never removes a stored message, and a session loaded
+again produces the same payload (ADR-021 INV-01, INV-05).
 """
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+import sqlite3
+from collections.abc import Generator
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import orjson
-from agent.history import HistoryManager
+import pytest
+from agent.context import ConversationState
+from agent.context_assembly import (
+    AssemblyInputs,
+    AssemblyLimits,
+    SummaryStep,
+    TokenCounter,
+    assemble_context,
+)
+from agent.history import SUMMARY_HEADINGS, HistoryManager
+from agent.reduction_state import ReductionState, decode_state
+from agent.session import AgentSession
 from shared.types import LLMMessage
 
+from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import (
+    FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper,
+)
+from tests.agent._session_test_store import session_ddl
 
-def _make_manager(
-    *,
-    char_limit: int = 1,
-    compress_turns: int = 2,
-    http: httpx.AsyncClient | None = None,
-) -> HistoryManager:
-    return HistoryManager(
-        http=http or AsyncMock(spec=httpx.AsyncClient),
-        llm_url="http://localhost:8002/v1/chat/completions",
-        char_limit=char_limit,
-        compress_turns=compress_turns,
-        compress_temperature=0.1,
-        compress_max_tokens=200,
-        protect_turns=0,
+
+@pytest.fixture
+def db() -> Generator[sqlite3.Connection]:
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn.executescript(session_ddl())
+    conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+    conn.commit()
+    _FakeSQLiteHelper._initialized_conns.clear()
+
+    def _make(target: str = "session", **_kwargs: object) -> _FakeSQLiteHelper:  # noqa: ARG001 — signature of SQLiteHelper
+        return _FakeSQLiteHelper(conn)
+
+    with (
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
+        patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
+    ):
+        yield conn
+
+
+def _manager(reply: str | None) -> tuple[HistoryManager, AsyncMock]:
+    http = AsyncMock(spec=httpx.AsyncClient)
+    if reply is None:
+        http.post.side_effect = httpx.RequestError("connection refused")
+    else:
+        response = MagicMock()
+        response.content = orjson.dumps({"choices": [{"message": {"content": reply}}]})
+        response.raise_for_status = MagicMock()
+        http.post.return_value = response
+    return HistoryManager(http, "http://llm", 0.1, 200), http
+
+
+async def _size_request(messages: list[LLMMessage], _tools: list[dict]) -> int:
+    return sum(len(str(m.get("content") or "")) for m in messages)
+
+
+async def _size_messages(messages: list[LLMMessage]) -> int:
+    return await _size_request(messages, [])
+
+
+async def _payload(
+    history: list[LLMMessage], state: ReductionState
+) -> list[LLMMessage]:
+    result = await assemble_context(
+        AssemblyInputs(history=history, state=state),
+        AssemblyLimits(100_000, 0.8, 0.6, 0, 10),
+        TokenCounter(request=_size_request, messages=_size_messages),
+        SummaryStep.DONE,
+    )
+    return result.messages
+
+
+async def test_compression_keeps_every_row_and_reload_gives_the_same_payload(
+    db: sqlite3.Connection,
+) -> None:
+    session = AgentSession(db_config=MIN_DB_CONFIG)
+    session.session_id = 1
+    conv = ConversationState()
+    for role, content in [("user", "q1"), ("assistant", "a1"), ("user", "q2")]:
+        session.save(role, content)
+        await conv.append_message({"role": role, "content": content})
+    before_rows = db.execute("SELECT * FROM messages ORDER BY message_id").fetchall()
+
+    manager, _ = _manager("Goal: g")
+    summary = await manager.summarize("", conv.history[:2])
+    assert summary is not None
+    state = ReductionState(covered_rows=2, summary=summary)
+    boundary = await session.turn_boundary(conv)
+    await boundary.save_reduction(ReductionState(), state)
+
+    rows = db.execute("SELECT * FROM messages ORDER BY message_id").fetchall()
+    assert rows[: len(before_rows)] == before_rows
+
+    loaded, found = session.fetch_messages(1)
+    assert found
+    history = [m for m in loaded if m["role"] != "system"]
+    assert await _payload(history, decode_state(loaded)) == await _payload(
+        conv.history, state
     )
 
 
-def _over_limit_history() -> list[LLMMessage]:
-    return [{"role": r, "content": "x" * 20} for r in ("user", "assistant") * 5]
+async def test_summary_request_carries_previous_summary_headings_and_tool_calls() -> (
+    None
+):
+    manager, http = _manager("Goal: g")
+
+    await manager.summarize(
+        "[Conversation summary]\nearlier",
+        [
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c",
+                        "type": "function",
+                        "function": {"name": "write_file", "arguments": '{"p":"x"}'},
+                    }
+                ],
+            }
+        ],
+    )
+
+    prompt = http.post.call_args.kwargs["json"]["messages"][0]["content"]
+    assert ", ".join(SUMMARY_HEADINGS) in prompt
+    assert "earlier" in prompt
+    assert 'TOOL CALL: write_file({"p":"x"})' in prompt
 
 
-class TestCompressResultOnSuccess:
-    async def test_compress_summary_added_true_when_llm_succeeds(self) -> None:
-        """compress() returns summary_added=True when LLM provides a summary."""
-        mock_http = AsyncMock(spec=httpx.AsyncClient)
-        mock_resp = MagicMock()
-        mock_resp.content = orjson.dumps(
-            {"choices": [{"message": {"content": "Compressed summary."}}]}
-        )
-        mock_resp.raise_for_status = MagicMock()
-        mock_http.post.return_value = mock_resp
+async def test_failed_summary_returns_none() -> None:
+    manager, _ = _manager(None)
 
-        mgr = _make_manager(http=mock_http)
-        history = _over_limit_history()
-        new_history, result = await mgr.compress(history)
-
-        assert result.summary_added is True
-        assert result.is_fallback is False
-        assert any(m["role"] == "system" for m in new_history)
-
-    async def test_compress_result_has_nonzero_compressed_count(self) -> None:
-        """compress() reports compressed_count > 0 when turns were summarised."""
-        mock_http = AsyncMock(spec=httpx.AsyncClient)
-        mock_resp = MagicMock()
-        mock_resp.content = orjson.dumps(
-            {"choices": [{"message": {"content": "Summary."}}]}
-        )
-        mock_resp.raise_for_status = MagicMock()
-        mock_http.post.return_value = mock_resp
-
-        mgr = _make_manager(http=mock_http)
-        history = _over_limit_history()
-        _, result = await mgr.compress(history)
-
-        assert result.compressed_count > 0
-
-
-class TestCompressResultOnLlmFailure:
-    async def test_fallback_is_flagged_when_llm_raises(self) -> None:
-        """compress() sets is_fallback=True when LLM call raises."""
-        mock_http = AsyncMock(spec=httpx.AsyncClient)
-        mock_http.post.side_effect = httpx.RequestError("connection refused")
-
-        mgr = _make_manager(http=mock_http)
-        history = _over_limit_history()
-        new_history, result = await mgr.compress(history)
-
-        assert result.is_fallback is True
-        assert result.summary_added is False
-
-    async def test_fallback_history_shorter_or_equal(self) -> None:
-        """After fallback truncation the returned history is not longer than the original."""
-        mock_http = AsyncMock(spec=httpx.AsyncClient)
-        mock_http.post.side_effect = httpx.RequestError("connection refused")
-
-        mgr = _make_manager(http=mock_http)
-        history = _over_limit_history()
-        new_history, result = await mgr.compress(history)
-
-        assert result.is_fallback is True
-        assert len(new_history) <= len(history)
-
-    async def test_no_compression_noop_returns_unchanged_history(self) -> None:
-        """compress() returns history unchanged and noop CompressResult when under limit."""
-        mgr = _make_manager(char_limit=100_000)
-        history: list[LLMMessage] = [
-            {"role": "user", "content": "hi"},
-            {"role": "assistant", "content": "hello"},
-        ]
-        new_history, result = await mgr.compress(history)
-
-        assert result.compressed_count == 0
-        assert result.summary_added is False
-        assert result.is_fallback is False
-        assert new_history is history
+    assert await manager.summarize("", [{"role": "user", "content": "q"}]) is None
+    assert manager.stat_compress_count == 0

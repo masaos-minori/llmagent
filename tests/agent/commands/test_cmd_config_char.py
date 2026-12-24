@@ -138,7 +138,7 @@ class TestPrintConfigValues:
         lines = [ln for ln in out.split("\n") if ln.strip()]
         assert len(lines) > 30
         assert lines[0] == "Settings:"
-        assert "llm_url             :" in lines[1]
+        assert "llm_url                 :" in lines[1]
 
     def test_with_plan_mode_on(self, capsys: Any) -> None:
         ctx = _make_ctx(plan_mode=True)
@@ -217,12 +217,12 @@ class TestPrintConfigValues:
         out = capsys.readouterr().out
         expected_snippets = [
             "Settings:",
-            "  llm_url             : ",
-            "  max_tool_turns      : 5",
-            "  http_timeout        : 30.0s",
-            "  context_char_limit  : 8000",
-            "  context_compress    : 4 turn pairs",
-            "  llm_temperature     : 0.2",
+            "  llm_url                 : ",
+            "  max_tool_turns          : 5",
+            "  http_timeout            : 30.0s",
+            "  context_high_watermark  : 0.8",
+            "  context_protected_tokens: 4000",
+            "  llm_temperature         : 0.2",
             "SSE stream settings:",
             "  sse_heartbeat_timeout              : 30.0s",
             "  sse_malformed_retry                : 2",

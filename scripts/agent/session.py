@@ -19,7 +19,6 @@ from agent.turn_persistence import TurnPersistence
 
 if TYPE_CHECKING:
     from agent.context import ConversationState
-    from agent.session_message_repo import SessionImage
 
 logger = logging.getLogger(__name__)
 
@@ -168,32 +167,9 @@ class AgentSession:
         """Delegate to the message repo: return the active valid roles set."""
         return self._message_repo.get_valid_roles()
 
-    def capture_session_image(self, session_id: int | None) -> SessionImage:
-        """Delegate to the message repo: capture the session's row image."""
-        return self._message_repo.capture_session_image(session_id)
-
-    def restore_session_image(
-        self,
-        session_id: int | None,
-        image: SessionImage,
-        marker: int,
-    ) -> int:
-        """Delegate to the message repo: restore a captured pre-image."""
-        return self._message_repo.restore_session_image(session_id, image, marker)
-
     def delete_messages_from(self, session_id: int, marker: int) -> int:
         """Delegate to the message repo: delete every message after the marker."""
         return self._message_repo.delete_messages_from(session_id, marker)
-
-    def replace_session_messages(
-        self, session_id: int, messages: list[LLMMessage]
-    ) -> int | None:
-        """Delegate to the message repo: replace a session's messages by session id.
-
-        Takes no current-session guard, so the turn-persistence boundary can
-        rewrite the session it was given.
-        """
-        return self._message_repo.replace_messages(session_id, messages)
 
     def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool]:
         """Fetch messages for a session from DB.
@@ -205,14 +181,14 @@ class AgentSession:
         return self._message_repo.fetch_messages(session_id)
 
     def fetch_messages_after(
-        self, session_id: int, marker: int
+        self, session_id: int, marker: int, upto: int | None = None
     ) -> tuple[list[LLMMessage], int]:
         """Delegate to the message repo: persisted rows strictly above ``marker``.
 
         Returns (messages, high-water message_id of the rows), 0 when no rows
         exist beyond the marker.
         """
-        return self._message_repo.fetch_messages_after(session_id, marker)
+        return self._message_repo.fetch_messages_after(session_id, marker, upto)
 
     async def turn_boundary(self, conv: ConversationState) -> TurnPersistence:
         """Materialize the persistence boundary for one write scope (a turn or ``/compact``).

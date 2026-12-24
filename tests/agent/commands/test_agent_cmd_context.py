@@ -14,6 +14,7 @@ from agent.commands.command_defs_list import _COMMANDS
 from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
 from agent.output_port import CliOutputPort
+from agent.reduction_state import ReductionState
 from agent.repl import completion_command_names
 from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown
@@ -36,11 +37,14 @@ def _make_ctx() -> MagicMock:
     ctx.conv.system_prompt_name = "default"
     ctx.conv.system_prompt_content = "You are helpful."
     ctx.conv.history = []
+    ctx.conv.reduction = ReductionState()
+    ctx.conv.last_assembly = None
     ctx.session.session_id = 1
     ctx.services_required.hist_mgr = None
     ctx.services_required.llm = None
-    ctx.cfg.llm.context_char_limit = 8000
-    ctx.cfg.llm.context_token_limit = 0
+    ctx.cfg.llm.context_protected_tokens = 8000
+    ctx.cfg.llm.context_high_watermark = 0.8
+    ctx.cfg.llm.context_low_watermark = 0.6
     ctx.cfg.llm.tokenize_url = ""
     ctx.cfg.tool.allowed_tools = ("git_diff",)
     return ctx
@@ -511,9 +515,8 @@ class TestCmdContext:
             assert value.replace(",", "").isdigit(), value
             assert "episodic content" not in value
 
-    def test_cmd_context_with_token_limit(self, capsys: Any) -> None:
+    def test_cmd_context_prints_the_budget_settings(self, capsys: Any) -> None:
         ctx = _make_ctx()
-        ctx.cfg.llm.context_token_limit = 4096
         ctx.conv.history = [_system_msg("sys")]
         hist_mgr = MagicMock()
         hist_mgr.count_chars.return_value = 100
@@ -523,4 +526,5 @@ class TestCmdContext:
         cmd = _FakeCmd(ctx)
         cmd._cmd_context()
         out = capsys.readouterr().out
-        assert "Token limit" in out
+        assert "high 80% / low 60%" in out
+        assert "Protected tokens" in out

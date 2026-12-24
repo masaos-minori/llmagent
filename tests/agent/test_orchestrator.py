@@ -21,7 +21,7 @@ import pytest
 from agent.bg_task_monitor import current_task_target
 from agent.capacity_monitor import CapacityMonitor
 from agent.context import ConversationState, TurnState, WorkflowState
-from agent.history import CompressResult, HistoryCompressionError
+from agent.history import HistoryCompressionError
 from agent.llm_turn_executor import LlmTurnExecutor
 from agent.mcp_call_recovery import McpCallRecoveryService
 from agent.message_schema import ValidationResult
@@ -111,7 +111,7 @@ async def _make_cancelled(name: str) -> asyncio.Task[object]:
 
 
 def _persistence_boundary_mock() -> MagicMock:
-    """A stand-in TurnPersistence with awaitable save/replace_messages.
+    """A stand-in TurnPersistence with awaitable save/save_reduction.
 
     Used so manager write-routing (through the ``boundary=`` parameter) is
     exercised without a real session/DB. The fixture exposes one such handle as
@@ -121,7 +121,8 @@ def _persistence_boundary_mock() -> MagicMock:
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
-    boundary.replace_messages = AsyncMock(return_value=None)
+    boundary.save_reduction = AsyncMock(return_value=None)
+    boundary.turn_start_message_id = 0
     # New all-or-nothing compensation entry point (orchestrator001). Defaults to
     # "nothing committed" so pre-existing escaping-exception cases keep their
     # original is_partial derivation from partial_text alone.
@@ -133,8 +134,10 @@ def _make_ctx() -> MagicMock:
     ctx = MagicMock()
     # cfg values accessed by handle_turn / _run_turn
     ctx.cfg.tool.max_tool_turns = 3
-    ctx.cfg.llm.context_char_limit = 0
-    ctx.cfg.llm.context_token_limit = 0
+    ctx.cfg.llm.context_protected_tokens = 0
+    ctx.cfg.llm.context_high_watermark = 0.8
+    ctx.cfg.llm.context_low_watermark = 0.6
+    ctx.cfg.llm.llm_compress_max_tokens = 300
     ctx.cfg.llm.budget_warn_ratio = 0.8
     # The context-budget enforcement point reads the effective budget at every
     # llm.stream() call. These tests are not budget decisions, so the fixture gives it a
@@ -163,6 +166,10 @@ def _make_ctx() -> MagicMock:
     ctx.stats.stat_tool_calls = 0
     ctx.stats.stat_partial_completions = 0
     ctx.turn.current_turn_id = None
+    ctx.turn.memory_entries = []
+    ctx.turn.reference_sections = []
+    ctx.turn.memory_dropped = 0
+    ctx.turn.sections_dropped = 0
     ctx.session.session_id = "test-session"
     # Orchestrator creates a per-turn persistence boundary via turn_boundary();
     # expose one awaitable handle as ctx.boundary and return the same object from
@@ -175,12 +182,6 @@ def _make_ctx() -> MagicMock:
     hist_mgr = AsyncMock()
     hist_mgr.stat_compress_count = 0
 
-    _no_op = CompressResult(compressed_count=0, protected_count=0, summary_added=False)
-
-    async def _compress(h: list) -> tuple:
-        return h, _no_op
-
-    hist_mgr.compress = AsyncMock(side_effect=_compress)
     ctx.services_required.hist_mgr = hist_mgr
     llm_svc = MagicMock()
     llm_svc.stat_parse_errors = 0
@@ -237,6 +238,8 @@ def exact_token_counts():
             "agent.context_budget_gate.get_exact_request_token_count", return_value=0
         ),
         patch("agent.context_budget_gate.get_exact_token_count", side_effect=_count),
+        patch("agent.context_payload.get_exact_request_token_count", return_value=0),
+        patch("agent.context_payload.get_exact_token_count", side_effect=_count),
     ):
         yield
 
@@ -976,10 +979,10 @@ class TestEntryWorkFailureIsNotRetried:
         on_error = MagicMock()
         orch = _make_orchestrator(ctx, on_error=on_error)
 
-        async def _raise_history_error(*, boundary: object) -> None:
+        async def _raise_history_error(line: str) -> None:
             raise HistoryCompressionError("context compression failed")
 
-        orch._conversation_manager.handle_history_compression = _raise_history_error
+        orch._conversation_manager.handle_memory_injection = _raise_history_error
 
         stages = [
             StageDefinition(id="plan", timeout_sec=5, retryable=False),
@@ -1067,10 +1070,10 @@ class TestEntryWorkFailureIsNotRetried:
         on_error = MagicMock()
         orch = _make_orchestrator(ctx, on_error=on_error)
 
-        async def _raise_history_error(*, boundary: object) -> None:
+        async def _raise_history_error(line: str) -> None:
             raise HistoryCompressionError("context compression failed")
 
-        orch._conversation_manager.handle_history_compression = _raise_history_error
+        orch._conversation_manager.handle_memory_injection = _raise_history_error
 
         stages = [
             StageDefinition(id="plan", timeout_sec=5, retryable=False),
@@ -1163,11 +1166,11 @@ class TestEntryWorkOutsideStageTimeout:
 
         orch = _make_orchestrator(ctx)
 
-        async def _slow_compress(*, boundary: object) -> None:
+        async def _slow_entry_work(line: str) -> None:
             # Entry work takes longer than the execute stage timeout below.
             await asyncio.sleep(0.3)
 
-        orch._conversation_manager.handle_history_compression = _slow_compress
+        orch._conversation_manager.handle_memory_injection = _slow_entry_work
 
         async def _instant_stream(*_args: object, **_kwargs: object) -> LLMResponse:
             return LLMResponse(
@@ -2391,99 +2394,6 @@ class TestTurnEntryHalt:
         (halt_exc,), _ = on_error.call_args
         assert isinstance(halt_exc, WorkflowHaltError)
         assert isinstance(halt_exc.__cause__, RuntimeError)
-
-
-class TestHandleHistoryCompressionPersist:
-    """Tests for _handle_history_compression persist behavior."""
-
-    @pytest.mark.asyncio
-    async def test_compress_persists_when_compressed(self) -> None:
-        ctx = _make_ctx()
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [
-                    {"role": "system", "content": "[Conversation summary]"},
-                    {"role": "user", "content": "new"},
-                ],
-                CompressResult(
-                    compressed_count=2, protected_count=0, summary_added=True
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        ctx.boundary.replace_messages.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_compress_no_persist_when_noop(self) -> None:
-        ctx = _make_ctx()
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [{"role": "user", "content": "unchanged"}],
-                CompressResult(
-                    compressed_count=0, protected_count=0, summary_added=False
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        ctx.boundary.replace_messages.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_compress_persists_on_fallback_truncation(self) -> None:
-        ctx = _make_ctx()
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [{"role": "user", "content": "remaining"}],
-                CompressResult(
-                    compressed_count=3,
-                    protected_count=0,
-                    summary_added=False,
-                    is_fallback=True,
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        ctx.boundary.replace_messages.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_compress_passes_full_history_to_replace_messages(
-        self,
-    ) -> None:
-        """replace_messages() receives full history; ephemeral/memory-injected filtering
-        is handled by _clear_previous_turn_ephemeral_messages() before every turn."""
-        ctx = _make_ctx()
-        kept = {"role": "user", "content": "hello"}
-        ephemeral_msg = {"role": "system", "content": "hint", "_ephemeral": True}
-        memory_injected_msg = {
-            "role": "system",
-            "content": "mem",
-            "_memory_injected": True,
-        }
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [kept, ephemeral_msg, memory_injected_msg],
-                CompressResult(
-                    compressed_count=1, protected_count=0, summary_added=False
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        saved = ctx.boundary.replace_messages.call_args[0][0]
-        assert len(saved) == 3
-        assert saved[0] == kept
-        assert saved[1] == ephemeral_msg
-        assert saved[2] == memory_injected_msg
 
 
 class TestInitWorkflowTaskResumeReuse:
@@ -4194,7 +4104,7 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
 
     Compensation runs a DELETE and the turn-start marker is a SELECT, so the
     guard inspects the statement text and fails only INSERTs. ``save``,
-    ``save_phase_grouped``, and ``replace_messages`` all reach the DB through an INSERT,
+    ``save_phase_grouped``, and ``save_reduction`` all reach the DB through an INSERT,
     so one flag fails every turn write without derailing the compensation
     DELETE or marker capture."""
 
@@ -4368,34 +4278,6 @@ class TestTurnLevelPersistenceFailureRealFlow:
         assert self._turn_rows(db.conn) == 0
 
         # AC-004: memory restored element-wise to the turn-start snapshot.
-        assert conv.history == [{"role": "user", "content": "before"}]
-
-    @pytest.mark.asyncio
-    async def test_entry_prep_compression_failure_halts_and_compensates(
-        self, monkeypatch
-    ) -> None:
-        db = _RealTurnDB()
-
-        async def _compress(history: list[LLMMessage]) -> tuple:
-            # Fail the compression snapshot write (replace_messages INSERT), not
-            # the earlier user-append.
-            db.state["fail_inserts"] = True
-            return history, CompressResult(
-                compressed_count=3, protected_count=0, summary_added=False
-            )
-
-        orch, conv = self._wire(
-            db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
-        )
-        on_error = orch._on_error
-        orch._ctx.services_required.hist_mgr.compress = AsyncMock(side_effect=_compress)
-
-        with db.patched():
-            await orch._execute_turn("hello")
-
-        assert on_error.call_count == 1
-        assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
-        assert self._turn_rows(db.conn) == 0
         assert conv.history == [{"role": "user", "content": "before"}]
 
     @pytest.mark.asyncio

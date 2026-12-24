@@ -60,6 +60,23 @@ def _build_audit_client() -> AuditClient:
     )
 
 
+def _warn_on_token_difference(ctx: AgentContext, prompt_tokens: int) -> None:
+    """Warn when the server counts the prompt very differently from the assembly.
+
+    The safety margin is the allowance for that difference; counts only are logged.
+    """
+    report = ctx.conv.last_assembly
+    margin = ctx.cfg.llm.llm_safety_margin_tokens
+    if report is None or not report.total_tokens or not margin or not prompt_tokens:
+        return
+    if abs(prompt_tokens - report.total_tokens) > margin:
+        logger.warning(
+            "Prompt token count differs from the assembled count: server=%d assembled=%d",
+            prompt_tokens,
+            report.total_tokens,
+        )
+
+
 def _build_llm_client(
     ctx: AgentContext,
     view: CLIView,
@@ -70,6 +87,7 @@ def _build_llm_client(
 
     def _on_llm_usage(prompt_tokens: int, completion_tokens: int) -> None:
         """Callback to accumulate token usage statistics."""
+        _warn_on_token_difference(ctx, prompt_tokens)
         ctx.stats.stat_input_tokens = (ctx.stats.stat_input_tokens or 0) + prompt_tokens
         ctx.stats.stat_output_tokens = (
             ctx.stats.stat_output_tokens or 0
@@ -126,14 +144,9 @@ def _build_history_manager(
         http,
         # Derived here: ctx.conv.llm_url is assigned by ComponentInitializer only after build_agent_context returns.
         llm_url=build_llm_url(ctx.cfg.llm.llm_url),
-        char_limit=ctx.cfg.llm.context_char_limit,
-        compress_turns=ctx.cfg.llm.context_compress_turns,
         compress_temperature=ctx.cfg.llm.llm_compress_temperature,
         compress_max_tokens=ctx.cfg.llm.llm_compress_max_tokens,
         on_compress=view.write_compress_notice,
-        protect_turns=ctx.cfg.llm.history_protect_turns,
-        token_limit=ctx.cfg.llm.context_token_limit,
-        tokenize_url=ctx.cfg.llm.tokenize_url,
     )
 
 

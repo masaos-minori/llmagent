@@ -316,8 +316,7 @@ def _make_cfg_ctx() -> MagicMock:
     ctx.cfg.llm.llm_url = "http://llm"
     ctx.cfg.tool.max_tool_turns = 5
     ctx.cfg.llm.http_timeout = 30.0
-    ctx.cfg.llm.context_char_limit = 8000
-    ctx.cfg.llm.context_compress_turns = 4
+    ctx.cfg.llm.context_protected_tokens = 8000
     ctx.cfg.tool.tool_cache_ttl = 300.0
     ctx.cfg.llm.llm_retry_base_delay = 1.0
     ctx.cfg.llm.llm_temperature = 0.2
@@ -509,12 +508,12 @@ class TestCmdReload:
         cmd = _FakeCmd(ctx)
         with patch(
             "shared.config_loader.ConfigLoader.load_all",
-            return_value={"context_char_limit": "12000"},
+            return_value={"context_protected_tokens": "12000"},
         ):
             cmd._cmd_reload()
         out = capsys.readouterr().out
         assert "Reload failed" in out
-        assert "context_char_limit" in out
+        assert "context_protected_tokens" in out
         assert "must be" in out
         assert "12000" not in out  # the rule names the type, never the value
 
@@ -779,13 +778,13 @@ class TestCmdReloadPendingList:
         cmd = _FakeCmd(ctx)
         with patch(
             "shared.config_loader.ConfigLoader.load_all",
-            return_value={"context_char_limit": 1234},
+            return_value={"context_protected_tokens": 1234},
         ):
             cmd._cmd_reload()
         out = capsys.readouterr().out
         assert "Reload stage: prepared" in out
         assert "Pending restart (not applied to the running process):" in out
-        assert "  [STARTUP-ONLY] - context_char_limit" in out
+        assert "  [STARTUP-ONLY] - context_protected_tokens" in out
         assert "Applied (runtime)" not in out
         assert "1234" not in out  # the pending list names fields, not values
 
@@ -803,7 +802,7 @@ class TestCmdReloadPendingList:
     ) -> None:
         """The second `/reload` still shows what the first one left pending (REQ-009)."""
         ctx = _make_pending_ctx()
-        payload = {"context_char_limit": 1234}
+        payload = {"context_protected_tokens": 1234}
         with patch(
             "shared.config_loader.ConfigLoader.load_all",
             return_value=payload,
@@ -814,7 +813,7 @@ class TestCmdReloadPendingList:
         with patch("shared.config_loader.ConfigLoader.load_all", return_value=payload):
             _FakeCmd(ctx)._cmd_reload()
         out = capsys.readouterr().out
-        assert "  [STARTUP-ONLY] - context_char_limit" in out
+        assert "  [STARTUP-ONLY] - context_protected_tokens" in out
 
 
 # ── /config show pending-restart section (row 20) ─────────────────────────────
@@ -825,12 +824,12 @@ class TestConfigShowPendingSection:
 
     def test_a_pending_field_is_shown_as_pending(self, capsys: Any) -> None:
         ctx = _make_pending_ctx()
-        ctx.services.pending_config.set_startup_only(["context_char_limit"])
+        ctx.services.pending_config.set_startup_only(["context_protected_tokens"])
         cmd = _FakeCmd(ctx)
         cmd._print_pending_config(ctx)
         out = capsys.readouterr().out
         assert "Pending restart (not applied to the running process): [1 items]" in out
-        assert "  [STARTUP-ONLY] - context_char_limit" in out
+        assert "  [STARTUP-ONLY] - context_protected_tokens" in out
 
     def test_no_pending_section_when_nothing_is_pending(self, capsys: Any) -> None:
         """The live-value display is unchanged when no restart is pending."""
@@ -840,7 +839,7 @@ class TestConfigShowPendingSection:
         cmd._print_pending_config(ctx)
         out = capsys.readouterr().out
         assert "Pending restart" not in out
-        assert "context_char_limit" in out  # the live value is still shown
+        assert "context_protected_tokens" in out  # the live value is still shown
 
     def test_the_pending_section_is_printed_after_the_live_values(
         self, capsys: Any
@@ -856,12 +855,12 @@ class TestConfigShowPendingSection:
     def test_cmd_config_prints_the_pending_section_last(self, capsys: Any) -> None:
         """`/config` shows the pending field after the live values, not among them."""
         ctx = _make_pending_ctx()
-        ctx.services.pending_config.set_startup_only(["context_char_limit"])
+        ctx.services.pending_config.set_startup_only(["context_protected_tokens"])
         cmd = _FakeCmd(ctx)
         cmd._cmd_config()
         out = capsys.readouterr().out
-        assert "  [STARTUP-ONLY] - context_char_limit" in out
-        assert out.rstrip().endswith("  [STARTUP-ONLY] - context_char_limit")
+        assert "  [STARTUP-ONLY] - context_protected_tokens" in out
+        assert out.rstrip().endswith("  [STARTUP-ONLY] - context_protected_tokens")
 
 
 # ── _print_memory_settings ──────────────────────────────────────────────────────

@@ -2,9 +2,9 @@
 """scripts/agent/conversation_state_manager.py
 
 Conversation history manipulation: ephemeral cleanup, system prompt sync,
-user message append, memory injection, appending the repository reference block, and
-history compression. Selection, exact counting, and framing of the Repository Context
-block live in `agent/repository_reference.py`.
+user message append, and collecting the turn's reference material (memory entries and
+Repository Context sections) for the payload assembly. Selection, exact counting, and
+framing of the Repository Context live in `agent/repository_reference.py`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any
 from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
-from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import is_ephemeral_message, validate_message
 from agent.repository_reference import build_repository_reference
 
@@ -39,7 +38,7 @@ class ConversationStateManager:
       - Sync system prompt into history[0] before each turn
       - Append user message and increment turn counter
       - Handle first-turn background task spawning
-      - Inject the episodic memory block and append the repository reference block per turn
+      - Collect the memory entries and Repository Context sections of each turn
       - Inject MDQ/RAG mode hints via classify_and_inject_mode
     """
 
@@ -61,6 +60,7 @@ class ConversationStateManager:
         """Strip ephemeral/memory-injected system messages left over from the previous turn."""
         ctx = self._ctx
         ctx.conv.history = [m for m in ctx.conv.history if not is_ephemeral_message(m)]
+        ctx.turn.reset_reference_material()
 
     def sync_system_prompt(self) -> None:
         """Sync history[0] from ctx.conv.system_prompt_content before each turn."""
@@ -112,19 +112,18 @@ class ConversationStateManager:
         await boundary.save("user", line)
 
     async def handle_memory_injection(self, line: str) -> None:
-        """Run the per-turn injection step: episodic memory, then Repository Context.
+        """Collect the turn's reference material: memory, then Repository Context.
 
         The one hook the Orchestrator and the workflow engine adapter both call, so both
-        entry points share it. The episodic block is appended first so the budget stage
-        meets the categories in their reduction order.
+        entry points share it.
         """
         await self._inject_episodic_memory(line)
-        await self._append_repository_reference(line)
+        await self._select_repository_reference(line)
 
     async def _inject_episodic_memory(self, line: str) -> None:
-        """Append the framed episodic memory block for this turn, if the layer is wired.
+        """Keep this turn's ranked memory entries for the payload assembly.
 
-        Nothing is appended when memory is absent or returns no snippets. Its own failure
+        Nothing is kept when memory is absent or returns no snippets. Its own failure
         boundary: an exception never blocks the turn. The first failure of a degraded
         period warns, a persisting failure logs at debug, and the next success clears the
         degraded state and logs one recovery warning.
@@ -138,17 +137,7 @@ class ConversationStateManager:
             snippets = await memory.on_user_prompt(
                 query=line, session_id=ctx.session.session_id
             )
-            if snippets:
-                block = build_memory_block([snippet.text for snippet in snippets])
-                if block:
-                    await ctx.conv.append_message(
-                        {
-                            "role": "system",
-                            "content": block,
-                            "_memory_injected": True,
-                        },
-                        source="memory_injection",
-                    )
+            ctx.turn.memory_entries = [snippet.text for snippet in snippets or []]
         except Exception as e:  # noqa: BLE001 — memory injection must never block the turn
             if previously_degraded:
                 logger.debug("Memory injection failed: %s", e)
@@ -161,47 +150,14 @@ class ConversationStateManager:
                 ctx.conv.memory_warning_shown = False
                 logger.warning("Memory injection recovered; degraded state cleared")
 
-    async def _append_repository_reference(self, line: str) -> None:
-        """Append the Repository Context reference block for this turn, if there is one.
+    async def _select_repository_reference(self, line: str) -> None:
+        """Keep this turn's framed Repository Context sections for the assembly.
 
-        The block comes from `build_repository_reference`; this step only appends it, with
-        the same source and ephemeral key retained for injected system blocks. Its own
-        failure boundary: a rejected or unsafe candidate appends nothing.
+        Selection and framing come from `build_repository_reference`. Its own failure
+        boundary: a rejected or unsafe candidate keeps nothing.
         """
         ctx = self._ctx
         try:
-            block = await build_repository_reference(ctx, line)
-            if block is not None:
-                await ctx.conv.append_message(
-                    {
-                        "role": "system",
-                        "content": block,
-                        "_memory_injected": True,
-                    },
-                    source="memory_injection",
-                )
+            ctx.turn.reference_sections = await build_repository_reference(ctx, line)
         except Exception as e:  # noqa: BLE001 — an unsafe or rejected candidate must not block the turn
             logger.debug("Repository context injection skipped: %s", e)
-
-    async def handle_history_compression(self, *, boundary: TurnPersistence) -> None:
-        """Compress conversation history if it exceeds configured limits.
-
-        Persists the compressed history through the turn's atomic persistence
-        boundary (via ``replace_messages``) only when compression actually
-        changed something (compressed_count > 0) — a no-op compress leaves the
-        session's stored history untouched. The result reaches the history only
-        through the lock-guarded ``swap_history``, so messages appended during
-        the ``compress`` await are preserved.
-        """
-        ctx = self._ctx
-        base_history = ctx.conv.history
-        base_len = len(base_history)
-        new_history, result = await ctx.services_required.hist_mgr.compress(
-            base_history
-        )
-        await ctx.conv.swap_history(new_history, base_history, base_len)
-        if result.compressed_count > 0:
-            # Persist the compressed snapshot through the turn's atomic
-            # boundary (SEQ-06); a mid-turn compression failure is then
-            # compensated like any other turn write (AC-006).
-            await boundary.replace_messages(ctx.conv.history)

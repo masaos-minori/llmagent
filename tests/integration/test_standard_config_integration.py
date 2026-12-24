@@ -178,12 +178,6 @@ def test_standard_config_passes_strict_validation_through_the_startup_path(
         "llm_max_tokens",
     )
     _assert_from_file(
-        runtime.llm.history_protect_turns,
-        cfg["history_protect_turns"],
-        defaults.history_protect_turns,
-        "history_protect_turns",
-    )
-    _assert_from_file(
         runtime.llm.sse_reconnect_max,
         cfg["sse_reconnect_max"],
         defaults.sse_reconnect_max,

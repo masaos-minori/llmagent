@@ -80,8 +80,7 @@ def _make_cfg(tier: str) -> AgentConfig:
     return build_agent_config(
         {
             "allowed_tools": [_TOOLS[tier]],
-            "context_char_limit": 8000,
-            "context_compress_turns": 4,
+            "context_protected_tokens": 8000,
             "llm_retry_base_delay": 1.0,
             "masked_fields": [],
             "plan_blocked_tools": [],

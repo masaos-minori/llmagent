@@ -64,7 +64,7 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("llm", "llm_stream_retry_on_malformed_chunk", True),
     # tool section
     ("tool", "max_tool_turns", 9),
-    ("tool", "tool_result_max_llm_chars", 6000),
+    ("tool", "tool_result_max_llm_tokens", 6000),
     ("tool", "serial_tool_calls", True),
     ("tool", "plan_blocked_tools", ["write_file", "shell_run"]),
     ("tool", "plan_blocked_tools", []),
@@ -93,6 +93,7 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("repository_context", "repository_context_enabled", True),
     ("repository_context", "repository_context_max_files", 3),
     ("repository_context", "repository_context_max_total_chars", 1200),
+    ("repository_context", "repository_context_max_tokens", 800),
     # capacity section (amem006). Every field is unconfigured (`None`) in the fixture, so
     # a configured number is an observable change on both paths. Only one field per row
     # can be expressed here, and the severity-direction rule reads a pair, so the
@@ -132,8 +133,8 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     # tool section
     ("tool", "max_tool_turns", "5"),
     ("tool", "max_tool_turns", True),
-    ("tool", "tool_result_max_llm_chars", "4000"),
-    ("tool", "tool_result_max_llm_chars", True),
+    ("tool", "tool_result_max_llm_tokens", "4000"),
+    ("tool", "tool_result_max_llm_tokens", True),
     ("tool", "serial_tool_calls", 1),
     ("tool", "serial_tool_calls", "false"),
     ("tool", "plan_blocked_tools", 5),
@@ -179,29 +180,28 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     ("repository_context", "repository_context_max_files", True),
     ("repository_context", "repository_context_max_total_chars", "1200"),
     ("repository_context", "repository_context_max_total_chars", True),
+    ("repository_context", "repository_context_max_tokens", "800"),
     ("repository_context", "repository_context_reload_behavior", "merge"),
     ("repository_context", "repository_context_reload_behavior", 7),
     # startup-only fields: the type rule rejects them on both paths too
-    ("llm", "context_token_limit", "0"),
-    ("llm", "context_token_limit", True),
-    ("llm", "context_char_limit", "8000"),
-    ("llm", "context_char_limit", True),
-    ("llm", "context_compress_turns", "4"),
-    ("llm", "context_compress_turns", True),
+    ("llm", "context_protected_tokens", "8000"),
+    ("llm", "context_protected_tokens", True),
+    ("llm", "context_high_watermark", "0.8"),
+    ("llm", "context_high_watermark", True),
 ]
 
 # Startup-only rows: a valid value the startup build accepts and reads once, and
 # that `/reload` must report as pending instead of writing into live state (REQ-003).
 _STARTUP_ONLY_ROWS: list[tuple[str, str, Any]] = [
-    ("llm", "context_token_limit", 4096),
     # amem007: the three budget inputs are startup-only entries (row 3), so they run
     # through the startup group. Each value is a configured value inside its rule, not
     # the `None` marker, because the marker is not a value to validate.
     ("llm", "llm_context_window_tokens", 32768),
     ("llm", "llm_response_reserve_tokens", 4096),
     ("llm", "llm_safety_margin_tokens", 512),
-    ("llm", "context_char_limit", 12000),
-    ("llm", "context_compress_turns", 6),
+    ("llm", "context_protected_tokens", 12000),
+    ("llm", "context_high_watermark", 0.9),
+    ("llm", "context_low_watermark", 0.5),
     ("approval", "approval_medium_preview_fallback", False),
     ("approval", "gitops_push_blocked", True),
     ("memory", "use_memory_layer", False),
@@ -263,13 +263,13 @@ _LLM_LIVE: dict[str, Any] = {
     "sse_reconnect_max": 1,
     "llm_stream_retry_on_heartbeat_timeout": True,
     "llm_stream_retry_on_malformed_chunk": False,
-    "context_token_limit": 0,
-    "context_char_limit": 8000,
-    "context_compress_turns": 4,
+    "context_protected_tokens": 8000,
+    "context_high_watermark": 0.8,
+    "context_low_watermark": 0.6,
 }
 _TOOL_LIVE: dict[str, Any] = {
     "max_tool_turns": 5,
-    "tool_result_max_llm_chars": 4000,
+    "tool_result_max_llm_tokens": 4000,
     "serial_tool_calls": False,
     "plan_blocked_tools": ["write_file"],
     "allowed_tools": ["read_file"],
@@ -307,6 +307,7 @@ _REPOSITORY_CONTEXT_LIVE: dict[str, Any] = {
     "repository_context_sources": [{"path": "docs/adr.md", "authority": "canonical"}],
     "repository_context_max_files": 1,
     "repository_context_max_total_chars": 1000,
+    "repository_context_max_tokens": 1000,
     "repository_context_reload_behavior": "atomic_candidate",
 }
 

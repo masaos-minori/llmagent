@@ -35,18 +35,18 @@ entries:
   hot_reloadable: true
   section: capacity
   validator: validate_capacity_thresholds
-- field: context_char_limit
+- field: context_high_watermark
   hot_reloadable: false
   section: llm
-  validator: validate_llm_context_char_limit
-- field: context_compress_turns
+  validator: validate_llm_context_watermarks
+- field: context_low_watermark
   hot_reloadable: false
   section: llm
-  validator: validate_context_compress_turns
-- field: context_token_limit
+  validator: validate_llm_context_watermarks
+- field: context_protected_tokens
   hot_reloadable: false
   section: llm
-  validator: validate_llm_context_token_limit
+  validator: validate_llm_context_protected_tokens
 - field: db_size_critical_mb
   hot_reloadable: true
   section: capacity
@@ -179,6 +179,10 @@ entries:
   hot_reloadable: true
   section: repository_context
   validator: validate_repository_context_max_files
+- field: repository_context_max_tokens
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_max_tokens
 - field: repository_context_max_total_chars
   hot_reloadable: true
   section: repository_context
@@ -219,10 +223,10 @@ entries:
   hot_reloadable: true
   section: tool
   validator: validate_tool_policy_mode
-- field: tool_result_max_llm_chars
+- field: tool_result_max_llm_tokens
   hot_reloadable: true
   section: tool
-  validator: validate_tool_result_max_llm_chars
+  validator: validate_tool_result_max_llm_tokens
 - field: use_memory_layer
   hot_reloadable: false
   section: memory

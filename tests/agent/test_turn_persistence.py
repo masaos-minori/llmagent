@@ -35,6 +35,7 @@ from unittest.mock import patch
 
 import pytest
 from agent.context import ConversationState
+from agent.reduction_state import ReductionState, summary_content
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.turn_persistence import (
@@ -43,7 +44,6 @@ from agent.turn_persistence import (
     TurnPersistence,
 )
 from db.helper import SQLiteHelper
-from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import (
@@ -52,6 +52,7 @@ from tests.agent._session_test_store import (
 from tests.agent._session_test_store import session_ddl
 
 _SCHEMA_SQL = session_ddl()
+_REDUCED = ReductionState(covered_rows=2, summary=summary_content("s"))
 
 
 @pytest.fixture(autouse=True)
@@ -127,9 +128,7 @@ class TestHappyPath:
         assert rows[0][2] == "answer"
         assert rows[1][2] == "result"
 
-    async def test_save_and_replace_messages_route_through_boundary(
-        self, wired
-    ) -> None:
+    async def test_save_reduction_appends_and_deletes_nothing(self, wired) -> None:
         conn, _state = wired
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = 1
@@ -137,10 +136,21 @@ class TestHappyPath:
         boundary = await _boundary(session, conv, marker=0)
 
         await boundary.save("user", "hello")
-        await boundary.replace_messages([{"role": "system", "content": "sys"}])
+        await boundary.save_reduction(ReductionState(), _REDUCED)
 
-        roles = [role for _, role, _ in _message_rows(conn)]
-        assert roles == ["system"]  # replace cleared the user row, inserted system
+        rows = _message_rows(conn)
+        assert [role for _, role, _ in rows] == ["user", "system", "system"]
+        assert rows[0][2] == "hello"
+
+    async def test_unchanged_reduction_writes_nothing(self, wired) -> None:
+        conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        boundary = await _boundary(session, ConversationState(), marker=0)
+
+        await boundary.save_reduction(_REDUCED, _REDUCED)
+
+        assert _message_rows(conn) == []
 
 
 # ── Exception type ─────────────────────────────────────────────────────────────
@@ -353,119 +363,30 @@ class TestSnapshotRestore:
 # ── Rewrite compensation (Row 02 pre-image restore) ───────────────────────────
 
 
-class TestRewriteCompensation:
-    """Compensation after a successful compression rewrite (REQ-002, REQ-003, REQ-004)."""
+class TestReductionCompensation:
+    """A turn that reduced and then failed leaves record and state as before."""
 
-    async def test_restore_after_rewrite_returns_turn_start_rows(self, wired) -> None:
+    async def test_failed_turn_restores_state_and_keeps_earlier_rows(
+        self, wired
+    ) -> None:
         conn, state = wired
         conn.executemany(
             "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
             [("user", "prior-a"), ("assistant", "prior-b")],
         )
         conn.commit()
-        prior = conn.execute(
-            "SELECT message_id, created_at FROM messages WHERE session_id = 1"
-            " ORDER BY message_id"
-        ).fetchall()
-
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = 1
         conv = ConversationState()
         boundary = await _boundary(session, conv, marker=2)
-
-        # Compression rewrite succeeds and captures the pre-rewrite image.
-        await boundary.replace_messages([{"role": "assistant", "content": "summary"}])
-
-        # A later turn write fails: compensation restores the captured image.
-        state["fail_next"] = 1
-        with pytest.raises(ConversationPersistenceError):
-            await boundary.save_phase_grouped([("assistant", "partial", None, None)])
-
-        rows = _message_rows(conn)
-        assert rows == [(1, "user", "prior-a"), (2, "assistant", "prior-b")]
-        restored = conn.execute(
-            "SELECT message_id, created_at FROM messages WHERE session_id = 1"
-            " ORDER BY message_id"
-        ).fetchall()
-        assert restored == prior  # original message_id and created_at survive (REQ-001)
-
-    async def test_second_rewrite_does_not_move_the_captured_image(self, wired) -> None:
-        conn, state = wired
-        conn.executemany(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
-            [("user", "prior-a"), ("assistant", "prior-b")],
-        )
-        conn.commit()
-
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        boundary = await _boundary(session, conv, marker=2)
-
-        # First-image-only: rewrite A captures the image; rewrite B keeps A's image.
-        await boundary.replace_messages([{"role": "assistant", "content": "summaryA"}])
-        await boundary.replace_messages([{"role": "assistant", "content": "summaryB"}])
+        conv.reduction = _REDUCED
+        await boundary.save_reduction(ReductionState(), _REDUCED)
 
         state["fail_next"] = 1
         with pytest.raises(ConversationPersistenceError):
             await boundary.save_phase_grouped([("assistant", "partial", None, None)])
 
-        # Restored rows are the pre-rewrite-A rows, not anything rewrite B produced.
-        assert _message_rows(conn) == [
-            (1, "user", "prior-a"),
-            (2, "assistant", "prior-b"),
-        ]
-
-    async def test_failing_restore_leaves_rows_and_raises(self, wired) -> None:
-        conn, state = wired
-        conn.executemany(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
-            [("user", "prior-a"), ("assistant", "prior-b")],
-        )
-        conn.commit()
-
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        boundary = await _boundary(session, conv, marker=2)
-        await boundary.replace_messages([{"role": "assistant", "content": "summary"}])
-
-        state["fail_next"] = 1
-        with patch.object(
-            SessionMessageRepository,
-            "restore_session_image",
-            side_effect=sqlite3.OperationalError("injected restore failure"),
-        ):
-            with pytest.raises(ConversationPersistenceError):
-                await boundary.save_phase_grouped(
-                    [("assistant", "partial", None, None)]
-                )
-
-        # AC-2: the failed restore rolled back atomically and the boundary did
-        # NOT fall back to delete-above-marker (which would leave zero rows);
-        # the post-rewrite rows are untouched.
-        assert _message_rows(conn) == [(3, "assistant", "summary")]
-
-    async def test_append_only_turn_captures_no_image(self, wired) -> None:
-        conn, state = wired
-        conn.executemany(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
-            [("user", "prior-a"), ("assistant", "prior-b")],
-        )
-        conn.commit()
-
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        conv = ConversationState()
-        boundary = await _boundary(session, conv, marker=2)
-
-        await boundary.save("user", "turn-c")  # no rewrite: append-only turn
-        state["fail_next"] = 1
-        with pytest.raises(ConversationPersistenceError):
-            await boundary.save_phase_grouped([("assistant", "partial", None, None)])
-
-        assert boundary._pre_rewrite_image is None
-        # REQ-004: unchanged delete-above-marker compensation; prior rows survive.
+        assert conv.reduction == ReductionState()
         assert _message_rows(conn) == [
             (1, "user", "prior-a"),
             (2, "assistant", "prior-b"),
@@ -650,16 +571,6 @@ class TestPreWriteValidation:
 
         with pytest.raises(ConversationPersistenceError, match="no session_id"):
             await boundary.save_phase_grouped([("assistant", "a", None, None)])
-        assert _message_rows(conn) == []
-
-    async def test_replace_messages_rejects_missing_session_id(self, wired) -> None:
-        conn, _state = wired
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        conv = ConversationState()
-        boundary = await _boundary(session, conv, marker=0)
-
-        with pytest.raises(ConversationPersistenceError, match="no session_id"):
-            await boundary.replace_messages([{"role": "system", "content": "sys"}])
         assert _message_rows(conn) == []
 
 
@@ -853,18 +764,3 @@ class TestPublicSeam:
             "assistant",
             "user",
         ]
-
-    async def test_replace_session_messages_returns_last_id(self, wired) -> None:
-        """The by-session-id wrapper returns the largest stored message id."""
-        conn, _state = wired
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        session.session_id = 1
-        messages: list[LLMMessage] = [{"role": "user", "content": "kept"}]
-
-        boundary = session.replace_session_messages(1, messages)
-
-        assert isinstance(boundary, int)
-        assert (
-            boundary
-            == conn.execute("SELECT MAX(message_id) FROM messages").fetchone()[0]
-        )

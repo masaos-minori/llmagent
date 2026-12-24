@@ -426,9 +426,9 @@ def _make_ctx_for_dag(
 ) -> MagicMock:
     ctx = MagicMock()
     ctx.cfg.tool.serial_tool_calls = serial_tool_calls
-    ctx.cfg.tool.tool_result_max_llm_chars = 8000
+    ctx.cfg.tool.tool_result_max_llm_tokens = 8000
     ctx.cfg.tools_results_turn_max_chars = 50000
-    ctx.cfg.tool.tool_results_turn_max_chars = 50000
+    ctx.cfg.tool.tool_results_turn_max_tokens = 50000
     ctx.cfg.tool.tool_empty_result_max_repeats = 0  # mid-round scan disabled
     ctx.conv.history = []
     ctx.conv.extend_messages = AsyncMock()

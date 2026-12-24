@@ -104,9 +104,12 @@ The hub for shared mutable state and component references. All services are inje
 ##### HistoryManager (`agent/history.py`)
 
 - Counts conversation history size (character count or token count).
-- Triggers LLM-based summarization when thresholds are exceeded.
-- Selects turns for compression (importance scoring + category).
-- Protects the most recent `history_protect_turns` pair from being compressed.
+- Produces the conversation summary when context assembly asks for one.
+
+##### Context assembly (`agent/context_assembly.py`, `agent/context_payload.py`)
+
+- Builds the messages of every LLM call and reduces variable content to the token budget
+  ([agent_04_02](agent_04_02_state-and-persistence-history-compression.md)).
 
 ##### CommandRegistry (`agent/commands/registry.py`)
 

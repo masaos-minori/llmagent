@@ -170,9 +170,7 @@ class TestRestoreSession:
         assert ctx.stats.stat_turns == 9
         ctx.services_required.tools.set_session_id.assert_not_called()
 
-    async def test_summary_restored_after_canonical_prompt(self) -> None:
-        # AC-2: the canonical summary row is restored once, right after the
-        # current system prompt; every other persisted system row is dropped.
+    async def test_summary_is_restored_as_state_not_as_history(self) -> None:
         ctx = _make_ctx(
             messages=[
                 {"role": "system", "content": "old prompt from DB"},
@@ -182,61 +180,35 @@ class TestRestoreSession:
             system_prompt_content="Current canonical prompt.",
         )
         state = await restore_session(ctx, session_id=3)
-        assert [m["role"] for m in state.history][:2] == ["system", "system"]
-        assert state.history[0]["content"] == "Current canonical prompt."
-        assert state.history[1]["content"].startswith("[Conversation summary]")
-        # exactly the prompt + the one canonical summary are the system rows
-        assert sum(1 for m in state.history if m["role"] == "system") == 2
-        # the rebuilt row carries only role/content: no stored markers survive
-        assert state.history[1] == {
-            "role": "system",
-            "content": "[Conversation summary]\nprior turns",
-        }
 
-    async def test_extra_summary_rows_drop_last_with_warning(self, caplog) -> None:
-        # Risk (multi-summary data loss): only the most recent summary survives,
-        # and the drop is logged with the count and session id.
+        assert [m["role"] for m in state.history] == ["system", "user"]
+        assert state.history[0]["content"] == "Current canonical prompt."
+        assert state.reduction.summary == "[Conversation summary]\nprior turns"
+        # A summary without a state row comes from a release that deleted the
+        # originals, so nothing that remains is covered.
+        assert state.reduction.covered_rows == 0
+
+    async def test_latest_summary_and_state_rows_win(self) -> None:
         ctx = _make_ctx(
             messages=[
+                {"role": "user", "content": "q1"},
+                {"role": "assistant", "content": "a1"},
                 _summary_row("first"),
                 _summary_row("second"),
-                {"role": "user", "content": "q1"},
+                {
+                    "role": "system",
+                    "content": '[Reduction state]\n{"covered_rows":2,"placeholder_ids":["c"]}',
+                },
+                {"role": "user", "content": "q2"},
             ],
             system_prompt_content="Canonical.",
         )
-        with caplog.at_level(logging.WARNING, logger="agent.services.session_restore"):
-            state = await restore_session(ctx, session_id=17)
-        summaries = [
-            m
-            for m in state.history
-            if m["content"].startswith("[Conversation summary]")
-        ]
-        assert len(summaries) == 1
-        assert summaries[0]["content"].startswith("[Conversation summary]\nsecond")
-        assert any(
-            "extra summary" in r.getMessage()
-            for r in caplog.records
-            if r.levelno == logging.WARNING
-        )
+        state = await restore_session(ctx, session_id=17)
 
-    async def test_restore_with_summary_is_idempotent(self) -> None:
-        """AC-6: two restores over the same summary-bearing rows give equal histories."""
-
-        def fixture() -> list[dict]:
-            return [
-                _summary_row("prior turns"),
-                {"role": "user", "content": "q1"},
-                {"role": "assistant", "content": "a1"},
-            ]
-
-        ctx_a = _make_ctx(messages=fixture(), system_prompt_content="Canonical.")
-        ctx_b = _make_ctx(messages=fixture(), system_prompt_content="Canonical.")
-        state_a = await restore_session(ctx_a, session_id=7)
-        state_b = await restore_session(ctx_b, session_id=7)
-        assert state_a.history == state_b.history
-        assert (
-            sum(1 for m in state_a.history if m["role"] == "system") == 2
-        )  # prompt + exactly one summary
+        assert [m["content"] for m in state.history] == ["Canonical.", "q1", "a1", "q2"]
+        assert state.reduction.summary == "[Conversation summary]\nsecond"
+        assert state.reduction.covered_rows == 2
+        assert state.reduction.placeholder_ids == frozenset({"c"})
 
     async def test_orphan_assistant_tool_calls_repaired_at_load(self) -> None:
         """AC-001: an assistant row whose tool_calls were never answered is

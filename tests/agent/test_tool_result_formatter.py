@@ -22,8 +22,7 @@ from tests.agent._config_test_defaults import SHIPPED_DB_PATH_KEYS
 
 def _cfg(**overrides: dict) -> AgentConfig:
     defaults: dict = {
-        "context_char_limit": 8000,
-        "context_compress_turns": 4,
+        "context_protected_tokens": 8000,
         "tool_cache_ttl": 300,
         "top_k_search": 20,
         "top_k_rerank": 15,
@@ -38,7 +37,7 @@ def _cfg(**overrides: dict) -> AgentConfig:
         "use_two_stage_fetch": False,
         "two_stage_max_docs": 2,
         "serial_tool_calls": False,
-        "tool_result_max_llm_chars": 4000,
+        "tool_result_max_llm_tokens": 4000,
         "masked_fields": [],
         "allowed_tools": [],
         "tool_definitions": [],
@@ -361,19 +360,19 @@ class TestTurnLimitHint:
         hint = turn_limit_hint(omitted_chars=1234, omitted_lines=42, limit=4000)
         assert "1234 chars" in hint
         assert "42 lines" in hint
-        assert "4000 chars" in hint
+        assert "4000 tokens" in hint
 
     def test_turn_limit_hint_single_line_reports_one_line(self) -> None:
         hint = turn_limit_hint(omitted_chars=10, omitted_lines=1, limit=100)
         assert "10 chars" in hint
         assert "1 lines" in hint
-        assert "100 chars" in hint
+        assert "100 tokens" in hint
 
     def test_turn_limit_hint_zero_length_edge_case(self) -> None:
         hint = turn_limit_hint(omitted_chars=0, omitted_lines=0, limit=4000)
         assert "0 chars" in hint
         assert "0 lines" in hint
-        assert "4000 chars" in hint
+        assert "4000 tokens" in hint
 
 
 class TestExecutionFailureText:

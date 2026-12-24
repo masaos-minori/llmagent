@@ -3,10 +3,9 @@
 
 Turn-persistence boundary — makes one agent turn's session-DB persistence
 all-or-nothing. On any persistence failure inside a turn the
-boundary compensates (restores the captured pre-rewrite row image when the
-turn's compression rewrite succeeded, otherwise deletes the turn's partial
-DB rows via the repository's compensation delete), restores
-``ConversationState`` memory to its turn-start snapshot, and raises
+boundary compensates (deletes the turn's partial DB rows via the repository's
+compensation delete), restores ``ConversationState`` memory and reduction state
+to their turn-start values, and raises
 :class:`ConversationPersistenceError` wrapping the underlying ``sqlite3.Error``.
 
 Write routing is realized at the repository: each phase-group (e.g. a
@@ -15,7 +14,7 @@ tool round's assistant + tool-result messages) is persisted in a single
 :meth:`SessionMessageRepository.save_phase_grouped`. The boundary delegates its
 writes to the repository so every turn write flows through one object; no
 turn-path component, and no ``/compact`` command path, may call
-``ctx.session.save*`` or ``replace_session_messages`` directly (AC-001).
+``ctx.session.save*`` directly (AC-001).
 The command reaches the boundary through ``AgentSession.turn_boundary``.
 
 The boundary itself never touches SQLite: it offloads every repository write
@@ -40,14 +39,15 @@ import sqlite3
 from enum import StrEnum
 from typing import TYPE_CHECKING, NoReturn
 
+from agent.reduction_state import rows_to_persist
 from agent.secrets_masker import mask_secrets
 
 if TYPE_CHECKING:
     from shared.types import LLMMessage
 
     from agent.context import ConversationState
+    from agent.reduction_state import ReductionState
     from agent.session import AgentSession
-    from agent.session_message_repo import SessionImage
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +116,8 @@ class TurnPersistence:
             conv: The ``ConversationState`` whose history is snapshotted at turn
                 start and restored on a compensated failure.
             turn_start_message_id: ``MAX(message_id)`` for the session at turn
-                start (``0`` when fresh); the append-only compensation deletes
-                rows strictly after this marker, and an image restore re-inserts
-                only captured rows at or below it — never prior-turn rows.
+                start (``0`` when fresh); compensation deletes rows strictly
+                after this marker — never prior-turn rows.
             snapshot: Defensive copy of ``conv.history`` captured at turn start.
         """
         self.session = session
@@ -126,7 +125,7 @@ class TurnPersistence:
         self.session_id = session.session_id
         self.turn_start_message_id = turn_start_message_id
         self._snapshot = snapshot
-        self._pre_rewrite_image: SessionImage | None = None
+        self._reduction_snapshot = conv.reduction
         self._write_committed = False
 
     def _validate_phase_group(self, roles: list[str]) -> None:
@@ -201,79 +200,37 @@ class TurnPersistence:
             await self._fail_from_error(exc)
         await self._commit_write(len(messages), written)
 
-    async def replace_messages(self, messages: list[LLMMessage]) -> int | None:
-        """Persist a compressed snapshot back to DB.
+    async def save_reduction(
+        self, before: ReductionState, after: ReductionState
+    ) -> None:
+        """Append the rows that move the stored reduction state from before to after.
 
-        Captures the session's pre-rewrite row image on the worker thread before
-        the rewrite, so a later failure in the same turn can restore the
-        turn-start rows instead of only deleting rows above the marker.
-        The repository call runs on a worker thread; its
-        ``sqlite3.Error`` propagates back to the caller unchanged.
+        Nothing is deleted or rewritten (ADR-021): the rows are ``system`` rows of
+        this turn, so compensation removes them with the turn's other rows.
         """
-        if not messages:
-            return None
-        self._validate_phase_group([msg.get("role", "user") for msg in messages])
-        try:
-            result = await asyncio.to_thread(
-                self._rewrite_with_pre_image_capture, messages
+        rows = rows_to_persist(before, after)
+        if rows:
+            await self.save_phase_grouped(
+                [("system", str(row.get("content")), None, None) for row in rows]
             )
-        except sqlite3.Error as exc:
-            await self._fail_from_error(exc)
-            return None  # unreachable: _fail_from_error always raises
-        # replace_messages reports the largest stored id, not a count: None
-        # from a non-empty group means nothing was persisted (decision D3).
-        if result is None:
-            await self._fail_from_error(
-                RuntimeError("inserted count 0 does not match expected 1")
-            )
-        self._write_committed = True
-        return result
-
-    def _rewrite_with_pre_image_capture(self, messages: list[LLMMessage]) -> int | None:
-        """Capture the pre-rewrite image, then rewrite (sync, worker thread).
-
-        The image is captured before the rewrite but stored on ``self`` only
-        after the rewrite returns, so a failed rewrite leaves no image and
-        compensation keeps the delete-above-marker path (its transaction already
-        rolled back atomically). First-image-only: a second rewrite in the same
-        turn reuses the first image and cannot move the restored state past the
-        turn-start image. A capture failure propagates
-        before any rewrite happens.
-        """
-        if self.session_id is None:
-            return None  # defensive: replace_messages guards before dispatching
-        image = self._pre_rewrite_image
-        if image is None:
-            image = self.session.capture_session_image(self.session_id)
-        result = self.session.replace_session_messages(self.session_id, messages)
-        self._pre_rewrite_image = image  # stored only after the rewrite returns
-        return result
 
     async def _compensate(self) -> int:
-        """Undo the turn's DB changes in one transaction.
+        """Delete the turn's rows, those strictly above the turn-start marker.
 
-        When the turn rewrote the session (a compression) a captured pre-rewrite
-        image exists: restore it with :meth:`restore_session_image`, so the
-        turn-start rows come back even
-        though ``replace_messages`` succeeded earlier. Without an image the
-        append-only path keeps deleting rows strictly above the marker.
         Offloaded to a worker thread like the writes.
         """
         if self.session_id is None:
             return 0
-        image = self._pre_rewrite_image
-        if image is not None:
-            return await asyncio.to_thread(
-                self.session.restore_session_image,
-                self.session_id,
-                image,
-                self.turn_start_message_id,
-            )
         return await asyncio.to_thread(
             self.session.delete_messages_from,
             self.session_id,
             self.turn_start_message_id,
         )
+
+    async def _restore_memory(self) -> None:
+        """Return the history and the reduction state to their turn-start values."""
+        self.conv.reduction = self._reduction_snapshot
+        await self.conv.restore_messages(self._snapshot)
 
     async def _fail_from_error(self, exc: BaseException) -> NoReturn:
         """Compensate, restore memory, and raise the persistence error.
@@ -301,7 +258,7 @@ class TurnPersistence:
                 "Turn compensation failed after persistence error: %s", comp_exc
             )
         finally:
-            await self.conv.restore_messages(self._snapshot)
+            await self._restore_memory()
         raise ConversationPersistenceError(
             "turn not persisted; history rolled back", cause=exc, compensation=status
         ) from exc
@@ -326,5 +283,5 @@ class TurnPersistence:
                 "Turn compensation failed after unhandled exception: %s", comp_exc
             )
         finally:
-            await self.conv.restore_messages(self._snapshot)
+            await self._restore_memory()
         return True

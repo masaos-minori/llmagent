@@ -98,8 +98,12 @@ http_timeout = 120.0
 
 # ── Context ───────────────────────────────────────────────────────────────────
 
-context_char_limit = 8000
-context_compress_turns = 4
+# Reduction of the LLM payload starts above the high watermark and stops at the low
+# one. Both are fractions of the variable token budget (input limit minus protected
+# content). The most recent earlier turns within context_protected_tokens are kept.
+context_high_watermark = 0.8
+context_low_watermark = 0.6
+context_protected_tokens = 4000
 
 # ── Tools ─────────────────────────────────────────────────────────────────────
 
@@ -112,10 +116,8 @@ tool_error_retry_max = 1
 # git and mdq are intentionally unlisted: keys absent from this map fall back
 # to DEFAULT_PER_SERVER_CONCURRENCY = 8 (shared/tool_transport_invoker.py).
 tool_concurrency_limits = {file_read = 4, file_write = 1, file_delete = 1, shell = 2, web_search = 2, github = 3, rag_pipeline = 4, cicd = 2}
-tool_result_max_llm_chars = 8000
-tool_results_turn_max_chars = 50000
-# Operational override (code default: 0, no token limit). Enables token-based compression.
-context_token_limit = 4000
+tool_result_max_llm_tokens = 2000
+tool_results_turn_max_tokens = 12000
 # Effective context budget for the enforcement point: the window is the model's context
 # window, and reserve and margin are the response and safety allowances subtracted from it.
 # When a key is absent here the builder derives it from the window, so an explicit value is
@@ -127,8 +129,6 @@ llm_safety_margin_tokens = 1024
 # llama-server /tokenize on the llm_url host. An exact count is required before every
 # LLM call: an empty or unanswering value aborts startup.
 tokenize_url = "http://192.168.11.228:8080/tokenize"
-# Operational override (code default: 2). Protects more recent turns.
-history_protect_turns = 3
 # Operational override (code default: 1024). Allows longer completions.
 llm_max_tokens = 4096
 llm_temperature = 0.2
@@ -179,6 +179,7 @@ repository_context_enabled = false
 repository_context_sources = []
 repository_context_max_files = 0
 repository_context_max_total_chars = 0
+repository_context_max_tokens = 4000
 repository_context_reload_behavior = "atomic_candidate"
 
 # ── Observability ─────────────────────────────────────────────────────────────

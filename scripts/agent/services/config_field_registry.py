@@ -27,11 +27,10 @@ from agent.services.config_validators import (
     validate_approval_protected_paths,
     validate_approval_shell_safe_prefixes,
     validate_capacity_thresholds,
-    validate_context_compress_turns,
     validate_disabled_tools,
     validate_gitops_push_blocked,
-    validate_llm_context_char_limit,
-    validate_llm_context_token_limit,
+    validate_llm_context_protected_tokens,
+    validate_llm_context_watermarks,
     validate_llm_context_window_tokens,
     validate_llm_http_timeout,
     validate_llm_max_tokens,
@@ -59,13 +58,14 @@ from agent.services.config_validators import (
     validate_plan_blocked_tools,
     validate_repository_context_enabled,
     validate_repository_context_max_files,
+    validate_repository_context_max_tokens,
     validate_repository_context_max_total_chars,
     validate_repository_context_reload_behavior,
     validate_repository_context_sources,
     validate_serial_tool_calls,
     validate_tool_max_tool_turns,
     validate_tool_policy_mode,
-    validate_tool_result_max_llm_chars,
+    validate_tool_result_max_llm_tokens,
     validate_use_memory_layer,
 )
 from agent.services.exceptions import ConfigReloadValidationError
@@ -107,13 +107,6 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
     ConfigFieldRegistry(
         "http_timeout", "llm", True, validate_llm_http_timeout, RULE_FLOAT
     ),
-    ConfigFieldRegistry(
-        "context_token_limit",
-        "llm",
-        False,
-        validate_llm_context_token_limit,
-        RULE_INT,
-    ),
     # amem007: the budget inputs are resolved at startup, so a change stays pending
     # until restart like the other context entries in this section. A configured value
     # is validated; `None` is the automatic-value marker the validator returns early on.
@@ -139,17 +132,24 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         RULE_INT,
     ),
     ConfigFieldRegistry(
-        "context_char_limit",
+        "context_high_watermark",
         "llm",
         False,
-        validate_llm_context_char_limit,
-        RULE_INT,
+        validate_llm_context_watermarks,
+        RULE_FLOAT,
     ),
     ConfigFieldRegistry(
-        "context_compress_turns",
+        "context_low_watermark",
         "llm",
         False,
-        validate_context_compress_turns,
+        validate_llm_context_watermarks,
+        RULE_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "context_protected_tokens",
+        "llm",
+        False,
+        validate_llm_context_protected_tokens,
         RULE_INT,
     ),
     ConfigFieldRegistry(
@@ -196,10 +196,10 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         "max_tool_turns", "tool", True, validate_tool_max_tool_turns, RULE_INT
     ),
     ConfigFieldRegistry(
-        "tool_result_max_llm_chars",
+        "tool_result_max_llm_tokens",
         "tool",
         True,
-        validate_tool_result_max_llm_chars,
+        validate_tool_result_max_llm_tokens,
         RULE_INT,
     ),
     ConfigFieldRegistry(
@@ -391,6 +391,13 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         "repository_context",
         True,
         validate_repository_context_max_total_chars,
+        RULE_INT,
+    ),
+    ConfigFieldRegistry(
+        "repository_context_max_tokens",
+        "repository_context",
+        True,
+        validate_repository_context_max_tokens,
         RULE_INT,
     ),
     ConfigFieldRegistry(

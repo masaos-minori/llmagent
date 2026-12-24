@@ -547,8 +547,7 @@ class TestAgentConfigSseValidation:
         from tests.agent._config_test_defaults import PERMISSIVE_ALLOWED_ROOT
 
         base: dict = {
-            "context_char_limit": 8000,
-            "context_compress_turns": 4,
+            "context_protected_tokens": 8000,
             "llm_retry_base_delay": 1.0,
             "serial_tool_calls": False,
             "llm_temperature": 0.2,

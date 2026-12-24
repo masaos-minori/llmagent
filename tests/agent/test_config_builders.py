@@ -94,10 +94,9 @@ _LLM_DEFAULTS = {
     "llm_stream_retry_on_heartbeat_timeout": True,
     "llm_stream_retry_on_malformed_chunk": False,
     "tokenize_url": "",
-    "context_token_limit": 0,
-    "context_char_limit": 8000,
-    "context_compress_turns": 4,
-    "history_protect_turns": 2,
+    "context_high_watermark": 0.8,
+    "context_low_watermark": 0.6,
+    "context_protected_tokens": 4000,
     "budget_warn_ratio": 0.8,
 }
 
@@ -135,10 +134,9 @@ class TestBuildLLMConfig:
             "llm_stream_retry_on_heartbeat_timeout": False,
             "llm_stream_retry_on_malformed_chunk": True,
             "tokenize_url": "http://tok",
-            "context_token_limit": 99,
-            "context_char_limit": 99,
-            "context_compress_turns": 9,
-            "history_protect_turns": 9,
+            "context_high_watermark": 0.7,
+            "context_low_watermark": 0.4,
+            "context_protected_tokens": 99,
             "budget_warn_ratio": 0.5,
         }
         cfg = _build_llm_config(overrides)
@@ -203,8 +201,8 @@ _TOOL_DEFAULTS = {
         "delete_directory",
     ],
     "max_tool_turns": 5,
-    "tool_result_max_llm_chars": 8000,
-    "tool_results_turn_max_chars": 50000,
+    "tool_result_max_llm_tokens": 2000,
+    "tool_results_turn_max_tokens": 12000,
     "allowed_tools": [],
 }
 
@@ -229,8 +227,8 @@ class TestBuildToolConfig:
             "masked_fields": ["custom_field"],
             "plan_blocked_tools": ["custom_tool"],
             "max_tool_turns": 9,
-            "tool_result_max_llm_chars": 9,
-            "tool_results_turn_max_chars": 9,
+            "tool_result_max_llm_tokens": 9,
+            "tool_results_turn_max_tokens": 9,
             "allowed_tools": ["tool_a"],
         }
         cfg = _build_tool_config(overrides)
@@ -1134,13 +1132,15 @@ class TestBuilderExceptionTypeUniformity:
     """Every builder reports a rejected value as ConfigReloadValidationError.
 
     Before `_build_model()` only the memory and approval builders wrapped the failure,
-    so `context_char_limit=-1` reached the caller as a bare dataclass ValueError while
+    so `context_protected_tokens=-1` reached the caller as a bare dataclass ValueError while
     `memory_fts_limit=0` arrived as a ConfigReloadValidationError.
     """
 
-    def test_llm_builder_wraps_a_negative_char_limit(self) -> None:
-        with pytest.raises(ConfigReloadValidationError, match="context_char_limit"):
-            _build_llm_config({"context_char_limit": -1})
+    def test_llm_builder_wraps_a_negative_token_amount(self) -> None:
+        with pytest.raises(
+            ConfigReloadValidationError, match="context_protected_tokens"
+        ):
+            _build_llm_config({"context_protected_tokens": -1})
 
     def test_tool_builder_wraps_a_zero_dedup_limit(self) -> None:
         with pytest.raises(ConfigReloadValidationError, match="tool_dedup_max_repeats"):
@@ -1171,12 +1171,10 @@ class TestStartupRejectsNewlyRejectedInputs:
             (_build_llm_config, "llm_max_tokens", True, "must be int, got bool"),
             (_build_llm_config, "http_timeout", "30", "must be float"),
             (_build_llm_config, "http_timeout", True, "must be float, got bool"),
-            (_build_llm_config, "context_compress_turns", "4", "must be int"),
-            (_build_llm_config, "context_compress_turns", False, "must be int"),
             (_build_tool_config, "max_tool_turns", "5", "must be int"),
             (_build_tool_config, "max_tool_turns", True, "must be int"),
-            (_build_tool_config, "tool_result_max_llm_chars", "8000", "must be int"),
-            (_build_tool_config, "tool_result_max_llm_chars", False, "must be int"),
+            (_build_tool_config, "tool_result_max_llm_tokens", "8000", "must be int"),
+            (_build_tool_config, "tool_result_max_llm_tokens", False, "must be int"),
             # Registry float fields given as a boolean.
             (_build_llm_config, "llm_temperature", True, "must be float, got bool"),
             (

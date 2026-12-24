@@ -84,8 +84,7 @@ def _make_cfg(**overrides: Any) -> AgentConfig:
             "allowed_tools": ALL_TOOL_NAMES,
             "allowed_root": PERMISSIVE_ALLOWED_ROOT,
             "sqlite_vec_so": PERMISSIVE_SQLITE_VEC_SO,
-            "context_char_limit": 8000,
-            "context_compress_turns": 4,
+            "context_protected_tokens": 8000,
             "llm_retry_base_delay": 1.0,
             "masked_fields": [],
             "plan_blocked_tools": [],
@@ -1116,7 +1115,7 @@ class TestExecuteOneToolCall:
         )
         ctx.audit = attach_audit(ctx)
         ctx.audit.writer.set_unavailable()
-        ctx.cfg.tool_result_max_llm_chars = 4000
+        ctx.cfg.tool_result_max_llm_tokens = 4000
         ctx.cfg.masked_fields = []
 
         pc = _pc("read_text_file", {"path": "/tmp/f"}, call_id="call_1")
@@ -1147,7 +1146,7 @@ class TestExecuteOneToolCall:
             )
         )
         ctx.audit = attach_audit(ctx)
-        ctx.cfg.tool_result_max_llm_chars = 4000
+        ctx.cfg.tool_result_max_llm_tokens = 4000
         ctx.cfg.masked_fields = []
         ctx.turn.current_turn_id = "turn-x"
 
@@ -1189,7 +1188,7 @@ class TestExecuteOneToolCall:
             )
         )
         ctx.audit = attach_audit(ctx)
-        ctx.cfg.tool_result_max_llm_chars = 4000
+        ctx.cfg.tool_result_max_llm_tokens = 4000
         ctx.cfg.masked_fields = []
         ctx.turn.current_turn_id = "turn-git-pull"
 

@@ -152,7 +152,7 @@ def _make_cmd(
             # owns the file; the fixture supplies it rather than reading a config file.
             db=MIN_DB_CONFIG,
             maintenance=MIN_MAINTENANCE_CONFIG,
-            llm=SimpleNamespace(context_char_limit=8000),
+            llm=SimpleNamespace(context_protected_tokens=8000),
             # A retention run builds its policy from the Memory section, so the fixture
             # supplies the approved retention defaults from the shared table.
             memory=SimpleNamespace(**MEMORY_RETENTION_DEFAULTS),

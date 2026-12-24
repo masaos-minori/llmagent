@@ -13,7 +13,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.context import ConversationState
-from agent.history import CompressResult
 from agent.message_schema import ValidationResult
 from agent.orchestrator import Orchestrator
 from agent.tool_loop_guard import ToolLoopGuard
@@ -33,18 +32,21 @@ def _turn_end_event(ctx: Any) -> dict[str, Any]:
 
 
 def _persistence_boundary_mock() -> MagicMock:
-    """A stand-in TurnPersistence with awaitable save/replace_messages."""
+    """A stand-in TurnPersistence with awaitable save/save_reduction."""
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
-    boundary.replace_messages = AsyncMock(return_value=None)
+    boundary.save_reduction = AsyncMock(return_value=None)
+    boundary.turn_start_message_id = 0
     return boundary
 
 
 def _make_ctx() -> MagicMock:
     ctx = MagicMock()
     ctx.cfg.tool.max_tool_turns = 3
-    ctx.cfg.llm.context_char_limit = 0
-    ctx.cfg.llm.context_token_limit = 0
+    ctx.cfg.llm.context_protected_tokens = 0
+    ctx.cfg.llm.context_high_watermark = 0.8
+    ctx.cfg.llm.context_low_watermark = 0.6
+    ctx.cfg.llm.llm_compress_max_tokens = 300
     ctx.cfg.llm.budget_warn_ratio = 0.8
     # The context-budget enforcement point reads the effective budget at every
     # llm.stream() call. These tests are not budget decisions, so the fixture gives it a
@@ -69,6 +71,10 @@ def _make_ctx() -> MagicMock:
     ctx.stats.stat_tool_errors = 0
     ctx.stats.stat_tool_calls = 0
     ctx.turn.current_turn_id = None
+    ctx.turn.memory_entries = []
+    ctx.turn.reference_sections = []
+    ctx.turn.memory_dropped = 0
+    ctx.turn.sections_dropped = 0
     ctx.session.session_id = "test-session"
     # Manager writes route through the turn's atomic boundary (SEQ-06). The same
     # handle is what session.turn_boundary() returns, so the assertions below read
@@ -78,12 +84,6 @@ def _make_ctx() -> MagicMock:
     ctx.workflow.workflow_id = None
     hist_mgr = AsyncMock()
     hist_mgr.stat_compress_count = 0
-    _no_op = CompressResult(compressed_count=0, protected_count=0, summary_added=False)
-
-    async def _compress(h: list) -> tuple:
-        return h, _no_op
-
-    hist_mgr.compress = AsyncMock(side_effect=_compress)
     ctx.services_required.hist_mgr = hist_mgr
     llm_svc = MagicMock()
     llm_svc.stat_partial_completions = 0
@@ -141,6 +141,8 @@ def exact_token_counts():
             "agent.context_budget_gate.get_exact_request_token_count", return_value=0
         ),
         patch("agent.context_budget_gate.get_exact_token_count", side_effect=_count),
+        patch("agent.context_payload.get_exact_request_token_count", return_value=0),
+        patch("agent.context_payload.get_exact_token_count", side_effect=_count),
     ):
         yield
 
@@ -404,42 +406,6 @@ class TestCompleteTurnExecution:
 
         event = _turn_end_event(ctx)
         assert event["details_json"]["partial_completion"] == "false"
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_history_compression_persists_when_needed(self) -> None:
-        """History compression persists new messages to session.replace_messages()."""
-        ctx = _make_ctx()
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [{"role": "user", "content": "compressed"}],
-                CompressResult(
-                    compressed_count=2, protected_count=0, summary_added=True
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        ctx.boundary.replace_messages.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_history_compression_noop_when_unnecessary(self) -> None:
-        """No-op compression does not call replace_messages."""
-        ctx = _make_ctx()
-        ctx.services_required.hist_mgr.compress = AsyncMock(
-            return_value=(
-                [{"role": "user", "content": "unchanged"}],
-                CompressResult(
-                    compressed_count=0, protected_count=0, summary_added=False
-                ),
-            )
-        )
-        orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression(
-            boundary=ctx.boundary
-        )
-        ctx.boundary.replace_messages.assert_not_awaited()
 
 
 class TestToolCallFlow:

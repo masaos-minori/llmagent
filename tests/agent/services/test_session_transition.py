@@ -20,6 +20,7 @@ import pytest
 from agent.audit_event_emitter import AuditEventEmitter
 from agent.capacity_monitor import CapacityMonitor
 from agent.context import ConversationState, RuntimeStats, TurnState
+from agent.reduction_state import ReductionState
 from agent.services.exceptions import SessionNotFoundError
 from agent.services.session_transition import (
     SessionTransitionRefusedError,
@@ -71,6 +72,7 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
         conv = ConversationState()
         conv.system_prompt_content = SYSTEM["content"]
         conv.history = [dict(m) for m in OLD_HISTORY]
+        conv.reduction = ReductionState(covered_rows=1, summary="old summary")
         stats = RuntimeStats(stat_turns=4, stat_tool_calls=2)
         tools = MagicMock()
         yield SimpleNamespace(
@@ -110,6 +112,7 @@ def _state_of(ctx: SimpleNamespace) -> tuple:
         [dict(m) for m in ctx.conv.history],
         ctx.stats.stat_turns,
         ctx.stats.stat_tool_calls,
+        ctx.conv.reduction,
     )
 
 
@@ -160,6 +163,7 @@ class TestLoad:
         ]
         assert ctx.stats.stat_turns == 0
         assert ctx.stats.stat_tool_calls == 0
+        assert ctx.conv.reduction == ReductionState()
         ctx.services.tools.set_session_id.assert_called_once_with("200")
 
     async def test_old_session_is_finalized_before_the_switch(

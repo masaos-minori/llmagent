@@ -26,19 +26,24 @@ def _make_state(
     *,
     token_is_exact: bool = False,
     token_estimate: int = 1000,
-    token_limit: int = 0,
+    section_tokens: dict[str, int] | None = None,
+    removed: dict[str, int] | None = None,
     tokenize_configured: bool = False,
 ) -> ContextStateView:
     """Build a minimal ContextStateView for _print_token_line."""
     return ContextStateView(
         total_chars=0,
-        compress_limit=0,
+        high_watermark=0.8,
+        low_watermark=0.6,
+        protected_tokens=4000,
+        covered_rows=0,
+        section_tokens=section_tokens or {},
+        removed=removed or {},
         n_msgs=0,
         sys_preview="",
         compress_count=0,
         token_is_exact=token_is_exact,
         token_estimate=token_estimate,
-        token_limit=token_limit,
         tokenize_configured=tokenize_configured,
         git_branch=None,
         git_commit=None,
@@ -65,28 +70,16 @@ class TestTokenSourceLabel:
 
 
 class TestPrintTokenLine:
-    def test_no_limit_prints_estimate(self, capsys: Any) -> None:
+    def test_estimate_is_labelled(self, capsys: Any) -> None:
         mixin = _CtxMixin(_make_ctx_mock())
-        state = _make_state(token_limit=0, token_estimate=1000)
-        mixin._print_token_line(state)
+        mixin._print_token_line(_make_state(token_estimate=1000))
         out = capsys.readouterr().out
         assert "Token estimate" in out
-        # limit=disabled → no percentage shown
-        assert "disabled" in out
-
-    def test_with_limit_prints_percentage(self, capsys: Any) -> None:
-        mixin = _CtxMixin(_make_ctx_mock())
-        # token_estimate=1000; limit=8000 → 12%
-        state = _make_state(token_limit=8000, token_estimate=1000)
-        mixin._print_token_line(state)
-        out = capsys.readouterr().out
-        assert "limit=" in out
-        assert "%" in out
-        assert "[active]" in out
+        assert "1,000" in out
 
     def test_exact_token_shows_token_count_label(self, capsys: Any) -> None:
         mixin = _CtxMixin(_make_ctx_mock())
-        state = _make_state(token_is_exact=True, token_estimate=500, token_limit=0)
+        state = _make_state(token_is_exact=True, token_estimate=500)
         mixin._print_token_line(state)
         out = capsys.readouterr().out
         assert "Token count  " in out
@@ -95,17 +88,35 @@ class TestPrintTokenLine:
     def test_no_hist_mgr_uses_chars_fallback(self, capsys: Any) -> None:
         mixin = _CtxMixin(_make_ctx_mock())
         # chars=400 // 4 = 100 (calculated by caller; pass pre-computed estimate)
-        state = _make_state(token_limit=0, token_estimate=100)
+        state = _make_state(token_estimate=100)
         mixin._print_token_line(state)
         out = capsys.readouterr().out
         assert "100" in out
 
     def test_tokenize_url_configured_uses_tokenize_label(self, capsys: Any) -> None:
         mixin = _CtxMixin(_make_ctx_mock())
-        state = _make_state(tokenize_configured=True, token_estimate=250, token_limit=0)
+        state = _make_state(tokenize_configured=True, token_estimate=250)
         mixin._print_token_line(state)
         out = capsys.readouterr().out
         assert "/tokenize" in out
+
+
+class TestPrintAssemblyReport:
+    def test_without_an_assembly_says_so(self, capsys: Any) -> None:
+        mixin = _CtxMixin(_make_ctx_mock())
+        mixin._print_assembly_report(_make_state())
+        assert "none assembled yet" in capsys.readouterr().out
+
+    def test_prints_section_tokens_and_removals(self, capsys: Any) -> None:
+        mixin = _CtxMixin(_make_ctx_mock())
+        state = _make_state(
+            section_tokens={"earlier_turns": 1200}, removed={"memory_entries": 3}
+        )
+        mixin._print_assembly_report(state)
+        out = capsys.readouterr().out
+        assert "earlier_turns" in out
+        assert "1,200" in out
+        assert "memory_entries" in out
 
 
 class TestFormatRepositoryContextStatus:
@@ -198,7 +209,7 @@ class TestCollectContextStateBudgetView:
 
     def _ctx(self, *, token_input: int | None = None) -> Any:
         ctx = _make_ctx_mock()
-        ctx.cfg.llm.context_char_limit = 0
+        ctx.cfg.llm.context_protected_tokens = 0
         ctx.cfg.llm.context_token_limit = 0
         ctx.cfg.llm.tokenize_url = ""
         ctx.cfg.llm.llm_context_window_tokens = self._WINDOW

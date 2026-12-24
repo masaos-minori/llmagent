@@ -66,7 +66,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 
 ## Context Budget
 
-The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. The budget evaluation classifies content in this reduction order: low-ranked Episodic Memory, then low-ranked Repository Context sections, then older conversation history, and the diagnostics report that classification. The turn path removes nothing at the send point: a payload that would need a reduction is refused fail-closed and recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. Mandatory canonical Repository Context is never silently removed. `/context` reports the usage (see agent_07_08).
+The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. Context assembly reduces the payload before the send point, in the stages of [agent_04_02](agent_04_02_state-and-persistence-history-compression.md): earlier tool results, then low-ranked Episodic Memory, then low-ranked Repository Context sections, then older conversation history. The budget check itself removes nothing: a payload that still does not fit is refused fail-closed and recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. Mandatory canonical Repository Context is never silently removed. `/context` reports the usage (see agent_07_08).
 
 ## Key Constraints
 

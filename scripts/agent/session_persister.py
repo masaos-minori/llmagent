@@ -347,6 +347,36 @@ class SessionPersister:
                 "Memory on_session_stop failed; session data may be incomplete"
             )
 
+    async def persist_rows_before_coverage(
+        self, session_id: int, upto: int, turn_id: str | None
+    ) -> None:
+        """Extract memories from the stored rows before they leave the payload.
+
+        Covers the rows beyond the finalized marker up to ``upto`` and advances the
+        marker. A failure is contained as a warning: coverage proceeds, and the rows
+        stay stored for the next extraction.
+        """
+        services = self._ctx.services
+        if services is None or services.memory is None:
+            return
+        try:
+            marker = self._ctx.session.memory_finalized_marker(session_id)
+            suffix, high_water = self._ctx.session.fetch_messages_after(
+                session_id, marker, upto
+            )
+            if not suffix or self._capacity_refuses_write("memories"):
+                return
+            completed = await services.memory.on_session_stop(
+                session_id=session_id,
+                history=self._history_messages(suffix),
+                turn_id=turn_id,
+                deadline_spent=lambda: False,
+            )
+            if completed:
+                self._ctx.session.record_memory_finalized_marker(session_id, high_water)
+        except RuntimeError, sqlite3.Error, OSError:
+            logger.exception("Memory extraction before coverage failed")
+
     def _build_diagnostics_summary(
         self,
         snap: SessionPersistenceSnapshot,

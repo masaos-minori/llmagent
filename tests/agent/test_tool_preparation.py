@@ -40,11 +40,10 @@ def _cfg(**overrides: Any) -> AgentConfig:
     resulting config would be accepted as production-ready.
     """
     defaults: dict[str, Any] = {
-        "context_char_limit": 8000,
-        "context_compress_turns": 4,
+        "context_protected_tokens": 8000,
         "llm_retry_base_delay": 1.0,
         "serial_tool_calls": False,
-        "tool_result_max_llm_chars": 4000,
+        "tool_result_max_llm_tokens": 4000,
         "masked_fields": [],
         "allowed_tools": [],
         "tool_safety_tiers": {},
@@ -57,7 +56,7 @@ def _cfg(**overrides: Any) -> AgentConfig:
         "allowed_root": PERMISSIVE_ALLOWED_ROOT,
         # build_agent_config() resolves the typed DB configuration from the mapping, so the fixture supplies the mirrored path keys.
         **SHIPPED_DB_PATH_KEYS,
-        "tool_results_turn_max_chars": 0,
+        "tool_results_turn_max_tokens": 0,
         "memory_embed_url": "http://127.0.0.1:9999",
         "mcp_servers": {
             "dummy": {

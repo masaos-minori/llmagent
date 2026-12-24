@@ -19,7 +19,6 @@ from agent.message_schema import (
     validate_message,
 )
 from agent.session_message_repo import SessionMessageRepository
-from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import FakeSQLiteHelper, session_ddl
@@ -376,23 +375,3 @@ def repo() -> Generator[SessionMessageRepository]:
 
     with patch("agent.session_message_repo.SQLiteHelper", return_value=fake):
         yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
-
-
-class TestPersistenceFilterEnforcement:
-    def test_replace_messages_drops_ephemeral_and_injected_rows(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        """Rows carrying _ephemeral or _memory_injected are not persisted."""
-        messages: list[LLMMessage] = [
-            {"role": "user", "content": "keep user"},
-            {"role": "system", "content": "notice", "_ephemeral": True},
-            {"role": "system", "content": "memory", "_memory_injected": True},
-            {"role": "assistant", "content": "keep assistant"},
-        ]
-        repo.replace_messages(1, messages)
-
-        fetched, _found = repo.fetch_messages(1)
-        assert [(m["role"], m["content"]) for m in fetched] == [
-            ("user", "keep user"),
-            ("assistant", "keep assistant"),
-        ]

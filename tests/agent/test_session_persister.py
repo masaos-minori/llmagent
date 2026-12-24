@@ -964,3 +964,42 @@ class TestSessionResetSummaryContract:
             mapped = f"stat_{snapshot_field.name}"
             assert mapped in stat_fields
             assert getattr(seeded, mapped) == getattr(fresh, mapped)
+
+
+class TestPersistRowsBeforeCoverage:
+    """ADR-021 DD-12: memory extraction reads rows before they leave the payload."""
+
+    @staticmethod
+    def _persister(completed: bool) -> tuple[SessionPersister, MagicMock]:
+        ctx = _ctx(7)
+        ctx.session.memory_finalized_marker.return_value = 3
+        ctx.session.fetch_messages_after.return_value = (
+            [{"role": "user", "content": "q"}],
+            9,
+        )
+        ctx.services = MagicMock()
+        ctx.services.memory.on_session_stop = AsyncMock(return_value=completed)
+        return SessionPersister(ctx, MagicMock(), MagicMock()), ctx
+
+    async def test_extracts_up_to_the_marker_and_advances_it(self) -> None:
+        persister, ctx = self._persister(completed=True)
+
+        await persister.persist_rows_before_coverage(7, 12, "turn-1")
+
+        ctx.session.fetch_messages_after.assert_called_once_with(7, 3, 12)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 9)
+
+    async def test_an_incomplete_extraction_keeps_the_marker(self) -> None:
+        persister, ctx = self._persister(completed=False)
+
+        await persister.persist_rows_before_coverage(7, 12, "turn-1")
+
+        ctx.session.record_memory_finalized_marker.assert_not_called()
+
+    async def test_a_failure_is_contained(self) -> None:
+        persister, ctx = self._persister(completed=True)
+        ctx.services.memory.on_session_stop.side_effect = RuntimeError("down")
+
+        await persister.persist_rows_before_coverage(7, 12, "turn-1")
+
+        ctx.session.record_memory_finalized_marker.assert_not_called()

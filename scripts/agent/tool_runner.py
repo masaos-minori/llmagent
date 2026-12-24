@@ -25,10 +25,13 @@ from shared.json_utils import (
     dumps as _json_dumps,
 )
 from shared.store_offload import run_store_call
+from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
+from shared.token_estimation import estimate_tokens
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult
 
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.secrets_masker import mask_secrets
 from agent.tool_call_identity import _logical_call_id
 from agent.tool_enums import ToolCallStopReason
@@ -122,9 +125,7 @@ async def _recorded_call(
             "tool execution failed tool=%r call_id=%s", pc.name, pc.call_id
         )
         failure_text = build_execution_failure_text(exc)
-        llm_text = _truncate_for_llm(
-            failure_text, ctx.cfg.tool.tool_result_max_llm_chars
-        )
+        llm_text = await _truncate_for_llm(ctx, failure_text)
         error_row = ToolExecutionResult(
             tc_id=pc.call_id,
             name=pc.name,
@@ -197,11 +198,40 @@ async def _execute_prepared_call(
     )
 
 
-def _truncate_for_llm(text: str, limit: int) -> str:
-    """Cap a tool result at *limit* chars for the copy handed back to the LLM."""
-    if len(text) <= limit:
+async def _count_tokens(ctx: AgentContext, text: str) -> int:
+    """Exact token count of *text*, or the estimate when the tokenizer is unavailable.
+
+    A cap is not a budget decision: the budget check still needs the exact tokenizer
+    before the next call, so an estimate here cannot let an oversized payload through.
+    """
+    http = ctx.services_required.http
+    if http is not None:
+        try:
+            return await get_exact_token_count(
+                text,
+                ctx.cfg.llm.tokenize_url,
+                http,
+                reason=REASON_TOKENIZER_FAILURE,
+            )
+        except TokenizerUnavailableError as exc:
+            logger.debug("Tool result counted by estimate: %s", exc)
+    return estimate_tokens([{"role": "tool", "content": text}])[0]
+
+
+async def _truncate_for_llm(ctx: AgentContext, text: str) -> str:
+    """Cap a tool result at the configured tokens for the copy handed to the LLM."""
+    limit = ctx.cfg.tool.tool_result_max_llm_tokens
+    if not text:
         return text
-    return text[:limit] + "\n... (truncated)"
+    tokens = await _count_tokens(ctx, text)
+    if tokens <= limit:
+        return text
+    kept = text
+    while kept and tokens > limit:
+        # Cut in proportion to the excess; at least one character per pass.
+        kept = kept[: min(len(kept) - 1, len(kept) * limit // tokens)]
+        tokens = await _count_tokens(ctx, kept) if kept else 0
+    return kept + "\n... (truncated)"
 
 
 async def execute_one_tool_call(
@@ -275,7 +305,7 @@ async def execute_one_tool_call(
     if not is_error:
         guard.record_tool_result(name, text)
 
-    llm_text = _truncate_for_llm(text, ctx.cfg.tool.tool_result_max_llm_chars)
+    llm_text = await _truncate_for_llm(ctx, text)
 
     return ToolExecutionResult(
         tc_id=pc.call_id,
@@ -295,11 +325,11 @@ async def _collect_tool_result_msgs(
 ) -> list[tuple[str, str | None, list[dict] | None, str | None]]:
     """Log, display, persist, and append tool results to history.
 
-    Returns tool_msgs for the grouped turn write. Applies per-turn char limit.
+    Returns tool_msgs for the grouped turn write. Applies per-turn token limit.
     Raises sqlite3.Error when tool result persistence fails.
     """
     tool_msgs: list[tuple[str, str | None, list[dict] | None, str | None]] = []
-    turn_chars = 0
+    turn_tokens = 0
     for result in results:
         tc_id = result.tc_id
         name = result.name
@@ -312,12 +342,8 @@ async def _collect_tool_result_msgs(
         _log_and_emit_tool_call(turn + 1, name, masked)
         _emit_tool_result(text, name)
 
-        llm_text = _apply_turn_char_limit(
-            llm_text,
-            turn_chars,
-            limit=ctx.cfg.tool.tool_results_turn_max_chars,
-        )
-        turn_chars += len(llm_text)
+        llm_text, used = await _apply_turn_token_limit(ctx, llm_text, turn_tokens)
+        turn_tokens += used
         await ctx.conv.append_message(
             {"role": "tool", "tool_call_id": tc_id, "content": llm_text}
         )
@@ -364,22 +390,23 @@ def _emit_tool_result(text: str, name: str) -> None:
         emit_tool_result(name, text)
 
 
-def _apply_turn_char_limit(
-    llm_text: str,
-    turn_chars: int,
-    limit: int,
-) -> str:
-    """Apply per-turn char limit; return hint if exceeded."""
-    if limit > 0 and (turn_chars + len(llm_text)) > limit:
-        omitted_chars = len(llm_text)
-        omitted_lines = len(llm_text.splitlines())
-        logger.info(
-            "Per-turn tool result limit reached: %s chars > %s; result replaced with hint",
-            turn_chars + omitted_chars,
-            limit,
-        )
-        return turn_limit_hint(omitted_chars, omitted_lines, limit)
-    return llm_text
+async def _apply_turn_token_limit(
+    ctx: AgentContext, llm_text: str, turn_tokens: int
+) -> tuple[str, int]:
+    """Apply the per-turn token limit; return the text to inject and its tokens."""
+    limit = ctx.cfg.tool.tool_results_turn_max_tokens
+    if limit <= 0:
+        return llm_text, 0
+    tokens = await _count_tokens(ctx, llm_text) if llm_text else 0
+    if turn_tokens + tokens <= limit:
+        return llm_text, tokens
+    logger.info(
+        "Per-turn tool result limit reached: %s tokens > %s; result replaced with hint",
+        turn_tokens + tokens,
+        limit,
+    )
+    hint = turn_limit_hint(len(llm_text), len(llm_text.splitlines()), limit)
+    return hint, await _count_tokens(ctx, hint)
 
 
 async def _run_plan_batches(

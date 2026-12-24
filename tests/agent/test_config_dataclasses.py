@@ -24,13 +24,12 @@ from agent.config_dataclasses import (
 )
 from agent.services.config_validators import (
     validate_approval_medium_preview_fallback,
-    validate_context_compress_turns,
     validate_diagnostics_encryption_key,
     validate_diagnostics_retention_days,
     validate_diagnostics_sensitive_fields,
     validate_disabled_tools,
     validate_gitops_push_blocked,
-    validate_llm_context_token_limit,
+    validate_llm_context_protected_tokens,
     validate_memory_embed_enabled,
     validate_memory_local_only,
     validate_repository_context_max_files,
@@ -87,11 +86,11 @@ class TestLLMConfigValidation:
         cfg = LLMConfig(llm_temperature=2.0)
         assert cfg.llm_temperature == 2.0
 
-    def test_llm_context_char_limit_negative_raises(self) -> None:
+    def test_llm_context_protected_tokens_negative_raises(self) -> None:
         with pytest.raises(
-            ValueError, match=re.escape("context_char_limit must be >= 0, got -1")
+            ValueError, match=re.escape("context_protected_tokens must be >= 0, got -1")
         ):
-            LLMConfig(context_char_limit=-1)
+            LLMConfig(context_protected_tokens=-1)
 
     def test_sse_heartbeat_timeout_negative_raises(self) -> None:
         with pytest.raises(
@@ -646,47 +645,38 @@ class TestValidatorTypeRuleBeforeRange:
         setattr(cfg, field, value)
         return cfg
 
-    def test_context_token_limit_str_rejected_by_type_rule(self) -> None:
-        with pytest.raises(
-            ValueError,
-            match=re.escape("config key 'context_token_limit' must be int, got str"),
-        ):
-            validate_llm_context_token_limit(self._llm("context_token_limit", "0"))
-
-    def test_context_token_limit_bool_rejected_by_type_rule(self) -> None:
-        with pytest.raises(
-            ValueError,
-            match=re.escape("config key 'context_token_limit' must be int, got bool"),
-        ):
-            validate_llm_context_token_limit(self._llm("context_token_limit", True))
-
-    def test_context_token_limit_negative_rejected_by_range_rule(self) -> None:
-        with pytest.raises(
-            ValueError, match=re.escape("context_token_limit must be >= 0, got -1")
-        ):
-            validate_llm_context_token_limit(self._llm("context_token_limit", -1))
-
-    def test_context_token_limit_zero_passes(self) -> None:
-        validate_llm_context_token_limit(self._llm("context_token_limit", 0))
-
-    def test_context_compress_turns_str_rejected(self) -> None:
-        with pytest.raises(
-            ValueError,
-            match=re.escape("config key 'context_compress_turns' must be int, got str"),
-        ):
-            validate_context_compress_turns(self._llm("context_compress_turns", "4"))
-
-    def test_context_compress_turns_bool_rejected(self) -> None:
+    def test_context_protected_tokens_str_rejected_by_type_rule(self) -> None:
         with pytest.raises(
             ValueError,
             match=re.escape(
-                "config key 'context_compress_turns' must be int, got bool"
+                "config key 'context_protected_tokens' must be int, got str"
             ),
         ):
-            validate_context_compress_turns(self._llm("context_compress_turns", True))
+            validate_llm_context_protected_tokens(
+                self._llm("context_protected_tokens", "0")
+            )
 
-    def test_context_compress_turns_int_passes(self) -> None:
-        validate_context_compress_turns(self._llm("context_compress_turns", 4))
+    def test_context_protected_tokens_bool_rejected_by_type_rule(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "config key 'context_protected_tokens' must be int, got bool"
+            ),
+        ):
+            validate_llm_context_protected_tokens(
+                self._llm("context_protected_tokens", True)
+            )
+
+    def test_context_protected_tokens_negative_rejected_by_range_rule(self) -> None:
+        with pytest.raises(
+            ValueError, match=re.escape("context_protected_tokens must be >= 0, got -1")
+        ):
+            validate_llm_context_protected_tokens(
+                self._llm("context_protected_tokens", -1)
+            )
+
+    def test_context_protected_tokens_zero_passes(self) -> None:
+        validate_llm_context_protected_tokens(self._llm("context_protected_tokens", 0))
 
     @pytest.mark.parametrize(
         ("validator", "field", "value"),
@@ -752,3 +742,11 @@ class TestLLMConfigReserveCoversMaxTokens:
     def test_reserve_equal_to_max_tokens_is_accepted(self) -> None:
         cfg = LLMConfig(llm_max_tokens=4096, llm_response_reserve_tokens=4096)
         assert cfg.llm_response_reserve_tokens == 4096
+
+
+@pytest.mark.parametrize(
+    ("high", "low"), [(0.6, 0.6), (0.5, 0.6), (1.1, 0.6), (0.8, 0.0)]
+)
+def test_context_watermarks_must_be_ordered_fractions(high: float, low: float) -> None:
+    with pytest.raises(ValueError, match="context watermarks"):
+        LLMConfig(context_high_watermark=high, context_low_watermark=low)
