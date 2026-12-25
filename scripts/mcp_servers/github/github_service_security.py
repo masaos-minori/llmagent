@@ -96,7 +96,7 @@ def bind_call_identity(
 
 
 def _is_balanced(text: str, *, backslash_escapes: bool) -> bool:
-    """Report whether parentheses outside double quotes pair up and every quote closes."""
+    """Report whether parentheses pair up, quotes close and no escape is left pending."""
     depth = 0
     quoted = escaped = False
     for char in text:
@@ -112,7 +112,7 @@ def _is_balanced(text: str, *, backslash_escapes: bool) -> bool:
             depth -= 1
             if depth < 0:
                 return False
-    return depth == 0 and not quoted
+    return depth == 0 and not quoted and not escaped
 
 
 class GitHubSecurityGuards:

@@ -12,6 +12,8 @@ Commit `21a0cd18b` refuses unbalanced parentheses and quotes and checks both rea
 ## Problem
 `_is_balanced("a \\", backslash_escapes=True)` returns True although the escape is still pending. `secret OR password \` becomes `(secret OR password \) repo:o/r`; under the escape reading the group is never closed, which is the regrouping the check is meant to refuse. Whether the GitHub search API then applies `repo:` to only part of the query is not confirmed.
 
+Verification (2026-12-26): Confirmed against `_is_balanced()`.
+
 ## Reason for Change
 The check states that both readings must be safe, and one of them is not.
 

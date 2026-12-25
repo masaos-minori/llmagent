@@ -571,6 +571,7 @@ async def test_create_branch_from_traversal_branch_is_refused(
         'x "unterminated ) OR (',
         'a \\") OR (\\" b',
         '")" \\) OR (',
+        "secret OR password \\",
     ],
 )
 def test_search_query_that_could_escape_the_scope_is_refused(query: str) -> None:
@@ -580,7 +581,14 @@ def test_search_query_that_could_escape_the_scope_is_refused(query: str) -> None
 
 @pytest.mark.parametrize(
     "query",
-    ["REPO:Org/Repo bug", "Org:ORG bug", "(a OR b)", '"a)" OR b', 'say \\"hi\\"'],
+    [
+        "REPO:Org/Repo bug",
+        "Org:ORG bug",
+        "(a OR b)",
+        '"a)" OR b',
+        'say \\"hi\\"',
+        "a \\\\",
+    ],
 )
 def test_search_query_within_the_scope_is_kept(query: str) -> None:
     assert _make_service()._resolve_search_query(query) == f"({query}) repo:org/repo"
