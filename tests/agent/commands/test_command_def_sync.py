@@ -232,7 +232,11 @@ def test_all_command_names_start_with_slash() -> None:
 def _handler_source(handler: str) -> str:
     import inspect
 
-    return inspect.getsource(getattr(CommandRegistry, handler))
+    source = inspect.getsource(getattr(CommandRegistry, handler))
+    if handler == "_cmd_session":
+        # The maintenance subcommands are named in the route table method.
+        source += inspect.getsource(CommandRegistry._maintenance_routes)
+    return source
 
 
 def test_every_registered_subcommand_is_handled_by_its_handler() -> None:

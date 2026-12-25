@@ -31,11 +31,6 @@ from agent.services.maintenance_jobs import (
     MaintenanceJob,
     StoreTarget,
 )
-from agent.services.models import (
-    DbRecoverResult,
-    RagFtsRebuildResult,
-    RagVecPruneResult,
-)
 from agent.services.rag_maintenance_service import RagMaintenanceService
 
 logger = logging.getLogger(__name__)
@@ -136,33 +131,6 @@ class _SessionMixin(MixinBase):
         for issue in result.issues:
             self._out.write(issue)
 
-    def _rag_rebuild_fts(self, stop: threading.Event | None) -> RagFtsRebuildResult:
-        """Rebuild the RAG FTS5 index (chunks_fts) from current chunk content.
-
-        The result is returned, not printed: the message is the job record, so a run that
-        did not measure its postcondition cannot read as success (REQ-004).
-        """
-        return RagMaintenanceService(self._ctx.cfg.db).rebuild_fts(stop=stop)
-
-    def _rag_prune_vec(self, stop: threading.Event | None) -> RagVecPruneResult:
-        """Remove chunks_vec rows that have no chunks row.
-
-        The embeddings live only in chunks_vec, so the run removes rows and cannot rebuild
-        the table. The result is returned for the same reason as the FTS path: a stopped
-        run is reported as cancelled, not as success (REQ-004).
-        """
-        return RagMaintenanceService(self._ctx.cfg.db).prune_orphan_vectors(stop=stop)
-
-    def _rag_recover(
-        self, backup_path: str | None, stop: threading.Event | None
-    ) -> DbRecoverResult:
-        """Check rag.sqlite and restore it from backup_path when it is corrupt.
-
-        The operator stops rag-pipeline-mcp and ingestion first; nothing here enforces
-        exclusive access.
-        """
-        return RagMaintenanceService(self._ctx.cfg.db).recover(backup_path, stop=stop)
-
     def _parse_export_args(self, args: str) -> tuple[str, str | None]:
         """Parse `/session export` arguments into `(fmt, outfile)` (REQ-002).
 
@@ -237,49 +205,20 @@ class _SessionMixin(MixinBase):
             raise CommandValidationError(_session_usage("rename"))
         self._out.write_success(f"Session renamed: {title[:SESSION_TITLE_MAX_CHARS]!r}")
 
-    async def _cmd_session(self, args: str) -> None:
-        """Handle /session list [n] | load <id> | rename <title> | delete <id>
-        | export markdown|md|json [--output <file>]
-        | stats|health|checkpoint|vacuum|purge|recover|retention|memory-rebuild-fts|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover.
+    def _maintenance_routes(
+        self, rest: str
+    ) -> dict[str, tuple[StoreTarget, str, Callable[[threading.Event | None], object]]]:
+        """Return the maintenance route table for the argument tail `rest`.
+
+        Each route is the target store, the operation name, and the job callable. A RAG
+        rebuild, prune, or recover returns its result instead of printing it: the message
+        is the job record, so a run that did not finish cannot read as success.
         """
-        parsed = parse_command_args(args.strip().split())
-        sub = parsed.subcommand or "list"
-
-        if sub == "list":
-            self._session_list(parsed.positional[0] if parsed.positional else "20")
-            return
-
-        if sub == "load":
-            arg = parsed.positional[0] if parsed.positional else ""
-            await self._session_load_safe(arg)
-            return
-
-        if sub == "rename":
-            self._session_rename(" ".join(parsed.positional))
-            return
-
-        if sub == "delete":
-            arg = parsed.positional[0] if parsed.positional else ""
-            self._session_delete(arg)
-            return
-
-        rest = args.strip()[len(sub) :].strip()
-        # export and purge do work before (or instead of) a job, so they are not routes.
-        if sub == "export":
-            await asyncio.to_thread(self._session_export, rest)
-            return
-        if sub == "purge":
-            await self._session_purge(rest)
-            return
-
         # Each maintenance entry is register -> run -> report through the registry, so a
         # refused duplicate run reports the running job id instead of starting (REQ-001).
         # The table is built per call because checkpoint and recover read the tail.
-        # The table is built per call because checkpoint and recover read the tail.
         ops = self._db_session_ops
-        routes: dict[
-            str, tuple[StoreTarget, str, Callable[[threading.Event | None], object]]
-        ] = {
+        return {
             "stats": (
                 StoreTarget.SESSION,
                 "stats",
@@ -316,14 +255,69 @@ class _SessionMixin(MixinBase):
                 "consistency",
                 lambda stop: self._rag_consistency(),
             ),
-            "rag-rebuild-fts": (StoreTarget.RAG, "rebuild", self._rag_rebuild_fts),
-            "rag-prune-vec": (StoreTarget.RAG, "prune", self._rag_prune_vec),
+            "rag-rebuild-fts": (
+                StoreTarget.RAG,
+                "rebuild",
+                lambda stop: RagMaintenanceService(self._ctx.cfg.db).rebuild_fts(
+                    stop=stop
+                ),
+            ),
+            # The embeddings live only in chunks_vec, so pruning removes rows and
+            # cannot rebuild the table.
+            "rag-prune-vec": (
+                StoreTarget.RAG,
+                "prune",
+                lambda stop: RagMaintenanceService(
+                    self._ctx.cfg.db
+                ).prune_orphan_vectors(stop=stop),
+            ),
+            # The operator stops rag-pipeline-mcp and ingestion before rag-recover;
+            # nothing here enforces exclusive access.
             "rag-recover": (
                 StoreTarget.RAG,
                 "recover",
-                lambda stop: self._rag_recover(rest.strip() or None, stop),
+                lambda stop: RagMaintenanceService(self._ctx.cfg.db).recover(
+                    rest.strip() or None, stop=stop
+                ),
             ),
         }
+
+    async def _cmd_session(self, args: str) -> None:
+        """Handle /session list [n] | load <id> | rename <title> | delete <id>
+        | export markdown|md|json [--output <file>]
+        | stats|health|checkpoint|vacuum|purge|recover|retention|memory-rebuild-fts|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover.
+        """
+        parsed = parse_command_args(args.strip().split())
+        sub = parsed.subcommand or "list"
+
+        if sub == "list":
+            self._session_list(parsed.positional[0] if parsed.positional else "20")
+            return
+
+        if sub == "load":
+            arg = parsed.positional[0] if parsed.positional else ""
+            await self._session_load_safe(arg)
+            return
+
+        if sub == "rename":
+            self._session_rename(" ".join(parsed.positional))
+            return
+
+        if sub == "delete":
+            arg = parsed.positional[0] if parsed.positional else ""
+            self._session_delete(arg)
+            return
+
+        rest = args.strip()[len(sub) :].strip()
+        # export and purge do work before (or instead of) a job, so they are not routes.
+        if sub == "export":
+            await asyncio.to_thread(self._session_export, rest)
+            return
+        if sub == "purge":
+            await self._session_purge(rest)
+            return
+
+        routes = self._maintenance_routes(rest)
         if sub == "memory-rebuild-fts" and rest:
             raise CommandValidationError(_session_usage(sub))
         route = routes.get(sub)

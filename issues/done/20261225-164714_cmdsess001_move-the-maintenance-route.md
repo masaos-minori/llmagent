@@ -19,7 +19,7 @@ In `scripts/agent/commands/cmd_session.py`:
 Argument parsing, subcommand dispatch, and job routing are mixed in one method.
 
 ## Implementation Intent
-Extract one private method that returns the route table for a given argument tail, and let the RAG routes call one helper that constructs `RagMaintenanceService`.
+Extract one private method that returns the route table for a given argument tail. The RAG routes construct `RagMaintenanceService` inside their own job callable.
 
 ## Target Files or Areas
 - `scripts/agent/commands/cmd_session.py`
@@ -37,7 +37,7 @@ Extract one private method that returns the route table for a given argument tai
 ## Acceptance Criteria
 - `_cmd_session` is under 80 lines.
 - The three wrapper names no longer exist.
-- `tests/agent/commands` passes without changing assertions.
+- `tests/agent/commands` passes without changing assertions. `test_command_def_sync.py` `_handler_source` must also read the route table method, because it searches the handler source for subcommand literals.
 
 ## Testing Expectations
 `uv run pytest tests/agent/commands`, ruff, mypy, lint-imports.
