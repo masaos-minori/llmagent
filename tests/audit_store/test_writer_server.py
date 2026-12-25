@@ -878,6 +878,56 @@ class _FailingMaintenance(MaintenanceStore):
         raise RuntimeError("maintenance connection lost")
 
 
+class TestUnauthorizedOrdering:
+    async def test_a_bad_frame_from_an_unauthorized_peer_is_a_framing_error(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, allowed_uids=(os.geteuid(),)),
+            _socket(workdir),
+            peer_reader=lambda sock: os.geteuid() + 1,
+        )
+        await instance.start()
+        try:
+            reader, writer = await asyncio.open_unix_connection(_socket(workdir))
+            writer.write(len(b"not json").to_bytes(4, "big") + b"not json")
+            await writer.drain()
+            reply = await proto.read_frame(reader)
+            writer.close()
+            assert reply == {"ok": False, "error": proto.ERR_BAD_REQUEST}
+        finally:
+            await instance.stop()
+
+    async def test_the_maintenance_refusal_does_not_wait_for_a_frame(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, maintenance_allowed_uids=(4242,)), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            reply = await asyncio.wait_for(proto.read_frame(reader), timeout=5)
+            writer.close()
+            assert reply == {"ok": False, "error": proto.ERR_UNAUTHORIZED}
+        finally:
+            await instance.stop()
+
+
+class TestMaintenanceKindSelection:
+    def test_an_unrecognized_kind_runs_nothing(self, workdir: Path) -> None:
+        instance = mod.AuditWriterServer(_config(workdir), _socket(workdir))
+        job = mod._MaintenanceJob(
+            request=mp.MaintenanceRequest(kind="unrecognized"),
+            job_id="job-1",
+            future=Future(),
+        )
+        with pytest.raises(KeyError):
+            instance._execute(None, None, job)  # type: ignore[arg-type] — never reached
+
+
 class TestMaintenanceSocket:
     async def test_a_maintenance_kind_on_the_runtime_socket_is_refused(
         self, server: mod.AuditWriterServer, workdir: Path

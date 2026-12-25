@@ -35,7 +35,7 @@ import struct
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from concurrent.futures import Future
 from typing import Any
 
@@ -76,6 +76,8 @@ logger = logging.getLogger(__name__)
 PeerReader = Callable[[socket.socket], int]
 StoreFactory = Callable[[str], AuditStore]
 MaintenanceFactory = Callable[[str], MaintenanceStore]
+# One frame in; the reply and whether the connection stays open.
+Responder = Callable[[dict[str, Any]], Awaitable[tuple[dict[str, Any], bool]]]
 
 # The default maintenance path is the runtime path with this suffix in the same run
 # directory, the rule the entry point applies when `--maintenance-socket` is absent.
@@ -390,32 +392,19 @@ class AuditWriterServer:
         # The runtime socket keeps `max_frame_bytes` on both directions, so the runtime
         # boundary does not widen (AC-3).
         limit = self._config.max_frame_bytes
-        try:
-            while True:
-                try:
-                    frame = await proto.read_frame(reader, limit)
-                except proto.FrameTooLargeError:
-                    await self._send(
-                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE), limit
-                    )
-                    break
-                except proto.ProtocolError:
-                    if reader.at_eof():
-                        break
-                    await self._send(
-                        writer, proto.error_reply(proto.ERR_BAD_REQUEST), limit
-                    )
-                    break
-                if not authorized:
-                    await self._send(
-                        writer, proto.error_reply(proto.ERR_UNAUTHORIZED), limit
-                    )
-                    break
-                await self._send(writer, await self._dispatch(frame, identity), limit)
-        except ConnectionError, OSError:
-            logger.debug("audit writer connection closed by the peer")
-        finally:
-            writer.close()
+
+        async def respond(frame: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+            if not authorized:
+                return proto.error_reply(proto.ERR_UNAUTHORIZED), False
+            return await self._dispatch(frame, identity), True
+
+        await self._serve_frames(
+            reader,
+            writer,
+            limit,
+            respond,
+            "audit writer connection closed by the peer",
+        )
 
     async def _handle_maintenance_connection(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -435,6 +424,27 @@ class AuditWriterServer:
             await self._send(writer, proto.error_reply(proto.ERR_UNAUTHORIZED), limit)
             writer.close()
             return
+
+        async def respond(frame: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+            return await self._maintenance_dispatch(frame), True
+
+        await self._serve_frames(
+            reader,
+            writer,
+            limit,
+            respond,
+            "audit writer maintenance connection closed by the peer",
+        )
+
+    async def _serve_frames(
+        self,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+        limit: int,
+        respond: Responder,
+        closed_message: str,
+    ) -> None:
+        """Answer frames until `respond` or a framing error ends the connection; close it."""
         try:
             while True:
                 try:
@@ -451,9 +461,12 @@ class AuditWriterServer:
                         writer, proto.error_reply(proto.ERR_BAD_REQUEST), limit
                     )
                     break
-                await self._send(writer, await self._maintenance_dispatch(frame), limit)
+                reply, keep_open = await respond(frame)
+                await self._send(writer, reply, limit)
+                if not keep_open:
+                    break
         except ConnectionError, OSError:
-            logger.debug("audit writer maintenance connection closed by the peer")
+            logger.debug(closed_message)
         finally:
             writer.close()
 
@@ -574,75 +587,119 @@ class AuditWriterServer:
         self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
     ) -> dict[str, Any]:
         """Run one job on the maintenance connection; the algorithms are not here."""
-        request = job.request
+        # An unrecognized kind raises here, which the worker answers as a store refusal.
+        run = {
+            mp.KIND_PURGE: self._run_purge,
+            mp.KIND_VERIFY: self._run_verify,
+            mp.KIND_HOLD: self._run_hold,
+            mp.KIND_RELEASE: self._run_release,
+            mp.KIND_QUERY: self._run_query,
+            mp.KIND_EXPORT: self._run_export,
+            mp.KIND_RESOLVE: self._run_resolve,
+            mp.KIND_BACKUP: self._run_backup,
+        }[job.request.kind]
+        return run(store, maintenance, job)
+
+    def _run_purge(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        results = retention.run_purge(
+            maintenance.connection,
+            append=store.append,
+            retention_days=self._config.retention_days,
+            batch_rows=self._config.batch_rows,
+            run_id=job.job_id,
+            stream_id=job.request.stream_id or None,
+        )
+        return mp.maintenance_reply(
+            mp.KIND_PURGE,
+            deleted=sum(result.deleted for result in results),
+            blocked=sum(result.blocked for result in results),
+            batches=sum(result.batches for result in results),
+            findings=[],
+        )
+
+    def _run_verify(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
         conn = maintenance.connection
-        if request.kind == mp.KIND_PURGE:
-            results = retention.run_purge(
-                conn,
-                append=store.append,
-                retention_days=self._config.retention_days,
-                batch_rows=self._config.batch_rows,
-                run_id=job.job_id,
-                stream_id=request.stream_id or None,
-            )
-            return mp.maintenance_reply(
-                mp.KIND_PURGE,
-                deleted=sum(result.deleted for result in results),
-                blocked=sum(result.blocked for result in results),
-                batches=sum(result.batches for result in results),
-                findings=[],
-            )
-        if request.kind == mp.KIND_VERIFY:
-            findings = (
-                integrity.verify_stream(conn, request.stream_id)
-                if request.stream_id
-                else integrity.verify_all(conn)
-            )
-            return mp.maintenance_reply(
-                mp.KIND_VERIFY,
-                findings=[dataclasses.asdict(finding) for finding in findings],
-            )
-        if request.kind == mp.KIND_HOLD:
-            # The protocol requires the scope only, so an unnamed hold takes the job's id.
-            retention.create_hold(
-                conn, hold_id=request.hold_id or job.job_id, scope=request.scope
-            )
-            return mp.maintenance_reply(mp.KIND_HOLD, created=1)
-        if request.kind == mp.KIND_RELEASE:
-            return mp.maintenance_reply(
-                mp.KIND_RELEASE,
-                released=retention.release_hold(conn, hold_id=request.hold_id),
-            )
-        if request.kind == mp.KIND_QUERY:
-            query = maintenance_query.run_query(
-                conn, append=store.append, config=self._config, request=request
-            )
-            return mp.maintenance_reply(
-                mp.KIND_QUERY, rows=query.rows, truncated=query.truncated
-            )
-        if request.kind == mp.KIND_EXPORT:
-            export = maintenance_export.run_export(
-                conn,
-                append=store.append,
-                config=self._config,
-                request=request,
-                run_id=job.job_id,
-            )
-            # The reply is the manifest, not the rows: `rows` is the query projection and cannot
-            # carry the export projection's `details_json` (owner decision of 2026-12-08).
-            return mp.maintenance_reply(mp.KIND_EXPORT, manifest=export.manifest)
-        if request.kind == mp.KIND_RESOLVE:
-            result = maintenance_resolve.run_resolve(
-                conn, append=store.append, request=request
-            )
-            return mp.maintenance_reply(mp.KIND_RESOLVE, resolved=result.resolved)
+        stream_id = job.request.stream_id
+        findings = (
+            integrity.verify_stream(conn, stream_id)
+            if stream_id
+            else integrity.verify_all(conn)
+        )
+        return mp.maintenance_reply(
+            mp.KIND_VERIFY,
+            findings=[dataclasses.asdict(finding) for finding in findings],
+        )
+
+    def _run_hold(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        # The protocol requires the scope only, so an unnamed hold takes the job's id.
+        retention.create_hold(
+            maintenance.connection,
+            hold_id=job.request.hold_id or job.job_id,
+            scope=job.request.scope,
+        )
+        return mp.maintenance_reply(mp.KIND_HOLD, created=1)
+
+    def _run_release(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        return mp.maintenance_reply(
+            mp.KIND_RELEASE,
+            released=retention.release_hold(
+                maintenance.connection, hold_id=job.request.hold_id
+            ),
+        )
+
+    def _run_query(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        query = maintenance_query.run_query(
+            maintenance.connection,
+            append=store.append,
+            config=self._config,
+            request=job.request,
+        )
+        return mp.maintenance_reply(
+            mp.KIND_QUERY, rows=query.rows, truncated=query.truncated
+        )
+
+    def _run_export(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        export = maintenance_export.run_export(
+            maintenance.connection,
+            append=store.append,
+            config=self._config,
+            request=job.request,
+            run_id=job.job_id,
+        )
+        # The reply is the manifest, not the rows: `rows` is the query projection and cannot
+        # carry the export projection's `details_json` (owner decision of 2026-12-08).
+        return mp.maintenance_reply(mp.KIND_EXPORT, manifest=export.manifest)
+
+    def _run_resolve(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        result = maintenance_resolve.run_resolve(
+            maintenance.connection, append=store.append, request=job.request
+        )
+        return mp.maintenance_reply(mp.KIND_RESOLVE, resolved=result.resolved)
+
+    def _run_backup(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
         return mp.maintenance_reply(
             mp.KIND_BACKUP,
             manifest=maintenance_backup.run_backup(
                 maintenance,
                 append=store.append,
                 config=self._config,
-                request=request,
+                request=job.request,
                 run_id=job.job_id,
             ).manifest,
         )

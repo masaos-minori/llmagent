@@ -62,3 +62,8 @@ Check that tests cover both unauthorized orderings before the change; add the mi
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165432
 - **Related target files**: scripts/audit_store/writer_server.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: two identical frame loops and a seven-branch `_execute` whose fall-through runs backup for any other kind.
+- Test gap: no test sends a bad frame from an unauthorized runtime peer, or checks that the maintenance refusal precedes a frame. Both are added first.
+- Decision: kinds are looked up in an explicit mapping. An unrecognized kind, unreachable through `parse_maintenance_request`, now ends as `store_refused` instead of running a backup (stricter, allowed by the constraint).
