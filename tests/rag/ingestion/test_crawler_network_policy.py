@@ -177,12 +177,18 @@ class TestFetchPathPolicy:
         stub_dns.dns["example.com"] = [PUBLIC_V4]
         fetcher = HttpFetcher(**fetch_config)
 
-        async def _broken():
-            yield b"<html>"
-            raise httpx.ReadTimeout("slow")
+        closed: list[bool] = []
+
+        class _Broken(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b"<html>"
+                raise httpx.ReadTimeout("slow")
+
+            async def aclose(self) -> None:
+                closed.append(True)
 
         response = Response(
-            200, headers={"content-type": "text/html"}, content=_broken()
+            200, headers={"content-type": "text/html"}, stream=_Broken()
         )
         with respx.mock:
             respx.route(method="GET", path="/start").mock(return_value=response)
@@ -191,7 +197,7 @@ class TestFetchPathPolicy:
 
         assert result == FetchFailed()
         assert "http://example.com/start" in caplog.text
-        assert response.is_closed
+        assert closed
 
     @pytest.mark.asyncio
     async def test_same_host_hop_runs_the_address_check(self, fetch_config, stub_dns):
