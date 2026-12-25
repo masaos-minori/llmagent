@@ -12,7 +12,7 @@ Found while verifying fptuple001.
 ## Problem
 `schema_fingerprint._is_name_only` reads indexes, constraints, foreign keys, and triggers, not columns. A real table with none of those is classified as a virtual marker, so an extra index or trigger on it is accepted and live tables named `<table>_*` are dropped from the comparison as shadow tables. Column drift is still refused. Affected: `sessions` (session DB) and `store_meta`, `call_attempt_history` (dedup store). Reproduce: canonical `CREATE TABLE t(a TEXT);` accepts a live extra `t_extra` table and a trigger on `t`.
 
-## Verification (2026-12-26): blocked, not shipped
+## Verification (2026-12-26): initially blocked
 
 The claim holds: an extra index, trigger, or `t_extra` table next to a column-only canonical table is accepted today (three failing tests).
 
@@ -32,6 +32,10 @@ Read-only check of copies of `/opt/llm/db`, with the current and the stricter ga
 Freshly created databases of these six kinds pass the stricter gate. `sessions` and `store_meta` have no extra index, trigger, or `<table>_*` table in the deployed files, so the change newly refuses none of them. No audit store database was found under `/opt/llm`.
 
 Blocker: the owner condition is not to ship the stricter gate while any existing database would be refused. Unblock by recreating the stale databases, or by accepting that the change adds no new refusal.
+
+Owner decision (2026-12-26): "ship it, since it adds no new refusals". This replaces the condition in the Blocker above.
+
+Re-check on fresh read-only-intent copies of `/opt/llm/db` (both session vector modes): `mcp_dedup.sqlite` passes before and after; the other five are refused before and after with the same first difference. Fresh databases pass.
 
 ## Reason for Change
 The gate is documented as refusing any deviation.

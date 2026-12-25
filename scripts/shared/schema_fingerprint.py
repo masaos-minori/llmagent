@@ -246,15 +246,13 @@ def _triggers(conn: Connection, table: str) -> tuple[tuple[str, str], ...]:
 
 
 def _is_name_only(entry: TableEntry) -> bool:
-    """Return True when an entry is compared as a virtual table marker.
+    """Return True when an entry is a virtual table marker.
 
-    The test is that it has no index, constraint, foreign key, or trigger; the
-    `columns_or_definition` slot is not read, so it may hold the normalized FTS5
-    statement, which is the shape compared for an FTS5 entry.
+    Only a virtual entry carries a definition string (empty for a module compared by
+    name, the normalized statement for FTS5); a real table carries a column tuple,
+    even when it has no index, constraint, foreign key, or trigger.
     """
-    return not (
-        entry.indexes or entry.constraints or entry.foreign_keys or entry.triggers
-    )
+    return isinstance(entry.columns_or_definition, str)
 
 
 def _name_only_names(expected: Fingerprint) -> frozenset[str]:

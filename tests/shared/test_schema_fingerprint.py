@@ -487,3 +487,26 @@ class TestStatementSplitting:
             assert {"chunks_ai", "chunks_ad", "chunks_au", "chunks_vec_ad"} <= names
         finally:
             conn.close()
+
+
+class TestColumnOnlyTableRefusals:
+    """A canonical table with only columns is a real table, not a virtual marker."""
+
+    CANONICAL = "CREATE TABLE t (a TEXT);"
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            "CREATE INDEX idx_t_a ON t(a)",
+            "CREATE TRIGGER trg_t AFTER INSERT ON t BEGIN SELECT 1; END",
+            "CREATE TABLE t_extra (b TEXT)",
+        ],
+    )
+    def test_extra_object_refuses(self, extra: str) -> None:
+        conn = _apply_full_ddl(self.CANONICAL, load_vec_extension=False)
+        try:
+            conn.execute(extra)
+            with pytest.raises(RuntimeError, match=REFUSAL_PHRASE):
+                schema_fingerprint.assert_matches(conn, self.CANONICAL)
+        finally:
+            conn.close()
