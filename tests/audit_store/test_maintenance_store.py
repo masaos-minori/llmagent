@@ -47,43 +47,79 @@ class TestGrantMap:
     ) -> None:
         # REQ-006: a backup generation's identity row is read through the granted
         # connection; the identity row still cannot be written through it.
-        assert "store_meta" in mod.MAINTENANCE_GRANTS[mod.AUTH_READ]
-        for code in (mod.AUTH_INSERT, mod.AUTH_UPDATE, mod.AUTH_DELETE):
+        assert "store_meta" in mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_READ]
+        for code in (
+            sqlite3.SQLITE_INSERT,
+            sqlite3.SQLITE_UPDATE,
+            sqlite3.SQLITE_DELETE,
+        ):
             assert "store_meta" not in mod.MAINTENANCE_GRANTS[code]
-        assert set(mod.MAINTENANCE_GRANTS[mod.AUTH_READ]) == set(
+        assert set(mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_READ]) == set(
             mod.IDENTITY_READ_TABLES
         )
 
     def test_delete_is_granted_on_audit_events(self) -> None:
-        assert "audit_events" in mod.MAINTENANCE_GRANTS[mod.AUTH_DELETE]
+        assert "audit_events" in mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_DELETE]
 
     def test_insert_and_update_and_delete_are_granted_on_the_retention_tables(
         self,
     ) -> None:
         for table in mod._MUTABLE_TABLES:
-            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_INSERT]
-            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_UPDATE]
-            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_DELETE]
+            assert table in mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_INSERT]
+            assert table in mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_UPDATE]
+            assert table in mod.MAINTENANCE_GRANTS[sqlite3.SQLITE_DELETE]
 
     def test_no_ddl_code_is_granted(self) -> None:
         for code in (
-            mod.AUTH_CREATE_INDEX,
-            mod.AUTH_CREATE_TABLE,
-            mod.AUTH_DROP_TABLE,
-            mod.AUTH_ALTER_TABLE,
+            sqlite3.SQLITE_CREATE_INDEX,
+            sqlite3.SQLITE_CREATE_TABLE,
+            sqlite3.SQLITE_DROP_TABLE,
+            sqlite3.SQLITE_ALTER_TABLE,
         ):
             assert code not in mod.MAINTENANCE_GRANTS
 
-    def test_codes_that_agree_with_the_runtime_module(self) -> None:
-        # The runtime constants are private there, so the equality is what keeps the two
-        # definitions aligned. DELETE and UPDATE are recorded one lower there, which is
-        # recorded in this module's comment and does not change the runtime denial.
-        assert mod.AUTH_INSERT == runtime_mod._AUTH_INSERT
-        assert mod.AUTH_PRAGMA == runtime_mod._AUTH_PRAGMA
-        assert mod.AUTH_READ == runtime_mod._AUTH_SELECT
-        assert mod.AUTH_CREATE_TABLE == runtime_mod._AUTH_CREATE_TABLE
-        assert mod.AUTH_CREATE_INDEX == runtime_mod._AUTH_CREATE_INDEX
-        assert mod.AUTH_ALTER_TABLE == runtime_mod._AUTH_ALTER_TABLE
+
+# Every action code and every table argument; the expected sets are the decisions pinned
+# before the codes were named from `sqlite3` (C API values).
+_ALL_CODES = range(34)
+_RETENTION_TABLES = (
+    "audit_retention_state",
+    "audit_retention_anchors",
+    "audit_legal_holds",
+)
+_TABLE_ARGUMENTS = (
+    None,
+    "audit_events",
+    "audit_stream_heads",
+    *_RETENTION_TABLES,
+    "store_meta",
+    "BEGIN",
+    "COMMIT",
+    "ROLLBACK",
+    "unrelated",
+)
+
+
+class TestMaintenanceDecisionTable:
+    @pytest.mark.parametrize("table", _TABLE_ARGUMENTS)
+    def test_every_action_code_keeps_its_decision(self, table: str | None) -> None:
+        allowed = {19, 21, 31}  # pass-through: PRAGMA, SELECT, FUNCTION
+        if table in _RETENTION_TABLES:
+            allowed |= {9, 18, 20, 23}
+        elif table in ("audit_events", "audit_stream_heads"):
+            allowed |= {9, 18, 20}
+        elif table == "store_meta":
+            allowed |= {20}
+        elif table in ("BEGIN", "COMMIT", "ROLLBACK"):
+            allowed |= {22}
+        decisions = {
+            code: mod.maintenance_authorizer(code, table, None, None, None)
+            for code in _ALL_CODES
+        }
+        assert decisions == {
+            code: sqlite3.SQLITE_OK if code in allowed else sqlite3.SQLITE_DENY
+            for code in _ALL_CODES
+        }
 
 
 class TestAuthorizer:

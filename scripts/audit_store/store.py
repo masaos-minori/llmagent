@@ -36,58 +36,36 @@ from audit_store.identity import StoreIdentity, verify_identity
 
 BUSY_TIMEOUT_MS = 5000
 
-# SQLITE_AUTH action codes from the SQLite C API (include/sqlite3.h); the Python
-# authorizer callback receives these as ints.
-_AUTH_CREATE_INDEX = 1
-_AUTH_CREATE_TABLE = 2
-_AUTH_CREATE_TEMP_TABLE = 3
-_AUTH_CREATE_TEMP_TRIGGER = 4
-_AUTH_CREATE_TEMP_VIEW = 5
-_AUTH_CREATE_TRIGGER = 6
-_AUTH_CREATE_VIEW = 7
-_AUTH_DELETE = 8
-_AUTH_DROP_INDEX = 9
-_AUTH_DROP_TABLE = 10
-_AUTH_DROP_TEMP_INDEX = 11
-_AUTH_DROP_TEMP_TABLE = 12
-_AUTH_DROP_TEMP_TRIGGER = 13
-_AUTH_DROP_TEMP_VIEW = 14
-_AUTH_DROP_TRIGGER = 15
-_AUTH_DROP_VIEW = 16
-_AUTH_INSERT = 18
-_AUTH_SELECT = 20
-_AUTH_TRANSACTION = 21
-_AUTH_UPDATE = 22
-_AUTH_ALTER_TABLE = 26
-_AUTH_PRAGMA = 19
-_AUTH_REINDEX = 23
-_AUTH_READ = 31
-
-# Actions the runtime authorizer denies on the audit tables (AC-5). The
-# maintenance connection for retention (issue 005) is out of scope and must not
-# share this connection. UPDATE is denied on audit_events; the stream-head
-# bookkeeping row is the only row the store itself mutates.
+# Actions refused whatever their arguments are: the data-destroying and schema-changing
+# ones (AC-5). The default is deny as well; listing them matters only ahead of the
+# transaction-verb rule in `_authorizer`, so an object named like a verb gets no DDL.
+# `SQLITE_DROP_VIEW` is not listed.
 _DENIED_ACTIONS = frozenset(
     {
-        _AUTH_CREATE_INDEX,
-        _AUTH_CREATE_TABLE,
-        _AUTH_CREATE_TEMP_TABLE,
-        _AUTH_CREATE_TEMP_TRIGGER,
-        _AUTH_CREATE_TEMP_VIEW,
-        _AUTH_CREATE_TRIGGER,
-        _AUTH_CREATE_VIEW,
-        _AUTH_DELETE,
-        _AUTH_DROP_INDEX,
-        _AUTH_DROP_TABLE,
-        _AUTH_DROP_TEMP_INDEX,
-        _AUTH_DROP_TEMP_TABLE,
-        _AUTH_DROP_TEMP_TRIGGER,
-        _AUTH_DROP_TEMP_VIEW,
-        _AUTH_DROP_TRIGGER,
-        _AUTH_DROP_VIEW,
-        _AUTH_ALTER_TABLE,
+        sqlite3.SQLITE_CREATE_INDEX,
+        sqlite3.SQLITE_CREATE_TABLE,
+        sqlite3.SQLITE_CREATE_TEMP_INDEX,
+        sqlite3.SQLITE_CREATE_TEMP_TABLE,
+        sqlite3.SQLITE_CREATE_TEMP_TRIGGER,
+        sqlite3.SQLITE_CREATE_TEMP_VIEW,
+        sqlite3.SQLITE_CREATE_TRIGGER,
+        sqlite3.SQLITE_CREATE_VIEW,
+        sqlite3.SQLITE_DELETE,
+        sqlite3.SQLITE_DROP_INDEX,
+        sqlite3.SQLITE_DROP_TABLE,
+        sqlite3.SQLITE_DROP_TEMP_INDEX,
+        sqlite3.SQLITE_DROP_TEMP_TABLE,
+        sqlite3.SQLITE_DROP_TEMP_TRIGGER,
+        sqlite3.SQLITE_DROP_TEMP_VIEW,
+        sqlite3.SQLITE_DROP_TRIGGER,
+        sqlite3.SQLITE_ALTER_TABLE,
     }
 )
+
+# The verb SQLite passes as the first argument of a transaction or savepoint action.
+_TRANSACTION_VERBS = frozenset({"BEGIN", "COMMIT", "ROLLBACK"})
+
+_INSERTABLE_TABLES = frozenset({"audit_events", "audit_stream_heads"})
 
 
 class AuditStoreError(RuntimeError):
@@ -165,22 +143,26 @@ def _authorizer(
 ) -> int:
     """Runtime authorizer: INSERT-only on the audit tables, everything else denied."""
     if code in _DENIED_ACTIONS:
-        return 1
-    # CPython's sqlite3 reports BEGIN, COMMIT, and ROLLBACK under the UPDATE
-    # code, and the ON CONFLICT DO UPDATE clause under the REINDEX code; the
-    # transaction itself must not be denied. The stream-head bookkeeping row is
-    # the only mutable row.
-    if table_name in ("BEGIN", "COMMIT", "ROLLBACK"):
-        return 0
-    if code in (_AUTH_UPDATE, _AUTH_REINDEX):
-        return 0 if table_name == "audit_stream_heads" else 1
-    if code == _AUTH_INSERT and table_name in ("audit_events", "audit_stream_heads"):
-        return 0
-    # PRAGMA carries no table argument: it is connection policy, not a data
-    # mutation, and the durability pragmas must survive the authorizer.
-    if code in (_AUTH_SELECT, _AUTH_TRANSACTION, _AUTH_READ, _AUTH_PRAGMA):
-        return 0
-    return 1
+        return sqlite3.SQLITE_DENY
+    if table_name in _TRANSACTION_VERBS:
+        return sqlite3.SQLITE_OK
+    # The stream-head bookkeeping row is the only mutable row (the upsert reports UPDATE).
+    if code in (sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_TRANSACTION):
+        if table_name == "audit_stream_heads":
+            return sqlite3.SQLITE_OK
+        return sqlite3.SQLITE_DENY
+    if code == sqlite3.SQLITE_INSERT and table_name in _INSERTABLE_TABLES:
+        return sqlite3.SQLITE_OK
+    # PRAGMA is connection policy, not a data mutation, and the durability pragmas must
+    # survive the authorizer.
+    if code in (
+        sqlite3.SQLITE_SELECT,
+        sqlite3.SQLITE_READ,
+        sqlite3.SQLITE_FUNCTION,
+        sqlite3.SQLITE_PRAGMA,
+    ):
+        return sqlite3.SQLITE_OK
+    return sqlite3.SQLITE_DENY
 
 
 class AuditStore:

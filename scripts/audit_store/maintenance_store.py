@@ -20,29 +20,6 @@ import sqlite3
 from audit_store.identity import StoreIdentity, verify_identity
 from audit_store.store import BUSY_TIMEOUT_MS
 
-# SQLITE_AUTH action codes as this build reports them (CPython 3.13, SQLite 3.53.4).
-# `INSERT` (18), `PRAGMA` (19), table read (20), `CREATE_TABLE` (2) and `CREATE_INDEX` (1)
-# hold the same values as the constants in `scripts/audit_store/store.py`; the codes reported
-# for `DELETE` and `UPDATE` are one higher than the values recorded there (9 and 23, against 8
-# and 22), so this module uses the reported values because it grants through a map. The offset
-# does not change `store.py`'s behavior: its default is deny, so a code outside its denied set
-# is still refused, and the runtime denial of `DELETE` and `UPDATE` comes from that default.
-# A test compares only the codes that agree.
-AUTH_CREATE_INDEX = 1
-AUTH_CREATE_TABLE = 2
-AUTH_DELETE = 9
-AUTH_DROP_TABLE = 11
-AUTH_INSERT = 18
-AUTH_PRAGMA = 19
-AUTH_READ = 20  # table-level read access, reported for SELECT
-AUTH_STATEMENT_START = 21  # reported with no table argument at the start of a statement
-AUTH_TRANSACTION = (
-    22  # reported for BEGIN, COMMIT, and ROLLBACK (store.py records 21 for TRANSACTION)
-)
-AUTH_UPDATE = 23
-AUTH_ALTER_TABLE = 26
-AUTH_UNSCOPED = 31  # reported with no table argument
-
 # Tables the maintenance path reads. `store_meta` is not in this set: it is the audit-table
 # boundary the pin asserts. It is granted for read only through `IDENTITY_READ_TABLES`
 # below, and a table outside the read set is refused by default.
@@ -68,24 +45,27 @@ _MUTABLE_TABLES = frozenset(
     {"audit_retention_state", "audit_retention_anchors", "audit_legal_holds"}
 )
 
-# Transaction control statements are reported under the transaction code with the statement
-# name as the table argument, as `store.py` records, so the grant is the statement names.
+# Transaction control statements are reported under `SQLITE_TRANSACTION` with the statement
+# name as the table argument, so the grant is the statement names.
 TRANSACTION_NAMES = frozenset({"BEGIN", "COMMIT", "ROLLBACK"})
 
 # Capability boundary: action code to the tables it is granted on (AC-1). Everything else,
 # including every DDL code, is refused. Read is the only action widened to the identity
 # table; the other actions stay on their own sets.
 MAINTENANCE_GRANTS: dict[int, frozenset[str]] = {
-    AUTH_READ: IDENTITY_READ_TABLES,
-    AUTH_INSERT: AUDIT_TABLES,
-    AUTH_UPDATE: _MUTABLE_TABLES,
-    AUTH_DELETE: AUDIT_TABLES,
-    AUTH_TRANSACTION: TRANSACTION_NAMES,
+    sqlite3.SQLITE_READ: IDENTITY_READ_TABLES,
+    sqlite3.SQLITE_INSERT: AUDIT_TABLES,
+    sqlite3.SQLITE_UPDATE: _MUTABLE_TABLES,
+    sqlite3.SQLITE_DELETE: AUDIT_TABLES,
+    sqlite3.SQLITE_TRANSACTION: TRANSACTION_NAMES,
 }
 
-# Connection policy codes carry no table argument: the durability pragmas must survive the
-# authorizer, so these pass through as they do in the runtime authorizer.
-PASSTHROUGH_CODES = frozenset({AUTH_PRAGMA, AUTH_STATEMENT_START, AUTH_UNSCOPED})
+# Codes granted whatever the table argument is: the durability pragmas must survive the
+# authorizer, and SELECT and FUNCTION name no table of their own (each table read is
+# checked under `SQLITE_READ`).
+PASSTHROUGH_CODES = frozenset(
+    {sqlite3.SQLITE_PRAGMA, sqlite3.SQLITE_SELECT, sqlite3.SQLITE_FUNCTION}
+)
 
 
 def maintenance_authorizer(
@@ -97,11 +77,11 @@ def maintenance_authorizer(
 ) -> int:
     """Maintenance authorizer: the granted action on a granted table, otherwise refused."""
     if code in PASSTHROUGH_CODES:
-        return 0
+        return sqlite3.SQLITE_OK
     tables = MAINTENANCE_GRANTS.get(code)
     if tables is not None and table_name in tables:
-        return 0
-    return 1
+        return sqlite3.SQLITE_OK
+    return sqlite3.SQLITE_DENY
 
 
 class MaintenanceStore:

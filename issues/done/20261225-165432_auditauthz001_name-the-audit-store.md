@@ -73,3 +73,9 @@ Write the characterization test against the current code before editing either a
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165432
 - **Related target files**: scripts/audit_store/store.py, scripts/audit_store/maintenance_store.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: the `_AUTH_*` names do not match their values (`sqlite3` constants, Python 3.14.10 / SQLite 3.53.4).
+- Refuted in part: restricting `BEGIN`/`COMMIT`/`ROLLBACK` to `SQLITE_TRANSACTION` is not only a DDL tightening. `SQLITE_SAVEPOINT` passes `BEGIN`/`ROLLBACK` as its argument, so `SAVEPOINT` and `ROLLBACK TO` would become denied. `TRANSACTION` with `audit_stream_heads` would also change.
+- Owner decision (the batch requires identical decisions): the stricter case is NOT implemented. Decisions stay identical for every action code, so the runtime deny set and the transaction-verb rule are kept, expressed with `sqlite3` constants. This replaces the Required Changes bullets that delete `_DENIED_ACTIONS` and restrict the verbs.
+- Follow-up (not done): the verb rule also admits e.g. `ATTACH` of a file named `BEGIN` and `INSERT` into a table named `BEGIN`.

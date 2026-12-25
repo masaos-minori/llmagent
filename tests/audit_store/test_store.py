@@ -66,6 +66,45 @@ class TestPragmas:
             store.close()
 
 
+# Every action code and every table argument the authorizer can be asked about. The expected
+# sets are the runtime decisions pinned before the codes were named from `sqlite3`; SQLite
+# action codes are stable, so the numbers here are the C API values.
+_ALL_CODES = range(34)
+_TABLE_ARGUMENTS = (
+    None,
+    "audit_events",
+    "audit_stream_heads",
+    "audit_retention_state",
+    "audit_retention_anchors",
+    "audit_legal_holds",
+    "store_meta",
+    "BEGIN",
+    "COMMIT",
+    "ROLLBACK",
+    "unrelated",
+)
+
+
+class TestRuntimeDecisionTable:
+    @pytest.mark.parametrize("table", _TABLE_ARGUMENTS)
+    def test_every_action_code_keeps_its_decision(self, table: str | None) -> None:
+        if table in ("BEGIN", "COMMIT", "ROLLBACK"):
+            allowed = set(_ALL_CODES) - set(range(1, 17)) - {26}
+        elif table == "audit_stream_heads":
+            allowed = {18, 19, 20, 21, 22, 23, 31}
+        elif table == "audit_events":
+            allowed = {18, 19, 20, 21, 31}
+        else:
+            allowed = {19, 20, 21, 31}
+        decisions = {
+            code: mod._authorizer(code, table, None, None, None) for code in _ALL_CODES
+        }
+        assert decisions == {
+            code: sqlite3.SQLITE_OK if code in allowed else sqlite3.SQLITE_DENY
+            for code in _ALL_CODES
+        }
+
+
 class TestAuthorizer:
     def test_update_on_audit_events_is_denied(self, tmp_path) -> None:
         store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
