@@ -12,6 +12,8 @@ Commit `cdb033c32` resolves path candidates against the request `cwd`; the candi
 ## Problem
 `_iter_path_candidates()` skips every token that starts with `-`. After `--`, `cat` and `ls` treat such a token as a file name. With a symlink `ws/-link` pointing outside `allowed_root`, `_shell_run_risk()` returns `none` for `["cat","--","-link"]` (the same target written as `../outside.txt` returns `high`), and `cat` prints the outside file. `_is_allowed_flag()` also accepts `--` because `cat` and `ls` accept every flag.
 
+Verification (2026-12-26): Confirmed. The fix must add to the existing extraction, not replace it: `--` may be a flag value (`grep -e --`).
+
 ## Reason for Change
 Auto-approval must not read a path that was never checked. The precondition is a dash-prefixed symlink or directory inside the workspace, which checked-out repository content can supply.
 

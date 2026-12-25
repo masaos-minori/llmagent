@@ -383,19 +383,23 @@ def _match_executable_identity(
 def _iter_path_candidates(argv: list[str]) -> list[str]:
     """tokens whose value must be routed through the path checks.
 
-    A bare token is a candidate; a `--flag=value` token contributes the text after its
-    first equals sign. Long flags without a value, the end-of-options marker, short
-    flags and empty values contribute nothing (attached short-flag values and
-    `key=value` operands are out of scope).
+    A bare token is a candidate, and so is every token after the first `--`, because
+    the command reads it as an operand even when it starts with `-`. A `--flag=value`
+    token also contributes the text after its first equals sign, on either side of the
+    marker, because `--` may itself be a flag value. Otherwise, long flags without a
+    value, the marker, short flags and empty values contribute nothing (attached
+    short-flag values and `key=value` operands are out of scope).
     """
     candidates: list[str] = []
+    after_marker = False
     for token in argv[1:]:
-        if not token.startswith("-"):
+        if after_marker or not token.startswith("-"):
             candidates.append(token)
-        elif token.startswith("--") and "=" in token:
+        if token.startswith("--") and "=" in token:
             value = token.split("=", 1)[1]
             if value:
                 candidates.append(value)
+        after_marker = after_marker or token == "--"
     return candidates
 
 
@@ -448,7 +452,7 @@ def _check_paths(
 ) -> RiskLevel | None:
     """Return HIGH unless the working directory and every path candidate are confined.
 
-    Candidates are bare tokens and --flag=value values, resolved against the request
+    Candidates (`_iter_path_candidates`) are resolved against the request
     `cwd`. The directory is checked even without a candidate (`find` alone reads it).
     """
     cwd = _effective_cwd(cfg, raw_cwd)

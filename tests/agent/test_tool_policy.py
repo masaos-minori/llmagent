@@ -2980,6 +2980,34 @@ class TestShellRunWorkingDirectory:
         args = {"argv": ["cat", "link"], "cwd": str(work)}
         assert self._classify(root, args, []) == "high"
 
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["cat", "--", "-link"],
+            ["ls", "--", "-link"],
+            ["cat", "--", "--", "-link"],
+            ["grep", "-e", "x", "--", "-link"],
+        ],
+    )
+    def test_dash_prefixed_operand_leaving_the_root_prompts(
+        self, layout: tuple[Path, Path], argv: list[str]
+    ) -> None:
+        root, work = layout
+        (work / "-link").symlink_to(root.parent / "secret")
+        args = {"argv": argv, "cwd": str(work)}
+        assert self._classify(root, args, []) == "high"
+
+    @pytest.mark.parametrize(
+        "argv", [["cat", "--", "notes.txt"], ["cat", "--", "-inside"]]
+    )
+    def test_operand_after_marker_inside_the_root_is_auto_approved(
+        self, layout: tuple[Path, Path], argv: list[str]
+    ) -> None:
+        root, work = layout
+        (work / "-inside").write_text("i")
+        args = {"argv": argv, "cwd": str(work)}
+        assert self._classify(root, args, []) == "none"
+
     def test_protected_cwd_prompts(self, layout: tuple[Path, Path]) -> None:
         root, work = layout
         args = {"argv": ["find"], "cwd": str(work)}
