@@ -13,6 +13,7 @@ AC-4, AC-6).
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 import socket
 import tempfile
@@ -45,6 +46,7 @@ class _StubServer:
         self._sock.bind(path)
         self._sock.listen(8)
         self._stop = threading.Event()
+        self._conns: list[socket.socket] = []
         self._thread = threading.Thread(target=self._serve, daemon=True)
         self._thread.start()
 
@@ -55,6 +57,7 @@ class _StubServer:
                 conn, _ = self._sock.accept()
             except TimeoutError, OSError:
                 continue
+            self._conns.append(conn)
             threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
 
     def _handle(self, conn: socket.socket) -> None:
@@ -73,8 +76,12 @@ class _StubServer:
             conn.close()
 
     def stop(self) -> None:
+        """Stop listening and close accepted connections, as a restart does."""
         self._stop.set()
         self._sock.close()
+        for conn in self._conns:
+            with contextlib.suppress(OSError):
+                conn.shutdown(socket.SHUT_RDWR)
 
 
 def _normal(frame: dict[str, Any]) -> dict[str, Any]:
@@ -259,6 +266,55 @@ class TestAppend:
             assert writer.append(_event()) == "h" * 64
         finally:
             second.stop()
+
+    def test_a_late_reply_is_not_read_by_the_next_append(self, stub: Any) -> None:
+        replied = threading.Event()
+        appends = 0
+
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            nonlocal appends
+            if frame["kind"] != proto.KIND_APPEND:
+                return _normal(frame)
+            appends += 1
+            if appends == 1:
+                replied.wait(1.0)
+                return proto.ok_reply(record_hash="a" * 64)
+            return proto.ok_reply(record_hash="b" * 64)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=0.3)
+        with pytest.raises(mod.AuditAppendUnknownError):
+            writer.append(_event())
+        replied.set()
+        assert writer.append(_event()) == "b" * 64
+
+    def test_a_sent_request_without_a_reply_is_not_resent(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any] | None:
+            return None if frame["kind"] == proto.KIND_APPEND else _normal(frame)
+
+        server = stub(behavior)
+        writer = mod.SocketWriter(server.path, timeout=2)
+        assert writer.caller_identity() == "uid:1000"
+        with pytest.raises(mod.AuditAppendUnknownError):
+            writer.append(_event())
+        assert [r["kind"] for r in server.requests] == ["hello", "append"]
+
+    def test_an_interrupted_exchange_drops_the_connection(
+        self, stub: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        server = stub(_normal)
+        writer = mod.SocketWriter(server.path, timeout=2)
+        assert writer.append(_event()) == "h" * 64
+        real_recv = proto.recv_frame
+
+        def interrupted(*_: object) -> dict[str, Any]:
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(mod.proto, "recv_frame", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            writer.append(_event())
+        monkeypatch.setattr(mod.proto, "recv_frame", real_recv)
+        assert writer.append(_event()) == "h" * 64
+        assert [r["kind"] for r in server.requests].count(proto.KIND_HELLO) == 2
 
     def test_malformed_success_reply_is_a_refusal(self, stub: Any) -> None:
         def behavior(frame: dict[str, Any]) -> dict[str, Any]:

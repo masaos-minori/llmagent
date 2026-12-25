@@ -76,36 +76,15 @@ class SocketWriter:
         self._sock = None
         self._identity = ""
 
-    def _send_receive(
-        self, sock: socket.socket, payload: dict[str, Any]
-    ) -> dict[str, Any]:
-        sock.sendall(proto.encode_frame(payload, self._max_frame))
-        return proto.recv_frame(sock, self._max_frame)
-
-    def _sent_receive(
-        self, sock: socket.socket, payload: dict[str, Any]
-    ) -> tuple[dict[str, Any], bool]:
-        """`_send_receive` with the send state of the attempt that failed.
-
-        The flag is true once the frame has been handed to the socket, so a failure
-        after the send may still have been committed by the Writer (REQ-004, AC-5);
-        the exceptions are the same as `_send_receive` raises.
-        """
-        try:
-            sock.sendall(proto.encode_frame(payload, self._max_frame))
-        except OSError:
-            return {}, False
-        try:
-            return proto.recv_frame(sock, self._max_frame), True
-        except OSError, proto.ProtocolError:
-            return {}, True
-
     def _open(self) -> socket.socket:
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(self._timeout)
         try:
             sock.connect(self._path or resolve_socket_path())
-            reply = self._send_receive(sock, {"kind": proto.KIND_HELLO})
+            sock.sendall(
+                proto.encode_frame({"kind": proto.KIND_HELLO}, self._max_frame)
+            )
+            reply = proto.recv_frame(sock, self._max_frame)
         except OSError, proto.ProtocolError:
             sock.close()
             raise
@@ -119,20 +98,31 @@ class SocketWriter:
     def _exchange(self, payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         """One request and its reply, with the send state of the attempt that failed.
 
-        A stale connection is retried at most once. The flag reports whether the send
-        completed in the attempt that produced the reply or the failure, so the caller
-        can tell a request that may have been committed from one that never left.
+        A connection whose exchange failed or was interrupted is dropped, so a later
+        request can never read this one's reply. A request that was not sent on a reused
+        connection (the Writer may have closed it) is retried once on a new one. A request
+        that was sent is never resent: the empty reply with the true flag tells the caller
+        it may have been committed (REQ-004, AC-5).
         """
         with self._lock:
             for attempt in range(1, _SEND_ATTEMPTS + 1):
                 reused = self._sock is not None
+                sent = False
                 try:
                     sock = self._sock or self._open()
-                    return self._sent_receive(sock, payload)
+                    sock.sendall(proto.encode_frame(payload, self._max_frame))
+                    sent = True
+                    return proto.recv_frame(sock, self._max_frame), True
                 except OSError, proto.ProtocolError:
                     self._drop()
+                    if sent:
+                        return {}, True
                     if attempt == _SEND_ATTEMPTS or not reused:
                         break
+                except BaseException:
+                    # An interrupt between send and receive leaves a reply in the socket.
+                    self._drop()
+                    raise
         raise AuditUnavailableError("audit Writer is unreachable")
 
     # -- AuditWriter protocol ---------------------------------------------------
