@@ -11,11 +11,13 @@ mode, and that Episodic tables belong to `session.sqlite` only.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from agent.commands.command_defs_list import _COMMANDS
 from agent.memory import write_ops
 from agent.memory.enums import EventType
 from agent.memory.models import EpisodicEvent
@@ -181,3 +183,33 @@ class TestEpisodicTableOwnership:
     def test_no_other_store_declares_an_episodic_table(self) -> None:
         for ddl in (build_rag_schema_sql(4), build_workflow_schema_sql()):
             assert "episodic_" not in ddl
+
+
+_MEMORY_NAME = re.compile(r"memor|semantic|pinned", re.IGNORECASE)
+_TABLE_NAME = re.compile(
+    r"CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)", re.IGNORECASE
+)
+
+
+class TestEpisodicMemoryModel:
+    """ADR-008 INV-21 memory-model scope: no second long-term memory store, no user CRUD."""
+
+    @pytest.mark.parametrize("vector_enabled", [True, False])
+    def test_no_store_declares_a_long_term_memory_table_besides_episodic(
+        self, vector_enabled: bool
+    ) -> None:
+        ddls = (
+            build_rag_schema_sql(4),
+            build_workflow_schema_sql(),
+            build_session_schema_sql(4, vector_enabled=vector_enabled),
+        )
+        tables = {name for ddl in ddls for name in _TABLE_NAME.findall(ddl)}
+        assert "episodic_events" in tables  # the regex really reads the DDL
+        assert [t for t in tables if _MEMORY_NAME.search(t)] == []
+
+    def test_episodic_memory_has_no_user_facing_slash_command(self) -> None:
+        usages = [u for command in _COMMANDS for u in command.usages()]
+        assert usages  # the registry is not empty
+        assert [
+            u for u in usages if re.search(r"memor|episodic", u, re.IGNORECASE)
+        ] == []

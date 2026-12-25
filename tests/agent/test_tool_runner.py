@@ -2971,15 +2971,15 @@ class TestFailClosedRecording:
         ctx.audit = attach_audit(ctx)
         ctx.audit.writer.set_unavailable()
         collected: dict[str, Any] = {}
-        # The per-call refusal is caught at the per-call boundary and lands as the error row; the
-        # round-level record is audit-required too, so the refusal propagates out of the round.
-        with pytest.raises(AuditUnavailableError):
-            await _execute_with_dag(
-                ctx,
-                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
-                guard=ToolLoopGuard(ctx),
-                collected=collected,
-            )
+        # The per-call refusal is caught at the per-call boundary and lands as the error row. The
+        # round-level `round_exec` record is best-effort (ADR-018 amendment 2026-12-24), so its
+        # refusal is counted and does not propagate out of the round.
+        await _execute_with_dag(
+            ctx,
+            [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+            guard=ToolLoopGuard(ctx),
+            collected=collected,
+        )
         assert collected["cw"].is_error is True
         assert [f[5] for f in recorder.finalizes()][-1] == "failed"
 
@@ -3156,15 +3156,14 @@ class TestIntentGateBeforeDispatch:
             AuditUnavailableError("audit Writer is unavailable")
         )
         collected: dict[str, Any] = {}
-        # The round-level record is audit-required too, so the refusal propagates out of the round;
-        # the per-call row it left in *collected* is the denial this test reads.
-        with pytest.raises(AuditUnavailableError):
-            await _execute_with_dag(
-                ctx,
-                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
-                guard=ToolLoopGuard(ctx),
-                collected=collected,
-            )
+        # The round-level `round_exec` record is best-effort (ADR-018 amendment 2026-12-24), so the
+        # round returns normally; the per-call row left in *collected* is the denial this test reads.
+        await _execute_with_dag(
+            ctx,
+            [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+            guard=ToolLoopGuard(ctx),
+            collected=collected,
+        )
 
         row = collected["cw"]
         assert row.is_error is True
@@ -3274,14 +3273,14 @@ class TestIntentGateBeforeDispatch:
         )
         collected: dict[str, Any] = {}
         with patch.object(fixture.client, "append", side_effect=fault_append):
-            with pytest.raises(AuditUnavailableError):
-                await _execute_with_dag(
-                    ctx,
-                    [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
-                    guard=guard,
-                    collected=collected,
-                )
+            await _execute_with_dag(
+                ctx,
+                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+                guard=guard,
+                collected=collected,
+            )
 
+        assert collected["cw"].is_error is True
         assert (
             tool_hash_key("write_file", {"path": "/tmp/w"}) in guard._no_auto_retry_keys
         )
