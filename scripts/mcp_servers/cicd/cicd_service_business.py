@@ -9,7 +9,6 @@ A form the canonicalizer rejects is denied as the guard denies it, so the observ
 authorization behavior is unchanged.
 
 Dependency direction: cicd_service_business → cicd_service_defs, cicd_service_guards
-(cicd_service_github_actions_composite is reached only by _parse_repo's function-local import).
 Import from here:  from mcp_servers.cicd.cicd_service_business import CiCdService
 GitHubActionsBackend lives in cicd_service_github_actions.py
 """
@@ -30,6 +29,7 @@ from mcp_servers.cicd.cicd_models import (
     LogFetchResult,
     canonical_repo_key,
     canonical_workflow_id,
+    split_repo_slug,
 )
 from mcp_servers.cicd.cicd_service_defs import CiBackend
 from mcp_servers.models import ToolArgs
@@ -62,18 +62,7 @@ class CiCdService(CiCdGuards):
     @staticmethod
     def _parse_repo(repo: str) -> tuple[str, str]:
         """Split 'owner/repo' slug; raise CicdValidationError on bad format."""
-        try:
-            from .cicd_service_github_actions_composite import (
-                GitHubActionsCompositeBackend,
-            )
-
-            return GitHubActionsCompositeBackend._split_repo(repo)
-        except ValueError as e:
-            from mcp_servers.cicd.cicd_models import (
-                CicdValidationError,
-            )
-
-            raise CicdValidationError(str(e)) from e
+        return split_repo_slug(repo)
 
     def _validate_and_parse_repo(self, repo: str) -> tuple[str, str]:
         """Canonicalize the slug, validate repo is allowed, and parse into (owner, repo)."""

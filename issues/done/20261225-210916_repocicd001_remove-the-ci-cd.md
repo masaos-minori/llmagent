@@ -25,6 +25,8 @@ Keep one split function in a module both layers may import (for example `cicd_mo
 - `scripts/mcp_servers/cicd/cicd_models.py`
 - `tests/mcp_servers/cicd`
 
+Verified 2026-12-25: `canonical_repo_key()` in `cicd_models.py` already repeats the same part-count check and message, so it uses the one split function too.
+
 ## Required Changes
 - Move the split logic and its part-count check.
 - Delete both `_split_repo` methods and retarget their tests.

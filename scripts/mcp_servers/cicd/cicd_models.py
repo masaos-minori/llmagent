@@ -165,8 +165,8 @@ def canonical_workflow_id(value: str) -> str:
     return canonical
 
 
-def canonical_repo_key(repo: str) -> str:
-    """Return the canonical `owner/repo` key for a request slug.
+def split_repo_slug(repo: str) -> tuple[str, str]:
+    """Split an `owner/repo` slug into (owner, repo).
 
     Raises CicdValidationError when the slug is not `owner/repo`.
     """
@@ -175,7 +175,15 @@ def canonical_repo_key(repo: str) -> str:
         raise CicdValidationError(
             f"Invalid repo slug {repo!r}: expected 'owner/repo' format"
         )
-    return normalize_repo_key(parts[0], parts[1])
+    return parts[0], parts[1]
+
+
+def canonical_repo_key(repo: str) -> str:
+    """Return the canonical `owner/repo` key for a request slug.
+
+    Raises CicdValidationError when the slug is not `owner/repo`.
+    """
+    return normalize_repo_key(*split_repo_slug(repo))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

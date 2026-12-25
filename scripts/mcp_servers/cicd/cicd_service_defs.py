@@ -18,8 +18,6 @@ from mcp_servers.cicd.cicd_models import DispatchOutcome, LogFetchResult
 # Constants
 # ──────────────────────────────────────────────────────────────────────────────
 
-GITHUB_REPO_PARTS_COUNT = 2
-
 _GITHUB_API_BASE = "https://api.github.com"
 # GitHub Actions REST API version header
 _GH_API_VERSION = "2022-11-28"

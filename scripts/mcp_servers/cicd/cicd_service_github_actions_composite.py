@@ -41,13 +41,6 @@ class GitHubActionsCompositeBackend(CiBackend):
             max_log_size_kb=max_log_size_kb,
         )
 
-    @staticmethod
-    def _split_repo(repo: str) -> tuple[str, str]:
-        """Split 'owner/repo' slug into (owner, repo)."""
-        from .cicd_service_github_actions import GitHubActionsBackend
-
-        return GitHubActionsBackend._split_repo(repo)
-
     async def trigger_workflow(
         self,
         owner: str,

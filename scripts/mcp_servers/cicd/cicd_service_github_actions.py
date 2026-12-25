@@ -45,7 +45,6 @@ from mcp_servers.cicd.cicd_models import (
 
 from .cicd_service_defs import (
     _GITHUB_API_BASE,
-    GITHUB_REPO_PARTS_COUNT,
     build_auth_headers,
 )
 
@@ -221,16 +220,6 @@ class GitHubActionsBackend:
         """
         msg = self._parse_error_message(resp, "Access denied")
         raise CicdAuthorizationError(f"Access denied: {msg}")
-
-    @staticmethod
-    def _split_repo(repo: str) -> tuple[str, str]:
-        """Split 'owner/repo' slug into (owner, repo); raises ValueError on bad format."""
-        parts = repo.split("/", 1)
-        if len(parts) != GITHUB_REPO_PARTS_COUNT or not parts[0] or not parts[1]:
-            raise ValueError(
-                f"Invalid repo slug {repo!r}: expected 'owner/repo' format",
-            )
-        return parts[0], parts[1]
 
     async def trigger_workflow(
         self,

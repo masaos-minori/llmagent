@@ -3,9 +3,8 @@
 Characterization tests for GitHubActionsCompositeBackend (composite of
 GitHubActionsBackend and GitHubActionsJobBackend).
 
-Locks: constructor wiring (both sub-backends built with the given credentials),
-_split_repo delegation to GitHubActionsBackend, and delegation-ordering/routing
-of the four CiBackend Protocol methods (which sub-backend each is forwarded to).
+Locks: constructor wiring (both sub-backends built with the given credentials)
+and delegation-ordering/routing of the four CiBackend Protocol methods (which sub-backend each is forwarded to).
 """
 
 from __future__ import annotations
@@ -70,23 +69,6 @@ class TestInit:
         composite = _make_composite()
         assert composite._workflow._token == "tok-123"  # noqa: SLF001 — characterization test, internal wiring check
         assert composite._job._token == "tok-123"  # noqa: SLF001 — characterization test, internal wiring check
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-# _split_repo — delegation to GitHubActionsBackend
-# ──────────────────────────────────────────────────────────────────────────────
-
-
-class TestSplitRepo:
-    def test_valid_slug_splits_into_owner_and_repo(self) -> None:
-        assert GitHubActionsCompositeBackend._split_repo("myorg/myrepo") == (
-            "myorg",
-            "myrepo",
-        )
-
-    def test_invalid_slug_raises_value_error(self) -> None:
-        with pytest.raises(ValueError, match="Invalid repo slug"):
-            GitHubActionsCompositeBackend._split_repo("nodash")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
