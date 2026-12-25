@@ -16,11 +16,18 @@ class: Note
 
 # Test Suite Audit Report — Whole-Suite Audit of 2026-12-25
 
+## Keywords
+
+- test audit
+- test quality
+- coverage
+- test hygiene
+
 Scope: the whole `tests/` suite and `tools/` companion coverage. This report supplements
 `docs/test_audit_report.md` (a harness- and config-scope partial audit at `7b09b5caf`);
 the two do not overlap in subject.
 
-# 1. Overall Findings
+## 1. Overall Findings
 
 - Audited revision: `7a3976450`; working tree clean at audit start. The coverage run's
   test tree is identical to parent `7ce2f29e5` (`7a3976450` touched only
@@ -44,7 +51,7 @@ the two do not overlap in subject.
   "does-not-raise" smoke pins (a legitimate pattern); the weak tail is already inside
   `taudit002`'s population.
 
-# 2. Executed Tests / Validation Commands
+## 2. Executed Tests / Validation Commands
 
 - `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan" -q --cov=scripts --cov-report=term-missing` — full filtered suite with coverage. Pass: `20634 passed, 1 skipped, 1080 warnings in 314.57s`; `TOTAL 35825 stmts, 877 miss, 98%`. Output retained as the source of every coverage row and warning count cited below.
 - `uv run pytest tests/ --collect-only -q` — collection denominators. Pass: 20786 collected; filtered selection 20625 (161 deselected).
@@ -54,11 +61,11 @@ the two do not overlap in subject.
 - `uv run python tools/check_conftest_integrity.py` — Pass: `No findings.`
 - AST/text scans (scratch scripts under the session temp dir): 774 test files, 17006 `test_*` defs, 4 conftests; assertion-free def scan, fixture-name census, `CREATE TABLE` literal census, md5 file identity scan, per-file subprocess census for `tests/integration/`. Pass (measurements reported in # 4).
 
-# 3. Existing Test Failures
+## 3. Existing Test Failures
 
 - None. No test failed in any command run in this audit.
 
-# 4. Missing or Inconsistent Test Cases
+## 4. Missing or Inconsistent Test Cases
 
 - **F-001** (Coverage gap) — `scripts/agent/workflow/validate.py`: suite-lowest coverage at 43% (`30 stmts, 17 miss, lines 30-55, 59`). Why insufficient: the `main()` CLI contract (exit 0 `OK:` line, exit 1 `FATAL` path, `--print-metadata`) is invoked as a validation gate by `deploy/deploy.sh:27`, `deploy/deploy.sh:36`, `deploy/setup_services.sh:54`, `deploy/start_agent.sh:202` yet pinned by no test; only `validate_path` is exercised (`tests/agent/workflow/test_workflow_loader.py` preflight def). Uncovered risk: a deploy-time gate regression caught only by running a deploy. Confirmed.
 - **F-002** (Resource hygiene) — 1036 `ResourceWarning: unclosed database in <sqlite3.Connection>` lines in the filtered run (`grep -c ResourceWarning` on the retained output). Top contributors: `tests/mcp_servers/test_mcp_dispatch.py` 96, `tests/agent/test_agent_session.py` 73, `tests/agent/test_session_message_repo.py` 70, `tests/db/test_rag_consistency.py` 57, `tests/rag/ingestion/test_ingester.py` 49; example site `tests/mcp_servers/test_mcp_dispatch.py:97`. `pyproject.toml` carries no `filterwarnings` setting, so warnings are surfaced, not hidden. Confirmed.
@@ -71,15 +78,15 @@ the two do not overlap in subject.
 - **F-009** (Assertion-free defs) — 252 defs with no assertion after mock-assertion exclusion (of 17006), mostly does-not-raise smoke pins (`tests/mcp_servers/github/test_github_request_validation.py` 12, `tests/agent/test_config_dataclasses.py` 11, `tests/rag/test_rerank_validation.py` 11). Note: the 42 literal `assert True` occurrences are 30 fixture-source strings inside `tests/tools/test_check_test_taxonomy.py` — false positives, no action. Not filed: population overlaps the scope of the frozen `taudit002` Plan, whose classification bullets govern the residual set. Confirmed.
 - **F-010** (Environment-conditional skips) — skip populations in `tests/shared/test_shell_firejail_isolation.py` (firejail binary absent) and vec0-gated tests are legitimate environment guards, not defects; recorded so their absence from local runs is visible. Confirmed, no task.
 
-# 5. Implementation Task List
+## 5. Implementation Task List
 
-## P1 (Critical)
+### P1 (Critical)
 
 | Task ID | Addresses | Effort | Goal | Actions | Acceptance Criteria | Affected Files | Depends On |
 |---|---|---|---|---|---|---|---|
 | — | — | — | none: no failure, security, or data-integrity finding | — | — | — | — |
 
-## P2 (Important)
+### P2 (Important)
 
 | Task ID | Addresses | Effort | Goal | Actions | Acceptance Criteria | Affected Files | Depends On |
 |---|---|---|---|---|---|---|---|
@@ -88,7 +95,7 @@ the two do not overlap in subject.
 | T-003 | F-001 | S | Pin the workflow-validate CLI contract used by four deploy scripts | Add CLI pins (valid, invalid, missing file, `--print-metadata`); prove by mutation | `validate.py` ≥90% coverage; four pinned conditions mutation-failing | `tests/agent/workflow/` | Issue `issues/20261225-072351_wfval001_workflow-validate-cli-entry.md` |
 | T-004 | F-004 | S | Give the four unaccounted tools a companion test or a recorded status cell | Re-verify zero references; write companions or triage cells | Each tool tested or `no test: <reason>` cell; `check_tool_descriptions_sync.py` and `check_test_taxonomy.py` clean | four `tools/` modules, `tests/tools/`, `tools/TOOL_DESCRIPTIONS.md` | Issue `issues/20261225-072843_toolcov001_four-untested-tools-lack.md`; avoid `toolcheck001`'s two targets |
 
-## P3 (Nice to have)
+### P3 (Nice to have)
 
 | Task ID | Addresses | Effort | Goal | Actions | Acceptance Criteria | Affected Files | Depends On |
 |---|---|---|---|---|---|---|---|
@@ -96,7 +103,7 @@ the two do not overlap in subject.
 | T-006 | F-008 | M | Replace duplicative test-side DDL with production builders | Classify each of the 101 literals: intentional variant copy vs production duplicate; replace the latter | Residual literal count recorded with per-file reasons | `tests/db/`, `tests/shared/test_schema_fingerprint.py`, `tests/mcp_servers/test_mcp_dispatch.py` | Open item 3; overlaps `ddlcheck001` pins — sequence after it |
 | T-007 | F-006 | L | Parameterize the per-server MCP contract templates | Evaluate a shared fixture/parametrize shape for the health_posture and security_validation suites | Def count reduced with per-server settings still verified | `tests/mcp_servers/*/test_*_health_posture.py`, `test_*_security_validation.py` | Open `mcpsrv001`-`mcpsrv007` Plans own this surface; do not start before they close |
 
-# 6. Test Cases to Add or Update
+## 6. Test Cases to Add or Update
 
 - TC-001 / T-003 / F-001 — `scripts/agent/workflow/validate.py` `main()`: valid shipped workflow JSON → exit 0 and `OK:` stdout line; invalid definition → exit 1 with `OutputTag.FATAL` stderr; missing file → measured actual behavior; `--print-metadata` → metadata lines. Unit pins driving `main()`; necessary because four deploy scripts branch on exactly these values. Unit.
 - TC-002 / T-004 / F-004 — `tests/tools/test_compare_worktree_with_remote.py`: scratch git repo fixture, report shape for uncommitted paths vs `--ref`. Unit.
@@ -105,7 +112,7 @@ the two do not overlap in subject.
 - TC-005 / T-004 / F-004 — `tests/tools/test_scan_legacy_test_references.py`: fixture markdown/code — executable reference vs docstring homonym counted separately. Unit.
 - No new test modules for T-001/T-002: both are test-code and marker edits whose regression is the filtered full-suite run and the recorded denominators.
 
-# 7. Traceability
+## 7. Traceability
 
 | Finding ID | Category | Severity | Task ID(s) | Test Case ID(s) | Status |
 |---|---|---|---|---|---|
@@ -120,7 +127,7 @@ the two do not overlap in subject.
 | F-009 | Assertion-free defs | Low | — | — | Planned: covered by the frozen `taudit002` Plan |
 | F-010 | Environment-conditional skips | Info | — | — | Accepted as legitimate; no task |
 
-# 8. Recommended Execution Order
+## 8. Recommended Execution Order
 
 1. T-003 — smallest, self-contained, closes the only production-gate coverage gap.
 2. T-004 — small, closes the `tools/` policy gap; must avoid `toolcheck001`'s target files.
@@ -130,7 +137,7 @@ the two do not overlap in subject.
 6. T-005 — after per-directory fixture shapes are surveyed (open item 2).
 7. T-007 — after the `mcpsrv001`-`mcpsrv007` Plans close; that surface is owned.
 
-# 9. Additional Confirmation Items Needed
+## 9. Additional Confirmation Items Needed
 
 - Open item 1 (from F-002): whether to add `filterwarnings = error::ResourceWarning` (scoped) as a CI gate after T-001 cleanup. Owner decision; suppression policy belongs to frozen `taudit005`.
 - Open item 2 (from F-007): which repeated fixtures to promote to conftest; promotion changes fixture visibility scope and can shadow local fixtures, so per-cluster owner confirmation is required.
