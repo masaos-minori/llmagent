@@ -235,7 +235,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-013
 - **Source File:** `agent_11_01_memory-overview-and-modes.md`
 - **Section:** Known Limitations / Unresolved Issues
-- **Line Number:** 131
+- **Line Number:** 119
 - **Question:** What is the approved value of the Episodic retention recurrence step, and who approves it?
 - **Evidence:** `memory_episodic_retention_recurrence_step` is `0` in `config/agent.toml` (no extension), with a comment that
   calls the candidate value unapproved; `scripts/db/episodic_retention.py` applies it. No owner decision is recorded in the
@@ -257,7 +257,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-014
 - **Source File:** `agent_11_01_memory-overview-and-modes.md`
 - **Section:** Known Limitations / Unresolved Issues
-- **Line Number:** 131
+- **Line Number:** 119
 - **Question:** Is a scheduled Episodic retention cadence required, and if so who approves it and at what interval?
 - **Evidence:** The only maintenance invocation is the operator command path: `scripts/agent/commands/db_session_ops.py` calls
   `run_retention` of `scripts/agent/services/db_maintenance_service.py`. No scheduler exists, and
