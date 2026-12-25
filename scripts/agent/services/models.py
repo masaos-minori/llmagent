@@ -21,7 +21,6 @@ from db.models import (
 
 from agent.services.enums import (
     ConversationActionType,
-    ExportFormat,
     McpAvailability,
     McpTier,
 )
@@ -340,15 +339,6 @@ class RagVecPruneResult:
     remaining: int = 0
     verified: bool = False
     interrupted: bool = False
-
-
-@dataclass(frozen=True)
-class ExportResult:
-    """Result of exporting session data in a specific format."""
-
-    n_messages: int
-    content: str
-    format: ExportFormat
 
 
 # ── Re-exports from db.models (available to agent-layer callers) ──────────────

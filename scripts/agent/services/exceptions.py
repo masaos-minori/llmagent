@@ -86,14 +86,6 @@ class ExportWriteError(OSError):
     """Raised when writing an export file fails."""
 
 
-class ConversationStateError(RuntimeError):
-    """Raised when a conversation state operation fails (e.g. unknown prompt preset)."""
-
-
-class DbMaintenanceError(RuntimeError):
-    """Raised when a DB maintenance operation fails."""
-
-
 class SessionNotFoundError(RuntimeError):
     """Raised when a requested session does not exist or has no messages."""
 

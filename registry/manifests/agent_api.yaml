@@ -1400,16 +1400,6 @@ entries:
   summary: Raised when writing an export file fails.
 - file: scripts/agent/services/exceptions.py
   kind: class
-  name: ConversationStateError
-  signature: class ConversationStateError
-  summary: Raised when a conversation state operation fails (e.g. unknown prompt preset).
-- file: scripts/agent/services/exceptions.py
-  kind: class
-  name: DbMaintenanceError
-  signature: class DbMaintenanceError
-  summary: Raised when a DB maintenance operation fails.
-- file: scripts/agent/services/exceptions.py
-  kind: class
   name: SessionNotFoundError
   signature: class SessionNotFoundError
   summary: Raised when a requested session does not exist or has no messages.
@@ -1663,11 +1653,6 @@ entries:
   name: RagVecPruneResult
   signature: class RagVecPruneResult
   summary: Result of the orphan-vector prune, with the counts the run measured.
-- file: scripts/agent/services/models.py
-  kind: class
-  name: ExportResult
-  signature: class ExportResult
-  summary: Result of exporting session data in a specific format.
 - file: scripts/agent/services/models.py
   kind: class
   name: SessionRow
