@@ -145,6 +145,7 @@ async def test_c05_llm_empty_stream_returns_empty_content():
         b'"role":"assistant","content":[],"model":"claude-3",'
         b'"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":0}}}\n\n'
         b'data: {"type":"message_stop"}\n\n'
+        b"data: [DONE]\n\n"
     )
 
     with respx.mock(base_url=llm_url, assert_all_called=False) as mock:
@@ -160,16 +161,14 @@ async def test_c05_llm_empty_stream_returns_empty_content():
                 temperature=0.0,
                 max_tokens=10,
             )
-            try:
-                resp = await llm.stream(
-                    url=llm_url + "/v1/messages",
-                    history=[{"role": "user", "content": "hi"}],
-                    tool_defs=[],
-                )
-                # Empty content should not raise; text will be empty string
-                assert resp.text == "" or resp.text is not None
-            except Exception:  # noqa: BLE001 — SSE parsing may fail on non-standard stream; not a crash, tolerated in this test
-                pass  # SSE parsing may fail on non-standard stream; not a crash
+            resp = await llm.stream(
+                url=llm_url + "/v1/messages",
+                history=[{"role": "user", "content": "hi"}],
+                tool_defs=[],
+            )
+            # Empty content should not raise; the message contract carries ""
+            assert resp.message["content"] == ""
+            assert resp.finish_reason is None
 
 
 # ── TC-C06: LLM returns invalid JSON for tool call ───────────────────────────

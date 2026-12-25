@@ -147,7 +147,7 @@ addopts = "--tb=short"
 asyncio_mode = "auto"
 markers = [
     "integration: integration tests that start real subprocesses (deselect with -m 'not integration')",
-    "repo_scan: tests that scan the whole repository (local iteration and full runs deselect them with -m 'not repo_scan'; CI runs them)",
+    "repo_scan: tests that read the live repository: a def that enumerates a repository directory (glob, rglob, or iterdir) against a live root derived from Path(__file__), Path.cwd(), or a bare relative path, or a def that calls a tools/ checker with no fixture-supplied root and asserts no findings or a recorded baseline; the decorator sits on a collected test def, on the test class, or in pytestmark (boundary: rules/toolchain.md); local iteration and full runs deselect them with -m 'not repo_scan'; CI runs them",
     "production_paths_allowed: tests that may touch the real /opt/llm production paths (local iteration and full runs deselect them with -m 'not production_paths_allowed')",
     "security_contract: HTTP-level security-contract tests (real server boundary, mocked upstream client)",
     "characterization: tests that record observed behavior with no requirement source",

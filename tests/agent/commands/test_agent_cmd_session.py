@@ -12,7 +12,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from agent.commands.cmd_session import _SessionMixin
@@ -1602,11 +1602,15 @@ class TestCmdSessionRecover:
                 True, "restored"
             )
             MockSvc.return_value = mock_svc
-            try:
-                await cmd._cmd_session("recover /path/to/backup.db")
-                mock_svc.recover_session.assert_called_once_with("/path/to/backup.db")
-            except Exception:  # noqa: BLE001 — mock recovery call may or may not raise depending on internal flow; either outcome is acceptable for this smoke test
-                pass
+            await cmd._cmd_session("recover /path/to/backup.db")
+            out = capsys.readouterr().out
+            mock_svc.recover_session.assert_called_once_with(
+                "/path/to/backup.db", stop=ANY
+            )
+            job = _reported_job(out, cmd._ctx.services.job_registry)
+            assert job.operation == "recover"
+            assert job.state is JobState.COMPLETED
+            assert "recovered" in out
 
     @pytest.mark.asyncio
     async def test_recover_failure(self, capsys: pytest.CaptureFixture) -> None:

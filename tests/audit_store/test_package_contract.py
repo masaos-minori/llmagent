@@ -101,6 +101,7 @@ class TestDeclaredContract:
 
 
 class TestPackageImports:
+    @pytest.mark.repo_scan
     def test_no_module_imports_a_forbidden_package(self) -> None:
         parser = _parse(IMPORTLINTER.read_text(encoding="utf-8"))
         section = _audit_contract(parser)

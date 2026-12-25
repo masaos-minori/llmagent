@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from tools.check_tool_descriptions_sync import (
     DESCRIPTIONS_DOC,
     WEAK_VERB_TOOLS,
@@ -45,6 +47,7 @@ def test_no_config_files_yields_no_findings(tmp_path: Path) -> None:
     assert find_dangling_config_references(tmp_path) == []
 
 
+@pytest.mark.repo_scan
 def test_repository_configuration_has_no_dangling_references() -> None:
     assert find_dangling_config_references() == []
 
@@ -77,6 +80,7 @@ def test_a_stale_allow_list_entry_is_reported() -> None:
     assert allowed == ["check_x.py: WEAK_VERB_TOOLS entry, but its verb is allowed"]
 
 
+@pytest.mark.repo_scan
 def test_every_current_tool_passes_the_naming_check() -> None:
     assert find_naming_violations(_live_tool_files()) == []
 

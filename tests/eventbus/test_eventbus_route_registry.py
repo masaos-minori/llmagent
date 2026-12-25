@@ -77,6 +77,7 @@ def test_every_method_path_has_one_registered_handler() -> None:
     assert set(pairs) == EXPECTED_ROUTES
 
 
+@pytest.mark.repo_scan
 def test_registered_route_function_names_are_unique_in_package() -> None:
     definitions: dict[str, list[str]] = {}
     for path in sorted(_EVENTBUS_DIR.glob("*.py")):

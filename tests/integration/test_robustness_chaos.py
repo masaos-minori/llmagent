@@ -338,30 +338,6 @@ class TestSqliteChaos:
             with pytest.raises(sqlite3.OperationalError, match="disk I/O error"):
                 sqlite3.connect(str(tmp_path / "never.sqlite"))
 
-    def test_3c3_wal_checkpoint_degraded(self, tmp_path: Path):
-        """WAL checkpoint on read-only path — graceful degradation."""
-        db_path = str(tmp_path / "chaos_c3.sqlite")
-        conn = sqlite3.connect(db_path)
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("CREATE TABLE t (id TEXT)")
-        conn.commit()
-        conn.close()
-
-        # Make DB read-only (simulate checkpoint failure scenario)
-        import os
-
-        os.chmod(db_path, 0o444)
-        try:
-            ro_conn = sqlite3.connect(db_path, uri=True)
-            # WAL checkpoint on read-only — should not raise
-            try:
-                ro_conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
-            except sqlite3.OperationalError:
-                pass  # expected on read-only
-            ro_conn.close()
-        finally:
-            os.chmod(db_path, 0o644)
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 3D. Network Chaos

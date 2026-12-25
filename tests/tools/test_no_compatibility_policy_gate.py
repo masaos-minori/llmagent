@@ -118,6 +118,7 @@ class TestAuthzGenerationOnly:
 
         assert inspect.isclass(AuthzGeneration)
 
+    @pytest.mark.repo_scan
     def test_no_legacy_auth_state_in_eventbus(self) -> None:
         compiled = [re.compile(p) for p in COMPAT_PATTERNS.values()]
         offenders: list[str] = []

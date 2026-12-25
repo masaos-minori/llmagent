@@ -147,6 +147,7 @@ def _shipped_sources() -> dict[str, str]:
     }
 
 
+@pytest.mark.repo_scan
 def test_shipped_tools_modules_follow_the_rule() -> None:
     assert scan_problems(_shipped_sources(), EXCEPTIONS, _ROOT, date.today()) == []
 
@@ -163,6 +164,7 @@ def test_scan_covers_both_filename_patterns() -> None:
     assert len(names) >= 13
 
 
+@pytest.mark.repo_scan
 def test_scan_imports_no_server_module() -> None:
     before = {name for name in sys.modules if name.endswith("_tools")}
     _shipped_sources()

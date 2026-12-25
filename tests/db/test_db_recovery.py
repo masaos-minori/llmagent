@@ -683,7 +683,28 @@ def test_recover_eventbus_target_is_unsupported(mock_db_cfg, mock_sqlite_helper)
 
 def test_classify_error_health_invariant():
     """_classify_error never returns DbCondition.HEALTHY — this invariant must hold."""
-    pass  # No assertion needed: the invariant is that HEALTHY is unreachable here.
+    locked = sqlite3.OperationalError("database is locked")
+    locked.sqlite_errorcode = 5
+    samples = [
+        sqlite3.DatabaseError("some corruption error"),
+        locked,
+        sqlite3.OperationalError("attempt to write a readonly database"),
+        sqlite3.OperationalError("file is not a database"),
+        ValueError("not a sqlite error"),
+        RuntimeError("not a sqlite error"),
+    ]
+    mapped = [_classify_error(e) for e in samples]
+    assert set(mapped) == {
+        DbCondition.CORRUPTION,
+        DbCondition.LOCK_CONTENTION,
+        DbCondition.PERMISSION_FAILURE,
+        DbCondition.INVALID_FORMAT,
+        DbCondition.UNKNOWN,
+    }
+    assert DbCondition.HEALTHY not in mapped
+    assert DbCondition.MISSING not in mapped
+    for condition in mapped:
+        assert condition is not DbCondition.HEALTHY
 
 
 def test_classify_error_corruption_generic():

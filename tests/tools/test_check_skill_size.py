@@ -186,7 +186,6 @@ def test_main_top_prints_the_largest_files(tmp_path: Path, capsys) -> None:
     assert out.index("skills/a/workflow.md") < out.index("rules/r.md")
 
 
-@pytest.mark.repo_scan
 def _headroom(
     root: Path, baseline: Path, *paths: str, extra: tuple[str, ...] = ()
 ) -> int:
@@ -284,5 +283,6 @@ def test_clean_tree_default_output_is_pinned(tmp_path: Path, capsys) -> None:
     )
 
 
+@pytest.mark.repo_scan
 def test_live_repository_passes_with_the_recorded_baseline() -> None:
     assert cs.main([]) == 0

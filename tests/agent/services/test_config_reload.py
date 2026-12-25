@@ -87,11 +87,13 @@ class TestApplyConfig:
         from agent.services.models import ConfigReloadRequest
 
         req = ConfigReloadRequest(masked_fields=["api_key", "token"])
+        outcome = ConfigReloadOutcome()
         with patch.object(
-            type(svc), "apply_config_dict", return_value=ConfigReloadOutcome()
-        ):
+            type(svc), "apply_config_dict", return_value=outcome
+        ) as mock_dict:
             result = svc.apply_config(req)  # type: ignore[attr-defined]
-        assert result is not None
+        mock_dict.assert_called_once_with({"masked_fields": ["api_key", "token"]})
+        assert result is outcome
 
     def test_empty_request_does_not_raise(self, svc: object) -> None:
         from unittest.mock import patch
@@ -100,11 +102,13 @@ class TestApplyConfig:
         from agent.services.models import ConfigReloadRequest
 
         req = ConfigReloadRequest()
+        outcome = ConfigReloadOutcome()
         with patch.object(
-            type(svc), "apply_config_dict", return_value=ConfigReloadOutcome()
-        ):
+            type(svc), "apply_config_dict", return_value=outcome
+        ) as mock_dict:
             result = svc.apply_config(req)  # type: ignore[attr-defined]
-        assert result is not None
+        mock_dict.assert_called_once_with({})
+        assert result is outcome
 
     def test_req_to_dict_skips_none_fields(self) -> None:
         from agent.services.config_reload import ConfigReloadService
@@ -965,11 +969,14 @@ class TestApprovalGitopsPushBlocked:
             svc.apply_config(req)  # type: ignore[attr-defined]
 
     def test_empty_llm_url_does_not_raise(self, svc: object) -> None:
+        from agent.services.config_reload import ConfigReloadOutcome
+        from agent.services.config_reload_transaction import ReloadStage
         from agent.services.models import ConfigReloadRequest
 
         req = ConfigReloadRequest(llm={"llm_url": ""})
         result = svc.apply_config(req)  # type: ignore[attr-defined]
-        assert result is not None
+        assert isinstance(result, ConfigReloadOutcome)
+        assert result.stage is ReloadStage.COMMITTED
 
     def test_empty_memory_embed_url_raises_when_embedding_is_enabled(
         self, svc: object

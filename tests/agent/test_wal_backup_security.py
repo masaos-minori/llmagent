@@ -16,21 +16,6 @@ from db.helper import SQLiteHelper
 class TestSymlinkTargetValidation:
     """Verify backup path doesn't follow symlink."""
 
-    def test_symlink_in_db_path_is_detected(self) -> None:
-        """A symlink in the DB path should be detected and rejected."""
-        mock_repl = MagicMock()
-        mock_repl.ctx.db_path = "/tmp/symlink/db.sqlite"
-
-        # Simulate the symlink check in _wal_backup_sync
-        resolved = os.path.realpath(mock_repl.ctx.db_path)
-        allowed_root = "/var/lib/llm"
-
-        if not resolved.startswith(allowed_root):
-            # Symlink detected — would reject
-            assert True  # Would raise error in real code
-        else:
-            assert False  # Should not reach here
-
     def test_real_path_used_for_backup(self) -> None:
         """The real (non-symlink) path is resolved via os.path.realpath()."""
         mock_repl = MagicMock()
@@ -65,38 +50,6 @@ class TestPathNormalization:
         path_with_slash = "/var/lib/llm/"
         normalized = os.path.normpath(path_with_slash)
         assert not normalized.endswith(os.sep)
-
-
-class TestBackupDirectoryExistence:
-    """Verify directory creation or graceful failure."""
-
-    def test_backup_directory_exists(self) -> None:
-        """If backup directory exists, backup proceeds normally."""
-        with patch("os.path.exists", return_value=True):
-            with patch("os.makedirs"):
-                # Would proceed with backup
-                assert True
-
-    def test_backup_directory_creation_attempt(self) -> None:
-        """If backup directory doesn't exist, attempt to create it."""
-        backup_dir = "/tmp/new_wal_backup"
-        with patch("os.path.exists", return_value=False):
-            with patch("os.makedirs", side_effect=PermissionError("denied")):
-                # Would catch PermissionError and report error
-                try:
-                    os.makedirs(backup_dir, exist_ok=True)
-                except PermissionError:
-                    pass  # Graceful failure
-                assert True
-
-    def test_non_writable_directory_fails_gracefully(self) -> None:
-        """Non-writable directory should fail gracefully without crashing."""
-        backup_dir = "/root/wal_backup"
-        with patch("os.access", return_value=False):
-            # Would skip backup and log error
-            if not os.access(backup_dir, os.W_OK):
-                pass  # Would log error and return early
-            assert True
 
 
 class TestBackupNameShape:

@@ -400,7 +400,9 @@ class TestPathAllowlist:
         target.write_text("x")
         req = DeleteFileRequest(path=str(target), dry_run=True)
         result = service.delete_file(req)
-        assert result is not None
+        assert result.deleted is False
+        assert result.path == str(target)
+        assert target.exists()
 
 
 class TestDeleteDirectoryRecursiveSafety:

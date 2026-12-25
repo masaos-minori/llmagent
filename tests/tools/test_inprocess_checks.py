@@ -26,6 +26,7 @@ def _fake_module(monkeypatch: pytest.MonkeyPatch, main: object) -> None:
     monkeypatch.setitem(ic._IN_PROCESS, "fake.py", "tools.fake_checker")
 
 
+@pytest.mark.repo_scan
 def test_a_passing_document_and_a_missing_procedure_exit_like_the_subprocess() -> None:
     """A document that passes the structure check and a document that does not exist must give the
     same result in process as in a subprocess.

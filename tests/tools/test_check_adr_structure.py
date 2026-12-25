@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from tools._docs_markdown import DocFile, discover_md_files
 from tools.check_adr_structure import (
     _ADR_FILE_RE,
@@ -302,6 +304,7 @@ class TestCheckTemplateResidue:
 
 
 class TestAdrFileNamePattern:
+    @pytest.mark.repo_scan
     def test_every_real_adr_file_matches(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         names = sorted(p.name for p in adr_dir.glob("adr_02_*.md"))
@@ -761,6 +764,7 @@ class TestCheckDecisionIdentifiers:
         )
         assert check_decision_identifiers([doc]) == []
 
+    @pytest.mark.repo_scan
     def test_current_repository_has_no_identifier_and_no_finding(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         docs = discover_md_files(adr_dir, prefix="")

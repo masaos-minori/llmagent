@@ -401,7 +401,9 @@ class TestPathAllowlist:
         target = tmp_path / "safe.txt"
         req = WriteFileRequest(path=str(target), content="ok", dry_run=True)
         result = service.write_file(req)
-        assert result is not None
+        assert result.applied is False
+        assert result.path == str(target)
+        assert not target.exists()
 
 
 class TestWriteServiceErrorPaths:

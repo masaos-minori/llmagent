@@ -353,6 +353,7 @@ class TestAuditRecordIdentity:
 
 
 class TestAppModuleImportability:
+    @pytest.mark.repo_scan
     def test_all_server_app_modules_are_importable(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

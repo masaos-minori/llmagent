@@ -325,6 +325,7 @@ def test_launcher_template_restricts_config_before_the_server_import() -> None:
     assert restrict < server_import
 
 
+@pytest.mark.repo_scan
 def test_mcp_servers_never_reference_the_removed_dedup_loader() -> None:
     """Pin the inject-only contract (mcpdl003 REQ-001/REQ-003, AC-002).
 

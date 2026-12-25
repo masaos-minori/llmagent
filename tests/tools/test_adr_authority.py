@@ -350,6 +350,7 @@ def test_unparseable_governance_fails_closed(tmp_path: Path) -> None:
     assert "could not parse" in findings[0].message
 
 
+@pytest.mark.repo_scan
 def test_live_status_validation_passes() -> None:
     # All live model-referenced ADRs are Accepted; ADR-010 (Withdrawn) is not
     # referenced by the model and stays outside the scan.
@@ -604,6 +605,7 @@ def test_eventbus_current_value_must_state_loopback(tmp_path: Path) -> None:
     assert "current_value" in findings[0].message
 
 
+@pytest.mark.repo_scan
 def test_live_eventbus_assertion_passes() -> None:
     # ARCH-002 now asserts eventbus.host against config/eventbus.toml; the
     # absent key asserts the documented 127.0.0.1 default, so the live model

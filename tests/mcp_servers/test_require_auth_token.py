@@ -176,6 +176,7 @@ def _routes_through_enforcement_point(source: str) -> bool:
     return False
 
 
+@pytest.mark.repo_scan
 @pytest.mark.parametrize("path", sorted(glob.glob(_SERVER_SOURCE_GLOB)))
 def test_every_server_routes_through_shared_enforcement_point(path: str) -> None:
     with open(path, encoding="utf-8") as handle:

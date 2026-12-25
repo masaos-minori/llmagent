@@ -7,6 +7,8 @@ heading of another scanned file but not of the cited file) and the existing
 
 from __future__ import annotations
 
+import pytest
+
 from tools.check_skills_references import (
     check_references,
     collect_issues,
@@ -163,6 +165,7 @@ def test_dangling_target_is_reported_by_the_existing_rule_only() -> None:
     assert "dangling-reference" in issues[0].message
 
 
+@pytest.mark.repo_scan
 def test_repository_tree_has_no_reference_issue() -> None:
     assert collect_issues() == []
 
@@ -245,5 +248,6 @@ def test_two_findings_on_separate_lines_are_both_reported() -> None:
     assert [issue.line_no for issue in issues] == [1, 2]
 
 
+@pytest.mark.repo_scan
 def test_repository_cards_have_no_card_finding() -> None:
     assert [i for i in collect_issues() if i.message.startswith("card-")] == []

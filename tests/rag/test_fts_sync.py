@@ -341,6 +341,7 @@ class TestFtsTriggerSync:
         assert check.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 1
         check.close()
 
+    @pytest.mark.repo_scan
     def test_no_unsanctioned_direct_chunks_fts_write(self) -> None:
         """DESIGN-2: only sanctioned files may write to chunks_fts directly."""
         allowlist = {

@@ -117,6 +117,7 @@ def test_agent_reference_table_skips_class_with_no_docstring(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.repo_scan
 def test_existing_generators_unaffected() -> None:
     assert generate_rag_config_table().startswith("| Key | Default | Description |")
     assert generate_mcp_reference_table().startswith(

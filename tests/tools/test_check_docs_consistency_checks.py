@@ -120,6 +120,7 @@ def test_reserved_names_are_empty_without_the_owner_source(tmp_path: Path) -> No
     assert cdc.extract_reserved_command_names(tmp_path) == frozenset()
 
 
+@pytest.mark.repo_scan
 def test_the_extractor_agrees_with_the_real_owner() -> None:
     import sys
 

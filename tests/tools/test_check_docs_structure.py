@@ -340,6 +340,7 @@ class TestCheckUniqueAdrIds:
     def test_old_shape_is_not_recognised_as_adr(self) -> None:
         assert ADR_ID_RE.match("adr_02_001_x.md") is None
 
+    @pytest.mark.repo_scan
     def test_real_adr_files_give_unique_ids(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         files = sorted(adr_dir.glob("adr_02_*.md"))

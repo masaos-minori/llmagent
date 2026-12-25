@@ -953,24 +953,6 @@ class TestRagSchemaColumnIntegrity:
         ).fetchone()
         assert row[0] is None
 
-    def test_non_contiguous_chunk_index_is_validated_by_ingester(
-        self, tmp_path: Path
-    ) -> None:
-        # This test validates that the ingester rejects non-contiguous chunk_index values.
-        # The fixture provides a real DB connection but the validation happens at the
-        # ingester level, not the DB constraint level.
-        pass  # Placeholder — actual validation is tested in test_ingester.py
-
-    def test_duplicate_chunk_index_is_validated_by_ingester(
-        self, tmp_path: Path
-    ) -> None:
-        # Same as above — duplicate chunk_index validation is an ingester concern.
-        pass  # Placeholder
-
-    def test_11_field_mismatch_rejected_by_ingester(self, tmp_path: Path) -> None:
-        # Same as above — cross-file mismatch detection is an ingester concern.
-        pass  # Placeholder
-
 
 # ── timestamp defaults ────────────────────────────────────────────────────────────
 

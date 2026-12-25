@@ -20,7 +20,7 @@ import orjson
 import pytest
 from rag.enums import StageStatus
 from rag.llm_client import RagLLM
-from rag.models_data import RagConfigImpl
+from rag.models_data import RagConfigImpl, TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext, PipelineRunResult
 from rag.stage_lifecycle import MqeStage, RagPipelineStageLifecycle
@@ -137,28 +137,31 @@ class TestStageExecutionOrder:
         """Query is propagated to pipeline context."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            result = await lifecycle.run(query="test query", db=MagicMock())
-            assert result.queries is not None
+            await lifecycle.run(query="test query", db=MagicMock())
+            ctx = mock_run_stage.call_args_list[0].args[1]
+            assert ctx.query == "test query"
 
     @pytest.mark.asyncio
     async def test_history_context_propagated(self, lifecycle, mock_cfg):
         """History context is propagated to pipeline context."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            result = await lifecycle.run(
+            await lifecycle.run(
                 query="test query",
                 db=MagicMock(),
                 history_context="previous turn",
             )
-            assert result.queries is not None
+            ctx = mock_run_stage.call_args_list[0].args[1]
+            assert ctx.history_context == "previous turn"
 
     @pytest.mark.asyncio
     async def test_default_history_context_is_empty_string(self, lifecycle, mock_cfg):
         """Default history context is empty string."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            result = await lifecycle.run(query="test query", db=MagicMock())
-            assert result.queries is not None
+            await lifecycle.run(query="test query", db=MagicMock())
+            ctx = mock_run_stage.call_args_list[0].args[1]
+            assert ctx.history_context == ""
 
     @pytest.mark.asyncio
     async def test_timing_dict_reset_on_each_run(self, lifecycle, mock_cfg):
@@ -201,7 +204,7 @@ class TestStageExecutionOrder:
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
             await lifecycle.run(query="test query", db=MagicMock())
-            assert lifecycle.last_fetch_result is not None
+            assert isinstance(lifecycle.last_fetch_result, TwoStageFetchResult)
 
     @pytest.mark.asyncio
     async def test_run_result_carries_the_fetch_result(self, lifecycle, mock_cfg):
@@ -242,15 +245,15 @@ class TestStageExecutionOrder:
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
             await lifecycle.run(query="test query", db=MagicMock())
-            assert lifecycle.last_search_diagnostics is not None
+            assert isinstance(lifecycle.last_search_diagnostics, SearchDiagnostics)
 
     @pytest.mark.asyncio
     async def test_reranked_hits_in_fetch_result(self, lifecycle, mock_cfg):
         """Reranked hits are stored in last_fetch_result."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            await lifecycle.run(query="test query", db=MagicMock())
-            assert lifecycle.last_fetch_result.hits is not None
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            assert lifecycle.last_fetch_result.hits is result.reranked
 
     @pytest.mark.asyncio
     async def test_min_score_applied_follows_the_context(

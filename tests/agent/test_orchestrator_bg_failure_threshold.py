@@ -227,10 +227,32 @@ class TestOnErrorCallbackExceptionHandling:
             ctx, tasks=tasks, on_discard=lambda t: None, on_error=_flaky_on_error
         )
 
+        captured_records: list[logging.LogRecord] = []
+
+        class _RecordHandler(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                captured_records.append(record)
+
+        handler = _RecordHandler()
+        handler.setLevel(logging.ERROR)
+        logger = logging.getLogger("agent.bg_task_monitor")
+        logger.addHandler(handler)
+
         task = await _await_raising("original error", "first_turn")
+        # Outside any try: a propagated callback exception must fail this def.
         monitor.on_task_done(task)
 
-        assert True
+        try:
+            assert len(captured_records) == 1, (
+                f"expected exactly one ERROR record, got {captured_records}"
+            )
+            message = captured_records[0].getMessage()
+            assert message.startswith(
+                "Failed to notify user of background task failure"
+            )
+            assert "RuntimeError" in message
+        finally:
+            logger.removeHandler(handler)
 
     @pytest.mark.asyncio
     async def test_on_error_called_with_original_exception(self) -> None:

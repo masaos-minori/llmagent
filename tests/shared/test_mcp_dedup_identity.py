@@ -295,6 +295,7 @@ class TestOperatorResolution:
         finally:
             reopened.close()
 
+    @pytest.mark.repo_scan
     def test_resolve_lost_store_and_touch_are_removed(self):
         """REQ-007: the removed resolution shapes must not remain callable."""
         assert not hasattr(mcp_dedup, "resolve_lost_store")

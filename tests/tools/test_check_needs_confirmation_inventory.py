@@ -58,6 +58,7 @@ class TestGovernanceMetaDocsCurrency:
             f"_GOVERNANCE_META_DOCS names non-existent files: {missing}"
         )
 
+    @pytest.mark.repo_scan
     def test_current_governance_filenames_are_covered(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent.parent
         docs_dir = repo_root / "docs"

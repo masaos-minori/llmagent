@@ -16,6 +16,8 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DIR = REPO_ROOT / "scripts" / "agent" / "memory"
 PACKAGE_FILE = PACKAGE_DIR / "__init__.py"
@@ -43,6 +45,7 @@ def test_package_imports_no_private_name_at_package_level() -> None:
     assert imports == []
 
 
+@pytest.mark.repo_scan
 def test_docstring_sub_module_list_matches_the_directory() -> None:
     """Every `.py` sub-module is listed once and nothing else is listed (REQ-004)."""
     docstring = ast.get_docstring(_package_tree())

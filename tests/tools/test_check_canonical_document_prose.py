@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from tools.check_canonical_document_prose import (
     BlockingStatus,
     CanonicalClaim,
@@ -334,6 +336,7 @@ class TestScanClaims:
 
 
 class TestCorpusRun:
+    @pytest.mark.repo_scan
     def test_current_docs_have_no_benign_false_positives(self) -> None:
         findings = check_document_prose(Path("docs"), load_registry())
         assert findings == [], (

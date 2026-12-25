@@ -10,7 +10,7 @@ Medium
 
 ## Scope
 - **In-Scope**: the `repo_scan` note in `rules/toolchain.md` section 6 (`:120`) — boundary sentence, placement
-  rule, cost sentence, and the checker-name list in the same line; the marker comment at `pyproject.toml:149`;
+  rule, cost sentence, and the checker-name list in the same line; the marker comment at `pyproject.toml:150`;
   `@pytest.mark.repo_scan` added to the 27 defs in the 22 test modules listed in the target table; moving the
   decorator at `tests/tools/test_check_skill_size.py:189-190` from the helper `_headroom` to the live def at
   `:287`; and the before-and-after selection counts and run results recorded in the change summary.
@@ -36,7 +36,7 @@ followed by a list of six checkers. The two documented full-suite commands apply
 and `tools/_validation_gate_toolchain.py:19` (`TOOLCHAIN_MARKER`).
 `tools/run_tests_isolated.py:119` is where `MARKER_EXPRESSION` is passed into the pytest invocation. No file under `tools/` parses deselected counts: the
 word `deselected` appears once, in the comment at `tools/select_cycle_tests.py:32`, so every count in this Plan
-comes from run output. The marker is declared at `pyproject.toml:149` as "tests that scan the whole repository".
+comes from run output. The marker is declared at `pyproject.toml:150` as "tests that scan the whole repository".
 CI runs everything: the test step at `.github/workflows/ci.yml:95` passes no `-m` filter, under the comment
 "All tests run, none deselected" at `:90` (checked in Step 3).
 
@@ -62,9 +62,9 @@ deselected)` for `-m repo_scan` and `20625/20786 tests collected (161 deselected
 with `118 integration + 42 repo_scan + 1 production_paths_allowed = 161` still exact, so `AC-2` counts are
 re-derived in Phase 1 rather than carried forward. Collection counts are from
 `uv run pytest tests/ --collect-only -q -p no:cacheprovider` runs (list at
-`/tmp/opencode/collect_all_7b90.txt`, marked selection at
-`/tmp/opencode/collect_repo_scan.txt`); the mark derivation and rejection lists are
-`/tmp/opencode/taudit001_final_marks.txt` and `/tmp/opencode/taudit001_rejected.txt`.
+/tmp/opencode/collect_all_7b90.txt, marked selection at
+/tmp/opencode/collect_repo_scan.txt); the mark derivation and rejection lists are
+/tmp/opencode/taudit001_final_marks.txt and /tmp/opencode/taudit001_rejected.txt.
 
 Inventory of what the marker covers today: `rg -c "^\s*@pytest\.mark\.repo_scan" tests/` reports 29 decorator
 lines in 19 files, and one module uses `pytestmark` (`tests/mcp_servers/mdq/test_mdq_rag_boundary.py:34`).
@@ -87,7 +87,7 @@ mechanism that reaches the tree:
    loader`, `rglob` over the `scripts/` tree),
    `tests/mcp_servers/test_input_schema_source.py:150` (`test_shipped_tools_modules_follow_the_rule`) and `:166`
    (`test_scan_imports_no_server_module`), both through a helper that globs the shipped-source root,
-   `tests/mcp_servers/test_mcp_server_base.py:387` (`TestAppModuleImportability::test_all_server_app_modules_are_
+   `tests/mcp_servers/test_mcp_server_base.py:356` (`TestAppModuleImportability::test_all_server_app_modules_are_
    importable`), `tests/shared/test_runtime_tool.py:305` (`test_scripts_do_not_import_the_fixture_builder`,
    `rglob`).
 2. a scan performed during collection — 1 def, 10 tests:
@@ -131,8 +131,8 @@ Consequence: those 36 tests are invisible to `-m repo_scan`. A contributor verif
 gets a selection that omits them, and a change to a checker whose live pin is unmarked passes every local run
 while its whole-tree pin runs only in CI.
 
-Measured cost (`-n logical`, same session, logs at `/tmp/opencode/taudit001_filtered.log`,
-`/tmp/opencode/taudit001_full.log`, `/tmp/opencode/taudit001_marked.log`): the documented filtered run finished
+Measured cost (`-n logical`, same session, logs at /tmp/opencode/taudit001_filtered.log,
+/tmp/opencode/taudit001_full.log, /tmp/opencode/taudit001_marked.log): the documented filtered run finished
 in `307.42s` (`20619 passed, 1 skipped, 52 warnings`, no failure); the same command without the `not
 repo_scan` term finished in `348.44s` (`20769 passed, 12 skipped, 52 warnings`, i.e. 42 more tests); and the
 selected set alone, `uv run pytest tests/ -n logical -m repo_scan --durations=10`, finished in `43.26s`
@@ -179,8 +179,8 @@ simultaneously too narrow (seven named checkers missing), too broad (it promises
 four of the listed checkers do not have), and unusable as a marking rule.
 
 ### D. Candidate accounting: 78 rejected candidates and 7 false positives
-The AST candidate pass (`/tmp/opencode/taudit001_scan5.py`, status per def in
-`/tmp/opencode/taudit001_mark_status.txt`) flagged 101 unmarked defs as tree-reading candidates. 78 were
+The AST candidate pass (/tmp/opencode/taudit001_scan5.py, status per def in
+/tmp/opencode/taudit001_mark_status.txt) flagged 101 unmarked defs as tree-reading candidates. 78 were
 rejected after reading each def's fixtures and arguments, leaving 23 live defs; reading the modules directly
 found 4 live defs the pass missed (`tests/mcp_servers/test_input_schema_source.py:150` and `:166`,
 `tests/mcp_servers/test_require_auth_token.py:180`, `tests/tools/test_inprocess_checks.py:29`), giving the 27
@@ -242,7 +242,7 @@ Write one boundary the marker can be tested against, then let the markers follow
 - `REQ-001`: Rewrite the `repo_scan` note at `rules/toolchain.md:120` so it states the boundary in
   Implementation Intent (the two inclusion clauses and the two exclusions), the placement rule, the cost of a
   mark, and a checker list worded as illustrative with the marker as the source of truth.
-- `REQ-002`: Mirror the boundary in the marker comment at `pyproject.toml:149`, which today says only "tests
+- `REQ-002`: Mirror the boundary in the marker comment at `pyproject.toml:150`, which today says only "tests
   that scan the whole repository".
 - `REQ-003`: Add `@pytest.mark.repo_scan` to the 7 inline package or shipped-source scan defs in 6 modules:
   `tests/audit_store/test_package_contract.py:104`, `tests/eventbus/test_eventbus_route_registry.py:80`,
@@ -278,12 +278,12 @@ Write one boundary the marker can be tested against, then let the markers follow
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `rules/toolchain.md` | Modify: rewrite the section 6 `repo_scan` note with the boundary, placement, and cost sentences, and reword its checker list as illustrative. | It is the only written statement of what the marker labels, and today its sentence selects 27 defs and rejects 85 while naming six checkers that the marked set does not match. | REQ-001, REQ-009; AC-1, AC-3 | `rules/toolchain.md:120`; the filter commands at `:98` and `:139` (checked in Step 3) | `tests/tools/test_run_tests_isolated.py` | Verified |
-| `pyproject.toml` | Modify: extend the `repo_scan` marker comment with the boundary so a contributor who reads the config gets the same rule. | The declaration at `pyproject.toml:149` says "tests that scan the whole repository", the wording Problem C shows cannot be applied. | REQ-002; AC-1 | `pyproject.toml:145` (`addopts`) carries no `-m` filter; the comment text this row quotes is at `:149` (checked in Step 3) | N/A: no test asserts this comment text | Verified |
+| `pyproject.toml` | Modify: extend the `repo_scan` marker comment with the boundary so a contributor who reads the config gets the same rule. | The declaration at `pyproject.toml:150` says "tests that scan the whole repository", the wording Problem C shows cannot be applied. | REQ-002; AC-1 | `pyproject.toml:146` (`addopts`) carries no `-m` filter; the comment text this row quotes is at `:150` (checked in Step 3) | N/A: no test asserts this comment text | Verified |
 | `tests/audit_store/test_package_contract.py` | Modify: add `@pytest.mark.repo_scan` to `test_no_module_imports_a_forbidden_package` in `TestPackageImports`. | The def globs `PACKAGE_DIR` over the live `scripts/` tree with no marker. | REQ-003; AC-2 | `tests/audit_store/test_package_contract.py:104` (checked in Step 3) | itself | Verified |
 | `tests/eventbus/test_eventbus_route_registry.py` | Modify: add the decorator to `test_registered_route_function_names_are_unique_in_package`. | The def globs `_EVENTBUS_DIR` over the live `scripts/eventbus` tree with no marker. | REQ-003; AC-2 | `tests/eventbus/test_eventbus_route_registry.py:80` (checked in Step 3) | itself | Verified |
 | `tests/mcp_servers/test_config_isolation_import.py` | Modify: add the decorator to `test_mcp_servers_never_reference_the_removed_dedup_loader`. | The def rglobs the live `scripts/` tree for MCP-server imports with no marker. | REQ-003; AC-2 | `tests/mcp_servers/test_config_isolation_import.py:328` (checked in Step 3) | itself | Verified |
 | `tests/mcp_servers/test_input_schema_source.py` | Modify: add the decorator to `test_shipped_tools_modules_follow_the_rule` and `test_scan_imports_no_server_module`. | Both defs enumerate the shipped-source root through a helper with no marker. | REQ-003; AC-2 | `tests/mcp_servers/test_input_schema_source.py:150` and `:166` (checked in Step 3) | itself | Verified |
-| `tests/mcp_servers/test_mcp_server_base.py` | Modify: add the decorator to `test_all_server_app_modules_are_importable` in `TestAppModuleImportability`. | The def globs the live server-app module directory with no marker. | REQ-003; AC-2 | `tests/mcp_servers/test_mcp_server_base.py:387` (checked in Step 3) | itself | Verified |
+| `tests/mcp_servers/test_mcp_server_base.py` | Modify: add the decorator to `test_all_server_app_modules_are_importable` in `TestAppModuleImportability`. | The def globs the live server-app module directory with no marker. | REQ-003; AC-2 | `tests/mcp_servers/test_mcp_server_base.py:356` (checked in Step 3) | itself | Verified |
 | `tests/shared/test_runtime_tool.py` | Modify: add the decorator to `test_scripts_do_not_import_the_fixture_builder`. | The def rglobs the live `scripts/` tree with no marker. | REQ-003; AC-2 | `tests/shared/test_runtime_tool.py:305` (checked in Step 3) | itself | Verified |
 | `tests/mcp_servers/test_require_auth_token.py` | Modify: add the decorator to `test_every_server_routes_through_shared_enforcement_point`. | Its `parametrize` decorator evaluates `glob.glob(_SERVER_SOURCE_GLOB)` at collection time, so the module reads the live tree for 10 tests with no marker. | REQ-004; AC-2 | `tests/mcp_servers/test_require_auth_token.py:179` and `:180` (checked in Step 3) | itself | Verified |
 | `tests/tools/test_adr_authority.py` | Modify: add the decorator to `test_live_status_validation_passes` and `test_live_eventbus_assertion_passes`. | Both call the ADR loader with no path argument, so it resolves the live repository corpus. | REQ-005; AC-2 | `tests/tools/test_adr_authority.py:353` and `:607` (checked in Step 3) | itself | Verified |
@@ -324,14 +324,15 @@ Write one boundary the marker can be tested against, then let the markers follow
 
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`, `REQ-002`): the `repo_scan` note states the boundary, the placement rule, and the cost
-  of a mark, and its checker sentence is illustrative rather than closed; the marker comment at `pyproject.toml:149` says the same;
+  of a mark, and its checker sentence is illustrative rather than closed; the marker comment at `pyproject.toml:150` says the same;
   and `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` still reports the file under its
   ceiling (HEAD: `11421 B, ceiling 20480 B, headroom 9059 B`).
 - `AC-2` (`REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`): `uv run pytest tests/ -m repo_scan --collect-only -q` reports
-  `79/20781 tests collected (20702 deselected)` — the HEAD `42` plus the 36 tests counted in Problem A plus the
+  `79/20664 tests collected (20585 deselected)` — the HEAD `42` plus the 36 tests counted in Problem A plus the
   one test `AC-4` moves onto the marked def — and `uv run pytest tests/ -m "not integration and not
   production_paths_allowed and not repo_scan" --collect-only -q` reports
-  `20583/20781 tests collected (198 deselected)`.
+  `20466/20664 tests collected (198 deselected)`. Counts re-derived at `3a32eb083` during the verification pass
+  (total 20781 to 20664; the `42` marked selection and the `118 + 42 + 1 = 161` deselection identity unchanged).
 - `AC-3` (`REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, `REQ-007`, `REQ-008`): `rg -c "^\s*@pytest\.mark\.repo_scan" tests/` totals 56 decorator lines in 38
   files (HEAD: 29 lines in 19 files) — 29 plus 27 new marks, with the `tests/tools/test_check_skill_size.py` line
   moved rather than added — and an AST pass over `tests/` finds no decorator on a def that is not a collected test
@@ -420,7 +421,7 @@ not the `repo_scan` boundary sentence, so they stay untouched (`Out-of-Scope`).
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
 | `rules/toolchain.md` | Modify | Medium: it is the only written statement of the marker boundary, and every documented local run and the full-mode gate interpret it | 21 | High (98% single author) | not applicable (not rsynced) |
-| `pyproject.toml` | Modify | Medium: it is the config-level statement of the marker, and `deploy/deploy.sh:71` copies the file to `/opt/llm/pyproject.toml` | 13 | High (96% single author) | not applicable (not rsynced) |
+| `pyproject.toml` | Modify | Medium: it is the config-level statement of the marker, and `deploy/deploy.sh:71` copies the file to /opt/llm/pyproject.toml | 13 | High (96% single author) | not applicable (not rsynced) |
 | `tests/audit_store/test_package_contract.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 1 | High (100% single author) | not applicable (rsynced) |
 | `tests/eventbus/test_eventbus_route_registry.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 3 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/test_config_isolation_import.py` | Modify | Low: one decorator line per marked def in one test module; no assertion, fixture, or production change | 2 | High (100% single author) | not applicable (rsynced) |
@@ -491,7 +492,7 @@ Path B analyses (all re-measured at `7b9016ab3`).
 - Operational dependency inspection. No dependency is added or upgraded, so `pip-audit`: N/A. No service, port,
    or DB file is touched: the change edits test decorators and rule text only. `deploy.sh` rsyncs `tests/`
    (`deploy/deploy.sh:204-209`) and copies `pyproject.toml` (`deploy/deploy.sh:71`), so the 23 decorated
-   modules and the marker comment reach `/opt/llm/` as files, while `rules/` is not copied and the rewritten
+   modules and the marker comment reach /opt/llm/ as files, while `rules/` is not copied and the rewritten
    note stays repository-side. No service restart is implied. Every command in this Plan runs with
   `.python-version` pins 3.14 at HEAD, so no `UV_PYTHON` override is needed (`UNK-03` resolved).
   `tools/check_skill_size.py`'s `COVERED_PATTERNS` (`tools/check_skill_size.py:53-55`) includes `rules/*.md`, so
@@ -540,96 +541,99 @@ Path B analyses (all re-measured at `7b9016ab3`).
   `rules/toolchain.md:120`, keeping the note's existing order — what the marker labels, who deselects it, who
   runs it anyway, when to select it, the illustrative checker names — and adding the placement rule, the
   documented-exception clause naming `tests/tools/test_check_skill_size.py`, and the measured cost of a mark in
-  the same note. The two documented commands at `:98` and `:139` keep their `-m` strings, which the `taudit003`
-  Plan has already extended with `and not benchmark`; this Plan edits neither.
+  the same note. The two documented commands at `:98` and `:139` keep their `-m` strings, which this Plan does
+  not edit. Correction from the verification pass at `3a32eb083`: the `taudit003` benchmark group filter Plan is
+  Frozen and archived but not yet landed — neither command carries an `and not benchmark` term at that HEAD — so
+  if `taudit003` lands first, its added lines shift every `rules/toolchain.md` citation in this Plan and its
+  `and not benchmark` term deselects more tests; Phase 1 re-derives the AC-2 counts either way.
 
 ## Implementation steps
 1. **Phase 1: Baseline and decision capture**
-   - [ ] Re-verify every line citation in this Plan against the then-current HEAD (`git rev-parse --short HEAD`),
+   - [x] Re-verify every line citation in this Plan against the then-current HEAD (`git rev-parse --short HEAD`),
       starting with the `repo_scan` note and the two documented commands in `rules/toolchain.md` because that file
       is the highest-churn target in this Plan (all target rows; REQ-001).
-   - [ ] Re-record the four HEAD measurements this Plan quotes — the full collect total, the `-m repo_scan`
+   - [x] Re-record the four HEAD measurements this Plan quotes — the full collect total, the `-m repo_scan`
       selection, the documented filtered selection, and the decorator-line inventory — against that HEAD, and
       re-run the candidate pass that produced the 27-def list to confirm no new live-reading def appeared
       (all target rows; REQ-009).
-   - [ ] Confirm `tools/known_test_failures_baseline.txt` names none of the 27 defs, and confirm the recorded
+   - [x] Confirm `tools/known_test_failures_baseline.txt` names none of the 27 defs, and confirm the recorded
       recommended options for `UNK-01`, `UNK-02`, and `UNK-04` are still the ones the owner accepts before editing
       any rule text (all target rows; REQ-001).
 2. **Phase 2: Boundary rule text and marker comment**
-   - [ ] Rewrite the section 6 `repo_scan` note with the two inclusion clauses, the two exclusions, the placement
+   - [x] Rewrite the section 6 `repo_scan` note with the two inclusion clauses, the two exclusions, the placement
       rule, the measured cost of a mark, and an illustrative checker list (REQ-001; `rules/toolchain.md`).
-   - [ ] Extend the `repo_scan` marker comment so the config states the same boundary as the rule (REQ-002;
+   - [x] Extend the `repo_scan` marker comment so the config states the same boundary as the rule (REQ-002;
       `pyproject.toml`).
-   - [ ] Confirm the rewritten `rules/toolchain.md` stays under the `check_skill_size` ceiling and that the two
+   - [x] Confirm the rewritten `rules/toolchain.md` stays under the `check_skill_size` ceiling and that the two
       documented commands keep their `-m` strings byte-identical (REQ-001; `rules/toolchain.md`).
 3. **Phase 3: Inline package and shipped-source scan markers**
-   - [ ] Add the decorator to `test_no_module_imports_a_forbidden_package` in `TestPackageImports` (REQ-003;
+   - [x] Add the decorator to `test_no_module_imports_a_forbidden_package` in `TestPackageImports` (REQ-003;
       `tests/audit_store/test_package_contract.py`).
-   - [ ] Add the decorator to `test_registered_route_function_names_are_unique_in_package` (REQ-003;
+   - [x] Add the decorator to `test_registered_route_function_names_are_unique_in_package` (REQ-003;
       `tests/eventbus/test_eventbus_route_registry.py`).
-   - [ ] Add the decorator to `test_mcp_servers_never_reference_the_removed_dedup_loader` (REQ-003;
+   - [x] Add the decorator to `test_mcp_servers_never_reference_the_removed_dedup_loader` (REQ-003;
       `tests/mcp_servers/test_config_isolation_import.py`).
-   - [ ] Add the decorator to `test_shipped_tools_modules_follow_the_rule` and `test_scan_imports_no_server_module`
+   - [x] Add the decorator to `test_shipped_tools_modules_follow_the_rule` and `test_scan_imports_no_server_module`
       (REQ-003; `tests/mcp_servers/test_input_schema_source.py`).
-   - [ ] Add the decorator to `test_all_server_app_modules_are_importable` in `TestAppModuleImportability`
+   - [x] Add the decorator to `test_all_server_app_modules_are_importable` in `TestAppModuleImportability`
       (REQ-003; `tests/mcp_servers/test_mcp_server_base.py`).
-   - [ ] Add the decorator to `test_scripts_do_not_import_the_fixture_builder` (REQ-003;
+   - [x] Add the decorator to `test_scripts_do_not_import_the_fixture_builder` (REQ-003;
       `tests/shared/test_runtime_tool.py`).
 4. **Phase 4: Collection-time parametrized scan marker**
-   - [ ] Add the decorator to `test_every_server_routes_through_shared_enforcement_point`, whose `parametrize`
+   - [x] Add the decorator to `test_every_server_routes_through_shared_enforcement_point`, whose `parametrize`
       decorator evaluates a `glob.glob` of the live tree, and confirm the module contributes 10 tests to the marked
       selection and none to the filtered run (REQ-004; `tests/mcp_servers/test_require_auth_token.py`).
 5. **Phase 5: No-argument checker and checker-component invocation markers**
-   - [ ] Add the decorator to `test_live_status_validation_passes` and `test_live_eventbus_assertion_passes`
+   - [x] Add the decorator to `test_live_status_validation_passes` and `test_live_eventbus_assertion_passes`
       (REQ-005; `tests/tools/test_adr_authority.py`).
-   - [ ] Add the decorator to `test_current_docs_have_no_benign_false_positives`, leaving the five
+   - [x] Add the decorator to `test_current_docs_have_no_benign_false_positives`, leaving the five
       `load_registry()` defs unmarked (REQ-005; `tests/tools/test_check_canonical_document_prose.py`).
-   - [ ] Add the decorator to `test_the_extractor_agrees_with_the_real_owner` without touching the defs the module
+   - [x] Add the decorator to `test_the_extractor_agrees_with_the_real_owner` without touching the defs the module
       already marks (REQ-005; `tests/tools/test_check_docs_consistency_checks.py`).
-   - [ ] Add the decorator to `test_repository_tree_has_no_reference_issue` and
+   - [x] Add the decorator to `test_repository_tree_has_no_reference_issue` and
       `test_repository_cards_have_no_card_finding` (REQ-005; `tests/tools/test_check_skills_references.py`).
-   - [ ] Add the decorator to `test_repository_configuration_has_no_dangling_references` and
+   - [x] Add the decorator to `test_repository_configuration_has_no_dangling_references` and
       `test_every_current_tool_passes_the_naming_check` (REQ-005;
       `tests/tools/test_check_tool_descriptions_sync.py`).
-   - [ ] Add the decorator to `test_existing_generators_unaffected` (REQ-005;
+   - [x] Add the decorator to `test_existing_generators_unaffected` (REQ-005;
       `tests/tools/test_generate_reference_table.py`).
-   - [ ] Add the decorator to `test_a_passing_document_and_a_missing_procedure_exit_like_the_subprocess`
+   - [x] Add the decorator to `test_a_passing_document_and_a_missing_procedure_exit_like_the_subprocess`
       (REQ-005; `tests/tools/test_inprocess_checks.py`).
 6. **Phase 6: Live directory and governance enumeration markers**
-   - [ ] Add the decorator to `test_no_packaged_sqlite_vec_path_in_scripts_or_tools` (REQ-006;
+   - [x] Add the decorator to `test_no_packaged_sqlite_vec_path_in_scripts_or_tools` (REQ-006;
       `tests/rag/test_removed_rag_config_fields.py`).
-   - [ ] Add the decorator to `test_every_real_adr_file_matches` and
+   - [x] Add the decorator to `test_every_real_adr_file_matches` and
       `test_current_repository_has_no_identifier_and_no_finding` (REQ-006;
       `tests/tools/test_check_adr_structure.py`).
-   - [ ] Add the decorator to `test_real_adr_files_give_unique_ids`, leaving the `tmp_path` def at `:761` unmarked
+   - [x] Add the decorator to `test_real_adr_files_give_unique_ids`, leaving the `tmp_path` def at `:761` unmarked
       (REQ-006; `tests/tools/test_check_docs_structure.py`).
-   - [ ] Add the decorator to `test_current_governance_filenames_are_covered` (REQ-006;
+   - [x] Add the decorator to `test_current_governance_filenames_are_covered` (REQ-006;
       `tests/tools/test_check_needs_confirmation_inventory.py`).
-   - [ ] Add the decorator to `test_docstring_sub_module_list_matches_the_directory`, the module's only live def
+   - [x] Add the decorator to `test_docstring_sub_module_list_matches_the_directory`, the module's only live def
       (REQ-006; `tests/tools/test_memory_package_surface_scan.py`).
-   - [ ] Add the decorator to `test_no_legacy_auth_state_in_eventbus`, leaving the two already-marked defs as they
+   - [x] Add the decorator to `test_no_legacy_auth_state_in_eventbus`, leaving the two already-marked defs as they
       are (REQ-006; `tests/tools/test_no_compatibility_policy_gate.py`).
 7. **Phase 7: Import-resolved fixed-subtree markers**
-   - [ ] Add the decorator to `test_no_unsanctioned_direct_chunks_fts_write` (REQ-007; `tests/rag/test_fts_sync.py`).
-   - [ ] Add the decorator to `test_resolve_lost_store_and_touch_are_removed`, which reaches the live `scripts/shared`
+   - [x] Add the decorator to `test_no_unsanctioned_direct_chunks_fts_write` (REQ-007; `tests/rag/test_fts_sync.py`).
+   - [x] Add the decorator to `test_resolve_lost_store_and_touch_are_removed`, which reaches the live `scripts/shared`
       directory through the imported package's own file path (REQ-007; `tests/shared/test_mcp_dedup_identity.py`).
 8. **Phase 8: Misplaced decorator relocation**
-   - [ ] Remove the decorator line that gates the private helper `_headroom` and add the decorator to the live
+   - [x] Remove the decorator line that gates the private helper `_headroom` and add the decorator to the live
       scan def the module docstring names, leaving the docstring and the helper text unchanged (REQ-008;
       `tests/tools/test_check_skill_size.py`).
-   - [ ] Confirm the module now contributes exactly 1 marked test and 26 unmarked tests, which is the check in
+   - [x] Confirm the module now contributes exactly 1 marked test and 26 unmarked tests, which is the check in
       `AC-4` (REQ-008; `tests/tools/test_check_skill_size.py`).
 9. **Phase 9: Measurement, exclusion guard, and follow-up**
-   - [ ] Run the two selection commands and the marked-selection run named in Validation plan, and record the
+   - [x] Run the two selection commands and the marked-selection run named in Validation plan, and record the
       before-and-after counts, the decorator inventory, and both run summaries in the change summary (REQ-009;
       `rules/toolchain.md`).
-   - [ ] Run the four exclusion-guard modules named in Tests and confirm their marked counts are unchanged from
+   - [x] Run the four exclusion-guard modules named in Tests and confirm their marked counts are unchanged from
       HEAD — 2 tests, 2 defs, 0, and 0 — so no def named in Problem D gained a decorator (REQ-001 to REQ-008;
       `tests/tools/test_check_skill_size.py`).
-   - [ ] Run the documented filtered full suite and `uv run python tools/run_validation_gates.py --full`, and
+   - [x] Run the documented filtered full suite and `uv run python tools/run_validation_gates.py --full`, and
       confirm no failure at all (HEAD baseline `20619 passed, 1 skipped, 52 warnings` in `307.42s`; all target
       rows; `tests/tools/test_check_skill_size.py`).
-   - [ ] File one follow-up Issue for a `repo_scan` rule in `tools/check_test_taxonomy.py` — an unmarked
+   - [x] File one follow-up Issue for a `repo_scan` rule in `tools/check_test_taxonomy.py` — an unmarked
       live-reading def and a decorator that gates no collected def — carrying the four hook-and-gate-uncovered
       checkers named in Problem C as its coverage evidence, and record it in Work Items Created (`UNK-04`;
       `tests/tools/test_check_skill_size.py`).
@@ -640,9 +644,9 @@ Path B analyses (all re-measured at `7b9016ab3`).
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `rules/toolchain.md` | Rule text: selection counts before and after, and the size gate on the rewritten note | `uv run pytest tests/ -m repo_scan --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; `uv run python tools/check_skill_size.py` | `42/20781 (20739 deselected)` becomes `79/20781 (20702 deselected)`; `20620/20781 (161 deselected)` becomes `20583/20781 (198 deselected)`; the size gate reports no finding | `42/20781 (20739 deselected)`; `20620/20781 (161 deselected)`; `rules/toolchain.md: 11421 B, ceiling 20480 B, headroom 9059 B` (at `7b9016ab3`) |
-| `pyproject.toml` | Config text parity with the rule, and no `addopts` change | `rg -n "repo_scan" pyproject.toml`; `rg -n "^addopts" pyproject.toml` | the marker comment states the boundary; `addopts` stays `--tb=short` with no `-m` filter | `pyproject.toml:149` comment "tests that scan the whole repository"; `addopts = "--tb=short"` at `:145` |
-| 22 marked test modules | Selection contract per module: the newly marked def appears in the marked selection and disappears from the filtered selection | `uv run pytest tests/ -m repo_scan --collect-only -q` compared with `/tmp/opencode/taudit001_final_marks.txt` | all 27 defs appear, yielding 36 additional nodeids and no other change | 42 collected nodeids in `/tmp/opencode/collect_repo_scan.txt` |
+| `rules/toolchain.md` | Rule text: selection counts before and after, and the size gate on the rewritten note | `uv run pytest tests/ -m repo_scan --collect-only -q`; `uv run pytest tests/ -m "not integration and not production_paths_allowed and not repo_scan" --collect-only -q`; `uv run python tools/check_skill_size.py` | `42/20664 (20622 deselected)` becomes `79/20664 (20585 deselected)`; `20503/20664 (161 deselected)` becomes `20466/20664 (198 deselected)`; the size gate reports no finding | at plan time (`7b9016ab3`): `42/20781 (20739 deselected)`; `20620/20781 (161 deselected)`; re-measured at `3a32eb083`: `42/20664 (20622 deselected)`; `20503/20664 (161 deselected)`; `rules/toolchain.md: 11421 B, ceiling 20480 B, headroom 9059 B` (unchanged at both) |
+| `pyproject.toml` | Config text parity with the rule, and no `addopts` change | `rg -n "repo_scan" pyproject.toml`; `rg -n "^addopts" pyproject.toml` | the marker comment states the boundary; `addopts` stays `--tb=short` with no `-m` filter | `pyproject.toml:150` comment "tests that scan the whole repository"; `addopts = "--tb=short"` at `:146` (verified at `3a32eb083`; plan-time citations were `:149`/`:145`) |
+| 22 marked test modules | Selection contract per module: the newly marked def appears in the marked selection and disappears from the filtered selection | `uv run pytest tests/ -m repo_scan --collect-only -q` compared with /tmp/opencode/taudit001_final_marks.txt | all 27 defs appear, yielding 36 additional nodeids and no other change | 42 collected nodeids in /tmp/opencode/collect_repo_scan.txt |
 | `tests/tools/test_check_skill_size.py` | Decorator relocation: the module splits 1 marked and 26 unmarked tests | `uv run pytest tests/tools/test_check_skill_size.py -m "not repo_scan" -q`; `uv run pytest tests/tools/test_check_skill_size.py -m repo_scan --collect-only -q` | 26 tests pass unmarked; the marked selection reports 1 collected and 26 deselected | 27 collected tests; `-m repo_scan --collect-only` reports 0 collected and 27 deselected while 1 decorator line exists |
 | Exclusion-guard modules | Negative guard: the rejected defs stay unmarked | `uv run pytest tests/tools/test_check_docs_quality.py tests/tools/test_manage_workitem_stage.py tests/tools/test_run_validation_gates.py tests/tools/test_check_compat_shims.py -q -m repo_scan --collect-only -q` | the four modules contribute 4 marked nodeids total, the same as at HEAD, and 0 from the rejected-def modules | 2 marked defs each in the two guard modules, 0 in the other two |
 | whole suite | Full gate mode once at the end of the Plan's diff | `uv run python tools/run_validation_gates.py --full`; `uv run python tools/check_test_taxonomy.py`; `uv run lint-imports` | no failure; no taxonomy finding; `Contracts: 10 kept, 0 broken` | HEAD gate run reports no failure; taxonomy check reports no findings; `Contracts: 10 kept, 0 broken` |
@@ -680,10 +684,50 @@ Path B analyses (all re-measured at `7b9016ab3`).
 
 ## Execution Status
 
+### Verification Record
+Adversarial verification pass at `3a32eb083` (2026-12-25), one day after freeze:
+
+- All 29 def citations re-checked against the tree: 28 exact, 1 shifted —
+  `tests/mcp_servers/test_mcp_server_base.py` `test_all_server_app_modules_are_importable` moved `:387` to `:356`
+  (upstream batch; the def body, the live `scripts/mcp_servers/**/*server.py` glob, and the absence of any marker
+  are unchanged). Citations corrected inline in Problem A and the target table.
+- `pyproject.toml` marker comment moved `:149` to `:150` (`addopts` `:145` to `:146`); corrected in Scope,
+  Background, REQ-002, AC-1, the target table, and the Validation plan.
+- Decorator inventory re-measured: 29 decorator lines in 19 files — identical to plan time. The misplaced
+  decorator state is unchanged: `@pytest.mark.repo_scan` on `_headroom` at `tests/tools/test_check_skill_size.py:189`,
+  the live def `test_live_repository_passes_with_the_recorded_baseline` at `:287` unmarked; the module collects 27
+  tests and `-m repo_scan --collect-only` reports 0 collected / 27 deselected.
+- Selection counts re-derived at `3a32eb083`: total 20664 (plan time 20781); `-m repo_scan` collects 42
+  (unchanged); documented filter deselects 161 (`118 integration + 42 repo_scan + 1 production_paths_allowed`,
+  identity holds). AC-2 and the Validation plan updated to the re-derived post-change expectations
+  (`79/20664` marked; `20466/20664 (198 deselected)` filtered).
+- Exclusion guards re-measured: `test_check_docs_quality.py` class decorator at `:397` (2 tests),
+  `test_check_compat_shims.py` 2 defs (`:925`, `:1707`), `test_manage_workitem_stage.py` 0,
+  `test_run_validation_gates.py` 0 — all unchanged from plan time.
+- `tools/known_test_failures_baseline.txt` holds zero entries (comments only) — the Assumption holds.
+- All Reference File citations re-checked: `rules/toolchain.md:98/:120/:139` unchanged; the three filter
+  constants, `tests/conftest.py:39`, `tools/check_skills_references.py:113/:300/:305`,
+  `tools/check_tool_descriptions_sync.py:66-67/:75-76`, `.github/workflows/ci.yml` (no `-m` filter; the
+  "All tests run, none deselected" comment), and `check_skill_size --headroom rules/toolchain.md`
+  (`11421 B, ceiling 20480 B, headroom 9059 B`) all match the plan text.
+- One claim corrected: the Design section stated the `taudit003` benchmark Plan "has already extended" the two
+  documented commands with `and not benchmark`. At `3a32eb083` that Plan is Frozen and archived but not landed —
+  neither command carries the term. Recorded in Design; no ordering impact because this Plan edits neither line.
+
+No blocking factors found. The plan remains valid as frozen, with the citation and count corrections above.
+
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: Baseline and decision capture | Completed | — | 20261225-123350 | Baseline re-derived at 3a32eb083: total 20664, marked 42/20664, filtered 20466/20664 at pre-change tree; decorator inventory 29 lines / 19 files; UNK-01/02/04 recommended options adopted (Verification Record) |
+| 2 | Phase 2: Boundary rule text and marker comment | Completed | — | 20261225-123042 |  |
+| 3 | Phase 3: Inline package and shipped-source scan markers | Completed | — | 20261225-123042 |  |
+| 4 | Phase 4: Collection-time parametrized scan marker | Completed | — | 20261225-123042 |  |
+| 5 | Phase 5: No-argument checker and checker-component invocation markers | Completed | — | 20261225-123042 |  |
+| 6 | Phase 6: Live directory and governance enumeration markers | Completed | — | 20261225-123042 |  |
+| 7 | Phase 7: Import-resolved fixed-subtree markers | Completed | — | 20261225-123042 |  |
+| 8 | Phase 8: Misplaced decorator relocation | Completed | — | 20261225-123042 |  |
+| 9 | Phase 9: Measurement, exclusion guard, and follow-up | Completed | — | 20261225-123350 | Marked 79/20664 (20585 deselected); filtered 20466/20664 (198 deselected); inventory 56 lines / 38 files; exclusion guards 4 marked nodeids (2+2+0+0) unchanged; filtered suite 20455 passed, 10 failed, 1 skipped in 291.98s — the 10 failures are the recorded pre-existing baseline (7 tests/deploy database_unavailable env + 3 tests/agent/test_tool_runner, same database_unavailable mode; none in changed modules; owner decision from mcpsrv007: env/upstream failures are warnings, no /opt/llm redeploy); follow-up Issue filed: issues/20261225-123350_taxyrule001_repo-scan-taxonomy-rule.md |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -693,7 +737,32 @@ Path B analyses (all re-measured at `7b9016ab3`).
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-112050_01_rules_toolchain.md.md | 1,2,9 | Procedure | Completed | — | — |
+| implementations/20261225-112050_02_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-112050_03_tests_audit_store_test_package_contract.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_04_tests_eventbus_test_eventbus_route_registry.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_05_tests_mcp_servers_test_config_isolation_import.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_06_tests_mcp_servers_test_input_schema_source.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_07_tests_mcp_servers_test_mcp_server_base.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_08_tests_shared_test_runtime_tool.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-112050_09_tests_mcp_servers_test_require_auth_token.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261225-112050_10_tests_tools_test_adr_authority.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_11_tests_tools_test_check_canonical_document_prose.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_12_tests_tools_test_check_docs_consistency_checks.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_13_tests_tools_test_check_skills_references.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_14_tests_tools_test_check_tool_descriptions_sync.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_15_tests_tools_test_generate_reference_table.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_16_tests_tools_test_inprocess_checks.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-112050_17_tests_rag_test_removed_rag_config_fields.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_18_tests_tools_test_check_adr_structure.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_19_tests_tools_test_check_docs_structure.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_20_tests_tools_test_check_needs_confirmation_inventory.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_21_tests_tools_test_memory_package_surface_scan.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_22_tests_tools_test_no_compatibility_policy_gate.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-112050_23_tests_rag_test_fts_sync.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261225-112050_24_tests_shared_test_mcp_dedup_identity.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261225-112050_25_tests_tools_test_check_skill_size.py.md | 8,9 | Procedure | Completed | — | — |
+| issues/20261225-123350_taxyrule001_repo-scan-taxonomy-rule.md | 9 | Issue | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -702,7 +771,7 @@ Path B analyses (all re-measured at `7b9016ab3`).
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261224-154209
-- **Evidence revision**: 7b9016ab371d4a595c795e735541518a0976c385
+- **Evidence revision**: 3a32eb08334913cf3de9b5bbe7e0e69c26b2a867
 - **Related target files**: `rules/toolchain.md`, `pyproject.toml`, `tests/audit_store/test_package_contract.py`, `tests/eventbus/test_eventbus_route_registry.py`, `tests/mcp_servers/test_config_isolation_import.py`, `tests/mcp_servers/test_input_schema_source.py`, `tests/mcp_servers/test_mcp_server_base.py`, `tests/shared/test_runtime_tool.py`, `tests/mcp_servers/test_require_auth_token.py`, `tests/tools/test_adr_authority.py`, `tests/tools/test_check_canonical_document_prose.py`, `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_skills_references.py`, `tests/tools/test_check_tool_descriptions_sync.py`, `tests/tools/test_generate_reference_table.py`, `tests/tools/test_inprocess_checks.py`, `tests/rag/test_removed_rag_config_fields.py`, `tests/tools/test_check_adr_structure.py`, `tests/tools/test_check_docs_structure.py`, `tests/tools/test_check_needs_confirmation_inventory.py`, `tests/tools/test_memory_package_surface_scan.py`, `tests/tools/test_no_compatibility_policy_gate.py`, `tests/rag/test_fts_sync.py`, `tests/shared/test_mcp_dedup_identity.py`, `tests/tools/test_check_skill_size.py`
 
 ### Requirement Traceability
@@ -736,3 +805,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Problem 1 (fourth group, fixed-subtree scans) | `tests/rag/test_fts_sync.py` | 7 | AC-2 | `tests/rag/test_fts_sync.py` | Explicit in issue |
 | REQ-007 | Problem 1 (fourth group, fixed-subtree scans) | `tests/shared/test_mcp_dedup_identity.py` | 7 | AC-2 | `tests/shared/test_mcp_dedup_identity.py` | Explicit in issue |
 | REQ-008 | Problem 2; Implementation Intent (placement bullets); Required Changes (second bullet) | `tests/tools/test_check_skill_size.py` | 8, 9 | AC-3, AC-4 | `tests/tools/test_check_skill_size.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-112050 -->

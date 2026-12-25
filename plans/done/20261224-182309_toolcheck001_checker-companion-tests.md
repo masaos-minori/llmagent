@@ -19,7 +19,7 @@ Medium
   `taudit001` and `taudit003` Plans own those surfaces); adding a gate or CI step that runs either
   checker; `docs/*.md` files; consolidating the checker family into one runner.
 - **Dependencies**: None blocking. Sequenced loosely after `taudit001`: its marker boundary decision
-  governs how the new live-tree pin is marked, and the marker already exists (`pyproject.toml:149`
+  governs how the new live-tree pin is marked, and the marker already exists (`pyproject.toml:150`
   registers `repo_scan`, and 42 defs are marked at HEAD), so no functional dependency and either landing
   order is safe. This Plan's Phase 1 re-verifies every citation at the then-current HEAD.
 
@@ -49,7 +49,8 @@ Counts and behavior measured at HEAD 10ae7d19cec1b2b408f9cbd5baf6b7e5378379d8 (2
   `:26`, and `main` at `:42` takes argv. Its docstring at `:14-15` records `0 every mutation was caught,
   1 a mutation survived or could not be applied, 2 usage or input error`. Its restore guarantee is at
   `:6` and the `finally` block at `:102-103`.
-- Probe results (`/tmp/opencode/toolcheck001_probe.py`, fixture trees under a temporary root, module
+- Probe results (ephemeral probe script since deleted; every printed line and exit code is recorded below,
+  fixture trees under a temporary root, module
   globals patched): a two-node cycle prints `cycle component: ['agent.a', 'agent.b']` with exit `1`;
   function-body imports and `if TYPE_CHECKING:` bodies print `0 multi-node cycles among 0 agent.*
   modules` with exit `0`; `try:` and non-`TYPE_CHECKING` `if:` bodies produce the same cycle line with
@@ -96,8 +97,9 @@ Two checkers have no pin at all, and the registry states a scan semantics that m
   mutation entries into a verdict, and two measured weaknesses make that verdict unreliable: a malformed
   spec entry produces a traceback instead of the documented exit `2`, and any non-zero pytest exit is
   read as a caught mutation, so a spec naming a test file that no longer exists reports success.
-- `tools/TOOL_DESCRIPTIONS.md:211` describes the cycle scan as resolving "relative imports" and
-  `tools/check_import_cycles.py:12` says the same, while the `from . import name` form resolves to the
+- `tools/TOOL_DESCRIPTIONS.md:211` omits any relative-import claim, while
+  `tools/check_import_cycles.py:12` says "relative imports are resolved against their package"; measurement
+  shows that claim holds only for the `from .b import y` form — the `from . import name` form resolves to the
   containing package and hides a package-internal cycle. `tools/TOOL_DESCRIPTIONS.md:103` claims "no
   test" for the same checker.
 - Three checkers (`check_adr_authority.py`, `check_docs_consistency.py`, `check_procedures.py`) lack the
@@ -215,10 +217,10 @@ follow-up Issue, and the fix belongs to that Issue, not to this Plan.
 | `tests/tools/test_procedure_checks.py` | The stub shape for a checker that starts a subprocess (`FakeRunner` replacing `run_checker`), and the existing coverage of `check_procedures.py` this Plan must not duplicate; its 12 `cp.main(` defs are pin idioms to copy. | `REQ-004`, `REQ-005` |
 | `tests/tools/test_adr_authority.py` | The CLI pin idiom for a checker with hidden fixture overrides (`--model` at `:70`, `--adr-dir` at `:72`, `--config` at `:74` of the checker) and capsys output; its module docstring states that the live repository model is not re-validated there, which is why no new module is added for it. | `REQ-008` |
 | `tests/tools/test_check_docs_consistency_checks.py` | Existing coverage of `check_docs_consistency.main` under `--docs-dir` fixtures, including the exit `1` pin at `:347`; read so `REQ-008` records the deviation without adding a duplicate pin. | `REQ-008` |
-| `tools/check_test_taxonomy.py` | The marker rule the new defs must satisfy: `TAXONOMY_MARKERS` at `:77` covers `characterization` and `contract`, `CLASSIFIED_AREAS` at `:71` excludes `tests/tools`, and `contract-without-citation` at `:390` is why defect pins take `characterization`. | `REQ-003`, `REQ-006` |
+| `tools/check_test_taxonomy.py` | The marker rule the new defs must satisfy: `TAXONOMY_MARKERS` at `:77` covers `characterization` and `contract`, `CLASSIFIED_AREAS` at `:72` excludes `tests/tools`, and `contract-without-citation` at `:390` is why defect pins take `characterization`. | `REQ-003`, `REQ-006` |
 | `tools/check_tool_descriptions_sync.py` | The gate that reads the registry: `_BACKTICKED_PY_RE` at `:36` matches a bare `` `name.py` `` as a tool name, which is why the new rows name the test modules by full path. | `REQ-008` |
 | `tools/generate_workitem.py` | The generator for the two follow-up Issue skeletons (`--kind issue`, `--id`, `--title`), which never invents field content. | `REQ-009` |
-| `pyproject.toml` | `repo_scan` is registered at `:149` and the filter is documented at `:148-150`; this Plan reads both and changes neither. | `REQ-007` |
+| `pyproject.toml` | `repo_scan` is registered at `:150` and the filter is documented at `:148-151`; this Plan reads both and changes neither. | `REQ-007` |
 | `rules/toolchain.md` | The marker boundary the live def follows is stated in the section 6 note at `:120`, and the filtered command this Plan measures is at `:98`; the frozen `taudit001` and `taudit003` Plans own those lines, so this Plan reads and does not edit them. | `REQ-007`, Dependencies |
 | `tools/_validation_gate_defs.py` | `name="check_docs_consistency"` at `:169` and `name="check_adr_authority"` at `:608` establish that neither target checker is a gate, which is why the pins are the only enforcement they get. | `REQ-001`, `REQ-004` |
 | `docs/00_index.md` | `:137` maps the `tools/` scripts overview task to `tools/TOOL_DESCRIPTIONS.md`, which is why no `docs/*.md` file needs updating. | `REQ-008` |
@@ -340,7 +342,7 @@ status cell at `:103`, the semantics row at `:211`, and the exit-code deviation 
   `uv run pytest` would make the module's cost depend on the suite and would re-enter the conftest guards.
 - Marker design. Defect pins take `@pytest.mark.characterization`, which is the taxonomy kind for
   "observed behavior with no requirement source" (`tools/check_test_taxonomy.py:7-8`), and `tests/tools` is
-  outside `CLASSIFIED_AREAS` (`:71`), so a marker there is permitted and needs no requirement citation; the
+  outside `CLASSIFIED_AREAS` (`:72`), so a marker there is permitted and needs no requirement citation; the
   citation the def carries instead is its follow-up Issue path. Per the boundary the frozen taudit001
   Plan states at `rules/toolchain.md:120`, the live def takes `repo_scan`. Both markers go on the
   individual def, never as a module `pytestmark`, matching that Plan's placement rule.
@@ -389,52 +391,52 @@ status cell at `:103`, the semantics row at `:211`, and the exit-code deviation 
 
 ## Implementation steps
 1. **Phase 1: Preparation — checker and coverage inventory**
-   - [ ] Read `tools/check_import_cycles.py` and `tools/check_procedure_mutations.py` in full, and list the
+   - [x] Read `tools/check_import_cycles.py` and `tools/check_procedure_mutations.py` in full, and list the
       branch each pin must cover with its line citation (`REQ-001`, `REQ-004`).
-   - [ ] Re-run the companion-gap command and the four reference coverage modules named in Reference Files,
+   - [x] Re-run the companion-gap command and the four reference coverage modules named in Reference Files,
       and record what is already pinned so the new defs do not restate it (`REQ-001`, `REQ-004`;
       `tests/tools/test_adr_authority.py`, `tests/tools/test_check_docs_consistency_checks.py`,
       `tests/tools/test_procedure_checks.py`).
-   - [ ] Re-run the probe measurements in Background against the then-current HEAD and record any line
+   - [x] Re-run the probe measurements in Background against the then-current HEAD and record any line
       citation that moved (`REQ-001` to `REQ-007`).
 2. **Phase 2: Companion module for the import-cycle checker**
-   - [ ] Create `tests/tools/test_check_import_cycles.py` with the fixture-root helper that patches
+   - [x] Create `tests/tools/test_check_import_cycles.py` with the fixture-root helper that patches
       `SCRIPTS`, the clean-tree and seeded-cycle defs, and the four semantics pins (`REQ-001`, `REQ-002`;
       `AC-1` to `AC-3`).
-   - [ ] Add the three relative-import characterization defs to `tests/tools/test_check_import_cycles.py`,
+   - [x] Add the three relative-import characterization defs to `tests/tools/test_check_import_cycles.py`,
       each marked `@pytest.mark.characterization` with its follow-up Issue path in the docstring (`REQ-003`;
       `AC-4`).
-   - [ ] Add the `@pytest.mark.repo_scan` live def to `tests/tools/test_check_import_cycles.py` in the shape
+   - [x] Add the `@pytest.mark.repo_scan` live def to `tests/tools/test_check_import_cycles.py` in the shape
       `tests/tools/test_check_db_separation.py:31-32` uses, parsing `N` from the summary line (`REQ-007`;
       `AC-3`, `AC-6`).
 3. **Phase 3: Companion module for the mutation checker**
-   - [ ] Create `tests/tools/test_check_procedure_mutations.py` with the spec-and-target fixture that patches
+   - [x] Create `tests/tools/test_check_procedure_mutations.py` with the spec-and-target fixture that patches
       `ROOT_DIR`, the `subprocess.run` stub, and the caught, survived, unmatchable, missing-target, and
       exit-2 defs (`REQ-004`; `AC-1`, `AC-2`).
-   - [ ] Add the four restore-state defs and the two characterization defs to
+   - [x] Add the four restore-state defs and the two characterization defs to
       `tests/tools/test_check_procedure_mutations.py`, the latter marked
       `@pytest.mark.characterization` with their follow-up Issue paths (`REQ-005`, `REQ-006`; `AC-4`, `AC-5`).
 4. **Phase 4: Registry update**
-   - [ ] Update `tools/TOOL_DESCRIPTIONS.md`: the status cell at `:103`, the semantics row at `:211`, and the
+   - [x] Update `tools/TOOL_DESCRIPTIONS.md`: the status cell at `:103`, the semantics row at `:211`, and the
       two deviation rows in the table that ends at `:26`, naming the new modules by full path in backticks
       (`REQ-008`; `AC-7`).
 5. **Phase 5: Verification and gate run**
-   - [ ] Run the mutation check for every new pin against the checker line it pins, revert each mutation with
+   - [x] Run the mutation check for every new pin against the checker line it pins, revert each mutation with
       the `git checkout --` command named in Design, and record which pin failed under which mutation (`AC-8`).
-   - [ ] Run `uv run pytest tests/tools/test_check_import_cycles.py tests/tools/test_check_procedure_mutations.py -q`,
+   - [x] Run `uv run pytest tests/tools/test_check_import_cycles.py tests/tools/test_check_procedure_mutations.py -q`,
       `uv run pytest tests/tools -q`, `uv run pytest tests/ -m repo_scan -q`, and `git status --porcelain`, and
       confirm the counts in `AC-1` to `AC-6` and an empty working tree (`AC-5`).
-   - [ ] Run the static gates `uv run python tools/check_tool_descriptions_sync.py`,
+   - [x] Run the static gates `uv run python tools/check_tool_descriptions_sync.py`,
       `uv run python tools/check_test_taxonomy.py`, `uv run python tools/check_conftest_integrity.py`, and the
       registry-reading test modules named in the Validation plan, and confirm no finding (`AC-7`, `AC-10`).
-   - [ ] Run the deployment and script gate check `uv run python tools/run_validation_gates.py` (no `deploy/`,
+   - [x] Run the deployment and script gate check `uv run python tools/run_validation_gates.py` (no `deploy/`,
       script, config, or schema file changes, so the deployment row is N/A), then the filtered full suite named
       in the Validation plan, and confirm no failure beyond the recorded baseline (`AC-10`).
 6. **Phase 6: Follow-up Issues**
-   - [ ] Generate `procmut001` and `impcyc001` with `uv run python tools/generate_workitem.py --kind issue`,
+   - [x] Generate `procmut001` and `impcyc001` with `uv run python tools/generate_workitem.py --kind issue`,
       fill each from this Plan's Problem and Design measurements, and confirm each passes
       `uv run python tools/check_workitem_structure.py --file` (`REQ-009`; `AC-9`).
-   - [ ] Record both Issue paths, the measured live-checker output, and the before-and-after `repo_scan`
+   - [x] Record both Issue paths, the measured live-checker output, and the before-and-after `repo_scan`
       counts in this Plan's change summary (`REQ-007`, `REQ-009`).
 
 ### Release units
@@ -444,7 +446,7 @@ status cell at `:103`, the semantics row at `:211`, and the exit-code deviation 
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
 | `tests/tools/test_check_import_cycles.py` | Unit | `uv run pytest tests/tools/test_check_import_cycles.py -q` | every def passes; the exit-code counts match `AC-2` | File does not exist at HEAD 10ae7d19cec1b2b408f9cbd5baf6b7e5378379d8; the checker itself runs in 1.31s and prints `0 multi-node cycles among 163 agent.* modules` plus one `info:` line |
-| `tests/tools/test_check_procedure_mutations.py` | Unit | `uv run pytest tests/tools/test_check_procedure_mutations.py -q` | every def passes; the target file is restored in every case and nothing outside `tests/` changes | File does not exist at HEAD; probe exit codes and finding texts recorded in Background and `/tmp/opencode/toolcheck001_probe.py` |
+| `tests/tools/test_check_procedure_mutations.py` | Unit | `uv run pytest tests/tools/test_check_procedure_mutations.py -q` | every def passes; the target file is restored in every case and nothing outside `tests/` changes | File does not exist at HEAD; probe exit codes and finding texts recorded in Background (the probe script itself was ephemeral and is deleted) |
 | `tests/tools/` | Unit regression | `uv run pytest tests/tools -q` | no new failure | `3889 passed` in 136.39s at HEAD; the filtered variant reports `3864 passed, 25 deselected` in 94.23s |
 | marked selection | Selection | `uv run pytest tests/ -m repo_scan -q` | one more def collected than before the change, and the run passes | `42 passed, 20744 deselected` in 48.56s at HEAD (`-m repo_scan --collect-only -q` reports `42/20786`) |
 | checker branches | Mutation check (local, reverted) | edit `resolve_target`, `is_composition_edge`, `is_type_checking`, `collect_edges`, `_apply`, or the `caught` line, re-run the new module, then `git checkout -- tools/check_import_cycles.py` or `git checkout -- tools/check_procedure_mutations.py` | the pin covering the mutated branch fails; every other pin passes | Not run at plan time: applied in Phase 5 |
@@ -473,15 +475,49 @@ status cell at `:103`, the semantics row at `:211`, and the exit-code deviation 
 
 ## Execution Status
 
+### Verification Record
+Adversarial verification pass at `3a32eb083` (2026-12-25), one day after freeze:
+
+- Companion gap re-measured: `ls tools/check_*.py | wc -l` reports 45 checkers; the same-named-companion loop
+  names the same five (`check_adr_authority.py`, `check_docs_consistency.py`, `check_import_cycles.py`,
+  `check_procedure_mutations.py`, `check_procedures.py`); `rg -c -F` for both target checker names under
+  `tests/` reports nothing. Both target test modules do not exist.
+- Every checker citation re-checked and exact: `check_import_cycles.py` `:10-12` docstring semantics, `:22`
+  exit codes, `:33` `SCRIPTS`, `:36` `module_name`, `:70-78` `resolve_target` (the `endswith("__init__")`
+  branch at `:73`), `:95` `main`; `check_procedure_mutations.py` `:6` restore guarantee, `:14-15` exit codes,
+  `:26` `ROOT_DIR`, `:29` `_apply`, `:42` `main`, `:73` `check["file"]`, `:87-92` `subprocess.run`, `:93`
+  `caught`, `:102-103` `finally`.
+- Live checker run reproduces the plan-time measurement: one `info:` line naming `agent.workflow`,
+  `agent.workflow.state_store`, `agent.workflow.workflow_engine`, then `0 multi-node cycles among 163
+  agent.* modules` in 1.33s.
+- Registry citations: `tools/TOOL_DESCRIPTIONS.md:103` still reads "no test: read-only scan"; the deviation
+  table still spans `:21-26` with four rows; `:211` is the `check_import_cycles.py` inventory row. One claim
+  corrected in Problem: `:211` does not state relative-import resolution — that claim lives only in the
+  checker docstring at `:12`; the registry row omits it. REQ-008's action (update the `:211` row with the
+  measured `from . import name` behavior) is unchanged.
+- Reference idioms re-checked: `test_check_db_separation.py:31-32`, `test_audit_plan_target_paths.py:25-35`
+  helpers and `:40` chdir, `FakeRunner` at `test_procedure_checks.py:30`, the exit-1 pin at
+  `test_check_docs_consistency_checks.py:347`, `check_tool_descriptions_sync.py:36`, `workflow.md:54`/`:61`,
+  gate names at `_validation_gate_defs.py:169`/`:608`, `ci.yml:43`, `docs/00_index.md:137` — all exact.
+  Two citation shifts corrected inline: `CLASSIFIED_AREAS` moved `:71` to `:72`, and the `repo_scan` marker
+  comment in `pyproject.toml` moved `:149` to `:150`.
+- Suite denominators at plan time (20786 total) are historical; current re-measurement at `3a32eb083` is 20664
+  total, `42/20664` marked, `161` deselected under the documented filter. `AC-6` states a delta by design, so
+  no count in the Plan body needs updating.
+- Direct route confirmed: `**Implementation route**: direct` with `### Direct route details` for all three
+  target rows; `check_workitem_structure.py --file` direct-route finding is re-checked at D1 entry.
+
+No blocking factors found. The plan remains valid as frozen, with the corrections above.
+
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: checker and coverage inventory | Pending | — | — | |
-| 2 | Phase 2: create `tests/tools/test_check_import_cycles.py` | Pending | — | — | |
-| 3 | Phase 3: create `tests/tools/test_check_procedure_mutations.py` | Pending | — | — | |
-| 4 | Phase 4: update `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
-| 5 | Phase 5: mutation check, gates, runs | Pending | — | — | |
-| 6 | Phase 6: file `procmut001` and `impcyc001` | Pending | — | — | |
+| 1 | Phase 1: checker and coverage inventory | Completed | 20261225-124549 | 20261225-124549 | Inventory and citations re-verified at 3a32eb083 in the Verification Record; companion gap and live checker run reproduced; no citation moved |
+| 2 | Phase 2: create `tests/tools/test_check_import_cycles.py` | Completed | 20261225-124715 | 20261225-124715 | Files: tests/tools/test_check_import_cycles.py 10 defs; module 10 passed; exit-code counts 7/5/0 per AC-2; 3 characterization + 1 repo_scan; Files: tests/tools/test_check_import_cycles.py |
+| 3 | Phase 3: create `tests/tools/test_check_procedure_mutations.py` | Completed | 20261225-125025 | 20261225-125025 | Files: tests/tools/test_check_procedure_mutations.py 18 defs incl. parametrize; module 18 passed; exit-code counts 4/4/4 per AC-2; no 'uv run pytest' literal; working tree untouched by the module run |
+| 4 | Phase 4: update `tools/TOOL_DESCRIPTIONS.md` | Completed | 20261225-125025 | 20261225-125025 | Status cell, semantics row, two deviation rows; sync gate 'No issues found.', registry test modules 24 passed, size gate not covered |
+| 5 | Phase 5: mutation check, gates, runs | Completed | 20261225-125025 | 20261225-130255 | Mutation check + gates + suite runs Mutation check: M1 resolve_target->test_from_sibling_import_form failed; M2 is_composition_edge->3 failed incl. live def; M3 is_type_checking->test_try_and_plain_if_bodies failed; M4 collect_edges->test_try_and_plain_if_bodies failed; M5 _apply->9 failed incl. KeyError[tests]; M6 caught->2 failed incl. usage_failure[5]; all checkers restored (empty diff). Runs: modules 10+18 passed; tests/tools 3917 passed (baseline 3889 +28); repo_scan 80 passed (79+1 per AC-6); filtered full suite 10 failed = recorded baseline (7 tests/deploy + 3 test_tool_runner), 20482 passed, 1 skipped. Gates: run_validation_gates fast = all Pass except check_test_taxonomy --changed Fail on the 3 pre-existing unclassified tests/agent modules (full scan triggered by staged pyproject.toml; unchanged files; covered by issues/20261225-123350_taxyrule001); taxonomy --changed on new modules = no findings; conftest No findings; sync No issues found |
+| 6 | Phase 6: file `procmut001` and `impcyc001` | Completed | 20261225-130255 | 20261225-130255 | issues/20261225-124541_procmut001_check-procedure-mutations-exit.md and issues/20261225-124541_impcyc001_check-import-cycles-relative.md generated, filled from Problem/Design measurements, check_workitem_structure --file both 'No findings.'; recorded in Work Items Created; live checker output in Verification Record (one info line + '0 multi-node cycles among 163 agent.* modules'); repo_scan counts before/after: 79 -> 80 defs (AC-6 delta +1) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -491,7 +527,8 @@ status cell at `:103`, the semantics row at `:211`, and the exit-code deviation 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| issues/20261225-124541_procmut001_check-procedure-mutations-exit.md | 6 | Issue | Pending | — | — |
+| issues/20261225-124541_impcyc001_check-import-cycles-relative.md | 6 | Issue | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -73,6 +73,7 @@ class TestNoRagSideConnectionDefaults:
 class TestNoPackagedVecPathInProductionSources:
     """REQ-002/REQ-006/AC-1: scripts/ and tools/ state no packaged vec path."""
 
+    @pytest.mark.repo_scan
     def test_no_packaged_sqlite_vec_path_in_scripts_or_tools(self) -> None:
         pattern = re.compile(re.escape(VECT_EXTENSION_FRAGMENT))
         offenders: list[str] = []

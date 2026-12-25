@@ -302,6 +302,7 @@ class TestFixtureBuilderEquivalence:
         assert tool.policy_version == TOOL_FIELD_SET_VERSION
 
 
+@pytest.mark.repo_scan
 def test_scripts_do_not_import_the_fixture_builder() -> None:
     scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
     offenders: list[str] = []
