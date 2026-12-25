@@ -47,60 +47,48 @@ RESULT_OK = "ok"
 RESULT_NO_ELIGIBLE_EVENT = "no_eligible_event"
 RESULT_FAILED = "failed"
 
-# Oldest eligible Event, oldest-first by seq. Blockers (ADR-006 Decision
-# Detail 19): a pending or failed dlq_outbox row (incomplete DLQ processing and
-# requeue lineage in flight, judged from dlq_at plus dlq_outbox status per
-# AAL-042), or an active participant without an acked consumer_delivery row.
-# `dlq_at` on its own is not a blocker: a `done` outbox row is the durable
-# generation record and leaves with its Event's purge unit
-# (docs/24_eventbus/eventbus_05_dlq_offsets_and_delivery_semantics.md), and
-# promote_single writes dlq_at and the outbox row in one transaction, so a
+# Blockers of one Event `e` (ADR-006 Decision Detail 19): a pending or failed
+# dlq_outbox row (incomplete DLQ processing and requeue lineage in flight, judged
+# from dlq_at plus dlq_outbox status per AAL-042), or an active participant
+# without an acked consumer_delivery row. `dlq_at` on its own is not a blocker: a
+# `done` outbox row is the durable generation record and leaves with its Event's
+# purge unit (docs/24_eventbus/eventbus_05_dlq_offsets_and_delivery_semantics.md),
+# and promote_single writes dlq_at and the outbox row in one transaction, so a
 # dlq_at stamp with no outbox row is not a reachable state on an accepted
 # database. Legal hold is checked separately and blocks every Event when set.
-# Values are always parameterized; no interpolation.
-_ELIGIBLE_EVENT_SQL = """
-SELECT event_id, seq FROM events e
-WHERE NOT EXISTS (
-      SELECT 1 FROM dlq_outbox o
-      WHERE o.event_id = e.event_id AND o.status IN ('pending', 'failed')
-  )
-  AND NOT EXISTS (
-      SELECT 1 FROM retention_participants p
-      WHERE p.status = 'active'
-        AND NOT EXISTS (
-            SELECT 1 FROM consumer_delivery cd
-            WHERE cd.consumer_id = p.consumer_id
-              AND cd.event_id = e.event_id
-              AND cd.acked = 1
-        )
-  )
-ORDER BY seq ASC
-LIMIT 1
+# Purge selection and the health blocked count both read this one predicate.
+_BLOCKER_PREDICATE = """
+EXISTS (
+    SELECT 1 FROM dlq_outbox o
+    WHERE o.event_id = e.event_id AND o.status IN ('pending', 'failed')
+)
+OR EXISTS (
+    SELECT 1 FROM retention_participants p
+    WHERE p.status = 'active'
+      AND NOT EXISTS (
+          SELECT 1 FROM consumer_delivery cd
+          WHERE cd.consumer_id = p.consumer_id
+            AND cd.event_id = e.event_id
+            AND cd.acked = 1
+      )
+)
 """
 
+# Oldest eligible Event, oldest-first by seq.
+_ELIGIBLE_EVENT_SQL = f"""
+SELECT event_id, seq FROM events e
+WHERE NOT ({_BLOCKER_PREDICATE})
+ORDER BY seq ASC
+LIMIT 1
+"""  # nosec B608 — interpolates a module constant, never input
+
 # Per-Event blocker view for the health blocked-count signal: (blocked, total).
-# Same blocker set as _ELIGIBLE_EVENT_SQL: an Event counts as blocked when a
-# pending/failed outbox row or an unacknowledged active participant holds it.
-_BLOCKED_COUNT_SQL = """
+_BLOCKED_COUNT_SQL = f"""
 SELECT
-    SUM(CASE WHEN EXISTS (
-                  SELECT 1 FROM dlq_outbox o
-                  WHERE o.event_id = e.event_id AND o.status IN ('pending', 'failed')
-              )
-              OR EXISTS (
-                  SELECT 1 FROM retention_participants p
-                  WHERE p.status = 'active'
-                    AND NOT EXISTS (
-                        SELECT 1 FROM consumer_delivery cd
-                        WHERE cd.consumer_id = p.consumer_id
-                          AND cd.event_id = e.event_id
-                          AND cd.acked = 1
-                    )
-              )
-             THEN 1 ELSE 0 END),
+    SUM(CASE WHEN {_BLOCKER_PREDICATE} THEN 1 ELSE 0 END),
     COUNT(*)
 FROM events e
-"""
+"""  # nosec B608 — interpolates a module constant, never input
 
 
 def get_retention_state(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -196,6 +184,22 @@ def _record_cycle_result(
     )
 
 
+def _record_cycle_failure(conn: sqlite3.Connection, floor: int, at: str) -> None:
+    """Record a failed cycle without moving a stored floor.
+
+    `floor` is used only when no row exists yet: after a failed state read it is
+    0, the value an absent row already means.
+    """
+    conn.execute(
+        "INSERT INTO retention_state (id, earliest_available_seq, last_retention_result, last_retention_at) "
+        "VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(id) DO UPDATE SET "
+        "last_retention_result = excluded.last_retention_result, "
+        "last_retention_at = excluded.last_retention_at",
+        (_STATE_ID, floor, RESULT_FAILED, at),
+    )
+
+
 def _purge_one_event(
     conn: sqlite3.Connection,
     event_id: str,
@@ -243,9 +247,11 @@ def run_retention_cycle(
     `failed` in a separate transaction, and raises nothing: per-cycle errors
     must not crash the maintenance task.
     """
-    state = get_retention_state(conn)
-    at = clock()
+    floor = 0
     try:
+        state = get_retention_state(conn)
+        floor = state["earliest_available_seq"]
+        at = clock()
         if state["legal_hold"]:
             _record_cycle_result(
                 conn, RESULT_NO_ELIGIBLE_EVENT, state["earliest_available_seq"], at
@@ -276,9 +282,7 @@ def run_retention_cycle(
         conn.rollback()
         logger.error("retention: cycle failed: %s", exc)
         try:
-            _record_cycle_result(
-                conn, RESULT_FAILED, state["earliest_available_seq"], clock()
-            )
+            _record_cycle_failure(conn, floor, clock())
             conn.commit()
         except sqlite3.Error:  # noqa: BLE001 — the failure record is best-effort; the cycle error is already logged
             conn.rollback()

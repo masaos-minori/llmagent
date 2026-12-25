@@ -575,6 +575,35 @@ class TestParticipantRegistry:
         )
 
 
+class TestStateReadFailure:
+    """A failing state read is a failed cycle, not an exception that ends the task."""
+
+    @pytest.mark.parametrize("floor", [None, 7])
+    def test_state_read_error_is_a_failed_cycle(
+        self, db: Any, monkeypatch: pytest.MonkeyPatch, floor: int | None
+    ) -> None:
+        from eventbus import retention
+
+        if floor is not None:
+            db.execute(
+                "INSERT INTO retention_state (id, earliest_available_seq) VALUES (1, ?)",
+                (floor,),
+            )
+            db.commit()
+
+        def _raise(conn: sqlite3.Connection) -> dict[str, Any]:
+            raise sqlite3.OperationalError("database is locked")
+
+        with monkeypatch.context() as patched:
+            patched.setattr(retention, "get_retention_state", _raise)
+            result = retention.run_retention_cycle(db, clock=_fixed_clock())
+
+        assert result == {"status": "failed", "purged_seq": None}
+        state = retention.get_retention_state(db)
+        assert state["last_retention_result"] == "failed"
+        assert state["earliest_available_seq"] == (floor or 0)
+
+
 class TestRetentionTask:
     """The dedicated task obeys `retention_enabled` and joins shutdown (INV-22)."""
 
