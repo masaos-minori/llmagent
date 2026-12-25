@@ -65,6 +65,12 @@ The outcome text is rendered from these counters, not from the absence of an exc
 
 `include_globs` / `exclude_globs` match against normalized root-relative POSIX paths with case-sensitive behavior, at any path depth: a pattern also matches a nested path segment, not only a path that starts at the root. Discovered files are deduplicated by their canonical (resolved) path, so two names for one file contribute one file. Symlinked directories are not traversed: a directory reached only through a symlink contributes no files. A symlinked file is discovered and is judged at read time by `allowed_dirs` path authorization like any other file, so a symlink cannot move a read outside the authorized roots.
 
+### Path identity
+
+A file has one identity in the index: its canonical (resolved) path. `index_paths`, `refresh_index`, `outline`, and an explicit `grep_docs` path are resolved at the request boundary, so a relative path, a path containing `..`, and a path through a symlink name the same rows. Authorization is decided on the resolved path. Proven by `tests/mcp_servers/mdq/test_mdq_path_identity.py`.
+
+An index written before this rule can hold rows under a non-canonical spelling, and indexing such a file again fails on a duplicate chunk ID. `mdq.sqlite` is a derived store: stop mdq-mcp, delete the database file and its `-wal` / `-shm` siblings, start the server, and index again.
+
 ### Path Control
 
 All tools receiving paths enforce fail-closed authorization via `allowed_dirs`. Configure `allowed_dirs` in `config/mdq_mcp_server.toml` before using indexing tools.

@@ -289,6 +289,7 @@ class MdqService:
             )
         if not p.exists():
             raise MdqNotFoundError(f"File not found: {req.path}")
+        p = p.resolve()
 
         conn = self._get_db_connection()
         try:
@@ -537,7 +538,7 @@ class MdqService:
                     raise MdqAuthorizationError(
                         f"Access denied: {p} is outside allowed directories"
                     )
-            return req.paths
+            return [Path(p).resolve().as_posix() for p in req.paths]
 
         conn_check = self._get_db_connection()
         try:

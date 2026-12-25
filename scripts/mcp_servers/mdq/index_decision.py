@@ -115,7 +115,10 @@ def _is_indexable_path(path: Path) -> bool:
 def _validated_indexable_path(
     service: MdqService, path_str: str, tally: _PathTallyShape
 ) -> Path | None:
-    """Return the path to process, or None when it is tallied as skipped.
+    """Return the canonical path to process, or None when it is tallied as skipped.
+
+    Every spelling of one file is resolved here, so the writer stores one `source_path`
+    and one state key for it.
 
     Shared by the executed run and the decision-only run so the same input is counted the same
     way. A path outside allowed_dirs raises instead of being skipped: that is an authorization
@@ -136,7 +139,7 @@ def _validated_indexable_path(
         logger.warning(_NON_MARKDOWN_PATH_WARNING, path_str)
         tally.skipped += 1
         return None
-    return p
+    return p.resolve()
 
 
 def _is_unchanged(
@@ -310,7 +313,7 @@ def compute_dirs_to_scan(paths: list[str]) -> set[Path]:
     """Determine which directories to scan for deletion detection."""
     dirs_to_scan: set[Path] = set()
     for path_str in paths:
-        p = Path(path_str)
+        p = Path(path_str).resolve()
         if p.is_dir():
             dirs_to_scan.add(p)
         elif p.is_file():
