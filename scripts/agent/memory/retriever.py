@@ -398,9 +398,10 @@ class HybridRetriever:
             return fts_hits
 
         self.last_retrieval_mode = "hybrid"
-        # A vector hit's score is its distance. Filtering all of them is not a fallback.
+        # A vector hit's score is its negated distance. Filtering all of them is not a
+        # fallback.
         if self._vector_max_distance > 0:
-            vec_hits = [h for h in vec_hits if h.score <= self._vector_max_distance]
+            vec_hits = [h for h in vec_hits if -h.score <= self._vector_max_distance]
         merged = [
             replace(
                 hit,
@@ -410,7 +411,6 @@ class HybridRetriever:
             for hit in rrf_merge([fts_hits, _unique_content(vec_hits)], k=self._rrf_k)
         ]
         merged.sort(key=lambda hit: hit.score, reverse=True)
-        # hit.score is set to the RRF score by rrf_merge; already sorted by rrf_merge.
         return _unique_content(merged)[:limit]
 
     def knn_search(

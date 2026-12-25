@@ -306,3 +306,19 @@ def test_hybrid_knn_search_propagates_other_operational_errors(
     monkeypatch.setattr(VectorRetriever, "knn_search", _fail)
     with pytest.raises(sqlite3.OperationalError, match="database is locked"):
         retriever.knn_search(_vec(0.1), 5)
+
+
+def test_the_distance_floor_applies_to_real_vector_distances(
+    vec_session_db: DbConfig,
+) -> None:
+    write_ops.save_event(
+        _event("near", "main"), _vec(0.1), _DIMS, db_config=vec_session_db
+    )
+    write_ops.save_event(
+        _event("far", "main"), _vec(0.9), _DIMS, db_config=vec_session_db
+    )
+    retriever = HybridRetriever(db_config=vec_session_db, vector_max_distance=1.0)
+
+    hits = retriever.search("nothing", embedding=_vec(0.1))
+
+    assert [h.event.event_id for h in hits] == ["near"]

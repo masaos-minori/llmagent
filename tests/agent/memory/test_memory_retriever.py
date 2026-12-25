@@ -1035,7 +1035,7 @@ def _scored(event_id: str, score: float, **kwargs: object) -> EpisodicHit:
 def test_vector_floor_drops_far_hits_from_search_only(
     floor: float, expected: set[str]
 ) -> None:
-    vector = [_scored("near", 0.8), _scored("far", 1.2)]
+    vector = [_scored("near", -0.8), _scored("far", -1.2)]
     retriever = HybridRetriever(db_config=MIN_DB_CONFIG, vector_max_distance=floor)
     with (
         patch.object(retriever._fts, "search", return_value=[]),
@@ -1052,7 +1052,7 @@ def test_an_all_filtered_vector_result_is_not_a_fallback() -> None:
     retriever = HybridRetriever(db_config=MIN_DB_CONFIG, vector_max_distance=1.0)
     with (
         patch.object(retriever._fts, "search", return_value=[]),
-        patch.object(retriever._vec, "knn_search", return_value=[_scored("far", 1.2)]),
+        patch.object(retriever._vec, "knn_search", return_value=[_scored("far", -1.2)]),
     ):
         assert retriever.search("query", embedding=[0.1]) == []
 
@@ -1062,8 +1062,8 @@ def test_an_all_filtered_vector_result_is_not_a_fallback() -> None:
 
 def test_event_factors_reorder_the_merged_hits() -> None:
     vector = [
-        _scored("open", 0.1),
-        _scored("resolved", 0.2, resolution_state=ResolutionState.RESOLVED),
+        _scored("open", -0.1),
+        _scored("resolved", -0.2, resolution_state=ResolutionState.RESOLVED),
     ]
     retriever = HybridRetriever(db_config=MIN_DB_CONFIG)
     with (
