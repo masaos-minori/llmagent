@@ -1809,6 +1809,27 @@ class TestPurgeArchiveArtifacts:
             os.utime(path, (mtime, mtime))
         return path
 
+    def test_each_sweep_logs_its_own_noun_and_limits(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        db_dir = Path(self._db_cfg.rag_db_path).parent
+        self._seed(self.archive_dir, "rag_1.sqlite", age_days=100)
+        self._seed(self.archive_dir, "rag_2.sqlite", age_days=99)
+        self._seed(self.drill_dir, "rag_1.json", age_days=100)
+        self._seed_dir(db_dir, "rag_sidecar_quarantine_1", age_days=100)
+        self._seed_dir(db_dir, "rag_sidecar_quarantine_2", age_days=99)
+
+        with caplog.at_level(logging.INFO, logger="db.artifact_retention"):
+            purge_archive_artifacts(
+                ArtifactRetentionConfig(), self._db_cfg, maintenance=self._maint
+            )
+
+        assert [record.getMessage() for record in caplog.records] == [
+            "Retention: removed 1 archives older than 30 days and 0 beyond limit of 14 (rag)",
+            "Retention: removed 1 drill artifacts older than 30 days and 0 beyond limit of 14 (rag)",
+            "Retention: removed 1 quarantine dirs older than 90 days and 0 beyond limit of 10 (rag)",
+        ]
+
     # ── archives ─────────────────────────────────────────────────────────────
 
     def test_archives_count_rule_keeps_newest(self) -> None:
@@ -1974,7 +1995,7 @@ class TestPurgeArchiveArtifacts:
         self._seed(self.archive_dir, "rag_1.sqlite", age_days=100)
         self._seed(self.archive_dir, "rag_2.sqlite", age_days=99)
         monkeypatch.setattr(
-            "db.artifact_retention._unlink_candidate",
+            "pathlib.Path.unlink",
             MagicMock(side_effect=OSError("disk full")),
         )
         result = purge_archive_artifacts(
@@ -1993,7 +2014,7 @@ class TestPurgeArchiveArtifacts:
         self._seed(self.archive_dir, "rag_1.sqlite", age_days=100)
         self._seed(self.archive_dir, "rag_2.sqlite", age_days=99)
         monkeypatch.setattr(
-            "db.artifact_retention._unlink_candidate",
+            "pathlib.Path.unlink",
             MagicMock(side_effect=OSError("disk full")),
         )
         with pytest.raises(OSError, match="disk full"):

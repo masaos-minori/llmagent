@@ -60,3 +60,6 @@ Keep the three `_sweep_*` names.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165433
 - **Related target files**: scripts/db/artifact_retention.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed. The wrappers are only needed by two tests, which can patch `pathlib.Path.unlink`, so both wrappers go.

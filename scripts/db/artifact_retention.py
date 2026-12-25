@@ -15,6 +15,7 @@ import logging
 import re
 import shutil
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -74,14 +75,36 @@ class ArtifactRetentionConfig:
 _STALE_WORK_FILE_MAX_AGE_SECONDS = 86400
 
 
-def _unlink_candidate(path: Path) -> None:
-    """Delete one file candidate."""
-    path.unlink()
+def _sweep_age_then_count(
+    candidates: Callable[[], list[Path]],
+    *,
+    max_age_days: int,
+    age_key: str,
+    max_files: int,
+    files_key: str,
+    min_keep: int,
+    delete: Callable[[Path], None],
+    noun: str,
+    label: str,
+) -> tuple[int, int]:
+    """Apply the age rule, then the count rule; returns (age_deleted, count_deleted).
 
-
-def _rmtree_candidate(path: Path) -> None:
-    """Delete one directory candidate (caller has verified name and is_dir)."""
-    shutil.rmtree(path)
+    `candidates` is called once per rule, so the count rule never sees a path the
+    age rule deleted.
+    """
+    age_deleted = delete_by_age(candidates(), max_age_days, age_key, min_keep, delete)
+    count_deleted = delete_beyond_limit(candidates(), max_files, files_key, delete)
+    if age_deleted or count_deleted:
+        logger.info(
+            "Retention: removed %s %s older than %s days and %s beyond limit of %s (%s)",
+            age_deleted,
+            noun,
+            max_age_days,
+            count_deleted,
+            max_files,
+            label,
+        )
+    return age_deleted, count_deleted
 
 
 def _sweep_rotation_archives(
@@ -94,8 +117,7 @@ def _sweep_rotation_archives(
 
     `{stem}_corrupt_*` names are excluded as a safety guard: corrupt archives
     live in the DB directory and belong to purge_corrupt_archives. The newest
-    archive survives the age rule even when older than the age limit. Each
-    rule globs fresh so a count rule never sees a path the age rule deleted.
+    archive survives the age rule even when older than the age limit.
     """
 
     def candidates() -> list[Path]:
@@ -105,29 +127,17 @@ def _sweep_rotation_archives(
             if not path.name.startswith(f"{db_path.stem}_corrupt_")
         ]
 
-    age_deleted = delete_by_age(
-        candidates(),
-        cfg.archive_max_age_days,
-        "sqlite_archive_max_age_days",
-        1,
-        _unlink_candidate,
+    return _sweep_age_then_count(
+        candidates,
+        max_age_days=cfg.archive_max_age_days,
+        age_key="sqlite_archive_max_age_days",
+        max_files=cfg.archive_max_files,
+        files_key="sqlite_archive_max_files",
+        min_keep=1,
+        delete=Path.unlink,
+        noun="archives",
+        label=db_path.stem,
     )
-    count_deleted = delete_beyond_limit(
-        candidates(),
-        cfg.archive_max_files,
-        "sqlite_archive_max_files",
-        _unlink_candidate,
-    )
-    if age_deleted or count_deleted:
-        logger.info(
-            "Retention: removed %s archives older than %s days and %s beyond limit of %s (%s)",
-            age_deleted,
-            cfg.archive_max_age_days,
-            count_deleted,
-            cfg.archive_max_files,
-            db_path.stem,
-        )
-    return age_deleted, count_deleted
 
 
 def _sweep_drill_artifacts(
@@ -146,29 +156,17 @@ def _sweep_drill_artifacts(
     def candidates() -> list[Path]:
         return list(drill_dir.glob(f"{db_path.stem}_*.json"))
 
-    age_deleted = delete_by_age(
-        candidates(),
-        cfg.drill_artifact_max_age_days,
-        "sqlite_drill_artifact_max_age_days",
-        0,
-        _unlink_candidate,
+    return _sweep_age_then_count(
+        candidates,
+        max_age_days=cfg.drill_artifact_max_age_days,
+        age_key="sqlite_drill_artifact_max_age_days",
+        max_files=cfg.drill_artifact_max_files,
+        files_key="sqlite_drill_artifact_max_files",
+        min_keep=0,
+        delete=Path.unlink,
+        noun="drill artifacts",
+        label=db_path.stem,
     )
-    count_deleted = delete_beyond_limit(
-        candidates(),
-        cfg.drill_artifact_max_files,
-        "sqlite_drill_artifact_max_files",
-        _unlink_candidate,
-    )
-    if age_deleted or count_deleted:
-        logger.info(
-            "Retention: removed %s drill artifacts older than %s days and %s beyond limit of %s (%s)",
-            age_deleted,
-            cfg.drill_artifact_max_age_days,
-            count_deleted,
-            cfg.drill_artifact_max_files,
-            db_path.stem,
-        )
-    return age_deleted, count_deleted
 
 
 def _sweep_quarantine_dirs(
@@ -195,29 +193,17 @@ def _sweep_quarantine_dirs(
             if path.is_dir() and name_pattern.fullmatch(path.name)
         ]
 
-    age_deleted = delete_by_age(
-        candidates(),
-        cfg.quarantine_max_age_days,
-        "sqlite_quarantine_max_age_days",
-        1,
-        _rmtree_candidate,
+    return _sweep_age_then_count(
+        candidates,
+        max_age_days=cfg.quarantine_max_age_days,
+        age_key="sqlite_quarantine_max_age_days",
+        max_files=cfg.quarantine_max_files,
+        files_key="sqlite_quarantine_max_files",
+        min_keep=1,
+        delete=shutil.rmtree,
+        noun="quarantine dirs",
+        label=db_path.stem,
     )
-    count_deleted = delete_beyond_limit(
-        candidates(),
-        cfg.quarantine_max_files,
-        "sqlite_quarantine_max_files",
-        _rmtree_candidate,
-    )
-    if age_deleted or count_deleted:
-        logger.info(
-            "Retention: removed %s quarantine dirs older than %s days and %s beyond limit of %s (%s)",
-            age_deleted,
-            cfg.quarantine_max_age_days,
-            count_deleted,
-            cfg.quarantine_max_files,
-            db_path.stem,
-        )
-    return age_deleted, count_deleted
 
 
 def _sweep_stale_work_files(
