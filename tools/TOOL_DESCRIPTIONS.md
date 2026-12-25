@@ -108,6 +108,15 @@ The procedure-cycle triage of 2026-12-21 (Plan `plans/done/20261221-080115_proca
 | List trimmers | (retired) remove_memo_lines.py | merged 2026-12-23 (issue toolmrg001) | use remove_list_lines.py with --prefix | its cases moved to the kept tool's tests |
 | Untested, ungrouped | `summarize_pytest_failures.py` | keep | summarizes a test log; use cannot be ruled out | no test: read-only summary |
 
+### Last four unaccounted public tools (Plan toolcov001, 2026-12-25)
+
+| Group | Member | Decision | Evidence | Test or reason |
+|---|---|---|---|---|
+| Rebase aids | `fix_rebase_notes_union.py` | keep | `rg -l fix_rebase_notes_union tests/` found 0 files before this change; listed by the 18-module zero-companion scan recorded in Plan toolcov001 (HEAD `daebd8cdc`) | tested: `tests/tools/test_fix_rebase_notes_union.py` |
+| Comparison | `compare_worktree_with_remote.py` | keep | `rg -l compare_worktree_with_remote tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_compare_worktree_with_remote.py` |
+| Reference generation | `generate_mcp_inventory.py` | keep | `rg -l generate_mcp_inventory tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_generate_mcp_inventory.py` |
+| Import scans | `scan_legacy_test_references.py` | keep | `rg -l scan_legacy_test_references tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_scan_legacy_test_references.py` |
+
 ## Index
 
 | File | Category | Purpose |
