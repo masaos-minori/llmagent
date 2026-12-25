@@ -303,3 +303,81 @@ class TestEffectiveAllowList:
         )
         assert config.allowed_uids == (1,)
         assert config.maintenance_allowed_uids == ()
+
+
+# The order in which the loader validates keys: the first bad value names the error.
+_VALIDATION_ORDER = (
+    "store_path",
+    "sampling_interval_seconds",
+    "free_disk_warning_mb",
+    "free_disk_critical_mb",
+    "store_size_warning_mb",
+    "store_size_critical_mb",
+    "wal_size_warning_mb",
+    "wal_size_critical_mb",
+    "backup_dir",
+    "export_dir",
+    "max_frame_bytes",
+    "queue_bound",
+    "request_timeout_seconds",
+    "allowed_uids",
+    "retention_days",
+    "batch_rows",
+    "startup_verify_events",
+    "maintenance_allowed_uids",
+    "backup_generations",
+    "query_row_cap",
+    "query_max_period_days",
+    "maintenance_frame_bytes",
+)
+
+
+class TestAcceptedKeys:
+    def test_accepted_keys_equal_the_config_fields(self) -> None:
+        names = set(mod.WriterConfig.__dataclass_fields__)
+        assert mod._KEYS == names
+        assert set(_VALIDATION_ORDER) == names
+
+    def test_every_accepted_key_is_loaded(self, tmp_path: Path) -> None:
+        values: dict[str, object] = {
+            "store_path": "/x/audit.sqlite",
+            "max_frame_bytes": 11,
+            "queue_bound": 12,
+            "request_timeout_seconds": 13.5,
+            "allowed_uids": [14],
+            "retention_days": 15,
+            "batch_rows": 16,
+            "startup_verify_events": 17,
+            "maintenance_allowed_uids": [18],
+            "sampling_interval_seconds": 19.5,
+            "free_disk_warning_mb": 21,
+            "free_disk_critical_mb": 20,
+            "store_size_warning_mb": 22,
+            "store_size_critical_mb": 23,
+            "wal_size_warning_mb": 24,
+            "wal_size_critical_mb": 25,
+            "backup_dir": "/x/backups",
+            "backup_generations": 26,
+            "export_dir": "/x/exports",
+            "query_row_cap": 27,
+            "query_max_period_days": 28,
+            "maintenance_frame_bytes": 29,
+        }
+        text = "\n".join(f"{key} = {value!r}" for key, value in values.items())
+        config = mod.load_writer_config(_write(tmp_path, text))
+        for key, value in values.items():
+            expected = tuple(value) if isinstance(value, list) else value
+            assert getattr(config, key) == expected
+
+    @pytest.mark.parametrize("index", range(len(_VALIDATION_ORDER)))
+    def test_first_bad_value_names_the_error(self, tmp_path: Path, index: int) -> None:
+        text = "\n".join(f"{key} = -1" for key in _VALIDATION_ORDER[index:])
+        with pytest.raises(
+            mod.WriterConfigError, match=f"^{_VALIDATION_ORDER[index]} "
+        ):
+            mod.load_writer_config(_write(tmp_path, text))
+
+    def test_pair_check_precedes_the_directories(self, tmp_path: Path) -> None:
+        text = "wal_size_warning_mb = 9\nwal_size_critical_mb = 9\nbackup_dir = -1"
+        with pytest.raises(mod.WriterConfigError, match="^wal_size pair"):
+            mod.load_writer_config(_write(tmp_path, text))

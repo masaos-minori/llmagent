@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, fields
 from pathlib import Path
+from typing import Any
 
 from shared.capacity_metrics import (
     HIGH_WATER,
@@ -57,34 +59,6 @@ DEFAULT_QUERY_MAX_PERIOD_DAYS = 90
 # row shape, which 524288 B cannot carry. `max_frame_bytes` stays the runtime limit.
 DEFAULT_MAINTENANCE_FRAME_BYTES = 1048576
 
-_KEYS = frozenset(
-    {
-        "store_path",
-        "max_frame_bytes",
-        "queue_bound",
-        "request_timeout_seconds",
-        "allowed_uids",
-        "retention_days",
-        "batch_rows",
-        "startup_verify_events",
-        "maintenance_allowed_uids",
-        "sampling_interval_seconds",
-        "free_disk_warning_mb",
-        "free_disk_critical_mb",
-        "store_size_warning_mb",
-        "store_size_critical_mb",
-        "wal_size_warning_mb",
-        "wal_size_critical_mb",
-        "backup_dir",
-        "backup_generations",
-        "export_dir",
-        "query_row_cap",
-        "query_max_period_days",
-        "maintenance_frame_bytes",
-    }
-)
-
-
 # The shared capacity metric each threshold pair is classified as, which fixes its direction.
 _PAIR_METRICS = {
     "store_size": METRIC_DB_SIZE,
@@ -125,6 +99,10 @@ class WriterConfig:
     maintenance_frame_bytes: int = DEFAULT_MAINTENANCE_FRAME_BYTES
 
 
+# The accepted file keys are exactly the settings.
+_KEYS = frozenset(field.name for field in fields(WriterConfig))
+
+
 def _positive_int(key: str, value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         raise WriterConfigError(f"{key} must be a positive integer")
@@ -135,6 +113,12 @@ def _positive_number(key: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         raise WriterConfigError(f"{key} must be a positive number")
     return float(value)
+
+
+def _non_empty_str(key: str, value: object) -> str:
+    if not isinstance(value, str) or not value:
+        raise WriterConfigError(f"{key} must be a non-empty string")
+    return value
 
 
 def _check_pair(pair: str, warning: float, critical: float) -> None:
@@ -165,12 +149,7 @@ def _uids(key: str, value: object) -> tuple[int, ...]:
     return tuple(value)
 
 
-def load_writer_config(path: Path | str | None = None) -> WriterConfig:
-    """Load and validate the Writer configuration.
-
-    The path is the argument, then `AUDIT_WRITER_CONFIG_PATH`, then the default.
-    """
-    resolved = Path(path or os.environ.get(CONFIG_ENV_VAR) or DEFAULT_CONFIG_PATH)
+def _read_toml(resolved: Path) -> dict[str, object]:
     try:
         raw = tomllib.loads(resolved.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
@@ -180,105 +159,68 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
     unknown = set(raw) - _KEYS
     if unknown:
         raise WriterConfigError(f"unknown configuration keys: {sorted(unknown)}")
-    defaults = WriterConfig()
-    store_path = raw.get("store_path", defaults.store_path)
-    if not isinstance(store_path, str) or not store_path:
-        raise WriterConfigError("store_path must be a non-empty string")
-    interval = _positive_number(
-        "sampling_interval_seconds",
-        raw.get("sampling_interval_seconds", defaults.sampling_interval_seconds),
-    )
-    free_warning = _positive_int(
-        "free_disk_warning_mb",
-        raw.get("free_disk_warning_mb", defaults.free_disk_warning_mb),
-    )
-    free_critical = _positive_int(
-        "free_disk_critical_mb",
-        raw.get("free_disk_critical_mb", defaults.free_disk_critical_mb),
-    )
-    store_warning = _positive_int(
-        "store_size_warning_mb",
-        raw.get("store_size_warning_mb", defaults.store_size_warning_mb),
-    )
-    store_critical = _positive_int(
-        "store_size_critical_mb",
-        raw.get("store_size_critical_mb", defaults.store_size_critical_mb),
-    )
-    wal_warning = _positive_int(
-        "wal_size_warning_mb",
-        raw.get("wal_size_warning_mb", defaults.wal_size_warning_mb),
-    )
-    wal_critical = _positive_int(
-        "wal_size_critical_mb",
-        raw.get("wal_size_critical_mb", defaults.wal_size_critical_mb),
-    )
-    _check_pair("free_disk", free_warning, free_critical)
-    _check_pair("store_size", store_warning, store_critical)
-    _check_pair("wal_size", wal_warning, wal_critical)
+    return raw
+
+
+def _read[T](raw: dict[str, object], key: str, check: Callable[[str, object], T]) -> T:
+    """Validate one key's value, taking the `WriterConfig` default when it is absent."""
+    default = getattr(WriterConfig, key)
+    if isinstance(default, tuple):
+        default = list(default)  # the file form of a uid list
+    return check(key, raw.get(key, default))
+
+
+def _read_thresholds(raw: dict[str, object]) -> dict[str, int]:
+    """Read all six capacity thresholds, then refuse any contradicting pair."""
+    pairs = ("free_disk", "store_size", "wal_size")
+    values = {
+        f"{pair}_{level}_mb": _read(raw, f"{pair}_{level}_mb", _positive_int)
+        for pair in pairs
+        for level in ("warning", "critical")
+    }
+    for pair in pairs:
+        _check_pair(pair, values[f"{pair}_warning_mb"], values[f"{pair}_critical_mb"])
+    return values
+
+
+# The remaining keys, in the order they are validated.
+_LIMIT_CHECKS: tuple[tuple[str, Callable[[str, object], object]], ...] = (
+    ("max_frame_bytes", _positive_int),
+    ("queue_bound", _positive_int),
+    ("request_timeout_seconds", _positive_number),
+    ("allowed_uids", _uids),
+    ("retention_days", _positive_int),
+    ("batch_rows", _positive_int),
+    ("startup_verify_events", _positive_int),
+    ("maintenance_allowed_uids", _uids),
+    ("backup_generations", _positive_int),
+    ("query_row_cap", _positive_int),
+    ("query_max_period_days", _positive_int),
+    ("maintenance_frame_bytes", _positive_int),
+)
+
+
+def load_writer_config(path: Path | str | None = None) -> WriterConfig:
+    """Load and validate the Writer configuration.
+
+    The path is the argument, then `AUDIT_WRITER_CONFIG_PATH`, then the default.
+    """
+    resolved = Path(path or os.environ.get(CONFIG_ENV_VAR) or DEFAULT_CONFIG_PATH)
+    raw = _read_toml(resolved)
+    values: dict[str, Any] = {
+        "store_path": _read(raw, "store_path", _non_empty_str),
+        "sampling_interval_seconds": _read(
+            raw, "sampling_interval_seconds", _positive_number
+        ),
+        **_read_thresholds(raw),
+    }
     # The two directories are operator paths read as strings; the loader does not create or
     # resolve them.
-    backup_dir = raw.get("backup_dir", defaults.backup_dir)
-    if not isinstance(backup_dir, str) or not backup_dir:
-        raise WriterConfigError("backup_dir must be a non-empty string")
-    export_dir = raw.get("export_dir", defaults.export_dir)
-    if not isinstance(export_dir, str) or not export_dir:
-        raise WriterConfigError("export_dir must be a non-empty string")
-    return WriterConfig(
-        store_path=store_path,
-        max_frame_bytes=_positive_int(
-            "max_frame_bytes", raw.get("max_frame_bytes", defaults.max_frame_bytes)
-        ),
-        queue_bound=_positive_int(
-            "queue_bound", raw.get("queue_bound", defaults.queue_bound)
-        ),
-        request_timeout_seconds=_positive_number(
-            "request_timeout_seconds",
-            raw.get("request_timeout_seconds", defaults.request_timeout_seconds),
-        ),
-        allowed_uids=_uids(
-            "allowed_uids", raw.get("allowed_uids", list(defaults.allowed_uids))
-        ),
-        retention_days=_positive_int(
-            "retention_days", raw.get("retention_days", defaults.retention_days)
-        ),
-        batch_rows=_positive_int(
-            "batch_rows", raw.get("batch_rows", defaults.batch_rows)
-        ),
-        startup_verify_events=_positive_int(
-            "startup_verify_events",
-            raw.get("startup_verify_events", defaults.startup_verify_events),
-        ),
-        maintenance_allowed_uids=_uids(
-            "maintenance_allowed_uids",
-            raw.get(
-                "maintenance_allowed_uids", list(defaults.maintenance_allowed_uids)
-            ),
-        ),
-        sampling_interval_seconds=interval,
-        free_disk_warning_mb=free_warning,
-        free_disk_critical_mb=free_critical,
-        store_size_warning_mb=store_warning,
-        store_size_critical_mb=store_critical,
-        wal_size_warning_mb=wal_warning,
-        wal_size_critical_mb=wal_critical,
-        backup_dir=backup_dir,
-        backup_generations=_positive_int(
-            "backup_generations",
-            raw.get("backup_generations", defaults.backup_generations),
-        ),
-        export_dir=export_dir,
-        query_row_cap=_positive_int(
-            "query_row_cap", raw.get("query_row_cap", defaults.query_row_cap)
-        ),
-        query_max_period_days=_positive_int(
-            "query_max_period_days",
-            raw.get("query_max_period_days", defaults.query_max_period_days),
-        ),
-        maintenance_frame_bytes=_positive_int(
-            "maintenance_frame_bytes",
-            raw.get("maintenance_frame_bytes", defaults.maintenance_frame_bytes),
-        ),
-    )
+    for key in ("backup_dir", "export_dir"):
+        values[key] = _read(raw, key, _non_empty_str)
+    for key, check in _LIMIT_CHECKS:
+        values[key] = _read(raw, key, check)
+    return WriterConfig(**values)
 
 
 def effective_uids(uids: tuple[int, ...]) -> frozenset[int]:
