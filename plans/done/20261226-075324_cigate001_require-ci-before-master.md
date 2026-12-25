@@ -30,6 +30,7 @@ Push a work branch, open a pull request, wait for the checks, merge only on succ
 ## Implementation Target Files
 **Freeze status**: Frozen
 **Task path**: B
+Amended 2026-12-26 (fallout): added tools/check_skill_size_baseline.txt — Shortening Phase 8 by more than 687 B brings the file under the 20480 B limit, and a row left behind fails the size check.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -37,6 +38,7 @@ Push a work branch, open a pull request, wait for the checks, merge only on succ
 | `skills/git-commit-and-sync/workflow.md` | Modify: replace the body of `## Phase 8: Push` with a shorter pointer to the new section. | Phase 8 runs a bare `git push`. | REQ-001, REQ-002 / AC-1, AC-2 | `## Phase 8: Push`; ceiling 21167 B with headroom 0 B (checked in Step 3) | N/A: documentation or data | Verified |
 | `skills/git-commit-and-sync/SKILL.md` | Modify: restate Phase 8 and the push core rule for the pull request route. | The overview and Core rules describe a direct push. | REQ-001, REQ-002 / AC-1, AC-2 | Phase overview row 8 and `## Core rules` (checked in Step 3) | N/A: documentation or data | Verified |
 | `AGENTS.md` | Modify: extend the push exception of Execution policy. | The exception covers pushing only. | REQ-004 / AC-4 | `### Execution policy`, paragraph starting `Exception to the push confirmation` (checked in Step 3) | N/A: documentation or data | Verified |
+| `tools/check_skill_size_baseline.txt` | Modify: remove the row of skills/git-commit-and-sync/workflow.md, or lower it when the file stays above the limit. | Shortening Phase 8 by more than 687 B brings the file under the 20480 B limit, and a row left behind fails the size check. | REQ-001 / AC-1 | `tools/check_skill_size.py` fails a baseline entry whose file is at or under the limit (checked in Step 3) | N/A: documentation or data | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -61,6 +63,7 @@ N/A: skill and rule files only; no `docs/*.md`.
 - `gh pr merge --rebase` after `gh pr checks --watch` needs no auto-merge repository setting.
 - The hang is a keyring read: with `GH_TOKEN` set, `gh api` answered in 4 s; without it `gh auth status` was terminated after 25 s; `DBUS_SESSION_BUS_ADDRESS` is unset and `hosts.yml` holds no token.
 - Overlap judged compatible: the other Frozen Plans of this review (titles: push route, session worktree, direct route, plan status and deploy, batch skill, independent verification) change different sections of the shared files; `Depends on` bullets record the order where one is needed.
+- The repository allows rebase merging of pull requests (Needs confirmation; no authenticated query from this host). The route stops and reports if it does not.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -75,6 +78,7 @@ N/A: skill and rule files only; no `docs/*.md`.
 | `skills/git-commit-and-sync/workflow.md` | Modify | Low | 10 | High | not applicable |
 | `skills/git-commit-and-sync/SKILL.md` | Modify | Low | 1 | High | not applicable |
 | `AGENTS.md` | Modify | Medium | 6 | High | not applicable |
+| `tools/check_skill_size_baseline.txt` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
 Task path: B. The route lives in the edge file and `workflow.md` only points to it. A session on `master` pushes `HEAD` to `refs/heads/work/{id}`; it never switches the shared tree. Consumer scan: not affected: no code symbol changes. Skill size: recorded in the target rows.
@@ -84,13 +88,14 @@ Task path: B. The route lives in the edge file and `workflow.md` only points to 
    - [ ] Add the pull request route section in `skills/git-commit-and-sync/workflow-edge.md` (REQ-001, REQ-002, REQ-003).
 2. **Phase 2**
    - [ ] Replace Phase 8 text in `skills/git-commit-and-sync/workflow.md` (REQ-001, REQ-002).
+   - [ ] Remove the row of `skills/git-commit-and-sync/workflow.md`, or lower it when the file stays above the limit. (REQ-001; `tools/check_skill_size_baseline.txt`) — amendment 2026-12-26
 3. **Phase 3**
    - [ ] Update the skill overview and core rules in `skills/git-commit-and-sync/SKILL.md` (REQ-001, REQ-002).
 4. **Phase 4**
    - [ ] Extend the push exception in `AGENTS.md` (REQ-004).
 
 ### Release units
-N/A: no release unit
+**Unit**: phase8-text | **Phases**: 2 | **Reason**: shortening the workflow file without updating its baseline row fails the size check.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
@@ -108,10 +113,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the pull request route section | Pending | — | — | |
-| 2 | Replace Phase 8 text | Pending | — | — | |
-| 3 | Update the skill overview and core rules | Pending | — | — | |
-| 4 | Extend the push exception | Pending | — | — | |
+| 1 | Add the pull request route section | In Progress | — | — |  |
+| 2 | Replace Phase 8 text | In Progress | — | — |  |
+| 3 | Update the skill overview and core rules | In Progress | — | — |  |
+| 4 | Extend the push exception | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,7 +126,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-080215_01_skills_git-commit-and-sync_workflow-edge.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-080215_02_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-080215_03_skills_git-commit-and-sync_SKILL.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-080215_04_AGENTS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-080215_05_tools_check_skill_size_baseline.txt.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -131,7 +140,7 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261226-075324
 - **Evidence revision**: f4aaa8bd39f9327bd25953010c16b4749c1af159
-- **Related target files**: `skills/git-commit-and-sync/workflow-edge.md`, `skills/git-commit-and-sync/workflow.md`, `skills/git-commit-and-sync/SKILL.md`, `AGENTS.md`
+- **Related target files**: `skills/git-commit-and-sync/workflow-edge.md`, `skills/git-commit-and-sync/workflow.md`, `skills/git-commit-and-sync/SKILL.md`, `AGENTS.md`, `tools/check_skill_size_baseline.txt`
 
 ### Requirement Traceability
 
@@ -145,3 +154,6 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-001 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/SKILL.md` | 3 | AC-1, AC-2 | N/A | Derived from confirmed evidence |
 | REQ-002 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/SKILL.md` | 3 | AC-1, AC-2 | N/A | Derived from confirmed evidence |
 | REQ-004 | Required Changes, Acceptance Criteria | `AGENTS.md` | 4 | AC-4 | N/A | Derived from confirmed evidence |
+| REQ-001 | Amendment 2026-12-26: Shortening Phase 8 by more than 687 B brings the file under the 20480 B limit, and a row left behind fails the size check. | tools/check_skill_size_baseline.txt | Phase 2 | AC-1 | N/A: documentation or data | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-080215 -->
