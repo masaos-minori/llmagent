@@ -39,6 +39,11 @@ CREATE TABLE episodic_events (
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     updated_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+CREATE TABLE episodic_relations (
+    source_event_id TEXT NOT NULL,
+    target_event_id TEXT NOT NULL,
+    relation_type   TEXT NOT NULL
+);
 CREATE VIRTUAL TABLE episodic_events_fts USING fts5(
     event_id UNINDEXED,
     content,

@@ -3,7 +3,7 @@
 
 Owns the eligibility decision and the bounded single-transaction delete for the
 canonical `episodic_events` rows and their derived FTS and Vector state (REQ-003 to
-REQ-010). Protection precedence is resolution state, then importance, then relation
+REQ-010). Protection precedence is resolution state, then importance, then `evidence_of`
 reference, then age; an `event_type` with no approved period is never deletable.
 
 Plan amem005 Episodic retention policy. ADR-008 Decision Detail 27.
@@ -25,8 +25,9 @@ from db.helper import SQLiteHelper
 # row is non-expiring by age, so the state rule decides it before the age rule is reached.
 _EXPIRING_STATES = EXPIRING_RESOLUTION_STATES
 
-# The protection checks are one statement (REQ-003 to REQ-008). The relation rule reads
-# `episodic_relations`, whose rows follow the canonical delete through ON DELETE CASCADE
+# The protection checks are one statement (REQ-003 to REQ-008). Only `evidence_of` relations
+# protect; `duplicate_of` and `resolution_of` record history. The rows of
+# `episodic_relations` follow the canonical delete through ON DELETE CASCADE
 # (`scripts/db/schema_sql.py:168-169`); the period CASE yields NULL for a type with no
 # approved entry, so that row is never selected (fail-closed).
 _PROTECTION_SQL = """
@@ -34,8 +35,9 @@ _PROTECTION_SQL = """
     AND importance < ?
     AND NOT EXISTS (
         SELECT 1 FROM episodic_relations
-        WHERE source_event_id = episodic_events.event_id
-           OR target_event_id = episodic_events.event_id
+        WHERE relation_type = 'evidence_of'
+          AND (source_event_id = episodic_events.event_id
+               OR target_event_id = episodic_events.event_id)
     )
     AND julianday('now') - julianday(event_time) >= (
         CASE event_type {period_case} END

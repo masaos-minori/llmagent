@@ -18,7 +18,7 @@ from shared.json_utils import dumps, now_iso
 from agent.memory.enums import RelationType
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.fts_text import index_text
-from agent.memory.mapper import _floats_to_blob
+from agent.memory.mapper import _floats_to_blob, superseded_condition
 from agent.memory.models import EpisodicEvent
 
 logger = logging.getLogger(__name__)
@@ -295,3 +295,87 @@ def increment_recurrence(
         own.begin_immediate(),
     ):
         own.execute(sql, (event_id,))
+
+
+def superseded_event_ids(*, db_config: DbConfig) -> set[str]:
+    """Return the ids of the events a newer event of the same type duplicates."""
+    sql = (
+        "SELECT m.event_id FROM episodic_events m"
+        f" WHERE {superseded_condition('m')}"  # nosec B608 — a literal condition
+    )
+    try:
+        with SQLiteHelper("session", db_config=db_config).open() as db:
+            return {row[0] for row in db.fetchall(sql)}
+    except sqlite3.Error as exc:
+        raise MemoryStorageError(f"superseded event query failed: {exc}") from exc
+
+
+def open_failures(
+    repository: str, session_id: int, *, db_config: DbConfig
+) -> list[tuple[str, str]]:
+    """Return (event_id, content) of the session's unresolved, current failures."""
+    sql = (
+        "SELECT m.event_id, m.content FROM episodic_events m"
+        " WHERE m.event_type = 'failure' AND m.resolution_state = 'unresolved'"
+        " AND m.repository = ? AND m.session_id = ?"
+        f" AND NOT {superseded_condition('m')}"  # nosec B608 — a literal condition
+    )
+    try:
+        with SQLiteHelper("session", db_config=db_config).open() as db:
+            return [
+                (row[0], row[1]) for row in db.fetchall(sql, (repository, session_id))
+            ]
+    except sqlite3.Error as exc:
+        raise MemoryStorageError(f"open failure query failed: {exc}") from exc
+
+
+def resolve_failures(
+    resolution_id: str, failure_ids: list[str], *, db_config: DbConfig
+) -> None:
+    """Mark failures resolved and record the `resolution_of` relations, atomically.
+
+    The rows a resolved failure supersedes are the same statement, so they are resolved
+    with it.
+    """
+    update = (
+        "UPDATE episodic_events SET resolution_state = 'resolved', updated_at = ?"
+        " WHERE resolution_state = 'unresolved' AND (event_id = ? OR event_id IN ("
+        "SELECT r.target_event_id FROM episodic_relations r"
+        " JOIN episodic_events t ON t.event_id = r.target_event_id"
+        " WHERE r.source_event_id = ? AND r.relation_type = 'duplicate_of'"
+        " AND t.event_type = 'failure'))"
+    )
+    relation = _RELATION_INSERT_SQL.replace("INSERT", "INSERT OR IGNORE", 1)
+    now = now_iso()
+    try:
+        with (
+            SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db,
+            db.begin_immediate(),
+        ):
+            for failure_id in failure_ids:
+                db.execute(update, (now, failure_id, failure_id))
+                db.execute(
+                    relation,
+                    (resolution_id, failure_id, RelationType.RESOLUTION_OF.value, now),
+                )
+    except sqlite3.Error as exc:
+        raise MemoryStorageError(
+            f"resolving failures failed for {resolution_id}: {exc}"
+        ) from exc
+
+
+def reopen_failure(event_id: str, *, db_config: DbConfig) -> None:
+    """Set a resolved failure back to unresolved, because it happened again."""
+    sql = (
+        "UPDATE episodic_events SET resolution_state = 'unresolved', updated_at = ?"
+        " WHERE event_id = ? AND event_type = 'failure'"
+        " AND resolution_state = 'resolved'"
+    )
+    try:
+        with (
+            SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db,
+            db.begin_immediate(),
+        ):
+            db.execute(sql, (now_iso(), event_id))
+    except sqlite3.Error as exc:
+        raise MemoryStorageError(f"reopening {event_id} failed: {exc}") from exc

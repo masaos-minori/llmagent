@@ -186,3 +186,18 @@ def row_to_event(row: sqlite3.Row | Mapping[str, object]) -> EpisodicEvent:
         created_at=_opt_str(d, "created_at"),
         updated_at=_opt_str(d, "updated_at"),
     )
+
+
+def superseded_condition(alias: str) -> str:
+    """SQL condition that is true for a row a newer row of the same type duplicates.
+
+    `alias` names the `episodic_events` row of the enclosing statement. Such a row stays
+    stored but is neither recalled nor matched by exact dedup.
+    """
+    return (
+        "EXISTS (SELECT 1 FROM episodic_relations r"
+        " JOIN episodic_events s ON s.event_id = r.source_event_id"
+        f" WHERE r.target_event_id = {alias}.event_id"
+        " AND r.relation_type = 'duplicate_of'"
+        f" AND s.event_type = {alias}.event_type)"
+    )

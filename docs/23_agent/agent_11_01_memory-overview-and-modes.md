@@ -56,7 +56,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 - It is stored in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (see agent_09_01).
 - It has no user-facing add, list, search, pin, delete, prune, or rebuild operation.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.
-- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type (periods in the owning configuration file) and state-aware: age alone never authorizes deletion (ADR-008 Decision Details #23 and #24), unresolved state and importance at the configured threshold are protected, protection is applied in the order state, importance, relation, and then age, and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
+- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type (periods in the owning configuration file) and state-aware: age alone never authorizes deletion (ADR-008 Decision Details #23 and #24), unresolved state and importance at the configured threshold are protected, protection is applied in the order state, importance, `evidence_of` relation, and then age (`duplicate_of` and `resolution_of` relations record history and do not protect), and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
 
 ### Wiring
 
@@ -108,6 +108,13 @@ When persisting events at session end, each event is written to SQLite only; the
 If embedding retrieval fails, processing continues and the entry is saved without embeddings (incrementing `stat_embed_skip` and logging `memory.embed_skip` at INFO level).
 
 Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor whose L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated on real event pairs before production enablement; applied by `_canonical_neighbor_ids` in `scripts/agent/memory/ingestion.py`). A failed relation write is logged as a warning and persistence continues.
+
+#### Lifecycle rules
+
+- A `resolution` that is stored, or repeats a stored one, resolves an unresolved failure of the same repository and session when their normalized content is equal, or when it is the only distinct unresolved failure of that session. The failure and the rows it supersedes become `resolved`, with a `resolution_of` relation from the resolution. A fix made in a later session resolves nothing.
+- A near-duplicate `duplicate_of` relation is written only between events of the same type. The older event stays stored but is superseded: retrieval does not return it and exact dedup does not match it, so restating it creates a new, newest event.
+- An exact repeat of a resolved failure sets it back to `unresolved`.
+- A failed lifecycle write is logged and does not stop ingestion.
 
 Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event of the same type increments the recurrence of the existing event instead of creating a second one. The same text stored under a different event type is a different statement and is persisted as its own event.
 

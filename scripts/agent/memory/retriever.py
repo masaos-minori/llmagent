@@ -28,7 +28,7 @@ from shared.memory_defaults import (
 )
 
 from agent.memory.fts_text import query_terms
-from agent.memory.mapper import _floats_to_blob, row_to_event
+from agent.memory.mapper import _floats_to_blob, row_to_event, superseded_condition
 from agent.memory.models import EpisodicHit
 from agent.memory.scoring import event_factors, score
 
@@ -213,6 +213,7 @@ class FtsRetriever:
             WHERE episodic_events_fts MATCH ?
             {repo_filter}
             {exclusion}
+            AND NOT {superseded_condition("m")}
             ORDER BY f.rank
             LIMIT ?
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
@@ -289,6 +290,7 @@ class VectorRetriever:
                     WHERE 1 = 1
                     {repo_filter}
                     {exclusion}
+                    AND NOT {superseded_condition("m")}
                 )
             ) mv
             JOIN episodic_events m ON m.event_id = mv.event_id

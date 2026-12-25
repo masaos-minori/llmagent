@@ -34,7 +34,11 @@ from agent.memory.retriever import HybridRetriever
 from agent.memory.store import MemoryStore
 from agent.memory.write_ops import (
     increment_recurrence,
+    open_failures,
+    reopen_failure,
+    resolve_failures,
     save_event,
+    superseded_event_ids,
     write_relation,
 )
 
@@ -152,6 +156,7 @@ class MemoryIngestionService:
         existing = self._find_exact_hash_duplicate(event, index)
         if existing is not None:
             increment_recurrence(existing.event_id, db_config=self._db_config)
+            self._apply_lifecycle(existing.event_id, event, repeated=True)
             logger.debug(
                 "memory.exact_hash_dup: event_id=%r is the same content as %r; recurrence incremented",
                 event.event_id,
@@ -161,14 +166,21 @@ class MemoryIngestionService:
         embed_result = await self._fetch_embed_result_tracked(
             event.content, event.event_id
         )
-        await self._persist_event_with_embedding(event, embed_result)
+        superseded = await self._persist_event_with_embedding(event, embed_result)
+        self._apply_lifecycle(event.event_id, event, repeated=False)
+        # A superseded row no longer matches a repeat of its statement.
+        for key in [k for k, v in index.items() if v.event_id in superseded]:
+            del index[key]
         # An older stored candidate keeps precedence, as in the first-match walk.
         index.setdefault((event.event_type, _normalized_hash(event.content)), event)
 
     async def _persist_event_with_embedding(
         self, event: EpisodicEvent, embed_result: EmbeddingResult
-    ) -> None:
-        """Persist one canonical event to SQLite and record its duplicate links."""
+    ) -> set[str]:
+        """Persist one canonical event to SQLite and record its duplicate links.
+
+        Returns the ids of the events the new one supersedes.
+        """
         embedding = embed_result.embedding if embed_result.success else None
         save_event(
             event,
@@ -177,14 +189,45 @@ class MemoryIngestionService:
             db_config=self._db_config,
             capacity=self._capacity,
         )
+        superseded: set[str] = set()
         if embedding is not None:
-            self._link_canonical_duplicates(event, embedding)
+            superseded = self._link_canonical_duplicates(event, embedding)
         logger.info(
             "memory.persist event_id=%r type=%s importance=%.2f",
             event.event_id,
             event.event_type.value,
             event.importance,
         )
+        return superseded
+
+    def _apply_lifecycle(
+        self, event_id: str, event: EpisodicEvent, *, repeated: bool
+    ) -> None:
+        """Apply the state rules of one stored or repeated event.
+
+        A repeated failure is reopened. A resolution resolves the open failure of its
+        session that states the same content, or the only distinct one. A failed write is
+        logged and does not stop ingestion. `event_id` is the stored row.
+        """
+        try:
+            if event.event_type == EventType.FAILURE and repeated:
+                reopen_failure(event_id, db_config=self._db_config)
+            if event.event_type != EventType.RESOLUTION or event.session_id is None:
+                return
+            failures = [
+                (failure_id, _normalized_hash(content))
+                for failure_id, content in open_failures(
+                    self._repo, event.session_id, db_config=self._db_config
+                )
+            ]
+            own = _normalized_hash(event.content)
+            matched = [failure_id for failure_id, key in failures if key == own]
+            if not matched and len({key for _, key in failures}) == 1:
+                matched = [failure_id for failure_id, _ in failures]
+            if matched:
+                resolve_failures(event_id, matched, db_config=self._db_config)
+        except MemoryStorageError as e:
+            logger.warning("episodic lifecycle update failed: %s", e)
 
     def _build_dedup_index(
         self, repository: str
@@ -196,7 +239,14 @@ class MemoryIngestionService:
         linear walk.
         """
         index: dict[tuple[EventType, str], EpisodicEvent] = {}
+        try:
+            superseded = superseded_event_ids(db_config=self._db_config)
+        except MemoryStorageError as e:
+            logger.warning("superseded events could not be read: %s", e)
+            superseded = set()
         for candidate in self._store.iter_events(repository):
+            if candidate.event_id in superseded:
+                continue
             index.setdefault(
                 (candidate.event_type, _normalized_hash(candidate.content)), candidate
             )
@@ -218,7 +268,7 @@ class MemoryIngestionService:
         return index.get((event.event_type, _normalized_hash(event.content)))
 
     def _canonical_neighbor_ids(
-        self, embedding: list[float], event_id: str
+        self, embedding: list[float], event: EpisodicEvent
     ) -> list[str]:
         """Return the near-duplicate neighbor ids below the canonical threshold.
 
@@ -229,25 +279,29 @@ class MemoryIngestionService:
         threshold = self._dedup_policy.threshold
         hits = self._retriever.knn_search(
             embedding,
-            limit=5,
+            # Other types of the same message are at distance 0, so ask for more.
+            limit=20,
             repo=self._repo,
         )
         return [
             hit.event.event_id
             for hit in hits
             # vec0 scores are negative L2 distances, so `-hit.score` is the distance.
-            if hit.event.event_id != event_id and -hit.score < threshold
+            if hit.event.event_id != event.event_id
+            and hit.event.event_type == event.event_type
+            and -hit.score < threshold
         ]
 
     def _link_canonical_duplicates(
         self, event: EpisodicEvent, embedding: list[float]
-    ) -> None:
+    ) -> set[str]:
         """Record one DUPLICATE_OF relation per canonical near-duplicate neighbor.
 
         The event row is persisted before the relation, so both sides of the pair resolve; a relation
         failure is reported through `MemoryStorageError`, which carries the relation kind and pair.
         """
-        for neighbor_id in self._canonical_neighbor_ids(embedding, event.event_id):
+        superseded: set[str] = set()
+        for neighbor_id in self._canonical_neighbor_ids(embedding, event):
             try:
                 write_relation(
                     event.event_id,
@@ -255,8 +309,10 @@ class MemoryIngestionService:
                     RelationType.DUPLICATE_OF,
                     db_config=self._db_config,
                 )
+                superseded.add(neighbor_id)
             except MemoryStorageError as e:
                 logger.warning("episodic_relations insert failed: %s", e)
+        return superseded
 
     async def _fetch_embed_result_tracked(
         self, content: str, identifier: str

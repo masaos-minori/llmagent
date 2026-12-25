@@ -167,12 +167,17 @@ def _insert_event(
     db.commit()
 
 
-def _insert_relation(db: _FakeSQLiteHelper, source_id: str, target_id: str) -> None:
+def _insert_relation(
+    db: _FakeSQLiteHelper,
+    source_id: str,
+    target_id: str,
+    relation_type: str = "evidence_of",
+) -> None:
     """Insert an active relation between two canonical events."""
     db.execute(
         "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type) "
-        "VALUES (?, ?, 'evidence_of')",
-        (source_id, target_id),
+        "VALUES (?, ?, ?)",
+        (source_id, target_id, relation_type),
     )
     db.commit()
 
@@ -331,6 +336,22 @@ class TestRelationProtection:
         # Both participants are protected by the relation rule; only the row with no
         # relation reaches the delete.
         assert select_deletable_events(db, POLICY) == ["unrelated"]
+
+    @pytest.mark.parametrize("relation_type", ["duplicate_of", "resolution_of"])
+    def test_history_relations_do_not_protect_and_leave_no_orphan(
+        self, relation_type: str
+    ) -> None:
+        db = _make_session_db()
+        # The production write connection enforces foreign keys; the cascade needs them.
+        db.execute("PRAGMA foreign_keys=ON")
+        _insert_event(db, "newer", age_days=400)
+        _insert_event(db, "older", age_days=400)
+        _insert_relation(db, "newer", "older", relation_type)
+
+        result = run_retention(db, POLICY)
+
+        assert result.deleted == 2
+        assert db.fetchall("SELECT * FROM episodic_relations") == []
 
     def test_relation_rows_follow_the_canonical_delete(self) -> None:
         db = _make_session_db()

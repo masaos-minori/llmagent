@@ -100,6 +100,11 @@ entries:
   name: row_to_event
   signature: def row_to_event(row) -> EpisodicEvent
   summary: Convert a canonical episodic_events sqlite3.Row or dict to EpisodicEvent.
+- file: scripts/agent/memory/mapper.py
+  kind: function
+  name: superseded_condition
+  signature: def superseded_condition(alias) -> str
+  summary: SQL condition that is true for a row a newer row of the same type duplicates.
 - file: scripts/agent/memory/models.py
   kind: class
   name: EpisodicEvent
@@ -248,6 +253,27 @@ entries:
   name: increment_recurrence
   signature: def increment_recurrence(event_id, *, db_config) -> None
   summary: Increment the recurrence counter of one canonical event.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: superseded_event_ids
+  signature: def superseded_event_ids(*, db_config) -> set[str]
+  summary: Return the ids of the events a newer event of the same type duplicates.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: open_failures
+  signature: def open_failures(repository, session_id, *, db_config) -> list[tuple[str,
+    str]]
+  summary: Return (event_id, content) of the session's unresolved, current failures.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: resolve_failures
+  signature: def resolve_failures(resolution_id, failure_ids, *, db_config) -> None
+  summary: Mark failures resolved and record the `resolution_of` relations, atomically.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: reopen_failure
+  signature: def reopen_failure(event_id, *, db_config) -> None
+  summary: Set a resolved failure back to unresolved, because it happened again.
 generated_by: tools/generate_reference_table.py
 manifest: memory_api
 sources:

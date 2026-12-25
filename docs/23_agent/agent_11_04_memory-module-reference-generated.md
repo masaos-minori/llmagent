@@ -58,6 +58,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 | `scripts/agent/memory/injection.py` | `InjectionPolicy` | `class InjectionPolicy` | Controls how many canonical events are injected per turn. |
 |  | `MemoryInjectionService` | `class MemoryInjectionService` | Injects relevant memory snippets into the LLM context per lifecycle hook. |
 | `scripts/agent/memory/mapper.py` | `row_to_event` | `def row_to_event(row) -> EpisodicEvent` | Convert a canonical episodic_events sqlite3.Row or dict to EpisodicEvent. |
+|  | `superseded_condition` | `def superseded_condition(alias) -> str` | SQL condition that is true for a row a newer row of the same type duplicates. |
 | `scripts/agent/memory/models.py` | `EpisodicEvent` | `class EpisodicEvent` | One canonical Episodic event row as a frozen DTO. |
 |  | `EpisodicHit` | `class EpisodicHit` | One ranked canonical retrieval result: the event DTO and its score. |
 |  | `HistoryMessage` | `class HistoryMessage` | Memory-local representation of one conversation message. |
@@ -87,4 +88,8 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `rebuild_fts_index` | `def rebuild_fts_index(db_config, *, stop) -> EpisodicFtsRebuildResult` | Rebuild `episodic_events_fts` from `episodic_events` in one write transaction. |
 |  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config) -> None` | Record one canonical relation between two events. |
 |  | `increment_recurrence` | `def increment_recurrence(event_id, *, db_config) -> None` | Increment the recurrence counter of one canonical event. |
+|  | `superseded_event_ids` | `def superseded_event_ids(*, db_config) -> set[str]` | Return the ids of the events a newer event of the same type duplicates. |
+|  | `open_failures` | `def open_failures(repository, session_id, *, db_config) -> list[tuple[str, str]]` | Return (event_id, content) of the session's unresolved, current failures. |
+|  | `resolve_failures` | `def resolve_failures(resolution_id, failure_ids, *, db_config) -> None` | Mark failures resolved and record the `resolution_of` relations, atomically. |
+|  | `reopen_failure` | `def reopen_failure(event_id, *, db_config) -> None` | Set a resolved failure back to unresolved, because it happened again. |
 <!-- END AUTO-GENERATED -->

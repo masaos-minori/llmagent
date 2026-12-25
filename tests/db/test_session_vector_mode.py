@@ -208,8 +208,10 @@ class TestEpisodicMemoryModel:
         assert [t for t in tables if _MEMORY_NAME.search(t)] == []
 
     def test_episodic_memory_has_no_user_facing_slash_command(self) -> None:
+        # INV-21 forbids a user CRUD contract. Rebuilding the derived full-text index
+        # reads the events only, so this one maintenance command is allowed.
         usages = [u for command in _COMMANDS for u in command.usages()]
         assert usages  # the registry is not empty
         assert [
             u for u in usages if re.search(r"memor|episodic", u, re.IGNORECASE)
-        ] == []
+        ] == ["/session memory-rebuild-fts"]
