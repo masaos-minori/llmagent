@@ -15,6 +15,7 @@ session_vector_enabled selects the session DDL and the sqlite-vec load for sessi
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -199,21 +200,53 @@ def format_timestamp() -> str:
     return datetime.now(UTC).strftime(_TIMESTAMP_FMT)
 
 
-def resolve_unique_path(path: Path) -> Path:
+def _reserve_candidate(candidate: Path) -> bool:
+    """Atomically claim candidate as an empty 0-byte file; return success.
+
+    The exclusive open (``O_CREAT | O_EXCL``) is the authoritative occupancy
+    test: exactly one process can create a given name, and ``FileExistsError``
+    means another process (or a non-file object) holds it. The ``exists``
+    fast skip only avoids open attempts on clearly occupied names. Any other
+    ``OSError`` propagates: a creation failure is not a name-collision signal.
+    """
+    if candidate.exists():
+        return False
+    try:
+        os.close(os.open(candidate, os.O_CREAT | os.O_EXCL, 0o644))
+    except FileExistsError:
+        return False
+    return True
+
+
+def resolve_unique_path(path: Path, *, is_dir: bool = False) -> Path:
     """Return a collision-free variant of a generated file or directory path.
 
     Second-granularity generated names can collide when two runs land in the
-    same second. A free path is returned unchanged (existing name ordering is
-    untouched); an occupied one gets a counter suffix on the stem
-    (``{stem}_2{suffix}``, ``{stem}_3{suffix}``, ...). The search is capped at
-    10000 candidates; pathological contention raises ``RuntimeError``.
-    Directory creation stays with the caller.
+    same second. A free file candidate is reserved by this call: it is created
+    as an empty 0-byte file before being returned, so no other process can be
+    given the same name. An occupied candidate gets a counter suffix on the
+    stem (``{stem}_2{suffix}``, ``{stem}_3{suffix}``, ...); a reservation lost
+    to a concurrent process continues the search, and a 0-byte file left by a
+    crashed run still occupies its name. The search is capped at 10000
+    candidates; pathological contention raises ``RuntimeError``. With
+    ``is_dir=True`` the resolution stays check-only: the returned directory
+    candidate is not created and directory creation stays with the caller.
     """
-    if not path.exists():
+    if is_dir:
+        if not path.exists():
+            return path
+        for n in range(2, 10002):
+            candidate = path.with_name(f"{path.stem}_{n}{path.suffix}")
+            if not candidate.exists():
+                return candidate
+        raise RuntimeError(
+            f"resolve_unique_path: no free name for {path} within 10000 candidates"
+        )
+    if _reserve_candidate(path):
         return path
     for n in range(2, 10002):
         candidate = path.with_name(f"{path.stem}_{n}{path.suffix}")
-        if not candidate.exists():
+        if _reserve_candidate(candidate):
             return candidate
     raise RuntimeError(
         f"resolve_unique_path: no free name for {path} within 10000 candidates"

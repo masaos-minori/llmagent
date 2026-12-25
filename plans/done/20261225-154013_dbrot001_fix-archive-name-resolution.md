@@ -62,10 +62,10 @@ directory.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/db/config.py` | Modify: `resolve_unique_path` reserves each returned file candidate via exclusive create (`os.open` `O_CREAT \| O_EXCL`), continuing the counter loop on `FileExistsError`; add a keyword-only `is_dir` parameter whose `True` keeps check-only resolution; reword its docstring. | Its exists-then-return allocation lets two processes claim the same name; the fix belongs at the single allocation site all seven call sites share. | `REQ-001`, `REQ-003`; AC-1, AC-4 | `scripts/db/config.py:202-224` `resolve_unique_path` exists loop and cap `RuntimeError`; `scripts/db/rotation.py:54-59` `archive_db_file` `sqlite3.connect(str(dest))` + `src.backup(dst)` replaces existing destination content (host sqlite run confirmed backup over a reserved 0-byte file succeeds) (checked in Step 2, Step 3) | `tests/db/test_db_maintenance.py` | Verified |
-| `scripts/db/recovery_restore.py` | Modify: pass `is_dir=True` at the sidecar quarantine directory candidate in `build_restore_paths`; update the module docstring guarantee sentence to match the reservation behavior. | The directory candidate must stay check-only under the new default; the docstring claims a cross-process guarantee the current code does not implement. | `REQ-002`, `REQ-003`; AC-2, AC-4 | `scripts/db/recovery_restore.py:25-44` `build_restore_paths` (third candidate is a directory), `:86-91` `_quarantine_sidecar_files` lazy `mkdir` before resolving sidecar copies, docstring `:31-33` "Directory creation stays with the caller" (checked in Step 3) | `tests/db/test_db_recovery.py` | Verified |
+| `scripts/db/config.py` | Modify: `resolve_unique_path` reserves each returned file candidate via exclusive create (`os.open` `O_CREAT \| O_EXCL`), continuing the counter loop on `FileExistsError`, keeping `Path.exists()` as a fast-skip pre-check so the cap stays reachable when creation would otherwise succeed; add a keyword-only `is_dir` parameter whose `True` keeps check-only resolution; reword its docstring. | Its exists-then-return allocation lets two processes claim the same name; the fix belongs at the single allocation site all seven call sites share. | `REQ-001`, `REQ-003`; AC-1, AC-3, AC-4 | `scripts/db/config.py:221-253` `resolve_unique_path` (lines updated after implementation); `scripts/db/rotation.py:54-59` `archive_db_file` `sqlite3.connect(str(dest))` + `src.backup(dst)` replaces existing destination content (host sqlite run confirmed backup over a reserved 0-byte file succeeds); the cap pin `tests/db/test_db_maintenance.py:1771-1774` `test_cap_raises_runtime_error` simulates contention by patching `db.config.Path.exists`, which is why the fast-skip pre-check must stay (checked in Step 2, Step 3; re-verified in Step 3a) | `tests/db/test_db_maintenance.py` | Verified |
+| `scripts/db/recovery_restore.py` | Modify: pass `is_dir=True` at the sidecar quarantine directory candidate in `build_restore_paths`; update the `build_restore_paths` docstring guarantee sentence to match the reservation behavior; drop a failed sidecar copy's own fresh reservation in `_quarantine_sidecar_files` so the documented rollback can empty the directory (discovered in code-implementation Step 4). | The directory candidate must stay check-only under the new default; the docstring claims a cross-process guarantee the current code does not implement; the reservation made every copy failure strand an unrecorded stub. | `REQ-002`, `REQ-003`; AC-2, AC-4 | `scripts/db/recovery_restore.py:25-49` `build_restore_paths` (third candidate is a directory), `:94-97` `_quarantine_sidecar_files` lazy `mkdir` before resolving sidecar copies, `build_restore_paths` docstring `:31-36` (updated); rollback pin `tests/db/test_db_recovery.py:884` `test_quarantine_sidecar_files_self_rolls_back_mid_failure` (checked in Step 3; re-verified in Step 3a and code-implementation Step 4) | `tests/db/test_db_recovery.py` | Verified |
 | `tests/db/test_db_maintenance.py` | Modify: update the `TestResolveUniquePath` pins for the reserved-file return and the `is_dir` keyword; add reservation, concurrent-resolution, occupied-directory, and cap tests. | Current pins assert the check-only contract (`test_directory_path_handled_the_same` asserts `not resolved.exists()`); each branch the design adds needs a test that fails before the fix. | `REQ-004`; AC-1, AC-3 | `tests/db/test_db_maintenance.py` `TestResolveUniquePath` defs `test_free_path_returned_unchanged`, `test_collision_gets_counter_suffix`, `test_directory_path_handled_the_same` (checked in Step 3) | itself | Verified |
-| `tests/db/test_db_recovery.py` | Modify: extend the seven `resolve_unique_path` patch stubs to accept the new keyword-only argument. | The stubs `side_effect=lambda p: p` would raise `TypeError` once `build_restore_paths` passes `is_dir=True`. | `REQ-002`; AC-2 | `tests/db/test_db_recovery.py:91`, `:374`, `:453`, `:494`, `:535`, `:576`, `:618` `patch("db.recovery_restore.resolve_unique_path", side_effect=lambda p: p)` (checked in Step 3) | itself | Verified |
+| `tests/db/test_db_recovery.py` | Modify: extend the seven `resolve_unique_path` patch stubs to accept the new keyword-only argument. | The stubs `side_effect=lambda p: p` would raise `TypeError` once `build_restore_paths` passes `is_dir=True`. | `REQ-002`; AC-2 | `tests/db/test_db_recovery.py:92`, `:378`, `:460`, `:504`, `:548`, `:592`, `:637` stubs `side_effect=lambda p, *, is_dir=False: p` after the extension (lines updated after implementation; checked in Step 3) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -152,7 +152,7 @@ Design decisions (narrow `python-design` Step 4 entries):
 | Diff coverage and full suite | CI gate | `rules/toolchain.md` section 7 commands with `--fail-under=90`; filtered full run `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` | diff-cover ≥ 90% on the implementation diff; no new failure against `tools/known_test_failures_baseline.txt` | `20601 passed` filtered full run at plan time; diff-cover reported `No lines with coverage information in this diff` (no code diff yet) |
 
 ## Risks
-- **Risk**: A reserved 0-byte file stays behind when a later creation step (for example a failed backup) raises, occupying the candidate name. → **Mitigation**: partial archives are already the documented left-in-place forensic behavior, and the db operations page's stale `_restored`/`.tmp_` crashed-run backstop sweeps keep working files bounded; reservation changes no retention rule.
+- **Risk**: A reserved 0-byte file stays behind when a later creation step (for example a failed backup) raises, occupying the candidate name. → **Mitigation**: partial archives are already the documented left-in-place forensic behavior, and the db operations page's stale `_restored`/`.tmp_` crashed-run backstop sweeps keep working files bounded; reservation changes no retention rule. In the quarantine rollback path, where the documented contract is self-rollback (records moved back, emptied directory removed), a failed copy now drops its own fresh reservation instead of stranding an unrecorded stub (code-implementation Step 4 finding, recorded in procedure 02's Blocker Log).
 - **Risk**: Ad-hoc test stubs beyond the seven found could raise `TypeError` on the new keyword. → **Mitigation**: the filtered full suite in the Validation plan surfaces any such site before merge.
 - **Risk**: taudit002 edits the same `tests/db/test_db_recovery.py` file concurrently. → **Mitigation**: the touched defs are disjoint; whichever lands first, the other re-runs `tests/db` on top of it (recorded in Assumptions).
 - **Risk**: A future directory call site forgets `is_dir=True` and creates an unintended empty file. → **Mitigation**: the docstring states the contract explicitly, and the added `is_dir` pins in `tests/db/test_db_maintenance.py` pin both modes.
@@ -163,11 +163,11 @@ Design decisions (narrow `python-design` Step 4 entries):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Allocation reservation in `resolve_unique_path` (`scripts/db/config.py`) | Pending | — | — | |
-| 2 | Call-site and guarantee alignment (`scripts/db/recovery_restore.py`) | Pending | — | — | |
-| 3 | Regression and reservation tests (`tests/db/test_db_maintenance.py`) | Pending | — | — | |
-| 4 | Patched stub alignment (`tests/db/test_db_recovery.py`) | Pending | — | — | |
-| 5 | Verification and deployment hand-off (all target files) | Pending | — | — | |
+| 1 | Allocation reservation in `resolve_unique_path` (`scripts/db/config.py`) | Completed | — | 20261225-162823 |  |
+| 2 | Call-site and guarantee alignment (`scripts/db/recovery_restore.py`) | Completed | — | 20261225-162823 |  |
+| 3 | Regression and reservation tests (`tests/db/test_db_maintenance.py`) | Completed | — | 20261225-162823 |  |
+| 4 | Patched stub alignment (`tests/db/test_db_recovery.py`) | Completed | — | 20261225-162823 |  |
+| 5 | Verification and deployment hand-off (all target files) | Completed | 20261225-164500 | 20261225-164500 | Verification complete: tests/db 763 passed; filtered full suite + diff-cover (>=90) Pass; run_validation_gates chain green; pre-fix concurrency test failed deterministically as required. Production deploy hand-off remains an owner decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -177,7 +177,8 @@ Design decisions (narrow `python-design` Step 4 entries):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-160648_01_scripts_db_config.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261225-160648_02_scripts_db_recovery_restore.py.md | 2,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -200,3 +201,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes (docstring updates) | `scripts/db/recovery_restore.py` | 2, 5 | AC-2, AC-4 | `tests/db/test_db_recovery.py` | Explicit in issue |
 | REQ-004 | Testing Expectations | `tests/db/test_db_maintenance.py` | 3, 5 | AC-1, AC-3 | `tests/db/test_db_maintenance.py` | Explicit in issue |
 | REQ-002 | Seven patched stubs in `tests/db/test_db_recovery.py` (Step 3) | `tests/db/test_db_recovery.py` | 4, 5 | AC-2 | `tests/db/test_db_recovery.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-160648 -->

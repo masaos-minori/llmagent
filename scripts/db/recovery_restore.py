@@ -29,8 +29,11 @@ def build_restore_paths(db_path: Path) -> tuple[Path, Path, Path]:
     from a single ``format_timestamp()`` call: ``{stem}_corrupt_{ts}{suffix}``
     and ``{stem}.tmp_{ts}{suffix}`` in the database's directory, and
     ``{stem}_sidecar_quarantine_{ts}`` beside it. Each candidate goes through
-    ``resolve_unique_path``, so a same-second second recovery cannot overwrite
-    the first one's forensic copies. Directory creation stays with the caller.
+    ``resolve_unique_path``: file candidates come back already reserved by the
+    resolver (cross-process safe), so a same-second second recovery cannot
+    overwrite the first one's forensic copies. The quarantine directory
+    candidate is resolved with ``is_dir=True`` (check-only); its creation
+    stays with ``_quarantine_sidecar_files``.
     """
     ts = format_timestamp()
     return (
@@ -40,7 +43,9 @@ def build_restore_paths(db_path: Path) -> tuple[Path, Path, Path]:
         resolve_unique_path(
             db_path.with_name(f"{db_path.stem}.tmp_{ts}{db_path.suffix}")
         ),
-        resolve_unique_path(db_path.parent / f"{db_path.stem}_sidecar_quarantine_{ts}"),
+        resolve_unique_path(
+            db_path.parent / f"{db_path.stem}_sidecar_quarantine_{ts}", is_dir=True
+        ),
     )
 
 
@@ -71,7 +76,9 @@ def _quarantine_sidecar_files(
     ``rag.sqlite`` -> ``rag.sqlite-wal`` / ``rag.sqlite-shm``. Fail-closed: a quarantine copy/unlink failure raises OSError so the caller
     reports a failed recovery instead of proceeding without the sidecar; a failure
     partway through first moves the already-recorded sidecars back (see
-    `_restore_quarantine_sidecars`), so records are never lost mid-quarantine.
+    `_restore_quarantine_sidecars`), so records are never lost mid-quarantine;
+    a copy that fails before its record exists drops its own fresh reservation
+    so the rollback can empty the directory.
 
     The directory is created only when a sidecar actually quarantines, so a
     sidecar-free restore leaves no empty directory behind. Returns the quarantine
@@ -88,7 +95,15 @@ def _quarantine_sidecar_files(
                 quarantine_path = resolve_unique_path(
                     quarantine_dir / f"{db_path.name}{suffix}_corrupt_{ts}"
                 )
-                shutil.copy2(sidecar, quarantine_path)
+                try:
+                    shutil.copy2(sidecar, quarantine_path)
+                except OSError:
+                    # The resolver reserved this candidate; a copy that fails
+                    # before the record exists is not a forensic entry, so
+                    # drop the reservation instead of stranding an unrecorded
+                    # stub that would block the rollback's rmdir.
+                    quarantine_path.unlink(missing_ok=True)
+                    raise
                 sidecar.unlink()
                 records.append((sidecar, quarantine_path))
     except OSError:

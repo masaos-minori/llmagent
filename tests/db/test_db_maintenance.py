@@ -1707,6 +1707,9 @@ class TestResolveUniquePath:
     def test_free_path_returned_unchanged(self, tmp_path: Path) -> None:
         target = tmp_path / "workflow_20261116_000000.sqlite"
         assert resolve_unique_path(target) == target
+        # REQ-001: the returned file candidate is reserved by the call itself.
+        assert target.exists()
+        assert target.stat().st_size == 0
 
     def test_collision_gets_counter_suffix(self, tmp_path: Path) -> None:
         target = tmp_path / "workflow_20261116_000000.json"
@@ -1722,7 +1725,48 @@ class TestResolveUniquePath:
         target.mkdir()
         resolved = resolve_unique_path(target)
         assert resolved == tmp_path / "rag_sidecar_quarantine_20260101_000000_2"
-        assert not resolved.exists()  # creation stays with the caller
+        # REQ-001: in file mode a directory only occupies the base name; the
+        # returned counter candidate is a reserved empty file.
+        assert resolved.is_file()
+        assert resolved.stat().st_size == 0
+
+    def test_is_dir_keeps_check_only_resolution(self, tmp_path: Path) -> None:
+        target = tmp_path / "rag_sidecar_quarantine_20260101_000000"
+        target.mkdir()
+        resolved = resolve_unique_path(target, is_dir=True)
+        assert resolved == tmp_path / "rag_sidecar_quarantine_20260101_000000_2"
+        assert not resolved.exists()  # REQ-002: creation stays with the caller
+        free = tmp_path / "rag_sidecar_quarantine_20260101_000001"
+        assert resolve_unique_path(free, is_dir=True) == free
+        assert not free.exists()
+
+    def test_file_candidate_occupied_by_directory_is_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        base = tmp_path / "workflow_20261116_000000.sqlite"
+        base.mkdir()
+        (tmp_path / "workflow_20261116_000000_2.sqlite").mkdir()
+        resolved = resolve_unique_path(base)
+        assert resolved == tmp_path / "workflow_20261116_000000_3.sqlite"
+        assert resolved.is_file()
+
+    def test_concurrent_resolution_returns_distinct_paths(self, tmp_path: Path) -> None:
+        target = tmp_path / "workflow_20261116_000000.sqlite"
+        barrier = threading.Barrier(2)
+        resolved: list[Path] = []
+
+        def _resolve() -> None:
+            barrier.wait()
+            resolved.append(resolve_unique_path(target))
+
+        threads = [threading.Thread(target=_resolve) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        # REQ-001/REQ-004: exclusive reservation gives each caller a distinct
+        # name; the pre-fix check-then-return code hands both the same path.
+        assert len(set(resolved)) == 2
 
     def test_cap_raises_runtime_error(self, tmp_path: Path) -> None:
         with patch("db.config.Path.exists", return_value=True):
