@@ -308,7 +308,7 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 
 ## Implementation Notes
 
-- `SQLiteHelper` resolves one of three targets (`rag`, `session`, `workflow`) to its configured file path and loads the sqlite-vec extension by default only for `rag` and `session`, never for `workflow`; an explicit `load_vec` overrides the default. `eventbus.sqlite` is not a helper target: the Event Bus service opens it through its own connection (`open_db()` in `scripts/eventbus/db_conn.py`), which loads no extension (INV-08).
+- The `SQLiteHelper` targets, the per-target default of the sqlite-vec load (INV-08), and the `load_vec` override are described in [db_01 section 4](../41_db/db_01_architecture_and_schema-overview-and-config.md#4-db-file-structure-and-sqlitehelper); the EventBus connection opener `open_db()` is recorded in the `eventbus.sqlite` section of [db_08](../41_db/db_08_active_databases.md#eventbussqlite).
 
 ## Known Deviations
 
