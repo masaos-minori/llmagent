@@ -43,7 +43,7 @@ Re-measure the scope, fix the errors with annotations, narrowing and `cast` (typ
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/tools/test_workitem_status_table.py` | Edit: type-only fixes | 11 `arg-type` errors — the densest cluster in the scope | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` (suite run) | Verified |
+| `tests/tools/test_workitem_status_table.py` | Edit: type-only fixes | 11 `arg-type` errors — the densest cluster in the scope | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/tools/test_set_step_status_batch.py` | Edit: type-only fixes | 3 `arg-type` errors | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/tools/test_run_validation_gates.py` | Edit: type-only fixes | 3 errors (`no-any-return` 1, `arg-type` 2); also the companion test of the gate definition this Plan edits | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/tools/test_check_needs_confirmation_inventory.py` | Edit: type-only fixes | 3 `arg-type` errors | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
@@ -124,7 +124,7 @@ No `docs/*.md` behavioral document changes. The rule/skill files that quote the 
 
 ## Design
 - Classification: Path B (19 target files; CI and gate configuration change), the same shape as the tmaudit001 slice and the source Plan testmypy001.
-- Architecture: two independent layers. Layer 1, the 12 test files: fix each reported error at its use site with annotations, narrowing, or `cast`. The code mix is mechanical: 20 `arg-type` (argument shapes at calls into `tools/` CLIs), 6 `no-any-return` (annotate the return of local subprocess/JSON helper functions), 1 `func-returns-value` (use of a `None`-returning call), 1 `attr-defined`, 1 `union-attr` (narrow before attribute access). No malformed `type: ignore` comments exist in this directory (no `syntax` codes, measured at plan time), so suppression cleanup is limited to deleting any `type: ignore` mypy flags as unused. Layer 2, the 4 gate places plus the two scope-quoting files plus `rules/toolchain.md`: append `tests/tools` to the existing path lists in one edit per place, keeping all quoted commands byte-identical (testmypy001 `REQ-002` seven-naming-places parity); the pre-commit hook stays untouched (`.pre-commit-config.yaml:18-24`, checked in Step 2). No `scripts/` or `tools/` production file gains code.
+- Architecture: two independent layers. Layer 1, the 12 test files: fix each reported error at its use site with annotations, narrowing, or `cast`. The code mix is mechanical: 20 `arg-type` (argument shapes at calls into `tools/` CLIs), 6 `no-any-return` (annotate the return of local subprocess/JSON helper functions), 1 `func-returns-value` (use of a `None`-returning call), 1 `attr-defined`, 1 `union-attr` (narrow before attribute access). No malformed `type: ignore` comments exist in this directory (no `syntax` codes, measured at plan time), so suppression cleanup is limited to deleting any `type: ignore` mypy flags as unused. Layer 2, the 4 gate places plus the two scope-quoting files plus `rules/toolchain.md`: append `tests/tools` to the existing path lists in one edit per place, keeping all quoted commands byte-identical (testmypy001 `REQ-002` seven-naming-places parity); the pre-commit hook stays untouched (`pass_filenames` false, `.pre-commit-config.yaml:18-24`, checked in Step 2). No `scripts/` or `tools/` production file gains code.
 - Dependency graph (Step 5): the 12 test files import `tools/` gate modules whose signatures drive the `arg-type` errors (read-only context); `tests/tools/test_run_validation_gates.py` both carries 3 of the errors and consumes `tools/_validation_gate_toolchain.py`, which this Plan edits — its type edits and the gate-path edit must keep its pins passing; `pyproject.toml` `files` feeds the bare command (hook, `check_canonical_*` consumers), and `ci.yml`/`tox.ini`/gate-definition parity is enforced by `tools/run_validation_gates.py drift`; `rules/toolchain.md:26,32` quote the command and the backlog; `rules/coding.md:94` and `skills/python-lint-typecheck/workflow.md:38,43,55,173` quote the scope and must name `tests/tools` (checked in Step 2).
 - Order: fix all 12 files to a clean per-directory mypy run first (Phase 1, descending error count so the 11-error cluster lands first, re-running mypy per file), then extend the seven naming places (Phase 2) — adding the directory to the gate before it is clean would red CI. `tests/tools/test_run_validation_gates.py` is fixed before the gate-definition edit in `tools/_validation_gate_toolchain.py` so the pin consumer is stable when the definition changes.
 - Historical analysis (Step 5): the directory grew 6 tests between the two measurement runs on 2026-12-25 (3942 → 3948) while ungated, continuing the accumulation pattern that motivated the backlog; `tools/fill_affected_areas.py` fills `Churn (30d)`/`Bus Factor` for the target rows. The tmaudit001 slice (`REQ-001`-`REQ-006` set) is the shape precedent frozen earlier in this cycle.
@@ -137,7 +137,7 @@ No `docs/*.md` behavioral document changes. The rule/skill files that quote the 
 
 ## Implementation steps
 1. **Phase 1: Type-only fixes in the 12 test files**
-   - [ ] Re-measure `uv run mypy --no-namespace-packages tests/tools` and reconcile against the Background counts; fix each error in `tests/tools/test_workitem_status_table.py`, `tests/tools/test_set_step_status_batch.py`, `tests/tools/test_run_validation_gates.py`, `tests/tools/test_check_needs_confirmation_inventory.py`, `tests/tools/test_no_compatibility_policy_gate.py`, `tests/tools/test_workitem_status_update.py`, `tests/tools/test_view_workitem.py`, `tests/tools/test_select_cycle_tests.py`, `tests/tools/test_generate_issue_batch.py`, `tests/tools/test_check_procedure_mutations.py`, `tests/tools/test_check_import_cycles.py`, `tests/tools/test_check_docs_quality.py` with annotations, narrowing, or `cast`; delete any `type: ignore` mypy reports as unused (add a justified `# type: ignore[code]  # — reason` only where the type itself cannot be fixed); re-run mypy on each file after editing it (`REQ-001`, `REQ-002`, `REQ-005`)
+   - [ ] Fix each error in `tests/tools/test_workitem_status_table.py`, `tests/tools/test_set_step_status_batch.py`, `tests/tools/test_run_validation_gates.py`, `tests/tools/test_check_needs_confirmation_inventory.py`, `tests/tools/test_no_compatibility_policy_gate.py`, `tests/tools/test_workitem_status_update.py`, `tests/tools/test_view_workitem.py`, `tests/tools/test_select_cycle_tests.py`, `tests/tools/test_generate_issue_batch.py`, `tests/tools/test_check_procedure_mutations.py`, `tests/tools/test_check_import_cycles.py`, `tests/tools/test_check_docs_quality.py` with annotations, after reconciling a fresh `uv run mypy --no-namespace-packages tests/tools` run against the Background counts, narrowing, or `cast`; delete any `type: ignore` mypy reports as unused (add a justified `# type: ignore[code]  # — reason` only where the type itself cannot be fixed); re-run mypy on each file after editing it (`REQ-001`, `REQ-002`, `REQ-005`)
 2. **Phase 2: Gate extension and rule update**
    - [ ] Add `tests/tools` to the mypy scope in the four gate places: `pyproject.toml` `[tool.mypy] files`, `.github/workflows/ci.yml` mypy step, `tox.ini` typecheck env command, and the `mypy` gate definition paths in `tools/_validation_gate_toolchain.py`, keeping the explicit commands identical; update the quoted scope in `rules/coding.md` (`:94`) and `skills/python-lint-typecheck/workflow.md` (`:38,43,55,173`) to match; the pre-commit hook entry stays unchanged (`REQ-003`)
    - [ ] Update `rules/toolchain.md` section 2: drop `tests/tools` from the backlog sentence, record the remaining-slice counts re-measured at implementation time, and extend section 2's quoted command lines with `tests/tools`; then `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` and `uv run python tools/run_validation_gates.py drift` (`REQ-004`)
@@ -181,7 +181,25 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-235519_01_tests_tools_test_workitem_status_table.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_02_tests_tools_test_set_step_status_batch.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_03_tests_tools_test_run_validation_gates.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_04_tests_tools_test_check_needs_confirmation_inventory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_05_tests_tools_test_no_compatibility_policy_gate.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_06_tests_tools_test_workitem_status_update.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_07_tests_tools_test_view_workitem.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_08_tests_tools_test_select_cycle_tests.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_09_tests_tools_test_generate_issue_batch.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_10_tests_tools_test_check_procedure_mutations.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_11_tests_tools_test_check_import_cycles.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_12_tests_tools_test_check_docs_quality.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235519_13_pyproject.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_14_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_15_tox.ini.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_16_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_17_rules_coding.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_18_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235519_19_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -242,3 +260,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Summary and Required Changes (add to the gate, identically); Acceptance Criteria (gate places agree); Background correction to seven naming places | `skills/python-lint-typecheck/workflow.md` | 2 | AC-2 | N/A | Explicit in issue |
 | REQ-004 | Required Changes (update rules/toolchain.md backlog and commands); Documentation Impact | `rules/toolchain.md` | 2, 3 | AC-5 | N/A | Explicit in issue |
 | REQ-006 | Acceptance Criteria (full suite unchanged); Testing Expectations | N/A: verification only, no file row | 3 | AC-4 | pytest tests/tools; full-suite run; run_validation_gates.py | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-235519 -->
