@@ -15,7 +15,7 @@ Low
 Verification update (re-verified in this cycle's Step 2 and the same-cycle backlog re-measurement; corrected numbers supersede the Issue's Problem):
 
 - The Issue's count is stale: `uv run mypy --no-namespace-packages tests/audit_store` now reports 27 errors in 5 files (Issue: 24). Codes now: `arg-type` 17, `syntax` 6, `method-assign` 2, `union-attr` 1, `assignment` 1. Per file: `test_writer_server.py` 9 (Issue said 6), `test_store.py` 9, `test_events.py` 5, `test_maintenance_cli.py` 3, `test_capacity.py` 1 (measured 2026-12-25 at plan time). The file list is unchanged; the growth traces to five `refactor(audit-store)` commits after the Issue's measurement, latest `41f3278e9` (checked in Step 2).
-- The four gate places are as the Issue describes: `pyproject.toml` `[tool.mypy] files` lists 8 entries (`pyproject.toml:131-141`); `.github/workflows/ci.yml:27` and `tox.ini:30` carry identical explicit-path commands; `tools/_validation_gate_toolchain.py:55-60` holds the `mypy` gate definition (checked in Step 2). The pre-commit mypy hook (`.pre-commit-config.yaml:18-24`) runs the bare `uv run mypy --no-namespace-packages --no-incremental`, which reads `files` from `pyproject.toml`, so it needs no edit and inherits the addition (checked in Step 2).
+- The four gate places are as the Issue describes: `pyproject.toml` `[tool.mypy] files` lists 8 entries (`pyproject.toml:131-141`); `.github/workflows/ci.yml:27` and `tox.ini:30` carry identical explicit-path commands; `tools/_validation_gate_toolchain.py:55-60` holds the `mypy` gate definition (checked in Step 2). The pre-commit mypy hook (`.pre-commit-config.yaml:18-24`) runs the bare `uv run mypy --no-namespace-packages --no-incremental` with `pass_filenames` false, which reads `files` from `pyproject.toml`, so it needs no edit and inherits the addition (checked in Step 2).
 - Scope-quoting places beyond the gate: the Issue lists `rules/coding.md` and `skills/python-lint-typecheck/workflow.md` as targets "only if they quote the scope", and they do: `rules/coding.md:94` states the current scope, and `skills/python-lint-typecheck/workflow.md:38,43,55,173` quote the exact command (checked in Step 2). The source Plan testmypy001 (`REQ-002`) established that all seven naming places (the four gate places plus `rules/toolchain.md` and these two) must state the scope identically; this Plan carries that requirement, so the Issue's "four gate places" is corrected to seven naming places throughout.
 - Bare-command baseline: `uv run mypy --no-namespace-packages --no-incremental` currently reports `Success: no issues found in 698 source files`; `tools/run_validation_gates.py drift` reports 55 checkers mapped, hooks in parity (measured 2026-12-25 at plan time).
 - Backlog cross-check for the `rules/toolchain.md` edit: re-measurement of the other backlog directories gives `tests/tools` 29, `tests/integration` 48 (matching the Issue's corrected values), but `tests/mcp_servers` 559 and `tests/agent` 1085 — the Issue's "current values 556 / 1096" are already stale in both directions (checked in Step 2, measured 2026-12-25 at plan time). The Plan's `rules/toolchain.md` edit therefore records the re-measured figures it observed, not the Issue's numbers.
@@ -42,7 +42,7 @@ Re-measure the scope, fix the errors with annotations, narrowing and `cast` (typ
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/audit_store/test_writer_server.py` | Edit: type-only fixes | 9 mypy errors (arg-type 6, syntax 2, union-attr 1) — most of the scope growth | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` (suite run) | Verified |
+| `tests/audit_store/test_writer_server.py` | Edit: type-only fixes | 9 mypy errors (arg-type 6, syntax 2, union-attr 1) — most of the scope growth | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/audit_store/test_store.py` | Edit: type-only fixes | 9 mypy errors (arg-type 4, syntax 3, method-assign 2) | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/audit_store/test_events.py` | Edit: type-only fixes | 5 mypy errors (arg-type 4, syntax 1) | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
 | `tests/audit_store/test_maintenance_cli.py` | Edit: type-only fixes | 3 mypy errors (arg-type 2, assignment 1) | `REQ-001`, `REQ-002`, `REQ-005` / `AC-1`, `AC-3` | measured 2026-12-25 at plan time | `itself` | Verified |
@@ -109,7 +109,7 @@ No `docs/*.md` behavioral document changes. The rule/skill files that quote the 
 
 ## Design
 - Classification: Path B (10 target files; CI and gate configuration change), consistent with the source Plan testmypy001 ("ten files, CI and the pre-commit gate change").
-- Architecture: two independent layers. Layer 1, the 5 test files: fix each reported error at its use site with annotations, narrowing, `cast`, or — for the 6 `Invalid "type: ignore" comment` syntax errors — fixing the underlying type and deleting the malformed comment rather than restyling it, per `rules/coding.md` Suppression governance (fix the type instead wherever possible). Layer 2, the 4 gate places plus the two scope-quoting files plus `rules/toolchain.md`: append `tests/audit_store` to the existing path lists in one edit per place, keeping the explicit-path commands byte-identical to each other and the scope statements of `rules/coding.md:94` and `skills/python-lint-typecheck/workflow.md:38,43,55,173` in step — testmypy001 `REQ-002` made seven naming places the parity set; the pre-commit hook stays untouched because it runs the bare command reading `files` from `pyproject.toml` (`.pre-commit-config.yaml:18-24`, checked in Step 2). No `scripts/` file changes, so production typing APIs are read-only context.
+- Architecture: two independent layers. Layer 1, the 5 test files: fix each reported error at its use site with annotations, narrowing, `cast`, or — for the 6 `Invalid "type: ignore" comment` syntax errors — fixing the underlying type and deleting the malformed comment rather than restyling it, per `rules/coding.md` Suppression governance (fix the type instead wherever possible). Layer 2, the 4 gate places plus the two scope-quoting files plus `rules/toolchain.md`: append `tests/audit_store` to the existing path lists in one edit per place, keeping the explicit-path commands byte-identical to each other and the scope statements of `rules/coding.md:94` and `skills/python-lint-typecheck/workflow.md:38,43,55,173` in step — testmypy001 `REQ-002` made seven naming places the parity set; the pre-commit hook stays untouched because it runs the bare command with `pass_filenames` false, reading `files` from `pyproject.toml` (`.pre-commit-config.yaml:18-24`, checked in Step 2). No `scripts/` file changes, so production typing APIs are read-only context.
 - Dependency graph (Step 5): the 5 test files import `scripts/audit_store` modules (their typed APIs are the source of the `arg-type`/`union-attr` errors); `tools/_validation_gate_toolchain.py`'s mypy gate definition, `ci.yml`, `tox.ini`, and the `pyproject.toml` `files` list must stay mutually identical — the drift checker and `tests/tools/test_run_validation_gates.py` consume the toolchain definition; `rules/tool-gates.md` carries no mypy scope text (grep found no mypy row, checked in Step 5), so it needs no edit; `rules/toolchain.md` section 2 quotes the command and the backlog and must match the gate places after the change; `rules/coding.md:94` and `skills/python-lint-typecheck/workflow.md:38,43,55,173` quote the scope text and command respectively and must name `tests/audit_store` too (checked in Step 2).
 - Order: fix all 5 test files to a clean per-directory mypy run first (Phase 1), then extend the gate (Phase 2) — adding the directory to the gate before it is clean would red CI. Within Phase 1, fix files in descending error count (the Background list order) and re-run mypy on the file after each edit so each fix is confirmed in isolation.
 - Historical analysis (Step 5): `git log -- tests/audit_store` shows five `refactor(audit-store)` commits between the Issue's measurement and this Plan (latest `41f3278e9`), which raised the scope 24 → 27 errors — the backlog grows while ungated, the Plan's core rationale. `tools/fill_affected_areas.py` fills `Churn (30d)`/`Bus Factor` for the target rows.
@@ -122,7 +122,7 @@ No `docs/*.md` behavioral document changes. The rule/skill files that quote the 
 
 ## Implementation steps
 1. **Phase 1: Type-only fixes in the 5 test files**
-   - [ ] Re-measure `uv run mypy --no-namespace-packages tests/audit_store` and reconcile against the Background counts; fix each error in `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_store.py`, `tests/audit_store/test_events.py`, `tests/audit_store/test_maintenance_cli.py`, `tests/audit_store/test_capacity.py` with annotations, narrowing, or `cast`; delete the 6 malformed `type: ignore` comments after fixing their underlying types (add a justified `# type: ignore[code]  # — reason` only where the type itself cannot be fixed); re-run mypy on each file after editing it (`REQ-001`, `REQ-002`, `REQ-005`)
+   - [ ] Fix each error in `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_store.py`, `tests/audit_store/test_events.py`, `tests/audit_store/test_maintenance_cli.py`, `tests/audit_store/test_capacity.py` with annotations, narrowing, or `cast`, after reconciling a fresh `uv run mypy --no-namespace-packages tests/audit_store` run against the Background counts; delete the 6 malformed `type: ignore` comments after fixing their underlying types (add a justified `# type: ignore[code]  # — reason` only where the type itself cannot be fixed); re-run mypy on each file after editing it (`REQ-001`, `REQ-002`, `REQ-005`)
 2. **Phase 2: Gate extension and rule update**
    - [ ] Add `tests/audit_store` to the mypy scope in the four gate places: `pyproject.toml` `[tool.mypy] files`, `.github/workflows/ci.yml` mypy step, `tox.ini` typecheck env command, and the `mypy` gate definition paths in `tools/_validation_gate_toolchain.py`, keeping the explicit commands identical; update the quoted scope in `rules/coding.md` (`:94`) and `skills/python-lint-typecheck/workflow.md` (`:38,43,55,173`) to match; the pre-commit hook entry stays unchanged (`REQ-003`)
    - [ ] Update `rules/toolchain.md` section 2: drop `tests/audit_store 24` from the backlog sentence, record the re-measured counts for the remaining slices, and extend section 2's quoted command lines with `tests/audit_store`; then `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` and `uv run python tools/run_validation_gates.py drift` (`REQ-004`)
@@ -155,8 +155,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 5 test files | Pending | — | — | Phase 1 |
-| 2 | Gate extension and rule update | Pending | — | — | Phase 2 |
+| 1 | Type-only fixes in the 5 test files | In Progress | — | — | Phase 1 |
+| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
 | 3 | Verification runs | Pending | — | — | Phase 3 |
 
 ### Blocker Log
@@ -167,7 +167,18 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-235245_01_tests_audit_store_test_writer_server.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235245_02_tests_audit_store_test_store.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235245_03_tests_audit_store_test_events.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235245_04_tests_audit_store_test_maintenance_cli.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235245_05_tests_audit_store_test_capacity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-235245_06_pyproject.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_07_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_08_tox.ini.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_09_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_10_rules_coding.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_11_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-235245_12_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -208,3 +219,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Summary and Required Changes (add to the gate); Acceptance Criteria (gate parity) | `tools/_validation_gate_toolchain.py` | 2 | AC-2 | `tests/tools/test_run_validation_gates.py` | Explicit in issue |
 | REQ-004 | Required Changes (update rules/toolchain.md backlog and commands) | `rules/toolchain.md` | 2, 3 | AC-5 | N/A | Explicit in issue |
 | REQ-006 | Testing Expectations (suite unchanged; gates green) | N/A: verification only, no file row | 3 | AC-4 | pytest tests/audit_store; full-suite run; run_validation_gates.py | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-235245 -->
