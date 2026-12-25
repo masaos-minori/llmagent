@@ -9,11 +9,14 @@ user_version is stamped at creation only (AC-3, AC-5).
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import sqlite3
 
+import orjson
 import pytest
 from audit_store import ddl as mod
 from audit_store import events as events_mod
+from audit_store.identity import fingerprint_text
 from shared.schema_fingerprint import apply_ddl_in_memory, expected_fingerprint
 
 SIX_TABLES = {
@@ -112,6 +115,17 @@ class TestCanonicalDDL:
         # The shape is written in exactly one place: two builds fingerprint equal.
         assert expected_fingerprint(mod.AUDIT_CANONICAL_DDL) == expected_fingerprint(
             mod.AUDIT_CANONICAL_DDL
+        )
+
+    def test_fingerprint_stamp_hashes_plain_arrays(self) -> None:
+        # The stamp is persisted: the entry type must not change its bytes.
+        fingerprint = expected_fingerprint(mod.AUDIT_CANONICAL_DDL)
+        plain = tuple(tuple(entry) for entry in fingerprint)
+        assert (
+            fingerprint_text(fingerprint)
+            == hashlib.sha256(
+                orjson.dumps(plain, option=orjson.OPT_SORT_KEYS)
+            ).hexdigest()
         )
 
     def test_no_virtual_or_fts_statements(self) -> None:

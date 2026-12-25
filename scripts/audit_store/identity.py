@@ -69,7 +69,7 @@ class StoreIdentity:
 def fingerprint_text(fingerprint: Fingerprint) -> str:
     """Store the fingerprint as text: SHA-256 over its canonical JSON."""
     return hashlib.sha256(
-        orjson.dumps(fingerprint, option=orjson.OPT_SORT_KEYS)
+        orjson.dumps(fingerprint, default=list, option=orjson.OPT_SORT_KEYS)
     ).hexdigest()
 
 

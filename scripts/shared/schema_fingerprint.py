@@ -36,6 +36,7 @@ comparison, so compare through `assert_matches`."""
 import re
 import sqlite3
 from sqlite3 import Connection
+from typing import NamedTuple
 
 _COMMENT_RE = re.compile(r"--[^\n]*")
 _WS_RE = re.compile(r"\s+")
@@ -68,17 +69,32 @@ REFUSAL_MESSAGE = (
     "the current schema."
 )
 
-# An object entry is (name, columns, indexes, constraints, foreign_keys, triggers).
-# A virtual entry keeps its shape slots empty; an FTS5 entry carries the normalized
-# definition text in the second slot instead of columns (REQ-001).
-TableEntry = tuple[
-    str,
-    tuple[object, ...] | str,
-    tuple[object, ...],
-    tuple[str, ...],
-    tuple[tuple[str, ...], ...],
-    tuple[tuple[str, str], ...],
-]
+
+class TableEntry(NamedTuple):
+    """Shape of one table or view.
+
+    A virtual entry keeps its shape slots empty; an FTS5 entry carries the normalized
+    definition text in `columns_or_definition` instead of columns (REQ-001). The slot
+    order is persisted through the audit store's fingerprint hash.
+    """
+
+    name: str
+    columns_or_definition: tuple[object, ...] | str
+    indexes: tuple[object, ...]
+    constraints: tuple[str, ...]
+    foreign_keys: tuple[tuple[str, ...], ...]
+    triggers: tuple[tuple[str, str], ...]
+
+
+# Label used in refusal messages and the entry field it compares
+_COMPARED_PARTS: tuple[tuple[str, str], ...] = (
+    ("columns", "columns_or_definition"),
+    ("indexes", "indexes"),
+    ("table-level constraints", "constraints"),
+    ("foreign keys", "foreign_keys"),
+    ("triggers", "triggers"),
+)
+
 Fingerprint = tuple[TableEntry, ...]
 
 
@@ -230,19 +246,20 @@ def _triggers(conn: Connection, table: str) -> tuple[tuple[str, str], ...]:
 
 
 def _is_name_only(entry: TableEntry) -> bool:
-    """Return True when an entry is a virtual table marker: a name and no shape.
+    """Return True when an entry is compared as a virtual table marker.
 
-    Only a virtual table can have no columns at all, so an entry whose every shape
-    component is empty is unambiguously a virtual marker, not a real table. The
-    definition slot may hold the normalized FTS5 statement, which is the shape
-    compared for an FTS5 entry, so it does not disqualify the marker.
+    The test is that it has no index, constraint, foreign key, or trigger; the
+    `columns_or_definition` slot is not read, so it may hold the normalized FTS5
+    statement, which is the shape compared for an FTS5 entry.
     """
-    return not any(entry[i] for i in range(2, 6))
+    return not (
+        entry.indexes or entry.constraints or entry.foreign_keys or entry.triggers
+    )
 
 
 def _name_only_names(expected: Fingerprint) -> frozenset[str]:
     """Return the names the fingerprint requires by name only (canonical virtual bases)."""
-    return frozenset(str(entry[0]) for entry in expected if _is_name_only(entry))
+    return frozenset(entry.name for entry in expected if _is_name_only(entry))
 
 
 def _drop_shadow_tables(actual: Fingerprint, virtual: frozenset[str]) -> Fingerprint:
@@ -252,7 +269,7 @@ def _drop_shadow_tables(actual: Fingerprint, virtual: frozenset[str]) -> Fingerp
     detail, so they are omitted from the comparison (UNK-01).
     """
     prefixes = tuple(f"{name}_" for name in virtual)
-    return tuple(entry for entry in actual if not str(entry[0]).startswith(prefixes))
+    return tuple(entry for entry in actual if not entry.name.startswith(prefixes))
 
 
 def _virtual_entry(name: str, definition: str = "") -> TableEntry:
@@ -262,7 +279,7 @@ def _virtual_entry(name: str, definition: str = "") -> TableEntry:
     module contributes the name alone, because its shape cannot be read without the
     extension module.
     """
-    return (name, definition, (), (), (), ())
+    return TableEntry(name, definition, (), (), (), ())
 
 
 def apply_ddl_in_memory(canonical_ddl: str) -> Connection:
@@ -306,7 +323,7 @@ def build_fingerprint(conn: Connection) -> Fingerprint:
             entries.append(_virtual_entry(name, _fts5_definition(sql)))
             continue
         entries.append(
-            (
+            TableEntry(
                 name,
                 _columns(conn, name),
                 _indexes(conn, name),
@@ -333,7 +350,7 @@ def expected_fingerprint(canonical_ddl: str) -> Fingerprint:
         conn.close()
     virtual = _strip_virtual_statements(canonical_ddl)[1]
     entries.extend(_virtual_entry(name, definition) for name, definition in virtual)
-    return tuple(sorted(entries, key=lambda entry: str(entry[0])))
+    return tuple(sorted(entries, key=lambda entry: entry.name))
 
 
 def _raise_first_difference(
@@ -346,42 +363,39 @@ def _raise_first_difference(
     never row content.
     """
     virtual = _name_only_names(expected)
-    exp = {str(entry[0]): entry for entry in expected}
-    act = {str(entry[0]): entry for entry in _drop_shadow_tables(actual, virtual)}
-    for name in sorted(set(exp) - set(act)):
+    exp = {entry.name: entry for entry in expected}
+    act = {entry.name: entry for entry in _drop_shadow_tables(actual, virtual)}
+    if missing := set(exp) - set(act):
         raise RuntimeError(
-            f"{label}: missing table '{name}' defined by the canonical schema — "
-            f"{REFUSAL_MESSAGE}"
-        )
-    for name in sorted(set(act) - set(exp)):
-        raise RuntimeError(
-            f"{label}: unexpected table '{name}' not defined by the canonical "
+            f"{label}: missing table '{min(missing)}' defined by the canonical "
             f"schema — {REFUSAL_MESSAGE}"
         )
-    parts = (
-        "columns",
-        "indexes",
-        "table-level constraints",
-        "foreign keys",
-        "triggers",
-    )
+    if unexpected := set(act) - set(exp):
+        raise RuntimeError(
+            f"{label}: unexpected table '{min(unexpected)}' not defined by the "
+            f"canonical schema — {REFUSAL_MESSAGE}"
+        )
     for name, exp_entry in exp.items():
         act_entry = act[name]
         if _is_name_only(exp_entry):
             # A canonical virtual base compares its definition text when it carries
             # one (REQ-001); a name-only marker still compares nothing but its name.
-            if exp_entry[1] and act_entry[1] != exp_entry[1]:
+            expected_shape = exp_entry.columns_or_definition
+            found_shape = act_entry.columns_or_definition
+            if expected_shape and found_shape != expected_shape:
                 raise RuntimeError(
                     f"{label}.{name}: definition differ from the canonical schema — "
-                    f"{REFUSAL_MESSAGE} expected {exp_entry[1]!r}, found {act_entry[1]!r}"
+                    f"{REFUSAL_MESSAGE} expected {expected_shape!r}, found {found_shape!r}"
                 )
             continue  # required by name only: virtual shape and shadows are excluded (UNK-01)
-        for i, part in enumerate(parts, start=1):
-            if exp_entry[i] != act_entry[i]:
+        for part, field in _COMPARED_PARTS:
+            expected_value = getattr(exp_entry, field)
+            found_value = getattr(act_entry, field)
+            if expected_value != found_value:
                 raise RuntimeError(
                     f"{label}.{name}: {part} differ from the canonical schema — "
-                    f"{REFUSAL_MESSAGE} expected {exp_entry[i]!r}, found "
-                    f"{act_entry[i]!r}"
+                    f"{REFUSAL_MESSAGE} expected {expected_value!r}, found "
+                    f"{found_value!r}"
                 )
 
 

@@ -60,3 +60,8 @@ Behaviour-preserving only.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/shared/schema_fingerprint.py`, `tests/shared/test_schema_fingerprint.py`
+
+## Verification (2026-12-25)
+- Confirmed: positional six-element tuple; loops that only raise for the first element.
+- Correction: `audit_store.identity.fingerprint_text` serializes the fingerprint with orjson and persists its hash, so `audit_store/identity.py` is also a target and the slot layout must stay; columns and FTS5 text remain one slot (`columns_or_definition`).
+- Found: `_is_name_only` ignores the columns slot, so a real table with no index, constraint, key, or trigger is treated as name-only. Kept as is; filed as schemagate001.
