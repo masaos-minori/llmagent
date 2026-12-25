@@ -174,9 +174,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Dedup-layer companions + mutation proofs | In Progress | — | — | Phase 1 |
-| 2 | Agent-side companions | In Progress | — | — | Phase 2 |
-| 3 | Github mixin companions & verification runs | In Progress | — | — | Phase 3 |
+| 1 | Dedup-layer companions + mutation proofs | Completed | — | 20261226-040532 | Phase 1 |
+| 2 | Agent-side companions | Completed | — | 20261226-040532 | Phase 2 |
+| 3 | Github mixin companions & verification runs | Completed | — | 20261226-040532 | Phase 3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -186,17 +186,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-233655_01_tests_mcp_servers_test_dedup_gate.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-233655_02_tests_shared_test_mcp_dedup_claim.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-233655_03_tests_agent_commands_test_cmd_config_display.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-233655_04_tests_agent_commands_test_cmd_config_stats.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-233655_05_tests_agent_commands_test_mixin_base.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-233655_06_tests_agent_services_test_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-233655_07_tests_agent_test_tool_call_identity.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-233655_08_tests_mcp_servers_github_test_github_service_file.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-233655_09_tests_mcp_servers_github_test_github_service_issues.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-233655_10_tests_mcp_servers_github_test_github_service_pull_requests.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-233655_11_tests_mcp_servers_github_test_github_service_repository.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-233655_01_tests_mcp_servers_test_dedup_gate.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-233655_02_tests_shared_test_mcp_dedup_claim.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-233655_03_tests_agent_commands_test_cmd_config_display.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-233655_04_tests_agent_commands_test_cmd_config_stats.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-233655_05_tests_agent_commands_test_mixin_base.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-233655_06_tests_agent_services_test_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-233655_07_tests_agent_test_tool_call_identity.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-233655_08_tests_mcp_servers_github_test_github_service_file.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-233655_09_tests_mcp_servers_github_test_github_service_issues.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-233655_10_tests_mcp_servers_github_test_github_service_pull_requests.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-233655_11_tests_mcp_servers_github_test_github_service_repository.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
