@@ -77,7 +77,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `tests/eventbus/test_admin_topics_authorization.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Passing before the change (CI state of HEAD) |
+| `tests/eventbus/test_admin_topics_authorization.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: A check is reordered or weakened. → **Mitigation**: Only the block after the generation comparison changes.

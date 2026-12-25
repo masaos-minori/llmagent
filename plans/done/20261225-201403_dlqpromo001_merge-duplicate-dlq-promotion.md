@@ -77,7 +77,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `scripts/eventbus/dlq.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Passing before the change (CI state of HEAD) |
+| `scripts/eventbus/dlq.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: The transaction boundary changes. → **Mitigation**: The helper keeps the same statements in the same order; the existing crash and race tests pass unchanged.

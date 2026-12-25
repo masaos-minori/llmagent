@@ -85,7 +85,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `scripts/eventbus/delivery_repo.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Passing before the change (CI state of HEAD) |
+| `scripts/eventbus/delivery_repo.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: A literal is mistyped. → **Mitigation**: The SQL strings passed to SQLite are compared before and after by extracting them from the syntax tree.

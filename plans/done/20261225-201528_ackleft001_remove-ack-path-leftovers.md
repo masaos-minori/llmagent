@@ -77,7 +77,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `scripts/eventbus/ack_route.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Passing before the change (CI state of HEAD) |
+| `scripts/eventbus/ack_route.py` | Unit | `uv run pytest tests/eventbus -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: A module-level import creates a cycle or bypasses a test patch. → **Mitigation**: `dlq` and `delivery_repo` import no route module; the subscribe route calls through the module object.

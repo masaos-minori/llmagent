@@ -77,7 +77,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `scripts/rag/ingestion/crawl_persister.py` | Unit | `uv run pytest tests/rag -q` | pass | Passing before the change (CI state of HEAD) |
+| `scripts/rag/ingestion/crawl_persister.py` | Unit | `uv run pytest tests/rag -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: A test that replaces `crawl_persister.datetime` stops covering `fetched_at`. → **Mitigation**: It asserts only the filename prefix, which still uses the module `datetime`.

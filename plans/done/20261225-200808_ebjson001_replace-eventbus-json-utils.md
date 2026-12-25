@@ -136,7 +136,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| `scripts/eventbus/ack_route.py` | Unit | `uv run pytest tests/eventbus tests/shared -q` | pass | Passing before the change (CI state of HEAD) |
+| `scripts/eventbus/ack_route.py` | Unit | `uv run pytest tests/eventbus tests/shared -q` | pass | Not run at plan time; run after the change |
 
 ## Risks
 - **Risk**: Output differs for some value. → **Mitigation**: Compare both implementations over sample values before deleting the module.
