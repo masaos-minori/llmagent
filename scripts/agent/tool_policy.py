@@ -399,32 +399,63 @@ def _iter_path_candidates(argv: list[str]) -> list[str]:
     return candidates
 
 
-def _check_positional_args(
+def _is_protected(cfg: AgentConfig, raw: str, resolved: Path) -> bool:
+    """Return True when the written or the resolved path is under a protected path."""
+    return any(
+        raw.startswith(p)
+        or str(resolved).startswith(p)
+        or resolved.is_relative_to(Path(p).resolve())
+        for p in cfg.approval.approval_protected_paths
+    )
+
+
+def _resolve_confined(cfg: AgentConfig, raw: str, base: Path) -> Path | None:
+    """Resolve `raw` against `base`; None unless it is confined and unprotected.
+
+    An empty `allowed_root` confines nothing, so it is None too (fail closed).
+    """
+    if not cfg.approval.allowed_root:
+        return None
+    try:
+        resolved = (base / raw).resolve()
+        if _is_protected(cfg, raw, resolved):
+            return None
+        if not resolved.is_relative_to(Path(cfg.approval.allowed_root).resolve()):
+            return None
+    except ValueError, OSError:
+        return None
+    return resolved
+
+
+def _effective_cwd(cfg: AgentConfig, raw: object) -> Path | None:
+    """Return the request working directory when auto-approval can rely on it.
+
+    The server resolves an omitted `cwd` to its own `default_cwd` and a relative one
+    against its own process directory; the Agent knows neither, so both are None.
+    """
+    if not isinstance(raw, str) or not os.path.isabs(raw):
+        return None
+    resolved = _resolve_confined(cfg, raw, Path(raw))
+    if resolved is None or not resolved.is_dir():
+        return None
+    return resolved
+
+
+def _check_paths(
     cfg: AgentConfig,
     argv: list[str],
-    base: RiskLevel,
+    raw_cwd: object,
 ) -> RiskLevel | None:
-    """Route positional and flag-value args through protected-path and allowed-root checks."""
-    if base == RiskLevel.HIGH:
-        return None
-    # bare tokens and --flag=value values are path candidates
-    positional = _iter_path_candidates(argv)
-    if not positional:
-        return None
-    for pos in positional:
-        # Check protected paths
-        if any(pos.startswith(p) for p in cfg.approval.approval_protected_paths):
-            return RiskLevel.HIGH
-        # Check allowed_root
-        if not cfg.approval.allowed_root:
-            # Empty allowed_root: a path candidate cannot be confined (fail closed).
-            return RiskLevel.HIGH
-        root = Path(cfg.approval.allowed_root).resolve()
-        try:
-            resolved = Path(pos).resolve()
-        except ValueError, OSError:
-            return RiskLevel.HIGH
-        if not resolved.is_relative_to(root):
+    """Return HIGH unless the working directory and every path candidate are confined.
+
+    Candidates are bare tokens and --flag=value values, resolved against the request
+    `cwd`. The directory is checked even without a candidate (`find` alone reads it).
+    """
+    cwd = _effective_cwd(cfg, raw_cwd)
+    if cwd is None:
+        return RiskLevel.HIGH
+    for candidate in _iter_path_candidates(argv):
+        if _resolve_confined(cfg, candidate, cwd) is None:
             return RiskLevel.HIGH
     return None
 
@@ -485,12 +516,12 @@ def _escalate_for_path(
     keys = _resolve_path_keys(cfg, tool_name, registry)
     if keys is None:
         return RiskLevel.HIGH
-    protected = cfg.approval.approval_protected_paths
     try:
         for val in _iter_path_arg_values(args, keys):
-            if any(val.startswith(p) for p in protected):
+            if _is_protected(cfg, val, Path(val).resolve()):
                 return RiskLevel.HIGH
-    except _NotInspectablePathValueError:
+    except ValueError, OSError:
+        # _NotInspectablePathValueError is a ValueError: fail closed.
         return RiskLevel.HIGH
     return None
 
@@ -546,8 +577,8 @@ def _shell_run_risk(cfg: AgentConfig, args: dict[str, Any]) -> RiskLevel:
     if match := _match_executable_identity(
         argv, cfg.approval.approval_shell_safe_prefixes
     ):
-        # route positional args through path/argument checks
-        if escalated := _check_positional_args(cfg, argv, match):
+        # route the working directory and path candidates through the path checks
+        if escalated := _check_paths(cfg, argv, args.get("cwd")):
             return escalated
         # one normalized executable name gates both the prefix match
         # (basename-matched in _match_executable_identity) and this rule lookup

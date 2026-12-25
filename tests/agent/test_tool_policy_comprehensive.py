@@ -9,6 +9,8 @@ exist, and the static reference sets only report drift.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -220,12 +222,20 @@ class TestSpecialCaseRisk:
 
     def test_shell_run_safe_prefix_returns_none(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls", "pwd"])
-        assert _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]}) == "none"
+        assert (
+            _special_case_risk(
+                cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
+            )
+            == "none"
+        )
 
     def test_shell_run_unsafe_command_returns_high(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls", "pwd"])
         assert (
-            _special_case_risk(cfg, "shell_run", {"argv": ["rm", "-rf", "/"]}) == "high"
+            _special_case_risk(
+                cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["rm", "-rf", "/"]}
+            )
+            == "high"
         )
 
     def test_no_special_cases_returns_none(self) -> None:
@@ -517,46 +527,62 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
 
     def test_single_word_prefix_matches_basename(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        assert _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]}) == "none"
+        assert (
+            _special_case_risk(
+                cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
+            )
+            == "none"
+        )
 
     def test_full_path_basename_matching(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         assert (
-            _special_case_risk(cfg, "shell_run", {"argv": ["/bin/ls", "-la"]}) == "none"
+            _special_case_risk(
+                cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["/bin/ls", "-la"]}
+            )
+            == "none"
         )
 
     def test_prefix_collision_cat_vs_category_dump_secrets(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["category_dump_secrets"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "/etc/passwd"]}
+        )
         assert result == "high"
 
     def test_multi_word_prefix_does_not_match_shorter_command(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["git", "log", "--oneline"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["git", "log", "--oneline"]}
         )
         assert result == "none"
 
     def test_multi_word_prefix_mismatch_git_log_vs_git_pull(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["git", "pull", "origin", "main"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["git", "pull", "origin", "main"]},
         )
         assert result == "high"
 
     def test_multi_word_prefix_exact_token_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["git", "log"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["git", "log"]}
+        )
         assert result == "none"
 
     def test_empty_prefix_list_returns_high(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=[])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
+        )
         assert result == "high"
 
     def test_non_list_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": 123})
+        result = _special_case_risk(cfg, "shell_run", {"cwd": os.getcwd(), "argv": 123})
         assert result == "high"
 
     def test_absent_vector_fails_closed(self) -> None:
@@ -566,7 +592,7 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
 
     def test_empty_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": []})
+        result = _special_case_risk(cfg, "shell_run", {"cwd": os.getcwd(), "argv": []})
         assert result == "high"
 
     # --- REQ-002: metacharacter fail-closed ---
@@ -574,91 +600,111 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
     def test_semicolon_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls;", "rm", "-rf", "/"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls;", "rm", "-rf", "/"]}
         )
         assert result == "high"
 
     def test_ampersand_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "&", "cat", "/etc/passwd"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", "&", "cat", "/etc/passwd"]},
         )
         assert result == "high"
 
     def test_pipe_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "|", "grep", "foo"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "|", "grep", "foo"]}
         )
         assert result == "high"
 
     def test_double_ampersand_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "&&", "cat", "/etc/passwd"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", "&&", "cat", "/etc/passwd"]},
         )
         assert result == "high"
 
     def test_double_pipe_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "||", "cat", "/etc/passwd"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", "||", "cat", "/etc/passwd"]},
         )
         assert result == "high"
 
     def test_backtick_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "`whoami`"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "`whoami`"]}
+        )
         assert result == "high"
 
     def test_subshell_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "$(cat", "/etc/passwd)"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", "$(cat", "/etc/passwd)"]},
         )
         assert result == "high"
 
     def test_process_substitution_less_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "<(cat", "/etc/passwd)"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", "<(cat", "/etc/passwd)"]},
         )
         assert result == "high"
 
     def test_process_substitution_greater_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", ">(cat", "/etc/passwd)"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["ls", ">(cat", "/etc/passwd)"]},
         )
         assert result == "high"
 
     def test_redirection_greater_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", ">", "/tmp/out"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", ">", "/tmp/out"]}
+        )
         assert result == "high"
 
     def test_redirection_less_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", "<", "/etc/passwd"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "<", "/etc/passwd"]}
         )
         assert result == "high"
 
     def test_double_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["ls", ">>", "/tmp/out"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", ">>", "/tmp/out"]}
         )
         assert result == "high"
 
     def test_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "<<", "EOF"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "<<", "EOF"]}
+        )
         assert result == "high"
 
     def test_newline_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls\nrm", "-rf", "/"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls\nrm", "-rf", "/"]}
+        )
         assert result == "high"
 
     # --- REQ-003: positional arg routing ---
@@ -668,7 +714,9 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             approval_shell_safe_prefixes=["cat"],
             approval_protected_paths=["/etc/shadow"],
         )
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "/etc/shadow"]}
+        )
         assert result == "high"
 
     def test_positional_arg_outside_allowed_root_escalates(self) -> None:
@@ -676,22 +724,28 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             approval_shell_safe_prefixes=["cat"],
             allowed_root="/tmp",
         )
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "/etc/passwd"]}
+        )
         assert result == "high"
 
-    def test_positional_arg_inside_allowed_root_passes(self) -> None:
+    def test_positional_arg_inside_allowed_root_passes(self, tmp_path: Path) -> None:
         cfg = _cfg(
             approval_shell_safe_prefixes=["cat"],
-            allowed_root="/tmp",
+            allowed_root=str(tmp_path),
         )
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["cat", "/tmp/file.txt"]}
+            cfg,
+            "shell_run",
+            {"cwd": str(tmp_path), "argv": ["cat", str(tmp_path / "file.txt")]},
         )
         assert result == "none"
 
     def test_flag_only_no_positional_routing_needed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
+        )
         assert result == "none"
 
     def test_positional_arg_value_error_in_resolve_escalates(self) -> None:
@@ -700,7 +754,9 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             allowed_root="/tmp",
         )
         # Null byte in path should trigger ValueError during Path.resolve()
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "\x00invalid"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "\x00invalid"]}
+        )
         assert result == "high"
 
     # --- REQ-004: unsafe flag denylist ---
@@ -708,55 +764,69 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
     def test_find_exec_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["find", ".", "-exec", "rm", "{}", "\\;"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["find", ".", "-exec", "rm", "{}", "\\;"]},
         )
         assert result == "high"
 
     def test_find_delete_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["find", ".", "-delete"]}
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["find", ".", "-delete"]}
         )
         assert result == "high"
 
     def test_find_ok_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["find", ".", "-ok", "rm", "{}", "\\;"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["find", ".", "-ok", "rm", "{}", "\\;"]},
         )
         assert result == "high"
 
     def test_grep_recursive_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["grep", "-r", "pattern", "."]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["grep", "-r", "pattern", "."]},
         )
         assert result == "high"
 
     def test_grep_recursive_uppercase_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["grep", "-R", "pattern", "."]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["grep", "-R", "pattern", "."]},
         )
         assert result == "high"
 
     def test_find_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["find", ".", "-name", "*.txt"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["find", ".", "-name", "*.txt"]},
         )
         assert result == "none"
 
     def test_grep_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
         result = _special_case_risk(
-            cfg, "shell_run", {"argv": ["grep", "pattern", "file.txt"]}
+            cfg,
+            "shell_run",
+            {"cwd": os.getcwd(), "argv": ["grep", "pattern", "file.txt"]},
         )
         assert result == "none"
 
     def test_cat_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "file.txt"]})
+        result = _special_case_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "file.txt"]}
+        )
         assert result == "none"
 
 
@@ -768,7 +838,9 @@ class TestMetacharacterRejectionComprehensive:
     def test_dollar_paren_metacharacter_rejected(self) -> None:
         """REQ-005: $(...) must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$'$(rm -rf /)'"]})
+        result = classify_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "$'$(rm -rf /)'"]}
+        )
         assert result == "high"
 
 
@@ -779,17 +851,21 @@ class TestPathArgumentConstraintsComprehensive:
             approval_shell_safe_prefixes=["cat"],
             approval_protected_paths=["/etc/"],
         )
-        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
+        result = classify_risk(
+            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "/etc/shadow"]}
+        )
         assert result == "high"
 
-    def test_cat_within_allowed_root_passes(self) -> None:
+    def test_cat_within_allowed_root_passes(self, tmp_path: Path) -> None:
         """REQ-003: cat within allowed_root must pass path checks."""
         cfg = _cfg(
             approval_shell_safe_prefixes=["cat"],
-            allowed_root="/home/user",
+            allowed_root=str(tmp_path),
         )
         result = classify_risk(
-            cfg, "shell_run", {"argv": ["cat", "/home/user/file.txt"]}
+            cfg,
+            "shell_run",
+            {"cwd": str(tmp_path), "argv": ["cat", str(tmp_path / "file.txt")]},
         )
         assert result == "none"
 

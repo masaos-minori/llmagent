@@ -7,6 +7,7 @@ Covers _classify_risk(), _build_preview(), and _classify_operation_type().
 
 from __future__ import annotations
 
+import os
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -194,7 +195,7 @@ class TestClassifyRisk:
             _classify_risk(
                 cfg,
                 "shell_run",
-                {"argv": ["rm", "-rf", "/tmp/test"]},
+                {"cwd": os.getcwd(), "argv": ["rm", "-rf", "/tmp/test"]},
                 make_producer_registry(),
             )
             == "high"
@@ -206,7 +207,7 @@ class TestClassifyRisk:
             _classify_risk(
                 cfg,
                 "shell_run",
-                {"argv": ["ls", "-la", "/tmp"]},
+                {"cwd": os.getcwd(), "argv": ["ls", "-la", "/tmp"]},
                 make_producer_registry(),
             )
             == "none"
@@ -217,7 +218,7 @@ class TestClassifyRisk:
             _classify_risk(
                 _make_cfg(),
                 "shell_run",
-                {"argv": ["git", "log", "--oneline", "-5"]},
+                {"cwd": os.getcwd(), "argv": ["git", "log", "--oneline", "-5"]},
                 make_producer_registry(),
             )
             == "high"
@@ -229,7 +230,7 @@ class TestClassifyRisk:
             _classify_risk(
                 cfg,
                 "shell_run",
-                {"argv": ["git", "log", "--oneline", "-5"]},
+                {"cwd": os.getcwd(), "argv": ["git", "log", "--oneline", "-5"]},
                 make_producer_registry(),
             )
             == "none"
@@ -302,8 +303,16 @@ class TestClassifyRisk:
         reg = make_producer_registry()
         assert _classify_risk(cfg, "write_file", {}, reg) == "none"
         assert _classify_risk(cfg, "delete_file", {}, reg) == "medium"
-        assert _classify_risk(cfg, "shell_run", {"argv": ["ls"]}, reg) == "none"
-        assert _classify_risk(cfg, "shell_run", {"argv": ["ls;", "rm"]}, reg) == "high"
+        assert (
+            _classify_risk(cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls"]}, reg)
+            == "none"
+        )
+        assert (
+            _classify_risk(
+                cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls;", "rm"]}, reg
+            )
+            == "high"
+        )
 
     def test_file_path_arg_key_also_escalates(self) -> None:
         # delete_file declares its path-kind key; a protected value escalates.
@@ -409,7 +418,9 @@ class TestBuildPreview:
         assert "→" in preview
 
     def test_shell_run_shows_the_vector(self) -> None:
-        preview = _build_preview("shell_run", {"argv": ["ls", "-la"]})
+        preview = _build_preview(
+            "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
+        )
         assert "ls -la" in preview
 
     def test_github_shows_owner_repo(self) -> None:

@@ -83,13 +83,15 @@ If base risk is anything other than `none`, the following are evaluated before e
 
 **Safe-shape rule** (deny by default, `agent/tool_policy.py`): `ls`, `cat`, `echo`, and `pwd` accept any flag; `grep` and `find` accept only listed flags (no recursive `grep`, no `grep -f`, no `find` action that runs a program, deletes, writes a file, or follows links); `git` accepts only `log`, `status`, `show`, `diff`, and list-only `branch` (a branch name argument needs `--list`), each with listed flags. A non-empty `env` argument, or an `argv[0]` path outside `/bin`, `/usr/bin`, and `/usr/local/bin`, is also `high`.
 
+**Working directory and paths**: auto-approval is decided from the request `cwd`. It must be an absolute path to an existing directory inside `allowed_root` and outside `approval_protected_paths`; an omitted or relative `cwd` is `high`, because the Agent does not know the server's `default_cwd`. Path candidates are resolved against `cwd`, symbolic links included, and each must pass the same two checks. Under the shipped `config/agent.toml`, `/opt/` is protected and `allowed_root` is `/opt/llm`, so every `shell_run` call prompts.
+
 **`git` is not auto-approved by default**: neither `config/agent.toml` nor the code default lists it, because the rule inspects the command line only and `git` runs programs named in the repository's own git configuration (`diff.external`, textconv, clean filters, `core.fsmonitor`, pager, signature verification). Every `git` command therefore prompts. A deployment that adds `git` to `approval_shell_safe_prefixes` opts in to the `git` safe shapes above and accepts that risk.
 
 ### Risk Escalation
 
 After special case risk determination, the following are further evaluated as escalations:
 
-- Path is included in `approval_protected_paths` → Escalate to `high`
+- Path, as written or resolved, is included in `approval_protected_paths` → Escalate to `high`
 - GitHub branch is in `approval_high_risk_branches` → Escalate to `high`
 
 **Protected-path scope**: escalation only ever sees paths inside `allowed_root` — a path outside the jail is rejected by `check_allowed_root()` at the pre-check stage, before risk classification runs (`_decide_approval()`, `agent/tool_approval.py`). Because a tier-derived base of `none` returns before escalation, escalation applies only to tools whose declared tier maps to `medium` or above. The checked arguments are the tool's declared path-kind scope keys, so a tool that declares no path-kind key is not path-escalated: under the shipped declarations `delete_file`, `delete_directory` and the git write tools (`repo_path`) resolve to `high` on a protected path in-jail, while `index_paths` and `refresh_index` resolve no path-kind key and stay `medium` on the same path. A protected path outside the jail never reaches the prompt: the two mechanisms stay distinct — the jail denies, the escalation prompts.
