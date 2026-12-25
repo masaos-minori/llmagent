@@ -8,7 +8,6 @@ CommandRegistry and Orchestrator are not services: ComponentInitializer
 
 Lifecycle classes live in agent/lifecycle_router.py:
   _ServerLifecycleRouter — coordinator (state tracking, cooldown, shutdown guard)
-  _SubprocessLifecycleManager — subprocess collaborator (start/restart/shutdown)
 Only the router implements LifecycleManagerProtocol.
 """
 

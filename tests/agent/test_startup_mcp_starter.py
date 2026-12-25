@@ -449,7 +449,7 @@ def _real_router_ctx(failures):
         state=LifecycleState.RUNNING,
     )
     fake_http_mgr._records["srv"] = record
-    router._subprocess_mgr._http_mgr = fake_http_mgr
+    router._http_mgr = fake_http_mgr
 
     state = {"n": 0}
 

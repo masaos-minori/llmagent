@@ -20,7 +20,6 @@ agent/config_builders.py	missing separator
 agent/config_dataclasses.py	missing separator
 agent/context.py	empty description
 agent/conversation_state_manager.py	missing separator
-agent/factory.py	empty description
 agent/history.py	missing separator
 agent/http_lifecycle.py	missing separator
 agent/http_lifecycle_command_validator.py	missing separator

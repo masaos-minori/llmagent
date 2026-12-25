@@ -1,8 +1,7 @@
-"""scripts/agent/lifecycle_router.py — MCP server lifecycle routing and subprocess delegation.
+"""scripts/agent/lifecycle_router.py — MCP server lifecycle routing.
 
 Coordinating layer between the tool executor and agent/http_lifecycle.py:
   _ServerLifecycleRouter: coordinator (state tracking, cooldown, shutdown guard)
-  _SubprocessLifecycleManager: subprocess collaborator (start/restart/shutdown)
 Only the router implements LifecycleManagerProtocol.
 """
 
@@ -63,80 +62,10 @@ class StartSuppressedError(RuntimeError):
     """Raised when a start is refused because the lifecycle router is shutting down."""
 
 
-class _SubprocessLifecycleManager:
-    """Subprocess collaborator of ``_ServerLifecycleRouter``.
-
-    Handles HTTP subprocess start/restart/shutdown/verify operations on
-    ``HttpServerLifecycleManager``. It is not a ``LifecycleManagerProtocol``
-    implementation: ``ensure_ready``, cooldown, suppression, and state recording
-    live only on the router.
-    """
-
-    def __init__(
-        self,
-        server_configs: dict[str, McpServerConfig],
-        *,
-        process_terminator: ProcessTerminator | None = None,
-    ) -> None:
-        """Initialize the subprocess lifecycle manager.
-
-        The terminator is injected by the factory so the configured
-        ``shutdown_termination_confirm_seconds`` reaches the post-SIGKILL confirm
-        window; ``None`` keeps the terminator's own module default.
-        """
-        self._server_configs = server_configs
-        self._http_mgr = HttpServerLifecycleManager(
-            process_terminator=process_terminator
-        )
-
-    async def shutdown_all(
-        self, *, budget: ShutdownBudget | None = None
-    ) -> list[tuple[str, TerminationOutcome]]:
-        """Shut down all managed HTTP subprocess servers within the budget."""
-        return await self._http_mgr.shutdown_all(budget=budget)
-
-    async def restart(self, server_key: str) -> None:
-        """Restart one HTTP subprocess MCP server; the router pre-checks startup_mode."""
-        cfg = self._server_configs.get(server_key)
-        if cfg is None:
-            return
-        await self._http_mgr.restart(server_key, cfg)
-
-    async def start_http_subprocess(
-        self,
-        server_key: str,
-        cfg: McpServerConfig,
-        shutdown_event: asyncio.Event | None = None,
-    ) -> subprocess.Popen[bytes] | None:
-        """Start a single HTTP subprocess MCP server; returns the Popen object or None."""
-        await self._http_mgr.start(server_key, cfg, shutdown_event=shutdown_event)
-        record = next(
-            (rec for key, rec in self._http_mgr.iter_records() if key == server_key),
-            None,
-        )
-        return record.process if record is not None else None
-
-    def cleanup_server_resources(self, server_key: str) -> str:
-        """Clean up resources for a removed MCP server. Delegates to HttpServerLifecycleManager."""
-        return self._http_mgr.cleanup_server_resources(server_key)
-
-    def verify_running(self, server_key: str) -> bool:
-        """Return whether the HTTP subprocess server is running; delegates to HttpServerLifecycleManager."""
-        return self._http_mgr.verify_running(server_key)
-
-    async def verify_running_async(self, server_key: str, cfg: McpServerConfig) -> bool:
-        """Async /health liveness check for a server; delegates to HttpServerLifecycleManager."""
-        return await self._http_mgr.verify_running_async(server_key, cfg)
-
-    def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
-        """Return ProcessInfoSnapshot for a managed subprocess server, or None; delegates."""
-        return self._http_mgr.get_process_info(server_key)
-
-
 class _ServerLifecycleRouter:
     """Coordinator for HTTP MCP server lifecycle management.
 
-    Delegates subprocess operations to _SubprocessLifecycleManager while
+    Delegates subprocess operations to HttpServerLifecycleManager while
     adding:
     - Shutdown guard (_shutting_down): prevents start/restart after shutdown begins.
     - LifecycleState tracking (_states): provides get_transport_state() with real values.
@@ -149,10 +78,15 @@ class _ServerLifecycleRouter:
         *,
         process_terminator: ProcessTerminator | None = None,
     ) -> None:
-        """Initialize the lifecycle router with MCP server configurations."""
+        """Initialize the lifecycle router with MCP server configurations.
+
+        The terminator is injected by the factory so the configured
+        ``shutdown_termination_confirm_seconds`` reaches the post-SIGKILL confirm
+        window; ``None`` keeps the terminator's own module default.
+        """
         self._server_configs = server_configs
-        self._subprocess_mgr = _SubprocessLifecycleManager(
-            server_configs, process_terminator=process_terminator
+        self._http_mgr = HttpServerLifecycleManager(
+            process_terminator=process_terminator
         )
         self._shutting_down: bool = False
         self._states: dict[str, LifecycleState] = {}
@@ -255,26 +189,24 @@ class _ServerLifecycleRouter:
             raise ServerCooldownError(
                 f"MCP server {server_key!r} is restarting. Try again in {max(0, remaining):.0f}s"
             )
-        os_alive = self._subprocess_mgr.verify_running(server_key)
+        os_alive = self._http_mgr.verify_running(server_key)
         if not os_alive:
             _logger.info(
                 "Lifecycle: %r not running; starting via ensure_ready", server_key
             )
             await self._run_lifecycle_transition(
                 server_key,
-                lambda: self._subprocess_mgr.start_http_subprocess(server_key, cfg),
+                lambda: self._start_subprocess(server_key, cfg),
             )
         else:
-            app_healthy = await self._subprocess_mgr.verify_running_async(
-                server_key, cfg
-            )
+            app_healthy = await self._http_mgr.verify_running_async(server_key, cfg)
             if not app_healthy:
                 _logger.warning(
                     "Lifecycle: %r OS-alive but app-unhealthy; restarting", server_key
                 )
                 await self._run_lifecycle_transition(
                     server_key,
-                    lambda: self._subprocess_mgr.restart(server_key),
+                    lambda: self._http_mgr.restart(server_key, cfg),
                 )
 
     async def shutdown_all(
@@ -290,7 +222,7 @@ class _ServerLifecycleRouter:
         for key in self._server_configs:
             if self._states.get(key) is LifecycleState.RUNNING:
                 self._set_state(key, LifecycleState.STOPPING)
-        unconfirmed = await self._subprocess_mgr.shutdown_all(budget=budget)
+        unconfirmed = await self._http_mgr.shutdown_all(budget=budget)
         outcomes = dict(unconfirmed)
         for key in self._server_configs:
             target = _shutdown_state_for_outcome(outcomes.get(key))
@@ -300,6 +232,20 @@ class _ServerLifecycleRouter:
                 continue
             self._set_state(key, target)
         return unconfirmed
+
+    async def _start_subprocess(
+        self,
+        server_key: str,
+        cfg: McpServerConfig,
+        shutdown_event: asyncio.Event | None = None,
+    ) -> subprocess.Popen[bytes] | None:
+        """Start the subprocess and return the Popen the manager recorded, or None."""
+        await self._http_mgr.start(server_key, cfg, shutdown_event=shutdown_event)
+        record = next(
+            (rec for key, rec in self._http_mgr.iter_records() if key == server_key),
+            None,
+        )
+        return record.process if record is not None else None
 
     async def start_http_subprocess(
         self,
@@ -321,7 +267,7 @@ class _ServerLifecycleRouter:
 
         async def _start() -> None:
             nonlocal captured
-            captured = await self._subprocess_mgr.start_http_subprocess(
+            captured = await self._start_subprocess(
                 server_key, cfg, shutdown_event=shutdown_event
             )
 
@@ -347,7 +293,7 @@ class _ServerLifecycleRouter:
         if self._in_cooldown(server_key):
             return
         await self._run_lifecycle_transition(
-            server_key, lambda: self._subprocess_mgr.restart(server_key)
+            server_key, lambda: self._http_mgr.restart(server_key, cfg)
         )
 
     def get_transport_state(self, server_key: str) -> LifecycleState:
@@ -356,8 +302,8 @@ class _ServerLifecycleRouter:
 
     def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
         """Return ProcessInfoSnapshot for a managed subprocess server, or None."""
-        return self._subprocess_mgr.get_process_info(server_key)
+        return self._http_mgr.get_process_info(server_key)
 
     def cleanup_server_resources(self, server_key: str) -> str:
         """Clean up resources for a removed MCP server. Delegates to HttpServerLifecycleManager."""
-        return self._subprocess_mgr.cleanup_server_resources(server_key)
+        return self._http_mgr.cleanup_server_resources(server_key)

@@ -22,6 +22,7 @@ from agent.factory import (
     build_agent_context,
     init_tracer,
 )
+from agent.http_lifecycle import HttpServerLifecycleManager
 from agent.http_lifecycle_errors import EnsureSuppressedError, RestartSuppressedError
 from agent.http_lifecycle_process_terminator import ProcessTerminator
 from agent.lifecycle import LifecycleState
@@ -30,7 +31,6 @@ from agent.lifecycle_router import (
     StartSuppressedError,
     _logger,
     _ServerLifecycleRouter,
-    _SubprocessLifecycleManager,
 )
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.shutdown_budget import ShutdownBudget
@@ -102,7 +102,7 @@ _FACTORY_PATCHES = [
     "agent.factory.LLMClient",
     "agent.factory.ToolExecutor",
     "agent.factory._ServerLifecycleRouter",
-    "agent.lifecycle_router._SubprocessLifecycleManager",
+    "agent.lifecycle_router.HttpServerLifecycleManager",
     "agent.factory.HistoryManager",
     "agent.factory.build_tracer",
 ]
@@ -357,7 +357,7 @@ class TestInitTracer:
 
 def _make_router(
     server_key: str = "srv",
-) -> tuple[_ServerLifecycleRouter, _SubprocessLifecycleManager]:
+) -> tuple[_ServerLifecycleRouter, AsyncMock]:
     cfg = McpServerConfig(
         transport=TransportType.HTTP,
         url="http://localhost:9999",
@@ -365,20 +365,17 @@ def _make_router(
         startup_mode=StartupMode.SUBPROCESS,
         cmd=["echo", "hi"],
     )
-    subprocess_mgr = _SubprocessLifecycleManager(
-        server_configs={server_key: cfg},
-    )
     router = _ServerLifecycleRouter(
         server_configs={server_key: cfg},
     )
-    router._subprocess_mgr = subprocess_mgr
-    subprocess_mgr._http_mgr = AsyncMock()
-    subprocess_mgr._http_mgr._records = {}
-    subprocess_mgr._http_mgr.iter_records = MagicMock(
-        side_effect=lambda: iter(subprocess_mgr._http_mgr._records.items())
+    http_mgr = AsyncMock()
+    http_mgr._records = {}
+    http_mgr.iter_records = MagicMock(
+        side_effect=lambda: iter(http_mgr._records.items())
     )
-    subprocess_mgr._http_mgr.shutdown_all = AsyncMock(return_value=[])
-    return router, subprocess_mgr
+    http_mgr.shutdown_all = AsyncMock(return_value=[])
+    router._http_mgr = http_mgr
+    return router, http_mgr
 
 
 class TestShutdownGuard:
@@ -388,7 +385,7 @@ class TestShutdownGuard:
         await router.shutdown_all()
         with pytest.raises(RestartSuppressedError):
             await router.restart("srv")
-        router._subprocess_mgr._http_mgr.restart.assert_not_called()
+        router._http_mgr.restart.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_shutdown_guard_blocks_ensure_ready(self) -> None:
@@ -396,7 +393,7 @@ class TestShutdownGuard:
         await router.shutdown_all()
         with pytest.raises(EnsureSuppressedError):
             await router.ensure_ready("srv")
-        router._subprocess_mgr._http_mgr.start.assert_not_called()
+        router._http_mgr.start.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_repeated_shutdown_all_is_idempotent(self) -> None:
@@ -442,7 +439,7 @@ def _make_router_with_mock_mgr(
     mock_mgr.iter_records = MagicMock(
         side_effect=lambda: iter(mock_mgr._records.items())
     )
-    router._subprocess_mgr._http_mgr = mock_mgr
+    router._http_mgr = mock_mgr
     return router, mock_mgr
 
 
@@ -456,7 +453,7 @@ class TestLifecycleShutdownSurfaceAcceptsBudget:
 
     @pytest.mark.parametrize(
         "lifecycle_class",
-        [_ServerLifecycleRouter, _SubprocessLifecycleManager, LifecycleManagerProtocol],
+        [_ServerLifecycleRouter, HttpServerLifecycleManager, LifecycleManagerProtocol],
     )
     def test_shutdown_all_declares_an_optional_budget(
         self, lifecycle_class: Any
@@ -468,14 +465,14 @@ class TestLifecycleShutdownSurfaceAcceptsBudget:
     @pytest.mark.asyncio
     async def test_assembled_router_forwards_the_budget_it_is_given(self) -> None:
         """Acceptance only: the behavior behind it is covered by the lifecycle tests."""
-        router, subprocess_mgr = _make_router()
-        subprocess_mgr._http_mgr.shutdown_all.return_value = []
+        router, http_mgr = _make_router()
+        http_mgr.shutdown_all.return_value = []
         budget = ShutdownBudget(total_seconds=15.0)
         budget.arm()
 
         unconfirmed = await router.shutdown_all(budget=budget)
 
-        subprocess_mgr._http_mgr.shutdown_all.assert_awaited_once_with(budget=budget)
+        http_mgr.shutdown_all.assert_awaited_once_with(budget=budget)
         assert unconfirmed == []
 
 
@@ -483,7 +480,7 @@ class TestTerminatorConfirmWindowWiring:
     """REQ-002: the configured confirm window reaches the process terminator.
 
     The factory is the only place that reads AgentConfig, so it injects the
-    terminator; the router and the manager keep their own defaults when none is given.
+    terminator; the router and the terminator keep their own defaults when none is given.
     """
 
     def test_router_forwards_an_injected_terminator_to_the_manager(self) -> None:
@@ -491,18 +488,18 @@ class TestTerminatorConfirmWindowWiring:
         router = _ServerLifecycleRouter(
             server_configs={}, process_terminator=terminator
         )
-        assert router._subprocess_mgr._http_mgr._process_terminator is terminator
+        assert router._http_mgr._process_terminator is terminator
 
     def test_router_without_an_injection_keeps_the_terminator_default(self) -> None:
         router = _ServerLifecycleRouter(server_configs={})
-        manager_terminator = router._subprocess_mgr._http_mgr._process_terminator
+        manager_terminator = router._http_mgr._process_terminator
         assert manager_terminator._kill_confirm_timeout_sec == 2.0
 
     def test_build_tool_executor_injects_the_configured_confirm_window(self) -> None:
         ctx = _make_ctx()
         ctx.cfg.shutdown_termination_confirm_seconds = 7.5
         _, lifecycle, _ = _build_tool_executor(ctx, MagicMock())
-        terminator = lifecycle._subprocess_mgr._http_mgr._process_terminator
+        terminator = lifecycle._http_mgr._process_terminator
         assert terminator._kill_confirm_timeout_sec == 7.5
 
 
@@ -557,9 +554,7 @@ class TestLifecycleStateTracking:
     @pytest.mark.asyncio
     async def test_state_failed_when_start_raises(self) -> None:
         router, _ = _make_router()
-        router._subprocess_mgr._http_mgr.start.side_effect = RuntimeError(
-            "startup error"
-        )
+        router._http_mgr.start.side_effect = RuntimeError("startup error")
         cfg = router._server_configs["srv"]
         with pytest.raises(RuntimeError):
             await router.start_http_subprocess("srv", cfg)
@@ -593,7 +588,7 @@ class TestLifecycleStateTracking:
         ) -> None:
             states_during_start.append(router.get_transport_state(server_key))
 
-        router._subprocess_mgr._http_mgr.start.side_effect = capture_state_start
+        router._http_mgr.start.side_effect = capture_state_start
         cfg = router._server_configs["srv"]
 
         await router.start_http_subprocess("srv", cfg)
@@ -675,23 +670,23 @@ class TestRouterPostShutdownGuards:
 
     @pytest.mark.asyncio
     async def test_start_http_subprocess_raises_after_shutdown_all(self) -> None:
-        router, subprocess_mgr = _make_router()
+        router, http_mgr = _make_router()
         await router.shutdown_all()
         cfg = router._server_configs["srv"]
 
         with pytest.raises(StartSuppressedError):
             await router.start_http_subprocess("srv", cfg)
 
-        subprocess_mgr._http_mgr.start.assert_not_called()
+        http_mgr.start.assert_not_called()
 
 
 class TestRouterCleanupDelegation:
-    """cleanup_server_resources() delegates through the subprocess manager."""
+    """cleanup_server_resources() delegates to the HTTP manager."""
 
     def test_cleanup_server_resources_delegates_to_http_manager(self) -> None:
-        router, subprocess_mgr = _make_router()
+        router, http_mgr = _make_router()
         cleanup = MagicMock(return_value="cleaned srv")
-        subprocess_mgr._http_mgr.cleanup_server_resources = cleanup
+        http_mgr.cleanup_server_resources = cleanup
 
         assert router.cleanup_server_resources("srv") == "cleaned srv"
         cleanup.assert_called_once_with("srv")
