@@ -77,7 +77,7 @@ Unassigned, a person (`[Name]`), Team, or Repository owner.
 
 ### First Found and Related Values
 
-`First Found` names the activity that surfaced the issue (for example, a documentation review); it is not a date. `Related` is `None` or a comma-separated list of Known Issue IDs and repository-relative document paths.
+`First Found` names the activity that surfaced the issue (for example, a documentation review); it is not a date. `Related` is `None` or a comma-separated list of Known Issue IDs, Needs Confirmation IDs, and repository-relative file paths, with no explanatory text.
 
 ### Area Values
 
@@ -103,12 +103,12 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrchk020 mandatoriness registry posture re-verification
 - **Target:** `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` (RAG derived-index classification, approved 2026-12-04), `registry/component_mandatoriness.yaml`
+- **Related:** `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md`, `registry/component_mandatoriness.yaml`
 - **Summary:** All 10 registry entries carry `failure_category: safety-integrity`, while ADR-004 Decision Group 2 item 7 lists unavailability of an MCP server among availability failures; whether the field should follow item 7 has no recorded decision.
 - **Current Description:** ADR-004 Decision Group 7 records the repository owner instruction of 2026-11-10 (option B) that every registry component is classified `required`, and the registry rationale cites it; item 10's criteria decide only a non-mandatory classification (item 12 forbids assuming one). The `failure_category` values were not part of that instruction.
 - **Observed Implementation:** every server is classified `required` with `startup_consequence: abort_startup` and `failure_category: safety-integrity`; the startup outcome is abort either way (item 8), so the field affects classification wording, not behavior. Item 7's own classification of RAG derived-index results was approved on 2026-12-04 (ADR-004 Approval Record).
 - **Impact:** the category of an MCP server's unavailability may be read two ways (safety/integrity versus availability) with no recorded decision; no startup behavior depends on it.
-- **Recommended Action:** the maintainer states whether `failure_category` stays uniform `safety-integrity` or follows ADR-004 Group 2 item 7 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md:76`); recorded pending that decision, no value changes here and no approval is written.
+- **Recommended Action:** the maintainer states whether `failure_category` stays uniform `safety-integrity` or follows ADR-004 Group 2 item 7 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md`); recorded pending that decision, no value changes here and no approval is written.
 - **Resolution Target:** maintainer decision on `failure_category` recorded in the registry via an approved change
 
 #### MCP-004
@@ -119,13 +119,13 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Severity:** Low
 - **Area:** MCP
 - **Type:** design-gap
-- **Source:** the former header note in `registry/component_mandatoriness.yaml` (line 6, "Authority/placement reconciliation pending adrauth001 (U-1)")
+- **Source:** the former header note in `registry/component_mandatoriness.yaml` ("Authority/placement reconciliation pending adrauth001 (U-1)")
 - **Owner:** Repository owner
 - **First Found:** adrchk020 mandatoriness registry posture re-verification
 - **Target:** `docs/00_governance/governance_01_documentation-policy.md`
 - **Related:** MCP-003, `config/documentation_canonical_sources.toml`
 - **Summary:** The registry is registered under claim type `security-policy` in `config/documentation_canonical_sources.toml`, while the governance_01 `security-policy` row names only Accepted security ADRs as its canonical source kind; the choice of how to reconcile them has no recorded decision.
-- **Current Description:** the registry home is fixed by ADR-004 item 13 and `config/documentation_canonical_sources.toml:66-71` registers `registry/component_mandatoriness.yaml` as the source for `mcp.component-mandatoriness`.
+- **Current Description:** the registry home is fixed by ADR-004 item 13 and `config/documentation_canonical_sources.toml` registers `registry/component_mandatoriness.yaml` as the source for `mcp.component-mandatoriness`.
 - **Observed Implementation:** the governance_01 `### Resolution Matrix` is a table by claim type with no owner column and no per-decision-target rows, so no owner list exists to approve; `tools/check_canonical_source_registry.py` accepts the current registration.
 - **Impact:** the registry's authority is described differently by the canonical-source registry and the policy matrix; no checker or runtime behavior depends on the difference.
 - **Recommended Action:** the maintainer chooses between naming the registry in the governance_01 `security-policy` canonical source kind and changing the registry's `claim_type` in `config/documentation_canonical_sources.toml`; recorded pending that decision, no approval is written here.
@@ -143,7 +143,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24)
+- **Related:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 - **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. State-aware Episodic Memory retention (Decision Details 23 and 24, INV-21) is implemented and tested. What this item keeps open is the memory-model scope of INV-21.
 - **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model. Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion. Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record, and the memory cutover commit `34e285b12` implements the decision that record covers.
 - **Observed Implementation:** The four layers are historical record. `scripts/db/schema_sql.py` declares no memory table; its session group is the session, message, diagnostics, and Episodic tables. `scripts/agent/memory/` holds none of the JSONL, import, pin, rebuild, or count modules. `config/agent.toml` defines none of the historical memory keys. `/memory` is not in `_COMMANDS`, and `scripts/db/` defines no age-based memory delete, so age alone does not authorize deletion. The `session` `vec0` enablement switch is implemented by `DbConfig.session_vector_enabled` and pinned by `tests/db/test_session_vector_mode.py`. `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency; `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
@@ -163,7 +163,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
+- **Related:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`, NC-013, NC-014
 - **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value (NC-013) and the retention execution cadence (NC-014) remain undecided.
 - **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-013; whether a scheduled retention cadence is required is not decided and is tracked by NC-014.
 - **Observed Implementation:** The five keys exist in `config/agent.toml` and the Memory configuration dataclass, with registry entries and validators in `scripts/agent/services/config_field_registry.py` and `scripts/agent/services/config_validators.py`; `tests/agent/_config_test_defaults.py` pins the approved values and `tests/agent/test_config_dataclasses.py` asserts them.
