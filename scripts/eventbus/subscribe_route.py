@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from shared.json_utils import dumps as json_dumps
 
+from eventbus import delivery_repo
 from eventbus.auth import (
     Principal,
     Role,
@@ -113,11 +114,9 @@ async def _resolve_after_seq(
 
     def _read_start_inputs() -> tuple[int, int]:
         """Read the resume position (0 when not applicable) and the replay floor."""
-        from eventbus.delivery_repo import get_resume_position
-
         resume = 0
         if consumer_id and since_seq == 0:
-            resume = get_resume_position(db, consumer_id)
+            resume = delivery_repo.get_resume_position(db, consumer_id)
         return resume, get_earliest_available_seq(db)
 
     resume_position, floor = await run_with_db_lock(_read_start_inputs)

@@ -16,7 +16,6 @@ from eventbus.auth import (
     authorize_consumer_access,
     require_role,
 )
-from eventbus.config import EventBusConfig
 from eventbus.delivery_repo import ack_event_for_consumer
 from eventbus.delivery_repo import nack_event as _nack_event
 from eventbus.dlq import is_promotable, promote_single
@@ -61,12 +60,11 @@ async def authorize_event_pair(
 
 async def _do_ack(
     db: sqlite3.Connection,
-    cfg: EventBusConfig,
     event_id: str,
     consumer_id: str,  # Required — no default
     *,
     request: Request,
-    _principal: Principal | None = None,  # injected by the route dependency
+    principal: Principal,
 ) -> dict[str, Any]:
     """Common ack logic backing the registered POST /events/{event_id}/ack route."""
     if not event_id:
@@ -78,18 +76,11 @@ async def _do_ack(
             status_code=400, detail="consumer_id is required for consumer ACK"
         )
 
-    await authorize_event_pair(request, db, _principal, event_id, consumer_id)
+    await authorize_event_pair(request, db, principal, event_id, consumer_id)
 
     def _ack_and_offset() -> tuple[bool, bool, int | None]:
-        """Acknowledge an event atomically (delivery + offset in one transaction).
-
-        ack_event_for_consumer() requires a non-empty consumer_id (it tracks
-        a per-consumer offset). The consumer-less ack_event() path has been
-        removed — all consumer-scoped operations must be attributable.
-        """
-        now = now_iso()
-        found, newly_acked, seq = ack_event_for_consumer(db, event_id, consumer_id, now)
-        return (found, newly_acked, seq)
+        """Acknowledge an event atomically (delivery + offset in one transaction)."""
+        return ack_event_for_consumer(db, event_id, consumer_id, now_iso())
 
     found, newly_acked, seq = await run_with_db_lock(_ack_and_offset)
     # Check found first: ack_event_for_consumer()'s INSERT OR IGNORE into
@@ -133,9 +124,8 @@ async def ack_event(
 ) -> dict[str, Any]:
     """Acknowledge an event as successfully processed by a consumer."""
     db = get_db(request)
-    cfg = get_config(request)
     return await _do_ack(
-        db, cfg, event_id, consumer_id, request=request, _principal=_principal
+        db, event_id, consumer_id, request=request, principal=_principal
     )
 
 
