@@ -178,22 +178,7 @@ def probe_check(outcome: ProbeOutcome) -> SecurityCheckResult:
         f"rate limit {outcome.rate_limit}; "
         f"dispatch {outcome.dispatch_permission}"
     )
-    return _check("server.credential_probe", status, reason, message)
-
-
-def _check(
-    check_id: str,
-    status: SecurityCheckStatus,
-    reason_code: str,
-    message: str,
-) -> SecurityCheckResult:
-    """One posture check result carrying the shared default versions."""
-    return SecurityCheckResult(
-        check_id=check_id,
-        status=status,
-        reason_code=reason_code,
-        message=message,
-    )
+    return SecurityCheckResult("server.credential_probe", status, reason, message)
 
 
 def _invalid_workflow_patterns(workflow_allowlist: Sequence[str]) -> list[str]:
@@ -236,8 +221,10 @@ def _allowlist_check(
 ) -> SecurityCheckResult:
     """OK when the allowlist has entries, FAILED when it is empty."""
     if entries:
-        return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
-    return _check(
+        return SecurityCheckResult(
+            check_id, SecurityCheckStatus.OK, REASON_OK, ok_message
+        )
+    return SecurityCheckResult(
         check_id, SecurityCheckStatus.FAILED, REASON_ALLOWLIST_EMPTY, empty_message
     )
 
@@ -248,7 +235,7 @@ def _workflow_pattern_check(
     """Reject configured workflow patterns that carry a rejected form."""
     check_id = "server.workflow_pattern_valid"
     if not workflow_allowlist:
-        return _check(
+        return SecurityCheckResult(
             check_id,
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
@@ -256,13 +243,13 @@ def _workflow_pattern_check(
         )
     invalid = _invalid_workflow_patterns(workflow_allowlist)
     if invalid:
-        return _check(
+        return SecurityCheckResult(
             check_id,
             SecurityCheckStatus.FAILED,
             REASON_CONFIG_INVALID,
             f"workflow_allowlist contains {len(invalid)} entry with a rejected form",
         )
-    return _check(
+    return SecurityCheckResult(
         check_id,
         SecurityCheckStatus.OK,
         REASON_OK,
@@ -285,7 +272,7 @@ def _backend_check(backend: CiBackend | None) -> SecurityCheckResult:
         REASON_DEPENDENCY_UNREACHABLE: "the injected backend reports itself unavailable",
         REASON_NOT_APPLICABLE: "the injected backend exposes no availability probe",
     }[reason]
-    return _check("server.backend_available", status, reason, message)
+    return SecurityCheckResult("server.backend_available", status, reason, message)
 
 
 def _credential_check(effective_credential: str) -> SecurityCheckResult:
@@ -297,13 +284,13 @@ def _credential_check(effective_credential: str) -> SecurityCheckResult:
     the bind gate closed (REQ-002).
     """
     if effective_credential:
-        return _check(
+        return SecurityCheckResult(
             "server.github_credential",
             SecurityCheckStatus.OK,
             REASON_OK,
             "an effective credential is available for the write-capable start",
         )
-    return _check(
+    return SecurityCheckResult(
         "server.github_credential",
         SecurityCheckStatus.FAILED,
         REASON_AUTH_TOKEN_MISSING,

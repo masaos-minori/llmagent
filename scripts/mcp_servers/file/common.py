@@ -228,21 +228,6 @@ def emit_file_audit_event(
         count_and_report(str(exc), action)
 
 
-def _check(
-    check_id: str,
-    status: SecurityCheckStatus,
-    reason_code: str,
-    message: str,
-) -> SecurityCheckResult:
-    """One posture check result carrying the shared default versions."""
-    return SecurityCheckResult(
-        check_id=check_id,
-        status=status,
-        reason_code=reason_code,
-        message=message,
-    )
-
-
 def validate_file_security_base(
     allowed_dirs: Sequence[str],
 ) -> list[SecurityCheckResult]:
@@ -260,14 +245,14 @@ def validate_file_security_base(
     Messages report counts and state only: allowed directory paths are sensitive paths.
     """
     if allowed_dirs:
-        configured_check = _check(
+        configured_check = SecurityCheckResult(
             "server.allowed_dirs_configured",
             SecurityCheckStatus.OK,
             REASON_OK,
             "configured allowed_dirs is non-empty",
         )
     else:
-        configured_check = _check(
+        configured_check = SecurityCheckResult(
             "server.allowed_dirs_configured",
             SecurityCheckStatus.FAILED,
             REASON_ALLOWLIST_EMPTY,
@@ -276,21 +261,21 @@ def validate_file_security_base(
 
     invalid = [entry for entry in allowed_dirs if not entry or not Path(entry).is_dir()]
     if not allowed_dirs:
-        exist_check = _check(
+        exist_check = SecurityCheckResult(
             "server.allowed_dirs_exist",
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
             "no allowed_dirs entry is configured to check",
         )
     elif invalid:
-        exist_check = _check(
+        exist_check = SecurityCheckResult(
             "server.allowed_dirs_exist",
             SecurityCheckStatus.FAILED,
             REASON_ALLOWED_DIR_INVALID,
             f"{len(invalid)} of {len(allowed_dirs)} allowed_dirs entries are not directories",
         )
     else:
-        exist_check = _check(
+        exist_check = SecurityCheckResult(
             "server.allowed_dirs_exist",
             SecurityCheckStatus.OK,
             REASON_OK,

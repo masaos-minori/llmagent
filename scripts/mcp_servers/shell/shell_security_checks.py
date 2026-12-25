@@ -77,21 +77,6 @@ def _sandbox_backend_message(backend: str, reason_code: str) -> str:
     return f"{_SANDBOX_BACKEND_MESSAGES[reason_code]} (backend={backend!r})"
 
 
-def _check(
-    check_id: str,
-    status: SecurityCheckStatus,
-    reason_code: str,
-    message: str,
-) -> SecurityCheckResult:
-    """One posture check result carrying the shared default versions."""
-    return SecurityCheckResult(
-        check_id=check_id,
-        status=status,
-        reason_code=reason_code,
-        message=message,
-    )
-
-
 # Check ids emitted by the startup flow. The same literals are declared in
 # `scripts/shared/security/posture_contract.py`, so the posture and the validator read one contract.
 CHECK_ID_PATH_COMPOSITION = "server.path_composition"
@@ -145,7 +130,7 @@ def validate_shell_security(
     limits_error = _resource_limits_error()
 
     results: list[SecurityCheckResult] = [
-        _check(
+        SecurityCheckResult(
             "server.sandbox_backend",
             SecurityCheckStatus.OK if backend_supported else SecurityCheckStatus.FAILED,
             REASON_OK if backend_supported else REASON_SANDBOX_BACKEND_UNSUPPORTED,
@@ -154,7 +139,7 @@ def validate_shell_security(
             else _sandbox_backend_message(backend, REASON_SANDBOX_BACKEND_UNSUPPORTED),
         ),
         _sandbox_binary_check(backend, reason_code),
-        _check(
+        SecurityCheckResult(
             "server.command_allowlist",
             SecurityCheckStatus.OK if command_allowlist else SecurityCheckStatus.FAILED,
             REASON_OK if command_allowlist else REASON_ALLOWLIST_EMPTY,
@@ -162,7 +147,7 @@ def validate_shell_security(
             if command_allowlist
             else "command allowlist is empty",
         ),
-        _check(
+        SecurityCheckResult(
             "server.resource_limits",
             SecurityCheckStatus.OK
             if limits_error is None
@@ -189,7 +174,7 @@ def validate_shell_security(
 def _path_composition_check(shell_path: str) -> SecurityCheckResult:
     """server.path_composition: the child `PATH` comes only from the server search path."""
     valid = bool(shell_path) and all(entry for entry in shell_path.split(":"))
-    return _check(
+    return SecurityCheckResult(
         CHECK_ID_PATH_COMPOSITION,
         SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
         REASON_OK if valid else REASON_PATH_OUT_OF_BOUNDARY,
@@ -202,7 +187,7 @@ def _path_composition_check(shell_path: str) -> SecurityCheckResult:
 def _cwd_policy_check(cwd_allowed_dirs: Collection[str]) -> SecurityCheckResult:
     """server.cwd_policy: a validated CWD is required, so the policy must name one boundary."""
     valid = bool(cwd_allowed_dirs)
-    return _check(
+    return SecurityCheckResult(
         CHECK_ID_CWD_POLICY,
         SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
         REASON_OK if valid else REASON_CWD_NOT_VALIDATED,
@@ -222,7 +207,7 @@ def _contract_coverage_check(
     names one.
     """
     missing = [entry for entry in command_allowlist if entry not in contract_entries]
-    return _check(
+    return SecurityCheckResult(
         CHECK_ID_ALLOWLIST_CONTRACT,
         SecurityCheckStatus.OK if not missing else SecurityCheckStatus.FAILED,
         REASON_OK if not missing else REASON_CONTRACT_ENTRY_MISSING,
@@ -245,7 +230,7 @@ def _execution_identity_check(execution_user: str) -> SecurityCheckResult:
         valid = False
         reason_code = error.code or REASON_IDENTITY_NOT_APPLIED
         message = str(error)
-    return _check(
+    return SecurityCheckResult(
         CHECK_ID_EXECUTION_IDENTITY,
         SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
         reason_code,
@@ -294,7 +279,7 @@ def _contract_state_check(backend: str) -> SecurityCheckResult:
         and bool(REQUIRED_OPTIONS)
         and all(option in CONTRACT_ARGS for option in REQUIRED_OPTIONS)
     )
-    return _check(
+    return SecurityCheckResult(
         CHECK_ID_SANDBOX_CONTRACT,
         SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
         REASON_OK if valid else REASON_CONTRACT_VERSION_UNSUPPORTED,
@@ -322,20 +307,20 @@ def _state_check(
     (AC-3).
     """
     if not observed:
-        return _check(
+        return SecurityCheckResult(
             check_id,
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
             f"{unobserved_message} for backend '{backend}'",
         )
     if code is not None:
-        return _check(
+        return SecurityCheckResult(
             check_id,
             SecurityCheckStatus.FAILED,
             code,
             f"{violation_message} for backend '{backend}'",
         )
-    return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
+    return SecurityCheckResult(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
 
 
 def validate_sandbox_contract(
@@ -391,14 +376,14 @@ def validate_sandbox_contract(
 def _sandbox_binary_check(backend: str, reason_code: str | None) -> SecurityCheckResult:
     """server.sandbox_binary: the backend's binary is present, or not applicable."""
     if reason_code == REASON_SANDBOX_BACKEND_UNSUPPORTED:
-        return _check(
+        return SecurityCheckResult(
             "server.sandbox_binary",
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
             "no sandbox binary to check for an unsupported backend",
         )
     missing = reason_code == REASON_SANDBOX_BACKEND_MISSING
-    return _check(
+    return SecurityCheckResult(
         "server.sandbox_binary",
         SecurityCheckStatus.FAILED if missing else SecurityCheckStatus.OK,
         REASON_SANDBOX_BACKEND_MISSING if missing else REASON_OK,

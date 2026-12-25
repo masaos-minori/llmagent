@@ -85,21 +85,6 @@ def is_within_allowed_paths(
     return False, Rejection("path_not_allowed", "repo_path not in allowed paths")
 
 
-def _check(
-    check_id: str,
-    status: SecurityCheckStatus,
-    reason_code: str,
-    message: str,
-) -> SecurityCheckResult:
-    """One posture check result carrying the shared default versions."""
-    return SecurityCheckResult(
-        check_id=check_id,
-        status=status,
-        reason_code=reason_code,
-        message=message,
-    )
-
-
 def _unusable_roots(allowed_repo_paths: Sequence[str]) -> list[str]:
     """Return the configured roots that cannot serve as their own boundary.
 
@@ -140,14 +125,14 @@ def validate_git_security(
     unusable = _unusable_roots(allowed_repo_paths)
 
     if allowlist_present:
-        allowlist_check = _check(
+        allowlist_check = SecurityCheckResult(
             "server.repo_allowlist",
             SecurityCheckStatus.OK,
             REASON_OK,
             "configured repository allowlist is non-empty",
         )
     else:
-        allowlist_check = _check(
+        allowlist_check = SecurityCheckResult(
             "server.repo_allowlist",
             SecurityCheckStatus.FAILED,
             REASON_ALLOWLIST_EMPTY,
@@ -155,21 +140,21 @@ def validate_git_security(
         )
 
     if not allowlist_present:
-        resolvable_check = _check(
+        resolvable_check = SecurityCheckResult(
             "server.repo_allowlist_resolvable",
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
             "no configured repository root exists to resolve",
         )
     elif unusable:
-        resolvable_check = _check(
+        resolvable_check = SecurityCheckResult(
             "server.repo_allowlist_resolvable",
             SecurityCheckStatus.FAILED,
             REASON_ALLOWED_DIR_INVALID,
             f"{len(unusable)} of {len(allowed_repo_paths)} configured roots are not usable",
         )
     else:
-        resolvable_check = _check(
+        resolvable_check = SecurityCheckResult(
             "server.repo_allowlist_resolvable",
             SecurityCheckStatus.OK,
             REASON_OK,
@@ -177,21 +162,21 @@ def validate_git_security(
         )
 
     if read_only:
-        read_only_check = _check(
+        read_only_check = SecurityCheckResult(
             "server.read_only_mode",
             SecurityCheckStatus.NOT_APPLICABLE,
             REASON_NOT_APPLICABLE,
             "read_only=true disables write operations so the write guard is not evaluated",
         )
     else:
-        read_only_check = _check(
+        read_only_check = SecurityCheckResult(
             "server.read_only_mode",
             SecurityCheckStatus.OK,
             REASON_OK,
             "read_only=false so write operations are permitted and the write guard is evaluated",
         )
 
-    protected_check = _check(
+    protected_check = SecurityCheckResult(
         "server.protected_branch_config",
         SecurityCheckStatus.OK,
         REASON_OK,

@@ -406,21 +406,6 @@ class GitHubSecurityGuards:
             ) from e
 
 
-def _check(
-    check_id: str,
-    status: SecurityCheckStatus,
-    reason_code: str,
-    message: str,
-) -> SecurityCheckResult:
-    """One posture check result carrying the shared default versions."""
-    return SecurityCheckResult(
-        check_id=check_id,
-        status=status,
-        reason_code=reason_code,
-        message=message,
-    )
-
-
 def _global_search_check(cfg: GitHubConfig) -> SecurityCheckResult:
     """Report whether search queries are scoped to the repository allowlist.
 
@@ -429,13 +414,13 @@ def _global_search_check(cfg: GitHubConfig) -> SecurityCheckResult:
     operation.
     """
     if cfg.allow_global_search:
-        return _check(
+        return SecurityCheckResult(
             "server.global_search",
             SecurityCheckStatus.WARNING,
             REASON_ALLOWLIST_INVALID,
             "allow_global_search=true so search queries are not scoped to allowed_repos",
         )
-    return _check(
+    return SecurityCheckResult(
         "server.global_search",
         SecurityCheckStatus.OK,
         REASON_OK,
@@ -446,13 +431,13 @@ def _global_search_check(cfg: GitHubConfig) -> SecurityCheckResult:
 def _max_file_read_size_check(cfg: GitHubConfig) -> SecurityCheckResult:
     """Report the read-size limit, where `0` means unlimited rather than a broken bound."""
     if cfg.max_file_read_size_kb > 0:
-        return _check(
+        return SecurityCheckResult(
             "server.max_file_read_size",
             SecurityCheckStatus.OK,
             REASON_OK,
             "max_file_read_size_kb is positive so oversized reads are refused",
         )
-    return _check(
+    return SecurityCheckResult(
         "server.max_file_read_size",
         SecurityCheckStatus.NOT_APPLICABLE,
         REASON_NOT_APPLICABLE,
@@ -469,9 +454,11 @@ def _presence_check(
 ) -> SecurityCheckResult:
     """OK when `satisfied`, else the given status and reason code."""
     if satisfied:
-        return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
+        return SecurityCheckResult(
+            check_id, SecurityCheckStatus.OK, REASON_OK, ok_message
+        )
     status, reason = otherwise
-    return _check(check_id, status, reason, otherwise_message)
+    return SecurityCheckResult(check_id, status, reason, otherwise_message)
 
 
 def validate_github_security(cfg: GitHubConfig) -> list[SecurityCheckResult]:
