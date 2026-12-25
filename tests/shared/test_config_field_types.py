@@ -63,10 +63,6 @@ class TestFieldRule:
         with pytest.raises(Exception):
             RULE_INT.name = "changed"
 
-    def test_declared_type_is_exposed(self) -> None:
-        assert RULE_INT.declared_type is int
-        assert RULE_STR_LIST.declared_type is list
-
 
 # --- strict_bool ---
 
@@ -270,7 +266,6 @@ class TestStrictList:
     def test_rule_is_the_container_only(self) -> None:
         assert RULE_LIST.name == "list"
         assert RULE_LIST.type_label == "list"
-        assert RULE_LIST.declared_type is list
 
     def test_message_excludes_the_value(self) -> None:
         # Items are not checked by this rule, so the secret can only appear through

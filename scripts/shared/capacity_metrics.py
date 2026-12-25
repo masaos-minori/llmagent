@@ -82,8 +82,7 @@ SEVERITY_DIRECTION: dict[str, str] = {
 }
 
 # Warning fraction used when the caller supplies only the critical threshold. This is the single
-# definition; `shared.mcp_dedup_metrics.WARNING_FRACTION` is an alias of it, because the vocabulary
-# is the leaf and cannot import the metrics module.
+# definition: the vocabulary is the leaf and cannot import the metrics modules that use it.
 DEFAULT_WARNING_FRACTION = 0.8
 
 # Revalidation: leaving `critical` needs this many consecutive normal samples plus one

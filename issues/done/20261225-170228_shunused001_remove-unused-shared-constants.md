@@ -62,3 +62,6 @@ Keep the change to these two definitions.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170228
 - **Related target files**: `scripts/shared/mcp_dedup_metrics.py`, `scripts/shared/capacity_metrics.py` (comment only), `scripts/shared/config_field_types.py`, `tests/shared/test_config_field_types.py`
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: the alias has no reader; `declared_type` is read only by three assertions in `tests/shared/test_config_field_types.py`. `FieldRule` keys two dicts; every rule keeps a distinct `name`, so lookup is unchanged.

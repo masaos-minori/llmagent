@@ -18,7 +18,6 @@ import time
 from typing import TYPE_CHECKING
 
 from shared.capacity_metrics import (
-    DEFAULT_WARNING_FRACTION,
     HIGH_WATER,
     CapacityLevel,
     classify,
@@ -32,10 +31,9 @@ if TYPE_CHECKING:
 METRICS_SCHEMA_VERSION = 1
 
 # Reporting fractions, not thresholds (U-1): the configured `[dedup]` value is the fail boundary,
-# so a value at or above it reads as `fail` and one at or above WARNING_FRACTION of it reads as
-# `warning` (owner decision, 20261123). These numbers never gate store or dispatcher behaviour.
-# The number has one definition, in the shared vocabulary; this is the name this module documents.
-WARNING_FRACTION = DEFAULT_WARNING_FRACTION
+# so a value at or above it reads as `fail` and one at or above
+# `capacity_metrics.DEFAULT_WARNING_FRACTION` of it reads as `warning` (owner decision, 20261123).
+# These numbers never gate store or dispatcher behaviour.
 
 STATUS_OK = "ok"
 STATUS_WARNING = "warning"

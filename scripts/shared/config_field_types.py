@@ -31,29 +31,25 @@ class FieldRule:
     Attributes:
         name: Rule identifier reported on the raised error.
         type_label: Wording used in the error text.
-        declared_type: Python type the rule accepts, or None for a rule with no type.
     """
 
     name: str
     type_label: str
-    declared_type: type | None = None
 
 
-RULE_BOOL = FieldRule(name="bool", type_label="bool", declared_type=bool)
-RULE_INT = FieldRule(name="int", type_label="int", declared_type=int)
-RULE_FLOAT = FieldRule(name="float", type_label="float", declared_type=float)
-RULE_STR = FieldRule(name="str", type_label="str", declared_type=str)
-RULE_STR_LIST = FieldRule(name="str_list", type_label="list", declared_type=list)
-RULE_LIST = FieldRule(name="list", type_label="list", declared_type=list)
-RULE_MAPPING = FieldRule(name="mapping", type_label="dict", declared_type=dict)
-RULE_STR_MAPPING = FieldRule(name="str_mapping", type_label="dict", declared_type=dict)
+RULE_BOOL = FieldRule(name="bool", type_label="bool")
+RULE_INT = FieldRule(name="int", type_label="int")
+RULE_FLOAT = FieldRule(name="float", type_label="float")
+RULE_STR = FieldRule(name="str", type_label="str")
+RULE_STR_LIST = FieldRule(name="str_list", type_label="list")
+RULE_LIST = FieldRule(name="list", type_label="list")
+RULE_MAPPING = FieldRule(name="mapping", type_label="dict")
+RULE_STR_MAPPING = FieldRule(name="str_mapping", type_label="dict")
 # Optional numeric rules for a field whose unconfigured state is a valid value (`None`),
 # so the declared rule can be applied to a field that carries no number yet. Only the
 # capacity thresholds are optional: every other numeric field has a code default.
-RULE_OPTIONAL_INT = FieldRule(name="optional_int", type_label="int", declared_type=int)
-RULE_OPTIONAL_FLOAT = FieldRule(
-    name="optional_float", type_label="float", declared_type=float
-)
+RULE_OPTIONAL_INT = FieldRule(name="optional_int", type_label="int")
+RULE_OPTIONAL_FLOAT = FieldRule(name="optional_float", type_label="float")
 RULE_NON_EMPTY = FieldRule(name="non_empty", type_label="non-empty value")
 RULE_UNKNOWN_KEY = FieldRule(name="unknown_key", type_label="unknown key")
 
