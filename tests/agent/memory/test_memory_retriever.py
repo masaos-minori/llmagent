@@ -1007,3 +1007,34 @@ class TestScoreModeLabeling:
         fts_hits = retriever.search("score comparability", limit=5, embedding=None)
         assert retriever.last_retrieval_mode == "fts_only"
         assert [h.event.event_id for h in fts_hits] == ["score-case"]
+
+
+@pytest.mark.parametrize(("limit", "bound"), [(5, 5), (50, 50), (5000, 4096)])
+def test_knn_bound_is_capped(
+    limit: int, bound: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    calls: list[tuple] = []
+
+    class _Recording:
+        def open(self, **_: object) -> _Recording:
+            return self
+
+        def __enter__(self) -> _Recording:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+        def fetchall(self, sql: str, params: tuple) -> list:
+            calls.append(params)
+            return []
+
+    with patch(
+        "agent.memory.retriever.SQLiteHelper", side_effect=lambda *a, **k: _Recording()
+    ):
+        VectorRetriever(db_config=MIN_DB_CONFIG).knn_search(
+            [0.1] * get_embedding_dims(), limit
+        )
+
+    assert calls[0][1] == bound
+    assert ("truncated" in caplog.text) is (limit > 4096)

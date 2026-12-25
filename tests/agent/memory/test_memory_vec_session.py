@@ -156,12 +156,7 @@ def test_vector_disabled_save_ignores_the_embedding(tmp_path: Path) -> None:
 
 
 def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) -> None:
-    """Rows that satisfy the hard filters are not silently dropped by the vec0 scan bound.
-
-    The 55 nearest rows here all live in another branch, so neither `k = limit` nor the
-    starting `k = 50` scan reaches the in-scope rows: the bound has to double past the row
-    count before the two `main` rows appear.
-    """
+    """Rows that satisfy the hard filters are not lost behind nearer out-of-scope rows."""
     for i in range(55):
         write_ops.save_event(
             _event(f"w{i}", "dev"),
@@ -180,6 +175,35 @@ def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) ->
         _vec(0.1), 2, branch="main"
     )
     assert [h.event.event_id for h in hits] == ["w55", "w56"]
+
+
+def test_knn_filters_the_scope_before_the_neighbour_search(
+    vec_session_db: DbConfig,
+) -> None:
+    """More nearer out-of-scope vectors than vec0 can scan do not break or starve recall."""
+    with SQLiteHelper("session", db_config=vec_session_db).open(write_mode=True) as db:
+        blob = db.fetchall("SELECT vec_f32(?)", (str(_vec(0.1)),))[0][0]
+        for i in range(4200):
+            db.execute(
+                "INSERT INTO episodic_events (event_id, event_type, content, branch)"
+                " VALUES (?, 'failure', 'x', 'dev')",
+                (f"d{i}",),
+            )
+            db.execute(
+                "INSERT INTO episodic_events_vec (event_id, embedding) VALUES (?, ?)",
+                (f"d{i}", blob),
+            )
+        db.commit()
+    for event_id, seed in (("in1", 0.8), ("in2", 0.9)):
+        write_ops.save_event(
+            _event(event_id, "main"), _vec(seed), _DIMS, db_config=vec_session_db
+        )
+
+    retriever = VectorRetriever(db_config=vec_session_db)
+    hits = retriever.knn_search(_vec(0.1), 50, branch="main")
+
+    assert [h.event.event_id for h in hits] == ["in1", "in2"]
+    assert retriever.knn_search(_vec(0.1), 5, branch="nowhere") == []
 
 
 def test_saved_extracted_event_has_event_time(vec_session_db: DbConfig) -> None:

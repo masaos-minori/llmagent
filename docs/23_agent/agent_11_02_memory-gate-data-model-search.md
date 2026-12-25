@@ -77,6 +77,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Engine:** sqlite-vec extension using L2/Euclidean distance (explicit `distance_metric=L2` in the `vec0` DDL)
 - **Index:** Dense embedding vectors in `episodic_events_vec`, vector-enabled mode only
 - **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint; the hit score is the negated L2 distance and the embeddings are not normalized, so ranking is magnitude-sensitive
+- **Scope and bound:** the repository, branch, and current-session filters are applied before the neighbour search, as a pre-filter on the vector query, so nearer out-of-scope vectors do not reduce the result; the neighbour count `k` is capped at 4096, the `vec0` maximum, and a larger request is truncated with a warning
 
 ### Hybrid (RRF Merge)
 

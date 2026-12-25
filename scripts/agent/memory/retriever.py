@@ -33,6 +33,10 @@ RRF_K = MEMORY_RRF_K
 _CANONICAL_FTS_COLUMNS = ("content", "summary")
 
 
+# The largest k a vec0 KNN query accepts.
+_VEC_MAX_K = 4096
+
+
 def build_fts_query(text: str) -> str:
     """Build FTS5 MATCH query with token quoting to escape reserved terms.
 
@@ -235,47 +239,42 @@ class VectorRetriever:
         the vec0 module is missing; the retrieval row classifies that cause and degrades
         to FTS-only, while any other `OperationalError` reaches the caller.
 
-        vec0 requires the KNN bound (k = ?) on the vec0 scan itself, so the KNN runs in a
-        subquery and `episodic_events` is joined afterward; the filters therefore apply
-        after the bound and can return fewer than `limit` rows. The bound starts at
-        `max(limit, _FTS_CANDIDATE_LIMIT)` and doubles until the scan has covered the
-        vector rows or the bound is enough, so in-scope hits are not silently dropped.
+        The scope (repository, branch, current-session exclusion) is applied as an
+        `event_id IN` constraint of the vec0 query, so it filters before the neighbour
+        search and out-of-scope vectors never use up the bound. The bound is capped at
+        `_VEC_MAX_K`; a larger `limit` is truncated with a warning.
         """
         blob = _floats_to_blob(embedding)
+        if limit > _VEC_MAX_K:
+            logger.warning(
+                "Memory KNN limit %s exceeds %s; truncated", limit, _VEC_MAX_K
+            )
+        bound = min(limit, _VEC_MAX_K)
         params, repo_filter, branch_filter, exclusion = _build_query_params(
-            blob, limit, repo, branch, session_id
+            blob, bound, repo, branch, session_id
         )
         sql = f"""
             SELECT m.*, mv.distance
             FROM (
                 SELECT event_id, distance
                 FROM episodic_events_vec
-                WHERE embedding MATCH ? AND k = ?
+                WHERE embedding MATCH ? AND k = ? AND event_id IN (
+                    SELECT m.event_id FROM episodic_events m
+                    WHERE 1 = 1
+                    {repo_filter}
+                    {branch_filter}
+                    {exclusion}
+                )
             ) mv
             JOIN episodic_events m ON m.event_id = mv.event_id
-            WHERE 1 = 1
-            {repo_filter}
-            {branch_filter}
-            {exclusion}
             ORDER BY mv.distance
-            LIMIT ?
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
-
-        bound = max(limit, _FTS_CANDIDATE_LIMIT)
+        # params is (blob, repo, branch[, session], limit): k follows the blob.
+        query_params = (params[0], bound, *params[1:-1])
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
-            # Read once per call: the doubling loop stops when the bound covers the rows.
-            row_count = int(
-                db.fetchall("SELECT COUNT(*) FROM episodic_events_vec")[0][0]
-            )
-            while True:
-                query_params = list(params)
-                query_params.insert(1, bound)
-                rows = db.fetchall(sql, tuple(query_params))
-                if len(rows) >= limit or bound >= row_count:
-                    break
-                bound *= 2
+            rows = db.fetchall(sql, query_params)
 
         hits: list[EpisodicHit] = []
         for row in rows:
