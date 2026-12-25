@@ -46,7 +46,11 @@ from mcp_servers.mdq.index_counters import (
     _PlannedTally,
     _tally_planned_decision,
 )
-from mcp_servers.mdq.index_scan import is_excluded, iter_indexable_files
+from mcp_servers.mdq.index_scan import (
+    is_excluded,
+    is_included,
+    iter_indexable_files,
+)
 from mcp_servers.mdq.index_state import (
     index_state_key_for_path,
     is_stale_index_key,
@@ -145,6 +149,10 @@ def _validated_indexable_path(
         logger.warning("Skipping path excluded by exclude_globs: %s", path_str)
         tally.skipped += 1
         tally.excluded_paths.append(_outcome_path(service, resolved))
+        return None
+    if resolved.is_file() and not is_included(service, resolved):
+        logger.warning("Skipping path not matched by include_globs: %s", path_str)
+        tally.skipped += 1
         return None
     return resolved
 

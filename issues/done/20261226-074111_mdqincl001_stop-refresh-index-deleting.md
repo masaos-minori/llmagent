@@ -12,6 +12,8 @@ Commit `92d0e9cc9` closed the same defect for `exclude_globs` only.
 ## Problem
 `_validated_indexable_path()` accepts an explicit `.md` file without applying `include_globs`. `compute_dirs_to_scan()` then scans its parent, and `_delete_stale_entries()` removes it because `iter_indexable_files()` does not list it. With `include_globs=["public/*.md"]`, refreshing `docs/private.md` reports `Indexed: 1` and `Deleted from index: 1` in one run, on every run. `index_paths` keeps the same file in the index.
 
+Verification (2026-12-26): Confirmed. The same delete-after-index also hits a file that does match a pattern with a directory (`public/*.md`): a scan of `public/` finds nothing. Decision: skip an unmatched explicit file and judge `include_globs` from the allowed root in scans too.
+
 ## Reason for Change
 The result claims an indexed file that is not in the index, and the two tools disagree on what may be indexed. The shipped `include_globs=["*.md"]` is not affected.
 

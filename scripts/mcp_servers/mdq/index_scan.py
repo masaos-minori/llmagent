@@ -14,13 +14,14 @@ it is judged later by authorize_path() in the indexer, and deduplication here ke
 by its canonical (resolved) path.
 
 Dependency direction: index_scan → none at runtime (MdqService is TYPE_CHECKING-only)
-Import from here:  from mcp_servers.mdq.index_scan import is_excluded, iter_indexable_files
+Import from here:  from mcp_servers.mdq.index_scan import is_excluded, is_included, iter_indexable_files
 """
 
 from __future__ import annotations
 
 import fnmatch
-from pathlib import Path
+from collections.abc import Iterator
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -71,6 +72,43 @@ def is_excluded(service: MdqService, path: Path) -> bool:
     return False
 
 
+def _matches_include_glob(service: MdqService, path: Path, pattern: str) -> bool:
+    """True when pattern matches the canonical path below an allowed root, at any depth."""
+    resolved = path.resolve()
+    for root in service.allowed_dirs:
+        resolved_root = Path(root).resolve()
+        if resolved.is_relative_to(resolved_root) and PurePosixPath(
+            resolved.relative_to(resolved_root).as_posix()
+        ).full_match(f"**/{pattern}"):
+            return True
+    return False
+
+
+def is_included(service: MdqService, path: Path) -> bool:
+    """True when include_globs matches the canonical path below an allowed root."""
+    return any(
+        _matches_include_glob(service, path, pattern)
+        for pattern in service.include_globs
+    )
+
+
+def _iter_include_matches(
+    service: MdqService, directory: Path, pattern: str
+) -> Iterator[Path]:
+    """Yield the paths under directory that one include pattern selects.
+
+    A pattern is matched below the scanned directory and from the allowed root, so a
+    scan below a pattern's leading directories finds the same files as a root scan.
+    Only a pattern that names a directory can differ between the two.
+    """
+    yield from directory.rglob(pattern)
+    _, separator, name = pattern.rpartition("/")
+    if separator and name:
+        for f in directory.rglob(name):
+            if _matches_include_glob(service, f, pattern):
+                yield f
+
+
 def iter_indexable_files(service: MdqService, directory: Path) -> list[Path]:
     """Return indexable files under directory per service.include_globs/exclude_globs.
 
@@ -87,7 +125,7 @@ def iter_indexable_files(service: MdqService, directory: Path) -> list[Path]:
     exclude_globs = service.exclude_globs
     matched: dict[str, Path] = {}
     for pattern in include_globs:
-        for f in directory.rglob(pattern):
+        for f in _iter_include_matches(service, directory, pattern):
             if not f.is_file():
                 continue
             rel_posix = f.relative_to(directory).as_posix()
