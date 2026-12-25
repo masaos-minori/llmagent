@@ -240,9 +240,9 @@ When a canonical source conflict is detected, route it to exactly one destinatio
 7. **multiple normative sources** → blocking Canonical Source Conflict — Two or more normative sources disagree on the same decision target
 8. **stale non-canonical wording only** → documentation-correction task — Only non-canonical documentation is stale; no code/config change needed
 
-### Canonical Source Conflict Severity
+### Canonical Source Conflict Severity and Blocking Status
 
-A Canonical Source Conflict is `High` severity when the conflicting source is a normative source and `Medium` when it is a non-normative reference.
+Severity and Blocking status of a Canonical Source Conflict follow the conflicting source: a normative source gives `High` severity and `Blocking` status; a non-normative reference gives `Medium` severity and `Non-blocking` status. Routing Rules 3 and 7 concern normative sources and are therefore `Blocking`.
 
 ## Change Impact and Dependency Graphs
 
@@ -432,7 +432,7 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
   (which changes require it: see "Reading the Approval Required Column" in `governance_05`;
   for ADRs, see ADR Acceptance Evidence Standard for what counts as approval)
 - An Accepted ADR whose `### Approval Record` is missing or malformed (as `check_adr_structure.py` defines), or whose approval is inferred from Git or pull-request history
-- Canonical source conflict unresolved
+- Canonical Source Conflict with `Blocking` status unresolved
 - Test suite failing
 - Removed-name reintroduction detected by `check_compat_shims.py --check-removed-names` (`GV-017`; `backward-compat-check.yml` fails on any finding), without an approved temporary exception (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`)
 
@@ -440,9 +440,10 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
 - Medium-severity or Low-severity open Known Issue exists in affected area
 - Documentation outdated but code is correct
 - Config drift detected but no behavioral impact
+- Canonical Source Conflict with `Non-blocking` status unresolved
 
 ### Merge Workflow
-1. Check the blocking conditions (they include RACI approval, canonical source conflicts, and the test suite) — if any fails, reject merge.
+1. Check the blocking conditions (they include RACI approval, Blocking canonical source conflicts, and the test suite) — if any fails, reject merge.
 2. If non-blocking conditions exist, add a warning to the PR description.
 
 ## Maintenance Rules

@@ -356,7 +356,7 @@ An inventory of active canonical source conflicts, so conflicting claims are tra
 
 ### Entry Template
 
-Each active Canonical Source Conflict entry must contain these 13 fields: ID, Decision target, Claim type, Canonical source, Conflicting source or evidence, Conflict category, Impact, Severity (`High`/`Medium`/`Low`), Blocking status (`Blocking`/`Non-blocking`), Required action, Owner, Validation evidence, Status.
+Each active Canonical Source Conflict entry must contain these 13 fields: ID, Decision target, Claim type, Canonical source, Conflicting source or evidence, Conflict category, Impact, Severity (`High`/`Medium`/`Low`), Blocking status (`Blocking`/`Non-blocking`), Required action, Owner, Validation evidence, Status. Severity and Blocking status follow [Canonical Source Conflict Severity and Blocking Status](governance_01_documentation-policy.md#canonical-source-conflict-severity-and-blocking-status).
 
 ### Status Values
 
