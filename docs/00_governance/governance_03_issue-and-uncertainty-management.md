@@ -241,7 +241,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Section:** ADR Acceptance Evidence Standard
 - **Line Number:** 276
 - **Question:** Which original instruction approved each of ADR-001, ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-013, and ADR-014?
-- **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, ADR-018, and ADR-019 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
+- **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, and ADR-018 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
 - **Impact:** All of these approvals stay valid by grandfathering (ADR Acceptance Evidence Standard), but their instruction and date cannot be audited.
 - **Required Action:** The maintainer states or confirms the instruction and date for each ADR; the implementer writes no approval text and creates no evidence. This entry is removed once each ADR records the confirmed approval through an approved change.
 - **Status:** open

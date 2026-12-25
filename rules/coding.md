@@ -18,7 +18,8 @@ Enforced by ruff, mypy, and ast-grep. Do not violate.
 ## Deprecation policy, explicit sign-off gates, Bandit priority findings
 
 These are in `rules/coding-conditional.md`. Load it when writing a Plan that defers a sub-task
-behind sign-off, when deprecating or removing a symbol, or when Bandit reports a finding.
+behind sign-off, when deprecating or removing a symbol, when Bandit reports a finding, or when reviewing a
+small module as a merge candidate (its small-file merge policy).
 
 ## Tool configuration
 

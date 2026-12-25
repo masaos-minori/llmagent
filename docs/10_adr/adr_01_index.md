@@ -24,7 +24,6 @@ related:
   - adr_02_07_016_adr-authority-model.md
   - adr_02_03_017_mcp-authentication.md
   - adr_02_01_018_platform-audit-writer-process-boundary.md
-  - adr_02_01_019_platform-small-file-merge-policy.md
   - adr_02_02_021_agent-context-assembly-and-reduction.md
   - governance_03_issue-and-uncertainty-management.md
   - governance_05_change-impact-and-dependency-graphs.md
@@ -64,11 +63,10 @@ This index records no deviations of its own. Open deviations are recorded in the
 | ADR-016 | ADR Authority Model | Accepted | 07 docs | `10_adr/adr_02_07_016_adr-authority-model.md` |
 | ADR-017 | MCP Bearer Authentication | Accepted | 03 mcp | `10_adr/adr_02_03_017_mcp-authentication.md` |
 | ADR-018 | Audit Writer Process Boundary | Accepted | 01 platform | `10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` |
-| ADR-019 | Small-File Merge Policy for scripts/agent and scripts/mcp_servers | Accepted | 01 platform | `10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
 | ADR-020 | Recovery and Schema-Mismatch Policy for the SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_020_db-sqlite-store-recovery.md` |
 | ADR-021 | Context Assembly and Reduction | Accepted | 02 agent | `10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md` |
 
-The number ADR-011 is unassigned: no ADR file carries it, and it is not referenced as a dependency by any ADR in this list.
+The numbers ADR-011 and ADR-019 are unassigned: no ADR file carries them, and no ADR in this list references them as a dependency. ADR-019 (Small-File Merge Policy) was removed because it is a development rule, not an architecture decision; the rule is kept in `rules/coding-conditional.md` and the ADR text and its approval history are in Git history. Numbers are not reused.
 
 ## ADR Dependency Graph
 

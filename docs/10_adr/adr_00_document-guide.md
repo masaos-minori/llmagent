@@ -45,7 +45,6 @@ Confirmed deviations are tracked in `docs/00_governance/governance_03_issue-and-
 | ADR Authority Model | `adr_02_07_016_adr-authority-model.md` |
 | MCP Authentication | `adr_02_03_017_mcp-authentication.md` |
 | Audit Writer Process Boundary | `adr_02_01_018_platform-audit-writer-process-boundary.md` |
-| Small-File Merge Policy | `adr_02_01_019_platform-small-file-merge-policy.md` |
 | Context Assembly and Reduction | `adr_02_02_021_agent-context-assembly-and-reduction.md` |
 
 ## File Naming

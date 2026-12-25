@@ -70,7 +70,7 @@ Load in addition to the skill when the task involves:
 - `rules/env.md` — service ports, DB schema, config files, or deployment
 - `rules/pipeline.md` — a `tools/*.py` change, or the `issues/`/`plans/`/`implementations/` directory layout
 - `rules/persisted-schema-change.md` — persisted SQLite schema, DDL, schema version, or migration changes
-- `rules/coding-conditional.md` — writing a Plan with a sign-off gate, deprecating or removing a symbol, or a Bandit finding
+- `rules/coding-conditional.md` — writing a Plan with a sign-off gate, deprecating or removing a symbol, a Bandit finding, or merging a small module (small-file merge policy)
 - `rules/toolchain-extras.md` — a change to a widely referenced symbol (Impact-radius check), a per-domain documentation check, or an extra static analysis
 - `rules/tool-gates.md` — only when `tools/run_validation_gates.py` is unavailable, reports `Not available`, or omits a gate for a changed file (see `rules/pipeline.md` "Checkers by situation")
 
