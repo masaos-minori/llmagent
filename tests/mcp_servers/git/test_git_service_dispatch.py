@@ -57,9 +57,8 @@ def _passed_postcondition() -> PostconditionResult:
 def _denial_code(exc: BaseException) -> str:
     """Read the code a handler's denial carries.
 
-    Message text is not a contract (plan gitreview006 REQ-005): a handler either raises
-    the code-carrying `GitPolicyError` or a `ValueError` whose argument is the `Rejection`
-    the guard produced, so the code is what these characterization cases read.
+    Message text is not a contract (plan gitreview006 REQ-005): a handler raises the
+    code-carrying `GitPolicyError`, so the code is what these characterization cases read.
     """
     arg = exc.args[0] if exc.args else None
     return arg.code if isinstance(arg, Rejection) else getattr(exc, "code", "")
@@ -105,7 +104,7 @@ class TestGitLog:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_log({"repo_path": "/opt/repos/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -159,7 +158,7 @@ class TestGitDiff:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_diff({"repo_path": "/opt/repos/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -212,7 +211,7 @@ class TestGitBranch:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_branch({"repo_path": "/opt/repos/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -269,7 +268,7 @@ class TestGitShow:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_show({"repo_path": "/opt/repos/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -322,7 +321,7 @@ class TestGitPull:
     @pytest.mark.asyncio
     async def test_denied_by_read_only(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=True)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull({"repo_path": "/opt/repos/proj", "branch": "main"})
 
         assert _denial_code(excinfo.value) == "read_only_denied"
@@ -479,7 +478,7 @@ class TestGitStatus:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_status({"repo_path": "/opt/repos/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -517,7 +516,7 @@ class TestSiblingPathRejection:
     @pytest.mark.asyncio
     async def test_sibling_with_underscore_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_log({"repo_path": "/opt/repos_evil/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -525,7 +524,7 @@ class TestSiblingPathRejection:
     @pytest.mark.asyncio
     async def test_sibling_with_dash_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_diff({"repo_path": "/opt/repos-evil/proj"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -533,7 +532,7 @@ class TestSiblingPathRejection:
     @pytest.mark.asyncio
     async def test_sibling_prefix_shorter_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_branch({"repo_path": "/opt/re"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -541,7 +540,7 @@ class TestSiblingPathRejection:
     @pytest.mark.asyncio
     async def test_sibpath_longer_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_show({"repo_path": "/opt/repos_evil/sub"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -590,7 +589,7 @@ class TestGitCheckoutDenied:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout({"repo_path": "/opt/repos/proj", "branch": "main"})
 
         assert _denial_code(excinfo.value) == "path_not_allowed"
@@ -598,7 +597,7 @@ class TestGitCheckoutDenied:
     @pytest.mark.asyncio
     async def test_audit_record_empty_target_for_denied_call(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
@@ -625,7 +624,7 @@ class TestGitCheckoutDenied:
             Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_checkout(
                     {
                         "repo_path": "/opt/repos/proj",

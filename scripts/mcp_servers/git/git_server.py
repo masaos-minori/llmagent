@@ -497,7 +497,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
                 termination = exc.termination_result
             except GitPolicyError as exc:
                 pending = exc
-                outcome, write_outcome = "rejected", ""
+                outcome, write_outcome, error_code = "rejected", "", exc.code
             except GitServiceError as exc:
                 pending = exc
                 outcome, write_outcome = "error", ""

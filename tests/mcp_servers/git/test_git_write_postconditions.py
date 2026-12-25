@@ -462,11 +462,11 @@ class TestHandleReleaseOnEveryPath:
             _config=cfg,
         )
         with spy:
-            with pytest.raises(ValueError) as exc_info:
+            with pytest.raises(GitPolicyError) as exc_info:
                 await svc.git_commit({"repo_path": repo_dir, "message": "denied"})
         # Message text is not a contract: the rejection's code is what the test reads
         # (plan gitreview006 REQ-005).
-        assert exc_info.value.args[0].code == "protected_branch_denied"
+        assert exc_info.value.code == "protected_branch_denied"
         assert recorded
 
     @pytest.mark.asyncio

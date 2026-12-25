@@ -13,7 +13,6 @@ import logging
 import uuid
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
-from typing import cast
 from unittest.mock import MagicMock, patch
 
 import git
@@ -112,15 +111,6 @@ def _svc(
         read_only=read_only,
         max_log_entries=max_log,
     )
-
-
-def _carried_rejection(exc: ValueError) -> Rejection:
-    """The typed rejection a service rejection carries (REQ-005).
-
-    `git_service._run_tool()` raises the guard's `Rejection` as the ValueError argument, so the
-    test reads the code from the pair instead of matching message text.
-    """
-    return cast(Rejection, exc.args[0])
 
 
 # ── repo path guard ───────────────────────────────────────────────────────────
@@ -226,14 +216,14 @@ class TestAuditTargetResolution:
     @pytest.mark.asyncio
     async def test_audit_target_empty_for_denied_call(self) -> None:
         svc = _svc(allowed=[], read_only=True)
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(GitPolicyError) as exc_info:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
                     "branch": "main",
                 }
             )
-        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
+        assert exc_info.value.code == "path_not_allowed"
 
     def test_response_and_record_read_the_same_code(
         self, audit: AuditClientFixture, _isolated_config
@@ -284,9 +274,9 @@ class TestGitStatus:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(GitPolicyError) as exc_info:
             await svc.git_status({"repo_path": "/opt/repos/proj"})
-        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
+        assert exc_info.value.code == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_clean_working_tree(self) -> None:
@@ -316,7 +306,7 @@ class TestGitAdd:
     @pytest.mark.asyncio
     async def test_denied_by_read_only(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=True)
-        with pytest.raises(ValueError, match="read_only"):
+        with pytest.raises(GitPolicyError, match="read_only"):
             await svc.git_add({"repo_path": "/opt/repos/proj", "paths": ["a.py"]})
 
     @pytest.mark.asyncio
@@ -344,9 +334,9 @@ class TestGitAdd:
     @pytest.mark.asyncio
     async def test_denied_path_not_in_allowed(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=False)
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(GitPolicyError) as exc_info:
             await svc.git_add({"repo_path": "/home/user/proj", "paths": ["a.py"]})
-        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
+        assert exc_info.value.code == "path_not_allowed"
 
 
 # ── git_commit ────────────────────────────────────────────────────────────────
@@ -384,7 +374,7 @@ class TestGitCommit:
     @pytest.mark.asyncio
     async def test_denied_by_read_only(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=True)
-        with pytest.raises(ValueError, match="read_only"):
+        with pytest.raises(GitPolicyError, match="read_only"):
             await svc.git_commit({"repo_path": "/opt/repos/proj", "message": "msg"})
 
 
@@ -484,7 +474,7 @@ class TestGitPush:
     @pytest.mark.asyncio
     async def test_denied_by_read_only(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=True)
-        with pytest.raises(ValueError, match="read_only"):
+        with pytest.raises(GitPolicyError, match="read_only"):
             await svc.git_push({"repo_path": "/opt/repos/proj", "branch": "main"})
 
 
@@ -1108,11 +1098,9 @@ class TestCallToolAuditBranches:
         assert resp.status_code == 200
         record = self._one_record(audit)
         assert record["outcome"] == "rejected"
-        # The exception path keeps the record's structured `error_code` empty and puts the code in the
-        # response text, unlike the guard path, which reports the same code in both views
-        # (`test_response_and_record_read_the_same_code`). The response's own `error_code` field is
-        # empty here too, so the two structured views still agree.
-        assert record["error_code"] == ""
+        # The exception path reports the same code in the record and the response text, as the
+        # guard path does (`test_response_and_record_read_the_same_code`).
+        assert record["error_code"] == "protected_branch_denied"
         assert resp.json()["result"].startswith("protected_branch_denied:")
 
     def test_the_service_error_branch_appends_one_record(

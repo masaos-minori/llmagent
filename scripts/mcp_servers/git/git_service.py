@@ -22,6 +22,7 @@ from shared.tool_constants import GIT_READ_TOOLS
 
 from mcp_servers.git.errors import (
     OK_REJECTION,
+    GitPolicyError,
     GitServiceError,
     Rejection,
     WriteOutcomeError,
@@ -146,9 +147,10 @@ class GitService:
         The handler's validated remote and the HEAD captured by the snapshot are
         forwarded to the pipeline as the reconciliation context, so the write
         decision has the tuple it needs without re-deriving it here.
-        Raises ValueError for a policy/validation rejection (read by dispatch_tool()
-        to set is_error=True) rather than returning the rejection message as a
-        plain string, which dispatch_tool() cannot distinguish from a successful
+        Raises GitPolicyError for a guard rejection that carries a code, so the response
+        and the audit record report `<code>: <detail>`, and ValueError for a plain-string
+        rejection (read by dispatch_tool() to set is_error=True). Neither is returned as
+        a plain string, which dispatch_tool() cannot distinguish from a successful
         result. When the pipeline classified a write outcome, raises
         WriteOutcomeError instead so the outcome, the condition, and the recorded
         termination result reach the audit record as data. Message text is detail.
@@ -157,7 +159,7 @@ class GitService:
         """
         ok, err = await self._validate_repo(repo_path, tool_name)
         if not ok:
-            raise ValueError(err)
+            raise GitPolicyError(err.code, err.detail)
         with RepositoryState.snapshot(
             repo_path,
             protected_branches=self._protected_branches,
@@ -195,7 +197,10 @@ class GitService:
                     pipeline_result.condition,
                     pipeline_result.termination_result,
                 )
-            raise ValueError(pipeline_result.rejection_message)
+            message = pipeline_result.rejection_message
+            if isinstance(message, Rejection):
+                raise GitPolicyError(message.code, message.detail)
+            raise ValueError(message)
 
     def _require_config(self, tool_name: str) -> GitConfig:
         """Return the server config a network-write tool needs, or raise.

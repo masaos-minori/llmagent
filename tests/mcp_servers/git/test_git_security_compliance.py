@@ -73,9 +73,8 @@ def record_strings(record: Mapping[str, object]) -> list[str]:
 def rejection_code(exc: BaseException) -> str:
     """The condition code a handler rejection carries (REQ-005).
 
-    `require_ok()` raises `GitPolicyError`, which holds the code directly.
-    `GitService._run_tool()` raises `ValueError` holding the `Rejection` pair, because
-    `git_service.py` is this Plan's Reference File and is not changed by these rows. When the
+    `require_ok()` and `GitService._run_tool()` raise `GitPolicyError`, which holds the code
+    directly. When the
     rejection reached the handler as rendered text, the code is the part before the first colon.
     Either way the test reads the code, never the detail prose.
     """
@@ -377,7 +376,7 @@ class TestGitSecurityCompliance:
                 "create": False,
                 "dry_run": False,
             }
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_checkout(args)
             assert rejection_code(excinfo.value) == "dirty_worktree_denied"
 
@@ -398,7 +397,7 @@ class TestGitSecurityCompliance:
                 "remote": "origin",
                 "branch": "develop",
             }
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_pull(args)
             assert rejection_code(excinfo.value) == "dirty_worktree_denied"
 
@@ -420,7 +419,7 @@ class TestGitSecurityCompliance:
                 "create": False,
                 "dry_run": False,
             }
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_checkout(args)
             assert rejection_code(excinfo.value) == "detached_head_denied"
 
@@ -443,7 +442,7 @@ class TestGitSecurityCompliance:
                 "remote": "origin",
                 "branch": "develop",
             }
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_pull(args)
             assert rejection_code(excinfo.value) == "detached_head_denied"
 
@@ -581,7 +580,7 @@ class TestGitSecurityCompliance:
                 "remote": "origin",
                 "branch": "develop",
             }
-            with pytest.raises(ValueError) as excinfo:
+            with pytest.raises(GitPolicyError) as excinfo:
                 await svc.git_pull(args)
         # The dirty-worktree guard is the one Stage 5 reports first, and the pull path reports
         # it because there is no preview branch that could hold Stage 5 back.
@@ -710,7 +709,7 @@ class TestAuditTargetResolution:
             read_only=True,
             max_log_entries=50,
         )
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
