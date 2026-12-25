@@ -442,47 +442,42 @@ class ResourceShutdownCoordinator:
                 ShutdownOutcome.NOT_STARTED,
                 _detail([f"unsettled writer(s): {', '.join(state.unsettled_writers)}"]),
             )
-        try:
-            with get_write_gate().authorize(STEP_CHECKPOINT):
-                truncated, errors = await asyncio.wait_for(
-                    self._wal.checkpoint_sync(
-                        deadline=time.monotonic() + window,
-                        stop=self._interrupt_stop(),
-                    ),
-                    timeout=window + _WORKER_REPORT_GRACE_S,
-                )
-        except TimeoutError:
-            logger.error(
-                "WAL checkpoint timed out after %gs on shutdown: the worker did not report stopping",
-                window,
-            )
-            return _StepResult(
-                ShutdownOutcome.TIMED_OUT,
-                _detail([f"wal_checkpoint_timeout: bound of {window:g}s expired"]),
-            )
-        except Exception as e:  # noqa: BLE001 — shutdown path must record and continue past any checkpoint failure, not propagate
-            logger.error("Unexpected error during WAL checkpoint: %s", e)
-            return _StepResult(
-                ShutdownOutcome.FAILED, _reason("wal_checkpoint_error", e)
-            )
-
-        state.checkpoint_truncated = truncated
-        if errors:
-            for label, text in errors:
-                logger.error("WAL checkpoint recorded %s: %s", label, text)
-            return _StepResult(
-                wal_step_outcome(errors), _detail([label for label, _ in errors])
-            )
-        return _StepResult(ShutdownOutcome.COMPLETED)
+        truncated, result = await self._run_wal_step(
+            STEP_CHECKPOINT,
+            "checkpoint",
+            "wal_checkpoint",
+            window,
+            self._wal.checkpoint_sync,
+        )
+        if truncated is not None:
+            state.checkpoint_truncated = truncated
+        return result
 
     async def _step_backup(self, state: _SequenceState, window: float) -> _StepResult:
         """Publish the WAL backup when the checkpoint did not truncate the WAL (REQ-009)."""
         if state.checkpoint_truncated:
             return _StepResult(ShutdownOutcome.COMPLETED, "not required: WAL truncated")
+        _backup_path, result = await self._run_wal_step(
+            STEP_BACKUP, "backup", "wal_backup", window, self._wal.backup_sync
+        )
+        return result
+
+    async def _run_wal_step[T](
+        self,
+        step: str,
+        word: str,
+        prefix: str,
+        window: float,
+        worker: Callable[..., Awaitable[tuple[T, list[tuple[str, str]]]]],
+    ) -> tuple[T | None, _StepResult]:
+        """Run one WAL worker under the write gate and map what it reported.
+
+        The value is None only when the worker did not return (timeout or failure).
+        """
         try:
-            with get_write_gate().authorize(STEP_BACKUP):
-                _backup_path, errors = await asyncio.wait_for(
-                    self._wal.backup_sync(
+            with get_write_gate().authorize(step):
+                value, errors = await asyncio.wait_for(
+                    worker(
                         deadline=time.monotonic() + window,
                         stop=self._interrupt_stop(),
                     ),
@@ -490,24 +485,27 @@ class ResourceShutdownCoordinator:
                 )
         except TimeoutError:
             logger.error(
-                "WAL backup timed out after %gs on shutdown: the worker did not report stopping",
+                "WAL %s timed out after %gs on shutdown: the worker did not report stopping",
+                word,
                 window,
             )
-            return _StepResult(
+            return None, _StepResult(
                 ShutdownOutcome.TIMED_OUT,
-                _detail([f"wal_backup_timeout: bound of {window:g}s expired"]),
+                _detail([f"{prefix}_timeout: bound of {window:g}s expired"]),
             )
-        except Exception as e:  # noqa: BLE001 — shutdown path must record and continue past any backup failure, not propagate
-            logger.error("Unexpected error during WAL backup: %s", e)
-            return _StepResult(ShutdownOutcome.FAILED, _reason("wal_backup_error", e))
+        except Exception as e:  # noqa: BLE001 — shutdown path must record and continue past any WAL failure, not propagate
+            logger.error("Unexpected error during WAL %s: %s", word, e)
+            return None, _StepResult(
+                ShutdownOutcome.FAILED, _reason(f"{prefix}_error", e)
+            )
 
         if errors:
             for label, text in errors:
-                logger.error("WAL backup recorded %s: %s", label, text)
-            return _StepResult(
+                logger.error("WAL %s recorded %s: %s", word, label, text)
+            return value, _StepResult(
                 wal_step_outcome(errors), _detail([label for label, _ in errors])
             )
-        return _StepResult(ShutdownOutcome.COMPLETED)
+        return value, _StepResult(ShutdownOutcome.COMPLETED)
 
     async def _step_terminate_lifecycles(
         self, state: _SequenceState, window: float
