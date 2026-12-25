@@ -202,7 +202,7 @@ class TestGitCallToolDisabledGate:
     def test_disabled_when_repo_paths_empty_even_if_read_only_false(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from mcp_servers.git import server as git_server
+        from mcp_servers.git import git_server
         from mcp_servers.git.git_models import GitConfig
 
         monkeypatch.setattr(
@@ -219,7 +219,7 @@ class TestGitCallToolDisabledGate:
     def test_disabled_when_repo_paths_empty_and_read_only_true(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from mcp_servers.git import server as git_server
+        from mcp_servers.git import git_server
         from mcp_servers.git.git_models import GitConfig
 
         monkeypatch.setattr(
@@ -238,7 +238,7 @@ class TestGitCallToolDisabledGate:
     def test_write_tool_disabled_when_read_only(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from mcp_servers.git import server as git_server
+        from mcp_servers.git import git_server
         from mcp_servers.git.git_models import GitConfig
 
         monkeypatch.setattr(
@@ -257,7 +257,7 @@ class TestGitCallToolDisabledGate:
     def test_read_tool_not_disabled_when_read_only(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from mcp_servers.git import server as git_server
+        from mcp_servers.git import git_server
         from mcp_servers.git.git_models import GitConfig
 
         monkeypatch.setattr(
@@ -273,7 +273,7 @@ class TestGitCallToolDisabledGate:
     def test_enabled_with_nonempty_repo_paths_and_read_only_false(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from mcp_servers.git import server as git_server
+        from mcp_servers.git import git_server
         from mcp_servers.git.git_models import GitConfig
 
         monkeypatch.setattr(

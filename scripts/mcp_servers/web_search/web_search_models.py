@@ -267,16 +267,6 @@ class BrowserConfig:
 _cfg: WebSearchConfig = WebSearchConfig.load()
 
 
-def get_max_results_limit() -> int:
-    """Public accessor for the live, TOML-loaded max_results_limit bound.
-
-    Used by web_search_tools.py to keep the search_web tool's inputSchema
-    numerically in sync with SearchRequest's runtime constraint, without
-    reaching into the module-private _cfg singleton.
-    """
-    return _cfg.max_results_limit
-
-
 class SearchRequest(StrictRequestModel):
     """Request schema for POST /search; unknown arguments are rejected."""
 

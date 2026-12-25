@@ -30,7 +30,7 @@ from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.request_contract import build_input_schema
-from mcp_servers.shell import server as shell_server
+from mcp_servers.shell import shell_server
 from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,

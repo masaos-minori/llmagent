@@ -214,7 +214,7 @@ class TestCallToolDomainExceptionHandling:
 
         client = TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
         with patch(
-            "mcp_servers.mdq.server._dispatch_mdq_tool",
+            "mcp_servers.mdq.mdq_server._dispatch_mdq_tool",
             new=AsyncMock(side_effect=MdqValidationError("bad input")),
         ):
             response = client.post(
@@ -240,7 +240,7 @@ class TestCallToolDomainExceptionHandling:
 
         client = TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
         with patch(
-            "mcp_servers.mdq.server._dispatch_mdq_tool",
+            "mcp_servers.mdq.mdq_server._dispatch_mdq_tool",
             new=AsyncMock(side_effect=MdqNotFoundError("chunk not found")),
         ):
             response = client.post(

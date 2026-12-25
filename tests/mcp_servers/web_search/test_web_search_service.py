@@ -15,7 +15,8 @@ from collections.abc import Iterator
 
 import httpx
 import pytest
-from mcp_servers.web_search import health, metrics, service
+from mcp_servers.web_search import health, metrics
+from mcp_servers.web_search import web_search_service as service
 from mcp_servers.web_search.web_search_models import (
     BrowserAuthorizationError,
     BrowserFetchResponse,

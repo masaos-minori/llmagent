@@ -130,7 +130,7 @@ def test_git_tools_all_disabled_when_allowed_repo_paths_empty(
     parameter the response would be an empty list and this assertion would pass
     vacuously instead of exercising the disabled state.
     """
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
 
     monkeypatch.setattr(
@@ -156,7 +156,7 @@ def test_git_write_tools_disabled_when_read_only(
     include_disabled=true: see test_git_tools_all_disabled_when_allowed_repo_paths_empty
     for why this is required post-REQ-005.
     """
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
     from shared.tool_constants import GIT_WRITE_TOOLS
 
@@ -176,7 +176,7 @@ def test_git_tools_all_enabled_when_repo_paths_set_and_not_read_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """All git tools are enabled when allowed_repo_paths is set and read_only=false."""
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
 
     monkeypatch.setattr(
@@ -195,7 +195,7 @@ def test_git_include_disabled_false_omits_disabled_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """include_disabled=false (the default) omits disabled tools (REQ-005)."""
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
 
     monkeypatch.setattr(
@@ -214,7 +214,7 @@ def test_git_pull_declares_no_preview_capability(
     The assertion reads the full entry the response carries, because build_tools_response()
     spreads the tool dict, so the published declaration is the one the Agent classifies against.
     """
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
     from shared.tool_constants import GIT_WRITE_TOOLS
 
@@ -243,7 +243,7 @@ def test_enabled_and_disabled_reason_types_across_all_servers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Assert type-correctness of enabled/disabled_reason across all four servers' fully-enabled state."""
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
 
     # File servers
@@ -278,7 +278,7 @@ def test_git_published_schema_equals_the_request_model(
     hand-written dictionary that omits a constraint fails here; the tool-name set is
     asserted explicitly because a bare truthiness check passes on an empty response.
     """
-    from mcp_servers.git import server as git_server
+    from mcp_servers.git import git_server
     from mcp_servers.git.git_models import GitConfig
 
     monkeypatch.setattr(

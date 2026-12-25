@@ -17,7 +17,7 @@ tests/test_file_delete_mcp_service.py.
 
 Dispatch shapes observed (confirmed by reading each server's actual dispatch
 module — do not assume from the general pattern):
-  - Module-level dict: mdq (`mcp_servers.mdq.server._DISPATCH_TABLE`) and
+  - Module-level dict: mdq (`mcp_servers.mdq.mdq_server._DISPATCH_TABLE`) and
     web_search (`mcp_servers.web_search.formatters._WEB_DISPATCH`). Both are
     plain module-level `dict[str, Callable]` built at import time.
   - Instance `get_dispatch_table()`: the other 6 registry keys (github, shell,

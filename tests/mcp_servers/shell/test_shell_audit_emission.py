@@ -30,7 +30,7 @@ from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.audit import AuditEmission, audit_failure_count
 from mcp_servers.dispatch import HandlerExecutionResult
-from mcp_servers.shell import server as shell_server
+from mcp_servers.shell import shell_server
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellConfig,

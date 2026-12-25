@@ -3,7 +3,7 @@
 
 Domain exception → HTTP status handlers for cicd-mcp.
 
-Dependency direction: mcp_servers.cicd.exception_handlers → fastapi, mcp_servers.cicd.models
+Dependency direction: mcp_servers.cicd.exception_handlers → fastapi, mcp_servers.cicd.cicd_models
 Import from here:  from mcp_servers.cicd.exception_handlers import setup_exception_handlers
 """
 

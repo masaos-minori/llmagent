@@ -21,7 +21,8 @@ import pytest
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.audit import hash_query_value, redact_url
-from mcp_servers.web_search import health, metrics, service, web_search_server
+from mcp_servers.web_search import health, metrics, web_search_server
+from mcp_servers.web_search import web_search_service as service
 from mcp_servers.web_search.web_search_models import (
     BrowserFetchResponse,
     SearchResult,

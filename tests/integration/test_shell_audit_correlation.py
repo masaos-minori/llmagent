@@ -32,7 +32,7 @@ from audit_store.events import AuditEvent
 from audit_store.store import AuditStore
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
-from mcp_servers.shell import server as shell_server
+from mcp_servers.shell import shell_server
 from mcp_servers.shell.shell_models import ShellConfig
 from shared.mcp_dedup import DedupStoreConfig, open_dedup_store
 from shared.transport_dto import ToolCallResult

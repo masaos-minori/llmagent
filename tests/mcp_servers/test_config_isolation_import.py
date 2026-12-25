@@ -186,33 +186,6 @@ def test_importing_one_file_server_does_not_import_its_siblings(
     assert "mcp_servers.file.write_server" not in recorded["modules"]
 
 
-@pytest.mark.parametrize(
-    ("package", "alias", "submodule"),
-    [
-        ("git", "server", "git_server"),
-        ("cicd", "server", "cicd_server"),
-        ("github", "server", "github_server"),
-        ("mdq", "models", "mdq_models"),
-        ("mdq", "tools", "mdq_tools"),
-        ("rag_pipeline", "service", "rag_pipeline_service"),
-        ("web_search", "models", "web_search_models"),
-    ],
-)
-def test_lazy_aliases_resolve_to_the_submodules(
-    package: str, alias: str, submodule: str
-) -> None:
-    pkg = importlib.import_module(f"mcp_servers.{package}")
-    assert getattr(pkg, alias) is importlib.import_module(
-        f"mcp_servers.{package}.{submodule}"
-    )
-
-
-def test_unknown_package_attribute_raises() -> None:
-    pkg = importlib.import_module("mcp_servers.git")
-    with pytest.raises(AttributeError):
-        pkg.not_an_alias  # noqa: B018 — attribute access is the behavior under test
-
-
 @pytest.mark.parametrize(("entry", "target", "config_file"), _ONCE_SERVERS)
 def test_a_server_module_executes_once_under_python_m(
     entry: str,

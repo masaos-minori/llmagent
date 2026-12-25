@@ -2626,7 +2626,7 @@ class TestNewlyReachableToolsViaHTTP:
         # Unlike the module-scoped `client` fixture at the top of this file, which
         # enters the app's lifespan via `with TestClient(..., headers=MCP_TEST_AUTH_HEADERS)`, this class-local
         # fixture builds a plain TestClient. Both use the same
-        # `mcp_servers.git.git_server` module (`mcp_servers.git.server` is only an
+        # `mcp_servers.git.git_server` module (`mcp_servers.git.git_server` is only an
         # alias for it), so patching `_cfg`/`_service` affects both.
         from mcp_servers.git.git_server import app
 

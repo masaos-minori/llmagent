@@ -27,6 +27,7 @@ Leave each package `__init__.py` with its docstring only, which keeps the proper
 - `scripts/mcp_servers/web_search/__init__.py`
 - `scripts/mcp_servers/rag_pipeline/__init__.py`
 - `scripts/mcp_servers/web_search/web_search_models.py`
+- `scripts/mcp_servers/cicd/exception_handlers.py`, `scripts/mcp_servers/github/exception_handlers.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` (docstring lines)
 - `tests/mcp_servers`
 - `tests/integration/test_shell_audit_correlation.py`
 

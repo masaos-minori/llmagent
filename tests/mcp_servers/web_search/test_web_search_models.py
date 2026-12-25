@@ -297,7 +297,7 @@ class TestSearchRequestBoundsWiredToConfig:
     module-import time (models.py's module-level _cfg), not hardcoded
     constants. WebSearchConfig.load() is redefined per module-reload, so the
     monkeypatch targets ConfigLoader.load() (what it delegates to) instead —
-    that patch survives the reload of mcp_servers.web_search.models."""
+    that patch survives the reload of mcp_servers.web_search.web_search_models."""
 
     def test_bounds_reflect_monkeypatched_config(
         self, monkeypatch: pytest.MonkeyPatch

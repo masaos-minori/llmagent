@@ -3,7 +3,7 @@
 
 Domain exception → HTTP status handlers for github-mcp.
 
-Dependency direction: mcp_servers.github.exception_handlers → fastapi, mcp_servers.github.models
+Dependency direction: mcp_servers.github.exception_handlers → fastapi, mcp_servers.github.github_models
 Import from here:  from mcp_servers.github.exception_handlers import setup_exception_handlers
 """
 

@@ -3,7 +3,7 @@
 
 RagPipelineMCPService: wraps RagPipeline for use in rag-pipeline-mcp server.
 
-Dependency direction: mcp_servers.rag_pipeline.models → mcp_servers.rag_pipeline.service → mcp_servers.rag_pipeline.server
+Dependency direction: mcp_servers.rag_pipeline.rag_pipeline_models → mcp_servers.rag_pipeline.rag_pipeline_service → mcp_servers.rag_pipeline.rag_pipeline_server
 """
 
 from __future__ import annotations

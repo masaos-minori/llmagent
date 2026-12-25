@@ -26,7 +26,7 @@ from mcp_servers.git import git_server
 from mcp_servers.github.github_models_config import GitHubConfig
 from mcp_servers.github.github_models_repository import CreateBranchRequest
 from mcp_servers.github.github_service_dispatch import GitHubService
-from mcp_servers.shell import server as shell_server
+from mcp_servers.shell import shell_server
 from mcp_servers.shell.shell_models import ShellConfig
 
 from tests.conftest import AuditClientFixture, build_audit_fixture

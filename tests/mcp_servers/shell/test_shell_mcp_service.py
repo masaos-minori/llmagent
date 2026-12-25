@@ -1037,7 +1037,7 @@ class TestHealthResponse:
         self, monkeypatch
     ) -> None:
         from fastapi.testclient import TestClient
-        from mcp_servers.shell import server as shell_server
+        from mcp_servers.shell import shell_server
 
         class _FakeService:
             sandbox_backend = "none"
