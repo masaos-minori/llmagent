@@ -43,7 +43,6 @@ LIVE_IDS = frozenset(
 _NONEMPTY_FIELDS = (
     "component_id",
     "classification",
-    "failure_category",
     "safety_role",
     "startup_consequence",
     "owner",
@@ -58,7 +57,6 @@ def _valid_entry(component_id: str = "shell", **overrides: object) -> dict:
     entry: dict = {
         "component_id": component_id,
         "classification": "required",
-        "failure_category": "safety-integrity",
         "safety_role": "Baseline safety role.",
         "safely_disableable_functions": [],
         "startup_consequence": "abort_startup",
@@ -99,7 +97,6 @@ def test_frozen_map_rejects_mutation() -> None:
         registry["new_component"] = ComponentClassification(  # type: ignore[index]  — frozen map rejects item assignment (raises TypeError at runtime, asserted here); mypy flags the assignment
             component_id="new_component",
             classification="non_required",
-            failure_category="n/a",
             safety_role="n/a",
             safely_disableable_functions=frozenset(),
             startup_consequence="n/a",
@@ -136,6 +133,10 @@ def _bad_classification(entry: dict) -> None:
     entry["classification"] = "sometimes"
 
 
+def _add_unknown_field(entry: dict) -> None:
+    entry["unrecognised_field"] = "x"
+
+
 @pytest.mark.parametrize(
     ("transform", "match"),
     [
@@ -150,6 +151,7 @@ def _bad_classification(entry: dict) -> None:
             "classification must be one of",
             id="unknown-classification",
         ),
+        pytest.param(_add_unknown_field, "unknown field", id="unknown-field"),
     ],
 )
 def test_malformed_single_entry_rejected(tmp_path, transform, match) -> None:

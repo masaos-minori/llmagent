@@ -406,7 +406,6 @@ def _write_registry(tmp_path: Path, *component_ids: str) -> Path:
         {
             "component_id": cid,
             "classification": "required",
-            "failure_category": "safety-integrity",
             "safety_role": "Baseline safety role.",
             "safely_disableable_functions": [],
             "startup_consequence": "abort_startup",

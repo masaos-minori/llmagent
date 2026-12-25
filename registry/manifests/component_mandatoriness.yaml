@@ -2,7 +2,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: cicd
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -17,7 +16,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: file_delete
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -31,7 +29,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: file_read
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -45,7 +42,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: file_write
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -60,7 +56,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: git
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -75,7 +70,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: github
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -90,7 +84,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: mdq
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -105,7 +98,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: rag_pipeline
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -120,7 +112,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: shell
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome
@@ -135,7 +126,6 @@ entries:
 - authority_adr: ADR-004
   classification: required
   component_id: web_search
-  failure_category: safety-integrity
   observability:
   - ServiceWarning
   - pipeline fatal outcome

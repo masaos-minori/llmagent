@@ -5,15 +5,13 @@
 # themselves remain solely in ADR-004 (Decision Group 3). config/agent.toml
 # `required` values are validated against this registry at startup (ADR-004 item 13).
 # Every entry is classified required by the repository owner instruction recorded in
-# ADR-004 Group 7. Two questions stay open as Known Issues in
-# docs/00_governance/governance_03_issue-and-uncertainty-management.md: whether
-# failure_category should follow ADR-004 Group 2 item 7 (MCP-003) and where this
+# ADR-004 Group 7. One question stays open as a Known Issue in
+# docs/00_governance/governance_03_issue-and-uncertainty-management.md: where this
 # registry's authority is documented (MCP-004).
 version: 1
 entries:
   - component_id: cicd
     classification: required
-    failure_category: safety-integrity
     safety_role: Controls CI/CD pipeline tool exposure; fail-closed blocks high-impact automation on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -25,7 +23,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: file_delete
     classification: required
-    failure_category: safety-integrity
     safety_role: Removes files; fail-closed prevents destructive loss on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -37,7 +34,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: file_read
     classification: required
-    failure_category: safety-integrity
     safety_role: Reads files; fail-closed restricts data access on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -49,7 +45,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: file_write
     classification: required
-    failure_category: safety-integrity
     safety_role: Writes files; fail-closed prevents uncontrolled mutation on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -61,7 +56,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: git
     classification: required
-    failure_category: safety-integrity
     safety_role: Performs git operations; fail-closed prevents source-control changes on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -73,7 +67,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: github
     classification: required
-    failure_category: safety-integrity
     safety_role: Interacts with GitHub; fail-closed prevents repository actions on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -85,7 +78,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: mdq
     classification: required
-    failure_category: safety-integrity
     safety_role: MDQ corpus processing; fail-closed prevents data-plane work on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -97,7 +89,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: rag_pipeline
     classification: required
-    failure_category: safety-integrity
     safety_role: RAG retrieval pipeline execution, debug, and document listing/deletion; fail-closed prevents retrieval work on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -109,7 +100,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: shell
     classification: required
-    failure_category: safety-integrity
     safety_role: Arbitrary command execution; fail-closed prevents arbitrary code execution on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup
@@ -121,7 +111,6 @@ entries:
     rationale: Classified required by repository owner instruction 2026-11-10 (ADR-004 Group 7 applicability note, option B); item 10 criteria apply only to a non-mandatory classification
   - component_id: web_search
     classification: required
-    failure_category: safety-integrity
     safety_role: Performs web searches; fail-closed restricts network egress on posture failure.
     safely_disableable_functions: []
     startup_consequence: abort_startup

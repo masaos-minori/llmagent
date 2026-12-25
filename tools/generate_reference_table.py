@@ -1037,7 +1037,6 @@ def _component_mandatoriness_entries() -> list[dict[str, Any]]:
             {
                 "component_id": component_id,
                 "classification": entry_raw.get("classification"),
-                "failure_category": entry_raw.get("failure_category"),
                 "safety_role": entry_raw.get("safety_role"),
                 "safely_disableable_functions": entry_raw.get(
                     "safely_disableable_functions"

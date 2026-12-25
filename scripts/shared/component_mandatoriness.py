@@ -45,7 +45,6 @@ def default_registry_path() -> Path:
 _ENTRY_FIELDS = (
     "component_id",
     "classification",
-    "failure_category",
     "safety_role",
     "safely_disableable_functions",
     "startup_consequence",
@@ -76,7 +75,6 @@ class ComponentClassification:
 
     component_id: str
     classification: str
-    failure_category: str
     safety_role: str
     safely_disableable_functions: frozenset[str]
     startup_consequence: str
@@ -125,9 +123,6 @@ def _normalize_entry(raw: object, index: int) -> ComponentClassification:
             raw["component_id"], "component_id", str(index)
         ),
         classification=classification,
-        failure_category=_coerce_nonempty_str(
-            raw["failure_category"], "failure_category", str(index)
-        ),
         safety_role=_coerce_nonempty_str(raw["safety_role"], "safety_role", str(index)),
         safely_disableable_functions=frozenset(
             raw["safely_disableable_functions"] or ()

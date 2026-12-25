@@ -139,8 +139,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the field | Pending | — | — | |
-| 2 | Remove the remaining mentions | Pending | — | — | |
+| 1 | Remove the field | Completed | — | 20261225-124609 |  |
+| 2 | Remove the remaining mentions | Completed | — | 20261225-124609 |  |
 | 3 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -151,7 +151,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-121850_01_registry_component_mandatoriness.yaml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_02_scripts_shared_component_mandatoriness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_03_tools_generate_reference_table.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_04_schemas_contract_manifest.json.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_05_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_06_registry_manifests_component_mandatoriness.yaml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_07_tests_shared_test_component_mandatoriness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_08_tests_tools_test_generate_reference_table.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_10_tests_agent_test_production_config_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-121850_11_scripts_agent_startup_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-121850_12_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -183,3 +193,5 @@ N/A: no release unit
 | REQ-003 | Implementation Intent | `tests/agent/test_production_config_validator.py` | 1 | AC-2 | `tests/agent/test_production_config_validator.py` | Explicit in issue |
 | REQ-001 | Required Changes | `scripts/agent/startup_validation.py` | 2 | AC-1 | `tests/agent/test_startup_validation.py` | Explicit in issue |
 | REQ-004 | Required Changes | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 2 | AC-3 | Inventory conformance check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-121850 -->

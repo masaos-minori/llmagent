@@ -475,7 +475,6 @@ def _mandatoriness_entry(
     return ComponentClassification(
         component_id=component_id,
         classification=classification,
-        failure_category="safety-integrity",
         safety_role="Baseline safety role.",
         safely_disableable_functions=frozenset(),
         startup_consequence="abort_startup",

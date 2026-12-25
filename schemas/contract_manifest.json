@@ -282,7 +282,6 @@
               "properties": {
                 "component_id": { "type": "string", "minLength": 1, "description": "Natural key: MCP server config key from the registry." },
                 "classification": { "type": "string", "enum": ["required", "non_required"], "description": "ADR-004 Decision Group 3 item 13 classification." },
-                "failure_category": { "type": "string", "minLength": 1 },
                 "safety_role": { "type": "string", "minLength": 1 },
                 "safely_disableable_functions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Server functions that can be safely disabled; empty when none." },
                 "startup_consequence": { "type": "string", "minLength": 1 },

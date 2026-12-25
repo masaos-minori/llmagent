@@ -65,7 +65,7 @@ def _rag_unverified_status(state: str) -> StartupCheckStatus:
     Applies the approved ADR-004 Decision Group 2 item 7 (approval records of 2026-12-04
     and 2026-12-06): a timed-out, failed or unverified check is a warning, startup
     continues and no function is disabled. This is the one place to change if that
-    decision changes; it names behavior only, not `failure_category`. Confirmed findings
+    decision changes; it names behavior only. Confirmed findings
     are routed by their own severity in `_record_rag_findings` and are not decided here.
     """
     if state in (OVERALL_UNAVAILABLE, OVERALL_TIMED_OUT):
