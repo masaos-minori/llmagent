@@ -406,15 +406,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 1 (Workflow Engine bullet)
 
-#### AAL-056
-
-- **ID:** AAL-056
-- **ADR:** ADR-003
-- **Decision:** Decision Detail 9 names RuntimeToolRegistry.restore_policy() as the only mutation besides apply_policy(); Decision Detail 13 states that Approval is decided per call before dispatch, independent of Routing resolution; Decision Detail 15 and INV-04 permit the static ToolRegistry to be read for configured Tool-name validation before Discovery.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Details 9, 13, 15 and INV-04
-
 #### AAL-057
 
 - **ID:** AAL-057
