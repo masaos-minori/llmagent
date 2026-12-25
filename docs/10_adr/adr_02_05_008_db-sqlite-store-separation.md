@@ -312,8 +312,7 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 
 ## Known Deviations
 
-- **Known Issue:** SHARED-003 — the legacy Semantic Memory model and the memory JSONL archive are historical record and are not implemented in current code; the `session` `vec0` enablement condition for Episodic Vector support (ADR-008 DD-09) is implemented by `session_vector_enabled` and exercised by `tests/db/test_session_vector_mode.py`; the entry stays until the repository owner verifies INV-20 to INV-22 and removes it.
-- **Known Issue:** SHARED-004 — state-aware Episodic retention is implemented (`scripts/db/episodic_retention.py`) and tested by `tests/db/test_episodic_retention.py` (ADR-008 DD-23 and ADR-008 DD-24); what stays open is the memory-model scope of INV-21.
+- **Known Issue:** SHARED-003 — the legacy Semantic Memory model and the memory JSONL archive are historical record and are not implemented in current code; the `session` `vec0` enablement condition for Episodic Vector support (ADR-008 DD-09) is implemented by `session_vector_enabled` and exercised by `tests/db/test_session_vector_mode.py`; state-aware Episodic retention is implemented (`scripts/db/episodic_retention.py`) and tested by `tests/db/test_episodic_retention.py` (ADR-008 DD-23 and ADR-008 DD-24); the entry stays until the repository owner verifies INV-20 to INV-22, including the memory-model scope of INV-21, and removes it.
 - **Known Issue:** SHARED-005 — retention periods and defaults are approved and configured in `config/agent.toml`; the recurrence step (NC-013) and the execution cadence (NC-014) remain open.
 
 ## Review Triggers

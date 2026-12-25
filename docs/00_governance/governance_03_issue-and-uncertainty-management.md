@@ -134,7 +134,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-003
 
 - **ID:** SHARED-003
-- **Title:** The retired memory layers are removed; the memory-model scope of INV-21 is not verified
+- **Title:** The retired memory layers are removed and Episodic retention is implemented; the memory-model scope of INV-21 is not verified
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -144,32 +144,12 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24)
-- **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. What this item keeps open is the memory-model scope of INV-21 recorded under `SHARED-004`.
+- **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. State-aware Episodic Memory retention (Decision Details 23 and 24, INV-21) is implemented and tested. What this item keeps open is the memory-model scope of INV-21.
 - **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model. Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion. Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record, and the memory cutover commit `34e285b12` implements the decision that record covers.
-- **Observed Implementation:** The four layers are historical record. `scripts/db/schema_sql.py` declares no memory table; its session group is the session, message, diagnostics, and Episodic tables. `scripts/agent/memory/` holds none of the JSONL, import, pin, rebuild, or count modules. `config/agent.toml` defines none of the historical memory keys. `/memory` is not in `_COMMANDS`, and `scripts/db/` defines no age-based memory delete, so age alone does not authorize deletion. The `session` `vec0` enablement switch is implemented by `DbConfig.session_vector_enabled` and pinned by `tests/db/test_session_vector_mode.py`.
-- **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup) has no verifying test or record.
+- **Observed Implementation:** The four layers are historical record. `scripts/db/schema_sql.py` declares no memory table; its session group is the session, message, diagnostics, and Episodic tables. `scripts/agent/memory/` holds none of the JSONL, import, pin, rebuild, or count modules. `config/agent.toml` defines none of the historical memory keys. `/memory` is not in `_COMMANDS`, and `scripts/db/` defines no age-based memory delete, so age alone does not authorize deletion. The `session` `vec0` enablement switch is implemented by `DbConfig.session_vector_enabled` and pinned by `tests/db/test_session_vector_mode.py`. `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency; `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
+- **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it. The retention half of INV-21 is verified; the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup) has no verifying test or record.
 - **Recommended Action:** Verify the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup). `tests/tools/test_removed_memory_surface_scan.py` is the evidence for the historical memory names: it asserts each name is absent from `scripts`, `config`, `deploy`, and `tools`. `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record; `tools/check_docs_consistency.py` checks it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once that scope is verified.
 - **Resolution Target:** INV-20 to INV-22 are verified
-
-#### SHARED-004
-
-- **ID:** SHARED-004
-- **Title:** Episodic retention is implemented; the memory-model scope of INV-21 is not verified
-- **Status**: open
-- **Severity:** Medium
-- **Area:** Shared/DB
-- **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Owner:** Repository owner
-- **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24)
-- **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) is implemented and tested; the memory-model scope of the same invariant stays open.
-- **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title was rewritten to the surviving open sub-claim because the implementation and its contract test exist; only the memory-model scope of INV-21 remains open.
-- **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
-- **Impact:** The state-aware rule is verified for the retention half of INV-21; the unverified scope is that Episodic Memory tables exist only in `session.sqlite` and that recovery happens only from a verified SQLite backup.
-- **Recommended Action:** Verify the memory-model scope of INV-21, which `SHARED-003` also tracks; the retention half is implemented and tested, so this entry is removed once that scope is verified.
-- **Resolution Target:** the retention behavior is implemented and INV-21 is verified
 
 #### SHARED-005
 
