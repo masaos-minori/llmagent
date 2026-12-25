@@ -14,7 +14,7 @@ Medium
 
 Verification update (re-verified in this cycle's Step 2 at HEAD `c8da4c121`; corrected facts supersede the Issue's Background):
 
-- The `pyproject.toml` claim holds: `source = ["scripts"]` at `pyproject.toml:159`; the repo-root `coverage.xml` (run 2026-12-25 16:27) holds 466 classes, all `scripts/`-rooted (checked in Step 2).
+- The `pyproject.toml` claim holds: `source = ["scripts"]` at `pyproject.toml:168`; the repo-root coverage.xml (run 2026-12-25 16:27) holds 466 classes, all `scripts/`-rooted (checked in Step 2).
 - Refuted for 2 of the 23: `_detect_unexecuted_archive` is referenced by `tests/tools/test_manage_workitem_stage.py` and `_workitem_trace` by 6 test files (companions added by upstream commit `2a26569fc` after the Issue was filed). 21 of the 23 modules still have zero test references (checked in Step 2 with a fixed-string scan over `tests/`).
 - The Issue's exemption question is already answered for 8 of the 21: `apply_procedure_corrections`, `fix_procedure_decision_notes`, `fix_procedure_status_cells`, `normalize_execution_status_sections`, `replace_procedure_batch_notes`, `scan_import_graph`, `set_cycle_rows`, `summarize_pytest_failures` each carry a `no test: <reason>` cell in the `tools/TOOL_DESCRIPTIONS.md` triage table (rows at `:87-93`, `:104`, checked in Step 2).
 - The remaining 13 zero-reference modules are all private `_`-prefixed shared-base helpers, listed in `tools/TOOL_DESCRIPTIONS.md` without a triage-status column (private helpers are excluded from the inventory triage stages — `tools/TOOL_DESCRIPTIONS.md:77`, checked in Step 2). 12 of the 13 are imported by a parent tool that has a same-named companion test under `tests/tools/` (`check_adr_structure.py`, `check_docs_content_policy.py`, `check_docs_structure.py`, `check_known_deviation_sync.py`, `run_validation_gates.py`, `check_workitem_structure.py`, `generate_workitem.py`, `manage_workitem_stage.py` — verified companion files exist, checked in Step 2); `_stepmap_delete_measurement.py` has no importer (a one-shot `plans/done/` measurement aid per its own docstring and `tools/TOOL_DESCRIPTIONS.md:77`, checked in Step 2).
@@ -46,7 +46,7 @@ Record the coverage-scope decision first (per the Issue's instruction order): ke
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `rules/toolchain.md` | Edit: add coverage-scope decision record | Section 7 runs `--cov=scripts` but never states the scope is a decision; the Issue requires the decision recorded with its reason | `REQ-001` / `AC-1` | `pyproject.toml:159` `source = ["scripts"]`; 13489 B of 20480 B used (checked in Step 2) | `tests/tools/test_run_validation_gates.py` (gate-doc consumer scan) | Verified |
+| `rules/toolchain.md` | Edit: add coverage-scope decision record | Section 7 runs `--cov=scripts` but never states the scope is a decision; the Issue requires the decision recorded with its reason | `REQ-001` / `AC-1` | `pyproject.toml:168` `source = ["scripts"]`; 15666 B of 20480 B used (checked in Step 2) | `tests/tools/test_run_validation_gates.py` (gate-doc consumer scan) | Verified |
 | `tests/tools/test_adr_decision_identifier_rules.py` | Create companion test module | Zero test references to `_adr_decision_identifier_rules`; exercised only via `test_check_adr_structure.py` | `REQ-002` / `AC-2` | 0 stem hits in tests (checked in Step 2); 137/137 statements under `--cov=tools` (measured at plan time) | `itself` | Verified |
 | `tests/tools/test_docs_content_policy_helpers.py` | Create companion test module | Zero test references; exercised only via `test_check_docs_content_policy.py` | `REQ-002` / `AC-2` | 0 stem hits (checked in Step 2); 5/5 statements (measured at plan time) | `itself` | Verified |
 | `tests/tools/test_docs_size_exceptions.py` | Create companion test module | Zero test references; the highest-churn helper of the 13 (23 commits in 30 d) | `REQ-002` / `AC-2` | 0 stem hits (checked in Step 2); 1/1 statement (measured at plan time) | `itself` | Verified |
@@ -134,7 +134,7 @@ N/A: no `docs/*.md` change — the decision record lands in `rules/toolchain.md`
 - Historical analysis: `tools/fill_affected_areas.py` fills `Churn (30d)`/`Bus Factor` (13 targets new files, `N/A (new)`; `rules/toolchain.md` churn filled by the tool); `toolcov001` (commit `2a26569fc`) is the shape precedent; the 13 helpers show 0-2 commits in 30 days apart from the hotspot (checked in Step 5).
 - Predictable fallout check (results):
   - `check_tool_descriptions_sync.py`: stays clean — no `tools/` file changes; new test files do not enter the inventory scan stages (checked in Step 2/5).
-  - `check_test_taxonomy.py`: clean — `tests/tools` is not a classified area (`tools/check_test_taxonomy.py:14-15`) and the new modules carry no taxonomy marker, matching the existing `toolcov001` companions (15 of 142 `tests/tools` files carry `pytestmark`, checked in Step 5).
+  - `check_test_taxonomy.py`: clean — `tests/tools` is not a classified area (`tools/check_test_taxonomy.py:11-15`) and the new modules carry no taxonomy marker, matching the existing `toolcov001` companions (15 of 142 `tests/tools` files carry `pytestmark`, checked in Step 5).
   - `check_skill_size.py --headroom rules/toolchain.md`: 6991 B headroom; the decision paragraph is budgeted under ~700 B.
   - Known-failure baseline: `tools/known_test_failures_baseline.txt` holds none of the 13 helper names (checked in Step 5).
   - Repo-scan marker rule: only `_stepmap_delete_measurement` reads a repository; its companion passes a fixture `--root`, so no `repo_scan` marker is needed and the live tree is never read (checked in Step 2).
@@ -144,13 +144,13 @@ N/A: no `docs/*.md` change — the decision record lands in `rules/toolchain.md`
 ## Implementation steps
 1. **Phase 1: Decision record + checker-side helpers**
    - [ ] Add the coverage-scope decision paragraph to `rules/toolchain.md` section 7 (scripts-only, reason, enforcement path for `tools/`), then run `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` and `uv run python tools/run_validation_gates.py` for the `rules/` change (`REQ-001`)
-   - [ ] Read `tools/_docs_size_exceptions.py`, `tools/_docs_content_policy_helpers.py`, `tools/_adr_decision_identifier_rules.py`, `tools/_known_deviation_identifiers.py`; add `tests/tools/test_docs_size_exceptions.py`, `tests/tools/test_docs_content_policy_helpers.py`, `tests/tools/test_adr_decision_identifier_rules.py`, `tests/tools/test_known_deviation_identifiers.py`, run `uv run pytest tests/tools -q -k "docs_size or docs_content_policy or adr_decision or known_deviation"` (`REQ-002`)
-   - [ ] Read `tools/_validation_gate_ids.py`; add `tests/tools/test_validation_gate_ids.py`, run `uv run pytest tests/tools -q -k "validation_gate_ids"` (`REQ-003`)
+   - [ ] Add `tests/tools/test_docs_size_exceptions.py`, `tests/tools/test_docs_content_policy_helpers.py`, `tests/tools/test_adr_decision_identifier_rules.py`, `tests/tools/test_known_deviation_identifiers.py` pinning the contracts of `tools/_docs_size_exceptions.py`, `tools/_docs_content_policy_helpers.py`, `tools/_adr_decision_identifier_rules.py`, `tools/_known_deviation_identifiers.py`, run `uv run pytest tests/tools -q -k "docs_size or docs_content_policy or adr_decision or known_deviation"` (`REQ-002`)
+   - [ ] Add `tests/tools/test_validation_gate_ids.py` pinning the contract of `tools/_validation_gate_ids.py`, run `uv run pytest tests/tools -q -k "validation_gate_ids"` (`REQ-003`)
 2. **Phase 2: Workitem helpers and the measurement aid**
-   - [ ] Read `tools/_workitem_archived_check.py`, `tools/_workitem_release_unit_check.py`, `tools/_workitem_status_check.py`, `tools/_workitem_slug_rules.py`; add `tests/tools/test_workitem_archived_check.py`, `tests/tools/test_workitem_release_unit_check.py`, `tests/tools/test_workitem_status_check.py`, `tests/tools/test_workitem_slug_rules.py`, run `uv run pytest tests/tools -q -k "workitem_archived or workitem_release_unit or workitem_status or workitem_slug"` (`REQ-004`)
-   - [ ] Read `tools/_workitem_pass_timestamp.py`, `tools/_workitem_plan_scaffold.py`, `tools/_workitem_route.py`; add `tests/tools/test_workitem_pass_timestamp.py`, `tests/tools/test_workitem_plan_scaffold.py`, `tests/tools/test_workitem_route.py`, run `uv run pytest tests/tools -q -k "workitem_pass or workitem_plan_scaffold or workitem_route"` (`REQ-005`)
-   - [ ] Read `tools/_stepmap_delete_measurement.py`; add `tests/tools/test_stepmap_delete_measurement.py` pinning the `--root` fixture-tree verdict output (`REQ-006`)
-   - [ ] Mutation-proof each of the 13 companions `tests/tools/test_adr_decision_identifier_rules.py`, `tests/tools/test_docs_content_policy_helpers.py`, `tests/tools/test_docs_size_exceptions.py`, `tests/tools/test_known_deviation_identifiers.py`, `tests/tools/test_validation_gate_ids.py`, `tests/tools/test_workitem_archived_check.py`, `tests/tools/test_workitem_release_unit_check.py`, `tests/tools/test_workitem_status_check.py`, `tests/tools/test_workitem_slug_rules.py`, `tests/tools/test_workitem_pass_timestamp.py`, `tests/tools/test_workitem_plan_scaffold.py`, `tests/tools/test_workitem_route.py`, `tests/tools/test_stepmap_delete_measurement.py` (perturb the pinned behavior in the helper, confirm failure, revert), recording each in Execution Status Notes (`REQ-007`)
+   - [ ] Add `tests/tools/test_workitem_archived_check.py`, `tests/tools/test_workitem_release_unit_check.py`, `tests/tools/test_workitem_status_check.py`, `tests/tools/test_workitem_slug_rules.py` pinning the contracts of the four `tools/_workitem_archived_check.py`, `tools/_workitem_release_unit_check.py`, `tools/_workitem_status_check.py`, `tools/_workitem_slug_rules.py` helpers, run `uv run pytest tests/tools -q -k "workitem_archived or workitem_release_unit or workitem_status or workitem_slug"` (`REQ-004`)
+   - [ ] Add `tests/tools/test_workitem_pass_timestamp.py`, `tests/tools/test_workitem_plan_scaffold.py`, `tests/tools/test_workitem_route.py` pinning the contracts of `tools/_workitem_pass_timestamp.py`, `tools/_workitem_plan_scaffold.py`, `tools/_workitem_route.py`, run `uv run pytest tests/tools -q -k "workitem_pass or workitem_plan_scaffold or workitem_route"` (`REQ-005`)
+   - [ ] Add `tests/tools/test_stepmap_delete_measurement.py` pinning the `--root` fixture-tree verdict output of `tools/_stepmap_delete_measurement.py` (`REQ-006`)
+   - [ ] Run mutation proofs for each of the 13 companion modules added by the Phase 1 and Phase 2 items (perturb the pinned behavior in the helper, confirm failure, revert), recording each in Execution Status Notes (`REQ-007`)
 3. **Phase 3: Verification**
    - [ ] Run `uv run pytest tests/tools -q`, `uv run python tools/check_test_taxonomy.py`, `uv run python tools/check_tool_descriptions_sync.py`, `uv run python tools/check_mock_patch_targets.py`, `uv run python tools/check_module_size.py`, `uv run python tools/check_skill_size.py --headroom rules/toolchain.md`, then the full suite and a `--cov` run confirming `coverage.xml` still holds only `scripts/` classes; no `scripts/` or deploy file changed, so no deploy step applies, verified via `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover` (`REQ-008`)
 
@@ -181,8 +181,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Decision record + checker-side helpers | Pending | — | — | Phase 1 |
-| 2 | Workitem helpers, measurement aid, mutation proofs | Pending | — | — | Phase 2 |
+| 1 | Decision record + checker-side helpers | In Progress | — | — | Phase 1 |
+| 2 | Workitem helpers, measurement aid, mutation proofs | In Progress | — | — | Phase 2 |
 | 3 | Verification runs | Pending | — | — | Phase 3 |
 
 ### Blocker Log
@@ -193,7 +193,20 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-234457_01_rules_toolchain.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_02_tests_tools_test_adr_decision_identifier_rules.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_03_tests_tools_test_docs_content_policy_helpers.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_04_tests_tools_test_docs_size_exceptions.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_05_tests_tools_test_known_deviation_identifiers.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_06_tests_tools_test_validation_gate_ids.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-234457_07_tests_tools_test_workitem_archived_check.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_08_tests_tools_test_workitem_release_unit_check.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_09_tests_tools_test_workitem_status_check.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_10_tests_tools_test_workitem_slug_rules.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_11_tests_tools_test_workitem_pass_timestamp.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_12_tests_tools_test_workitem_plan_scaffold.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_13_tests_tools_test_workitem_route.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_14_tests_tools_test_stepmap_delete_measurement.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -226,3 +239,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Background (helper list); Required Changes (second bullet) | `tests/tools/test_stepmap_delete_measurement.py` | 2 | AC-2 | `tests/tools/test_stepmap_delete_measurement.py` | Explicit in issue |
 | REQ-007 | Testing Expectations (companion-test precedent); plans/done precedent's mutation-proof practice | N/A: verification only, no file row | 2 | AC-3 | mutation proof per companion, recorded in Execution Status Notes | Derived from confirmed evidence |
 | REQ-008 | Acceptance Criteria (third bullet); Testing Expectations | N/A: verification only, no file row | 3 | AC-4 | tests/tools run; check_test_taxonomy; check_tool_descriptions_sync; check_mock_patch_targets; check_module_size; coverage.xml class set | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-234457 -->
