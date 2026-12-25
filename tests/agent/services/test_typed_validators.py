@@ -23,6 +23,7 @@ from agent.services.config_validators import (
     LLM_SAFETY_MARGIN_MIN,
     REPOSITORY_CONTEXT_AUTHORITIES,
     validate_llm_context_window_tokens,
+    validate_llm_max_tokens,
     validate_llm_response_reserve_tokens,
     validate_llm_safety_margin_tokens,
     validate_repository_context_enabled,
@@ -482,3 +483,36 @@ class TestLLMBudgetValidators:
                 match=re.escape(f"config key '{key}' must be int, got str"),
             ):
                 validator(cfg)
+
+
+class TestLLMMaxTokensCap:
+    """llm_max_tokens is capped at a configured llm_context_window_tokens."""
+
+    def test_max_tokens_at_the_window_passes(self) -> None:
+        cfg = LLMConfig(llm_max_tokens=4096, llm_context_window_tokens=4096)
+        validate_llm_max_tokens(cfg)
+        validate_llm_context_window_tokens(cfg)
+
+    def test_max_tokens_above_the_window_raises_with_limit(self) -> None:
+        cfg = LLMConfig.__new__(LLMConfig)
+        cfg.llm_max_tokens = 4097
+        cfg.llm_context_window_tokens = 4096
+        with pytest.raises(
+            ValueError, match="llm_max_tokens must be <= 4096, got 4097"
+        ):
+            validate_llm_max_tokens(cfg)
+
+    def test_unset_window_skips_the_cap(self) -> None:
+        validate_llm_max_tokens(
+            LLMConfig(llm_max_tokens=10**6, llm_context_window_tokens=None)
+        )
+
+    def test_malformed_window_is_refused_by_its_own_rule(self) -> None:
+        cfg = LLMConfig.__new__(LLMConfig)
+        cfg.llm_max_tokens = 1024
+        cfg.llm_context_window_tokens = 0
+        validate_llm_max_tokens(cfg)  # the cap does not compete for the window's error
+        with pytest.raises(
+            ValueError, match="llm_context_window_tokens must be > 0, got 0"
+        ):
+            validate_llm_context_window_tokens(cfg)

@@ -191,6 +191,16 @@ the policy means comparing each key the file states with the Code default column
 | `llm_stream_retry_on_heartbeat_timeout` | LLMClient | boolean | n/a | `True` | [OK] |
 | `llm_stream_retry_on_malformed_chunk` | LLMClient | boolean | n/a | `False` | [OK] |
 
+`llm_max_tokens` must not exceed a configured `llm_context_window_tokens`: a completion cannot be longer than the model window, and the window is the deployment contract recorded in `config/agent.toml`. The cap is skipped while the window is unset (`None`, the automatic-value marker), and a non-positive or non-integer window is refused by the window's own rule. Operator migration note: a deployment that set `llm_max_tokens` above its `llm_context_window_tokens` must lower it before upgrading; the load fails with `llm_max_tokens must be <= <window>, got <value>`. `llm_max_tokens` is `[OK]` and the window is `[STARTUP-ONLY]`, so a hot reload that raises `llm_max_tokens` above the startup window is refused as a failed reload.
+
+#### Numeric guard ceilings
+
+The numeric guards in `scripts/agent/services/config_validators.py` fall into three classes. A ceiling is added only where a repository-owned contract supplies the limit; no number is invented.
+
+- Bounded here: `llm_max_tokens` (the configured window, above).
+- Already bounded elsewhere: `llm_response_reserve_tokens` (`LLM_RESPONSE_RESERVE_MAX`), `memory_max_content_chars` (the shared `MEMORY_MAX_CONTENT_CHARS`), and `memory_embed_dim` (the startup embedding-dimension check against the store constant, which keeps its own remediation message).
+- Deliberately unbounded, because a larger value only weakens a bound or costs latency and no external contract exists: timeouts and delays (`http_timeout`, `sse_heartbeat_timeout`, `llm_retry_base_delay`, `memory_embed_timeout_sec`), attempt and loop guards (`sse_malformed_retry`, `sse_reconnect_max`, `max_tool_turns`, the `tool_*` loop and error counters, `progress_stagnation_window`), truncation and injection caps (`context_char_limit`, `context_token_limit`, `tool_result_max_llm_chars`, the repository-context limits), retrieval and retention tuning (the `memory_*` limits and retention keys), and the budget values `llm_context_window_tokens` (the provider contract itself) and `llm_safety_margin_tokens` (a margin above the window is refused fail-closed by the budget model).
+
 ### Tool execution and approval
 
 | Key name | Reading component | Value type | Unit | Code default | Reload class |

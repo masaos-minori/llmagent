@@ -76,6 +76,12 @@ def _require_positive(name: str, value: float) -> None:
         raise ValueError(f"{name} must be > 0, got {value}")
 
 
+def _require_at_most(name: str, value: float, maximum: float) -> None:
+    """Require value <= maximum."""
+    if value > maximum:
+        raise ValueError(f"{name} must be <= {maximum}, got {value}")
+
+
 def validate_llm_context_watermarks(cfg: LLMConfig) -> None:
     """Validate 0 < context_low_watermark < context_high_watermark <= 1."""
     high = strict_float(cfg.context_high_watermark, "context_high_watermark")
@@ -120,10 +126,18 @@ def validate_llm_temperature(cfg: LLMConfig) -> None:
 
 
 def validate_llm_max_tokens(cfg: LLMConfig) -> None:
-    """Validate that llm_max_tokens is at least 1."""
-    _require_at_least(
-        "llm_max_tokens", strict_int(cfg.llm_max_tokens, "llm_max_tokens"), 1
-    )
+    """Validate that llm_max_tokens is at least 1 and within a configured window.
+
+    The upper bound is llm_context_window_tokens when it is a configured int. A None
+    window is the automatic-value marker, so the cap is skipped; a malformed window
+    value (including a non-positive int) is refused by
+    validate_llm_context_window_tokens, not here.
+    """
+    max_tokens = strict_int(cfg.llm_max_tokens, "llm_max_tokens")
+    _require_at_least("llm_max_tokens", max_tokens, 1)
+    window = cfg.llm_context_window_tokens
+    if isinstance(window, int) and not isinstance(window, bool) and window > 0:
+        _require_at_most("llm_max_tokens", max_tokens, window)
 
 
 def validate_llm_sse_heartbeat_timeout(cfg: LLMConfig) -> None:

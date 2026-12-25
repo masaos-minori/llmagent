@@ -94,7 +94,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_llm_budget_warn_ratio` | `def validate_llm_budget_warn_ratio(cfg) -> None` | Validate that budget_warn_ratio is in (0.0, 1.0]. |
 |  | `validate_llm_retry_base_delay` | `def validate_llm_retry_base_delay(cfg) -> None` | Validate that llm_retry_base_delay is positive. |
 |  | `validate_llm_temperature` | `def validate_llm_temperature(cfg) -> None` | Validate that llm_temperature is in [0.0, LLM_TEMPERATURE_MAX]. |
-|  | `validate_llm_max_tokens` | `def validate_llm_max_tokens(cfg) -> None` | Validate that llm_max_tokens is at least 1. |
+|  | `validate_llm_max_tokens` | `def validate_llm_max_tokens(cfg) -> None` | Validate that llm_max_tokens is at least 1 and within a configured window. |
 |  | `validate_llm_sse_heartbeat_timeout` | `def validate_llm_sse_heartbeat_timeout(cfg) -> None` | Validate that sse_heartbeat_timeout is non-negative. |
 |  | `validate_llm_sse_malformed_retry` | `def validate_llm_sse_malformed_retry(cfg) -> None` | Validate that sse_malformed_retry is a non-negative int. |
 |  | `validate_llm_sse_reconnect_max` | `def validate_llm_sse_reconnect_max(cfg) -> None` | Validate that sse_reconnect_max is a non-negative int. |

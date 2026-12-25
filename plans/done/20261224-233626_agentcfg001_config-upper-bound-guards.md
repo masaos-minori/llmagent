@@ -41,6 +41,8 @@ are guarded as `context_char_limit`, `http_timeout`, `sse_reconnect_max`, and `m
 configured value differs from the store constant `QWEN3_EMBEDDING_DIMS = 1024`
 (`scripts/shared/vector_validation.py:28`).
 
+Verification update (plan-to-implementation-procedure Step 3a, 20261225): at HEAD `f35b38f89` the deployment window is `llm_context_window_tokens = 32768` (not 16000) with `llm_max_tokens = 4096` (`config/agent.toml:125,133`), so the cap still accepts the shipped values with more margin. The 33 call sites were recounted (36 `_require_*(` matches minus the 3 helper definitions). ctxasm001 and cmdrm001 are still unimplemented, so the overlap judgment in Design item 7 stands. No other claim changed.
+
 ## Problem
 At HEAD `1ccb5881b`, 33 guard call sites accept any arbitrarily large value (re-verified at HEAD
 `449e93e0e`). A mistyped value — a `memory_embed_dim` of 10_000_000, or an `llm_max_tokens` ten
@@ -102,7 +104,7 @@ unbounded decisions in the configuration reference so the next reviewer does not
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/agent/services/config_field_registry.py` | Read-only: confirms `llm_max_tokens` stays mapped to the same validator and rule (`:159`), so no registry change is needed. | REQ-005 |
-| `config/agent.toml` | Read-only: the deployment values the cap must not refuse (`llm_max_tokens = 4096`, `llm_context_window_tokens = 16000`, `:123,132`) and the contract comment at `:119-123`. | REQ-002; AC-3 |
+| `config/agent.toml` | Read-only: the deployment values the cap must not refuse (`llm_max_tokens = 4096`, `llm_context_window_tokens = 32768`, `:125,133`) and the contract comment at `:119-123`. | REQ-002; AC-3 |
 | `scripts/agent/startup_validation.py` | Read-only: `_check_embedding_dimensions` (`:152-173`) is the existing high-end refusal for `memory_embed_dim`. | Design row `memory_embed_dim` |
 | `scripts/shared/vector_validation.py` | Read-only: `QWEN3_EMBEDDING_DIMS = 1024` (`:28`) is the store constant the startup FATAL compares against. | Design row `memory_embed_dim` |
 | `scripts/shared/memory_defaults.py` | Read-only: the shared-constant bound pattern (`MEMORY_MAX_CONTENT_CHARS`) already used by `memory_max_content_chars`. | Design already-bounded rows |
@@ -116,7 +118,7 @@ unbounded decisions in the configuration reference so the next reviewer does not
   raises a `ValueError` naming `llm_max_tokens` and the numeric limit at `window + 1`; the cap is
   skipped when the window is unset.
 - `AC-3` (`REQ-005`): `config/agent.toml` validates unchanged — baseline measured at plan time
-  (`build_agent_config()` succeeds with `max_tokens=4096`, `window=16000`).
+  (`build_agent_config()` succeeds with `max_tokens=4096`, `window=32768`).
 - `AC-4` (`REQ-001` to `REQ-005`): `uv run pytest tests/agent/services -q` and the full filtered run
   pass; mypy and ruff are clean; the diff touches only the four target files.
 
@@ -278,7 +280,7 @@ N/A: no release unit
 |---|---|---|---|---|
 | `scripts/agent/services/config_validators.py` | Unit + mutation | `uv run pytest tests/agent/services/test_typed_validators.py -q`; swap the helper comparison, re-run, restore | 4 new tests pass; mutation fails the boundary pins | module tests pass within 817 |
 | `tests/agent/services/test_typed_validators.py` | Unit | `uv run pytest tests/agent/services/test_typed_validators.py -q` | 4 new defs pass, existing defs unchanged | pass (inside the 817 run) |
-| `config/agent.toml` | Integration | `build_agent_config()` with the `${ENV:...}` placeholders set | validates; `max_tokens=4096 <= window=16000` | measured: "max_tokens= 4096 window= 16000 / toml validates OK" at HEAD `449e93e0e` |
+| `config/agent.toml` | Integration | `build_agent_config()` with the `${ENV:...}` placeholders set | validates; `max_tokens=4096 <= window=32768` | measured: "max_tokens= 4096 window= 16000 / toml validates OK" at HEAD `449e93e0e` |
 | `tests/agent/services` | Suite | `uv run pytest tests/agent/services -q` | 821 passed (817 + 4) | 817 passed in 36.32s at HEAD `449e93e0e` |
 | Docs pair | Static gates | `uv run python tools/run_validation_gates.py` | docs consistency and reference-table checks pass | measured at plan time: all reported checkers Pass at HEAD `449e93e0e` |
 
@@ -286,7 +288,7 @@ N/A: no release unit
 - **Risk**: the cap is a new refusal; a deployment with `llm_max_tokens` above its recorded window
   would stop validating. → **Mitigation**: the only such relationship failure is arithmetically
   unusable (a completion larger than the window); the current deployment passes (AC-3 baseline
-  4096 <= 16000); the docs record carries the operator migration note (REQ-004).
+  4096 <= 32768); the docs record carries the operator migration note (REQ-004).
 - **Risk**: the cap reads `cfg.llm_context_window_tokens` unvalidated, so a malformed window could
   slip through if `validate_llm_context_window_tokens` were removed. → **Mitigation**: the registry
   keeps that validator mapped (`config_field_registry.py:111-145,178` region), and the existing pin
@@ -301,7 +303,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Add `_require_at_most` and the `llm_max_tokens` window cap (`scripts/agent/services/config_validators.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 2 | Add `TestLLMMaxTokensCap` and run the mutation check (`tests/agent/services/test_typed_validators.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 3 | Write the ceiling note and the numeric guard ceilings record (`docs/23_agent/agent_08_01_configuration-loading-agent-config.md`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 4 | Regenerate the agent_14 auto block (`docs/23_agent/agent_14_reference-api-subpackages-generated.md`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 5 | Run the acceptance checks and gates (all target files) | Completed | 2026-12-25 | 2026-12-25 | AC-1..AC-4 verified; tests/agent 5918 passed; shipped config tests pass; gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -311,7 +317,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-155104_01_scripts_agent_services_config_validators.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-155104_02_tests_agent_services_test_typed_validators.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-155104_03_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-155104_04_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -333,3 +342,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes bullet 3 | `tests/agent/services/test_typed_validators.py` | Phase 2 step 2 | AC-2 | Validation plan rows 1, 2, 4 | Explicit in issue |
 | REQ-004 | Required Changes bullet 1; Documentation Impact | the two docs files | Phases 2-3 | AC-1, AC-4 | Validation plan row 5 | Explicit in issue |
 | REQ-005 | Constraints; Out of Scope | all four target files | All phases | AC-3, AC-4 | Validation plan rows 3, 4, 5 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-155104 -->

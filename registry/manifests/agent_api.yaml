@@ -1009,7 +1009,7 @@ entries:
   kind: function
   name: validate_llm_max_tokens
   signature: def validate_llm_max_tokens(cfg) -> None
-  summary: Validate that llm_max_tokens is at least 1.
+  summary: Validate that llm_max_tokens is at least 1 and within a configured window.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_llm_sse_heartbeat_timeout
