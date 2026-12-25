@@ -12,6 +12,27 @@ Found while verifying fptuple001.
 ## Problem
 `schema_fingerprint._is_name_only` reads indexes, constraints, foreign keys, and triggers, not columns. A real table with none of those is classified as a virtual marker, so an extra index or trigger on it is accepted and live tables named `<table>_*` are dropped from the comparison as shadow tables. Column drift is still refused. Affected: `sessions` (session DB) and `store_meta`, `call_attempt_history` (dedup store). Reproduce: canonical `CREATE TABLE t(a TEXT);` accepts a live extra `t_extra` table and a trigger on `t`.
 
+## Verification (2026-12-26): blocked, not shipped
+
+The claim holds: an extra index, trigger, or `t_extra` table next to a column-only canonical table is accepted today (three failing tests).
+
+Verified fix, not committed: `_is_name_only()` returns `isinstance(entry.columns_or_definition, str)`, since only virtual entries carry a definition string. Entries and audit stamp bytes are unchanged. With it, `tests/shared tests/db tests/deploy tests/audit_store` passed (3587 tests).
+
+Read-only check of copies of `/opt/llm/db`, with the current and the stricter gate:
+
+| Database | Current gate | Stricter gate | First difference |
+|---|---|---|---|
+| `mcp_dedup.sqlite` | pass | pass | none |
+| `rag.sqlite` | refuse | refuse | missing `chunks_vec` |
+| `session.sqlite` (both vector modes) | refuse | refuse | missing `episodic_events` |
+| `workflow.sqlite` | refuse | refuse | missing `tool_call_state` |
+| `eventbus.sqlite` | refuse | refuse | missing `dlq_outbox` |
+| `mdq.sqlite` | refuse | refuse | `chunks` columns |
+
+Freshly created databases of these six kinds pass the stricter gate. `sessions` and `store_meta` have no extra index, trigger, or `<table>_*` table in the deployed files, so the change newly refuses none of them. No audit store database was found under `/opt/llm`.
+
+Blocker: the owner condition is not to ship the stricter gate while any existing database would be refused. Unblock by recreating the stale databases, or by accepting that the change adds no new refusal.
+
 ## Reason for Change
 The gate is documented as refusing any deviation.
 
