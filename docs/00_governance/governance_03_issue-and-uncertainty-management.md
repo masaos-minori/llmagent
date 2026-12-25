@@ -397,15 +397,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 5, INV-04, and the Implementation Notes sentence
 
-#### AAL-055
-
-- **ID:** AAL-055
-- **ADR:** ADR-014
-- **Decision:** Decision Detail 1 states that WorkflowEngineAdapter is the Engine-side wiring of a turn: it creates the Task through StateStore and writes a task status only for an exit the Workflow Engine did not record, and never decides stage transitions or retries.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 1 (Workflow Engine bullet)
-
 #### AAL-057
 
 - **ID:** AAL-057
