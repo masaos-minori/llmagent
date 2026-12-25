@@ -157,15 +157,15 @@ def _check_canonical_values(
 ) -> _CanonicalValues:
     """Return the canonical value violation counts."""
     invalid_event_type = db.execute(
-        f"SELECT COUNT(*) FROM episodic_events WHERE event_type NOT IN ({_placeholders(EVENT_TYPE_VALUES)})",
+        f"SELECT COUNT(*) FROM episodic_events WHERE event_type NOT IN ({_placeholders(EVENT_TYPE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
         EVENT_TYPE_VALUES,
     ).fetchone()[0]
     invalid_resolution_state = db.execute(
-        f"SELECT COUNT(*) FROM episodic_events WHERE resolution_state NOT IN ({_placeholders(RESOLUTION_STATE_VALUES)})",
+        f"SELECT COUNT(*) FROM episodic_events WHERE resolution_state NOT IN ({_placeholders(RESOLUTION_STATE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
         RESOLUTION_STATE_VALUES,
     ).fetchone()[0]
     invalid_relation_type = db.execute(
-        f"SELECT COUNT(*) FROM episodic_relations WHERE relation_type NOT IN ({_placeholders(RELATION_TYPE_VALUES)})",
+        f"SELECT COUNT(*) FROM episodic_relations WHERE relation_type NOT IN ({_placeholders(RELATION_TYPE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
         RELATION_TYPE_VALUES,
     ).fetchone()[0]
     importance_out_of_range = db.execute(
