@@ -47,6 +47,7 @@ from mcp_servers.cicd.cicd_models import (
     LogTotals,
     TriggerWorkflowRequest,
     canonical_workflow_id,
+    split_repo_slug,
 )
 from pydantic import ValidationError
 from shared.write_outcome import OUTCOME_UNKNOWN
@@ -562,3 +563,12 @@ def test_log_fetch_result_rejects_a_counts_or_partial_mismatch() -> None:
                 visible_bytes=0,
             ),
         )
+
+
+class TestSplitRepoSlug:
+    def test_valid_slug_splits_into_owner_and_repo(self) -> None:
+        assert split_repo_slug("MyOrg/MyRepo") == ("MyOrg", "MyRepo")
+
+    def test_invalid_slug_names_the_expected_form(self) -> None:
+        with pytest.raises(CicdValidationError, match="Invalid repo slug"):
+            split_repo_slug("nodash")
