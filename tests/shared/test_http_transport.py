@@ -123,6 +123,40 @@ async def test_timeout_exception_retried_once() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("failure", "stage", "text"),
+    [
+        (httpx.TimeoutException("timed out"), "sent", "[TimeoutException]"),
+        (ValueError("bad body"), "response", "[ValueError]"),
+        (
+            httpx.HTTPStatusError(
+                "boom",
+                request=httpx.Request("POST", "http://h"),
+                response=httpx.Response(500),
+            ),
+            "response",
+            "[HTTPStatusError]",
+        ),
+    ],
+)
+async def test_failed_call_chains_its_cause(
+    failure: Exception, stage: str, text: str
+) -> None:
+    transport = HttpTransport(
+        http=MagicMock(spec=httpx.AsyncClient),
+        base_url="http://127.0.0.1:8000",
+        server_key="srv",
+        cfg=_http_cfg(),
+    )
+    transport._http.post = AsyncMock(side_effect=failure)
+    with pytest.raises(TransportError) as excinfo:
+        await transport.call("read_text_file", {}, _ctx("read_text_file"))
+    assert excinfo.value.__cause__ is failure
+    assert excinfo.value.stage == stage
+    assert str(excinfo.value).startswith(f"{text} tool=read_text_file url=")
+
+
+@pytest.mark.asyncio
 async def test_request_error_exhaustion_message_contains_cause() -> None:
     transport = HttpTransport(
         http=MagicMock(spec=httpx.AsyncClient),

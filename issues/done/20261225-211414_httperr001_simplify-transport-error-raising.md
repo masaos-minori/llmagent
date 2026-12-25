@@ -60,3 +60,7 @@ Refactor only.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/shared/http_transport.py`, `tests/shared/test_http_transport.py`
+
+## Verification (2026-12-25)
+- Confirmed: `break_flag=True` raises inside the helper, leaving `__cause__` unset; exhaustion raises with stage "" even after HTTP responses.
+- Decision: that stage stays as is (recommendation of the issue).

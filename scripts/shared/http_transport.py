@@ -237,19 +237,16 @@ class HttpTransport:
         prefix: str,
         detail: str,
         *,
-        break_flag: bool = False,
         health_check: bool = True,
         stage: Literal["", "sent", "response"] = "",
     ) -> TransportError:
+        """Build and log a transport error; the caller decides whether to raise it."""
         suffix = ""
         if health_check:
             suffix = " — check " + self._base_url + "/health"
         msg = f"{prefix} tool={name} url={self._base_url}: {detail}{suffix}"
         logger.warning(msg)
-        exc = TransportError(msg, stage=stage)
-        if break_flag:
-            raise exc
-        return exc
+        return TransportError(msg, stage=stage)
 
     def _build_exhaustion_message(
         self,
@@ -332,7 +329,7 @@ class HttpTransport:
         """Map a non-retryable attempt failure to the transport error to raise."""
         if isinstance(e, httpx.TimeoutException):
             return self._transport_error(
-                name, "[TimeoutException]", str(e), break_flag=True, stage="sent"
+                name, "[TimeoutException]", str(e), stage="sent"
             )
         if isinstance(e, httpx.HTTPStatusError):
             req_id = e.response.headers.get("x-request-id", "")
@@ -341,7 +338,6 @@ class HttpTransport:
                 name,
                 "[HTTPStatusError]",
                 detail,
-                break_flag=True,
                 health_check=False,
                 stage="response",
             )
@@ -349,7 +345,6 @@ class HttpTransport:
             name,
             f"[{type(e).__name__}]",
             str(e),
-            break_flag=True,
             stage="response",
         )
 
