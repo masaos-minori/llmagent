@@ -35,7 +35,7 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -308,3 +308,139 @@ class AuditEmission:
             )
         )
         return True
+
+
+def emit_audit_record(
+    client: AuditClient | None,
+    *,
+    session_id: str,
+    request_id: str,
+    action: str,
+    target: str,
+    outcome: str,
+    write_outcome: str = "",
+    error_code: str = "",
+    details: Mapping[str, object] | None = None,
+    target_type: str = "",
+    idempotency_key: str = "",
+    emission: AuditEmission | None = None,
+) -> bool:
+    """Append one record through the guard and report whether this call appended it.
+
+    This is the module-level single-emission path shared by the `call_tool` handlers and the
+    wrapper delegates: build-or-take the guard, emit once, and report a refused append through
+    the best-effort counter, never raising over an in-flight exception (REQ-001, REQ-002,
+    INV-04). `emission` is the guard the call built at entry; when it is None the guard is built
+    from the supplied identifiers, so every emission still goes through the guard's one-append
+    rule.
+    """
+    guard = emission or AuditEmission(
+        client,
+        session_id=session_id,
+        request_id=request_id,
+        action=action,
+        target_type=target_type,
+        idempotency_key=idempotency_key,
+    )
+    try:
+        return guard.emit(
+            target=target,
+            outcome=outcome,
+            write_outcome=write_outcome,
+            error_code=error_code,
+            details=details,
+        )
+    except AuditUnavailableError as exc:
+        # Reported rather than hidden: the record is missing, and the count says so.
+        count_and_report(str(exc), action)
+        return False
+
+
+class AuditSpan:
+    """Context-manager span that owns one call's audit emission.
+
+    Build one at the start of a handler with the client the process is bound to: the guard is
+    constructed at entry, the outcome/error_code/write_outcome/target/details are recorded as the
+    call progresses, and the single emission happens at exit through `emit_audit_record`. The span
+    measures latency once, at exit, and hands it to `details_builder` when the record needs it
+    (REQ-001).
+
+    `__exit__` never suppresses an exception and never lets `AuditUnavailableError` escape: the
+    refusal is reported inside `emit_audit_record`. A `ValueError` from the contract vocabulary
+    still propagates, exactly as a `finally` emission does today.
+    """
+
+    def __init__(
+        self,
+        client: AuditClient | None,
+        *,
+        session_id: str,
+        request_id: str,
+        action: str,
+        target_type: str = "",
+        idempotency_key: str = "",
+        default_outcome: str = "",
+        default_error_code: str = "",
+        details_builder: Callable[[float], tuple[str, Mapping[str, object]]]
+        | None = None,
+    ) -> None:
+        """Bind the guard at entry and seed the outcome/error_code entry state."""
+        self._client = client
+        self._session_id = session_id
+        self._request_id = request_id
+        self._action = action
+        self._target_type = target_type
+        self._idempotency_key = idempotency_key
+        self._details_builder = details_builder
+        self._emission = AuditEmission(
+            client,
+            session_id=session_id,
+            request_id=request_id,
+            action=action,
+            target_type=target_type,
+            idempotency_key=idempotency_key,
+        )
+        self._t0 = time.perf_counter()
+        self.outcome = default_outcome
+        self.error_code = default_error_code
+        self.write_outcome = ""
+        self.target = ""
+        self.details: dict[str, object] = {}
+        self.landed = False
+
+    def reject(self, error_code: str) -> None:
+        """Record the rejected pair; the only AC-1-safe rejection path."""
+        self.outcome = "rejected"
+        self.error_code = error_code
+
+    def set_outcome(
+        self, outcome: str, error_code: str = "", *, write_outcome: str = ""
+    ) -> None:
+        """Assign a non-literal outcome/error_code/write_outcome pair."""
+        self.outcome = outcome
+        self.error_code = error_code
+        self.write_outcome = write_outcome
+
+    def __enter__(self) -> AuditSpan:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        latency_ms = (time.perf_counter() - self._t0) * 1000
+        if self._details_builder is not None:
+            target, details = self._details_builder(latency_ms)
+            self.target = target
+            self.details = dict(details)
+        self.landed = emit_audit_record(
+            self._client,
+            session_id=self._session_id,
+            request_id=self._request_id,
+            action=self._action,
+            target=self.target,
+            outcome=self.outcome,
+            write_outcome=self.write_outcome,
+            error_code=self.error_code,
+            details=self.details,
+            target_type=self._target_type,
+            idempotency_key=self._idempotency_key,
+            emission=self._emission,
+        )

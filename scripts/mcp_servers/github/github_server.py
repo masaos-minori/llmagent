@@ -3,7 +3,6 @@
 
 from typing import Any, cast
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger, server_log_path
@@ -18,7 +17,7 @@ from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
-from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
+from mcp_servers.audit import AuditSpan, audit_failure_count
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
@@ -274,35 +273,32 @@ def _audit_target(args: ToolArgs) -> str:
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Execute a GitHub tool by name and return the formatted text result.
 
-    The one record for the call is appended from the single `finally` through the client this
+    The one record for the call is appended at the span's exit through the client this
     process bound with its server key (Plan row 30), so the disabled-tool and the
     malformed-context paths are covered by the same emission. A refused append is reported
     through the shared counter, never swallowed here (INV-04).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         idempotency_key=idempotency_key,
-    )
-    outcome = "rejected"
-    error_code = ""
-    details: dict[str, str] = {}
-    target = _audit_target(req.args)
-    try:
+        default_outcome="rejected",
+    ) as span:
+        span.target = _audit_target(req.args)
         # Disabled-tool gate — must come BEFORE dispatch so a disabled-tool
         # rejection is not misclassified into the audit record's error taxonomy
         enabled, reason = _github_tool_availability(req.name)
         if not enabled:
-            error_code = "tool_disabled"
+            span.reject("tool_disabled")
             return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
 
         try:
             exec_ctx = extract_execution_context(request, req.name, req.args)
         except ExecutionContextError as exc:
-            error_code = "validation_error"
+            span.reject("validation_error")
             return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
 
         r = await _dispatch_github_tool(
@@ -312,16 +308,8 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             session_id=session_id,
             request_id=request_id,
         )
-        outcome, error_code = r.outcome, r.error_type or ""
+        span.set_outcome(r.outcome, r.error_type or "")
         return _to_call_tool_response(r)
-    finally:
-        try:
-            emission.emit(
-                target=target, outcome=outcome, error_code=error_code, details=details
-            )
-        except AuditUnavailableError as exc:
-            # Reported here rather than raised over whatever the handler is already returning.
-            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

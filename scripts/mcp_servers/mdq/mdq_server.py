@@ -19,7 +19,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
@@ -28,7 +27,7 @@ from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate
 
-from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
+from mcp_servers.audit import AuditSpan, hash_query_value
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
@@ -466,69 +465,55 @@ _TOOL_LEVEL_ERRORS: tuple[type[MdqServiceError], ...] = (
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Handle MCP call_tool requests through one audit boundary (REQ-005).
 
-    One record per authenticated call is written from the single `finally`, so the refusal
+    One record per authenticated call is written at the span's exit, so the refusal
     path and the malformed-execution-context path are covered too. A refused call is
     `rejected`, a failure during the tool's work is `error`. Responses carry the stable code,
     never exception text, SQLite detail, or a path (AC-4, AC-5).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         idempotency_key=idempotency_key,
-    )
-    target = extract_audit_target(req.name, req.args, _service.allowed_dirs)
-    t0 = time.perf_counter()
-    outcome = "ok"
-    error_code = ""
-    details: dict[str, str] = {}
-    try:
+        default_outcome="ok",
+    ) as span:
+        t0 = time.perf_counter()
+        span.target = extract_audit_target(req.name, req.args, _service.allowed_dirs)
         try:
-            exec_ctx = extract_execution_context(request, req.name, req.args)
-        except ExecutionContextError:
-            # Refused before dispatch, so no durable state is created.
-            outcome = "rejected"
-            error_code = "validation_error"
-            details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
-            return CallToolResponse(result=error_code, is_error=True)
+            try:
+                exec_ctx = extract_execution_context(request, req.name, req.args)
+            except ExecutionContextError:
+                # Refused before dispatch, so no durable state is created.
+                span.reject("validation_error")
+                span.details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
+                return CallToolResponse(result="validation_error", is_error=True)
 
-        r = await _dispatch_mdq_tool(req.name, req.args, context=exec_ctx)
-        outcome = r.outcome
-        error_code = r.error_type
-        ms = _elapsed_ms(t0)
-        details = _build_call_tool_audit_details(
-            req.name, r, ms, req.args, _service.allowed_dirs
-        )
-        logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-        return _to_call_tool_response(
-            DispatchResult(
-                output=r.output,
-                is_error=r.is_error,
-                dedup_state=r.dedup_state,
-                execution_mode=r.execution_mode,
-                side_effect_applied=r.side_effect_applied,
+            r = await _dispatch_mdq_tool(req.name, req.args, context=exec_ctx)
+            span.set_outcome(r.outcome, r.error_type)
+            ms = _elapsed_ms(t0)
+            span.details.update(
+                _build_call_tool_audit_details(
+                    req.name, r, ms, req.args, _service.allowed_dirs
+                )
             )
-        )
-    except MdqServiceError as exc:
-        outcome = "error"
-        error_code = code_for_exception(exc)
-        details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
-        if isinstance(exc, _TOOL_LEVEL_ERRORS):
-            return CallToolResponse(result=error_code, is_error=True)
-        raise
-    finally:
-        try:
-            emission.emit(
-                target=target, outcome=outcome, error_code=error_code, details=details
+            logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
+            return _to_call_tool_response(
+                DispatchResult(
+                    output=r.output,
+                    is_error=r.is_error,
+                    dedup_state=r.dedup_state,
+                    execution_mode=r.execution_mode,
+                    side_effect_applied=r.side_effect_applied,
+                )
             )
-        except AuditUnavailableError as exc:
-            # The refusal is reported here rather than raised over whatever the handler is
-            # already returning or propagating (approved exception path). A side-effecting mdq
-            # call is refused earlier at the call boundary, so this path is the read-only call
-            # and the propagation of the boundary refusal.
-            count_and_report(str(exc), req.name)
+        except MdqServiceError as exc:
+            span.set_outcome("error", code_for_exception(exc))
+            span.details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
+            if isinstance(exc, _TOOL_LEVEL_ERRORS):
+                return CallToolResponse(result=span.error_code, is_error=True)
+            raise
 
 
 @app.get("/health")

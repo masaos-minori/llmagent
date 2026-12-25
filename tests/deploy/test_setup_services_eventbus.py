@@ -115,6 +115,17 @@ def _write_configs(
     text = text.replace('"/opt/llm/db', f'"{sb}/db')
     text = text.replace('"/opt/llm/storage', f'"{sb}/storage')
     text = text.replace('"/opt/llm/deadletter', f'"{sb}/deadletter')
+    # The sandbox Event Bus must stay valid on hosts with little free space: lower the
+    # copied critical gate to the smallest valid value (config validation rejects
+    # thresholds <= 0, deploytest001 REQ-002). The guard fails loudly when
+    # config/eventbus.toml changes the line, instead of silently restoring the
+    # disk-space dependency.
+    critical_line = "retention_free_disk_critical_mb = 128"
+    assert critical_line in text, (
+        "config/eventbus.toml no longer contains "
+        f"{critical_line!r}; update the sandbox replacement in _write_configs"
+    )
+    text = text.replace(critical_line, "retention_free_disk_critical_mb = 1")
     (sb / "config" / "eventbus.toml").write_text(text, encoding="utf-8")
 
 
@@ -336,6 +347,21 @@ def test_setup_services_accepts_real_health_payload(
     original_generation = auth.current_generation()
     monkeypatch.setattr(db_conn, "_shutting_down", db_conn._shutting_down)
     monkeypatch.setattr(auth, "_CURRENT_GENERATION", original_generation)
+
+    # The real /health classifies free_disk_low from shutil.disk_usage, so a host
+    # below the 512 MB warning gate would flip readiness and couple this test to the
+    # machine (deploytest001 REQ-001). Supply the 900 MB-free reading free_disk_band
+    # in tests/eventbus/conftest.py uses, replacing the host's; monkeypatch restores
+    # the real function after the test.
+    from types import SimpleNamespace
+
+    mb = 1024 * 1024
+    supplied = SimpleNamespace(total=2000 * mb, used=1100 * mb, free=900 * mb)
+
+    def _supplied_disk_usage(path: object) -> SimpleNamespace:
+        return supplied
+
+    monkeypatch.setattr(shutil, "disk_usage", _supplied_disk_usage)
 
     app_dir = tmp_path / "app"
     app_dir.mkdir()

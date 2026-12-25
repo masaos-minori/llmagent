@@ -31,7 +31,6 @@ from http import HTTPStatus
 from typing import Any, cast
 
 import httpx
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.formatters import fmt_kvlog
@@ -46,7 +45,7 @@ from shared.security.result_dto import (
 )
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
-from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
+from mcp_servers.audit import AuditSpan, audit_failure_count
 from mcp_servers.cicd.cicd_models import (
     CICD_OWN_CONFIG_FILE,
     EXCEPTION_ERROR_CODES,
@@ -312,10 +311,11 @@ async def _dispatch_cicd_tool(
 # Audit emission (mcpci004 REQ-005, REQ-006, REQ-007)
 # ──────────────────────────────────────────────────────────────────────────────
 
-# The counter is the shared one in `scripts/mcp_servers/audit.py`: this file reports a
-# best-effort failure through `count_and_report()`, so a skip is never read as success, and
-# reports it through `audit_failure_count()`. The counter is reporting only; it never decides
-# the failure state, which is the refused append at the call boundary (INV-04).
+# The counter is the shared one in `scripts/mcp_servers/audit.py`: the shared audit span
+# reports a best-effort failure through `count_and_report()` inside `emit_audit_record()`,
+# so a skip is never read as success, and this file reports it through
+# `audit_failure_count()`. The counter is reporting only; it never decides the failure
+# state, which is the refused append at the call boundary (INV-04).
 
 # Categories that are a failure during the tool's work rather than a refusal before it.
 # `DispatchResult.outcome` yields only ok or error, so `call_tool()` classifies the
@@ -342,31 +342,6 @@ def _audit_target(args: ToolArgs) -> str:
         return requested
 
 
-def _emit_audit(
-    emission: AuditEmission,
-    *,
-    action: str,
-    target: str,
-    outcome: str,
-    error_code: str,
-    details: dict[str, str],
-) -> None:
-    """Emit the record; a refused append is reported and counted, never raised (REQ-007).
-
-    The never-propagate policy is the owner's decision on 20261127, matching
-    `scripts/mcp_servers/git/git_server.py`; the raise-on-failure pattern of
-    `scripts/mcp_servers/github/github_service_security.py` is the rejected alternative.
-    The refusal is reported through `count_and_report()`, the single best-effort report path,
-    so a skipped record is visible as a counted failure rather than as success.
-    """
-    try:
-        emission.emit(
-            target=target, outcome=outcome, error_code=error_code, details=details
-        )
-    except AuditUnavailableError as exc:
-        count_and_report(str(exc), action)
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ──────────────────────────────────────────────────────────────────────────────
@@ -390,82 +365,80 @@ async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Dispatch an MCP tool call through the CI/CD service with audit logging.
 
-    Exactly one record per authenticated call is written from `finally`, so the disabled
-    path, the validation path, and an exception raised by the handler are all covered
-    (REQ-005, AC-4), following `scripts/mcp_servers/web_search/web_search_server.py`.
+    Exactly one record per authenticated call is written at the call boundary by the
+    shared audit span, so the disabled path, the validation path, and an exception raised
+    by the handler are all covered (REQ-005, AC-4), following
+    `scripts/mcp_servers/web_search/web_search_server.py`.
     The record carries the normalized target and the stable error code, and never a
     token, a workflow input value, or raw upstream payload text (REQ-006, AC-5). The
     response shape is unchanged.
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    t0 = time.perf_counter()
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         idempotency_key=idempotency_key,
-    )
-    t0 = time.perf_counter()
-    outcome = "rejected"
-    error_code = ""
-    details: dict[str, str] = {}
-    try:
-        enabled, reason = _cicd_tool_availability(_cfg, req.name)
-        if not enabled:
-            # Refused before the tool's work, so the category is a rejection.
-            error_code = "tool_disabled"
-            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+        default_outcome="rejected",
+        details_builder=lambda ms: (
+            _audit_target(req.args),
+            {"duration_ms": f"{ms:.0f}"},
+        ),
+    ) as span:
         try:
-            exec_ctx = extract_execution_context(request, req.name, req.args)
-        except ExecutionContextError as exc:
-            error_code = "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-        # The call identity is bound around the dispatch so the backend can record the
-        # correlation keyed by the call key, the same key the control API looks up
-        # (github precedent: github_service_security.bind_call_identity).
-        with bind_call_identity(session_id, request_id, exec_ctx.idempotency_key):
-            r = await _dispatch_cicd_tool(req.name, req.args, context=exec_ctx)
-        ms = (time.perf_counter() - t0) * 1000
-        logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-        # `DispatchResult.error_type` is the dispatch DTO name; the contract field the record
-        # carries is `error_code`, so the value is read from the DTO and stored under the
-        # contract name.
-        error_code = r.error_type or ""
-        if not r.is_error:
-            outcome = "ok"
-        else:
-            outcome = "error" if error_code in _FAILURE_CATEGORIES else "rejected"
-        return _to_call_tool_response(r)
-    except CicdAuthorizationError:
-        # The allowlist guard refuses the call before the tool's work, so the outcome is
-        # a rejection. The error code is the models row's vocabulary value, not
-        # `type(exc).__name__` (Plan Design decision, Error-code home).
-        error_code = EXCEPTION_ERROR_CODES[CicdAuthorizationError]
-        raise
-    except (
-        CicdNotFoundError,
-        CicdValidationError,
-        CicdUpstreamError,
-        CicdConflictError,
-        CicdRateLimitError,
-    ) as exc:
-        outcome = "error"
-        error_code = EXCEPTION_ERROR_CODES[type(exc)]
-        raise
-    except Exception:
-        outcome = "error"
-        error_code = "unexpected_error"
-        raise
-    finally:
-        details["duration_ms"] = f"{(time.perf_counter() - t0) * 1000:.0f}"
-        _emit_audit(
-            emission,
-            action=req.name,
-            target=_audit_target(req.args),
-            outcome=outcome,
-            error_code=error_code,
-            details=details,
-        )
+            enabled, reason = _cicd_tool_availability(_cfg, req.name)
+            if not enabled:
+                # Refused before the tool's work, so the category is a rejection.
+                span.error_code = "tool_disabled"
+                return CallToolResponse(
+                    result=f"Tool disabled: {reason}", is_error=True
+                )
+            try:
+                exec_ctx = extract_execution_context(request, req.name, req.args)
+            except ExecutionContextError as exc:
+                span.error_code = "validation_error"
+                return CallToolResponse(
+                    result=f"Validation error: {exc}", is_error=True
+                )
+            # The call identity is bound around the dispatch so the backend can record the
+            # correlation keyed by the call key, the same key the control API looks up
+            # (github precedent: github_service_security.bind_call_identity).
+            with bind_call_identity(session_id, request_id, exec_ctx.idempotency_key):
+                r = await _dispatch_cicd_tool(req.name, req.args, context=exec_ctx)
+            ms = (time.perf_counter() - t0) * 1000
+            logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
+            # `DispatchResult.error_type` is the dispatch DTO name; the contract field the record
+            # carries is `error_code`, so the value is read from the DTO and stored under the
+            # contract name.
+            span.error_code = r.error_type or ""
+            if not r.is_error:
+                span.set_outcome("ok")
+            else:
+                span.set_outcome(
+                    "error" if span.error_code in _FAILURE_CATEGORIES else "rejected",
+                    span.error_code,
+                )
+            return _to_call_tool_response(r)
+        except CicdAuthorizationError:
+            # The allowlist guard refuses the call before the tool's work, so the outcome is
+            # a rejection. The error code is the models row's vocabulary value, not
+            # `type(exc).__name__` (Plan Design decision, Error-code home).
+            span.error_code = EXCEPTION_ERROR_CODES[CicdAuthorizationError]
+            raise
+        except (
+            CicdNotFoundError,
+            CicdValidationError,
+            CicdUpstreamError,
+            CicdConflictError,
+            CicdRateLimitError,
+        ) as exc:
+            span.set_outcome("error", EXCEPTION_ERROR_CODES[type(exc)])
+            raise
+        except Exception:
+            span.set_outcome("error", "unexpected_error")
+            raise
 
 
 @app.get("/health")

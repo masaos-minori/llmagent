@@ -9,7 +9,6 @@ Search provider: DuckDuckGo (no API key required).
 
 from __future__ import annotations
 
-import time
 from typing import Any, cast
 from urllib.parse import urlsplit
 
@@ -26,6 +25,7 @@ from shared.security.startup_flow import enforce_posture_gate, run_startup_valid
 from mcp_servers.audit import (
     INVALID_URL,
     AuditEmission,
+    AuditSpan,
     count_and_report,
     hash_query_value,
     redact_url,
@@ -324,93 +324,69 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Execute a web-search-mcp tool (search_web or browser_fetch) by name and
     return the formatted text result.
 
-    `outcome`/`error_type`/`latency_ms` here are for the always-fires audit
-    log only — health/metrics recording is owned entirely by
-    `service.search_web()`/`service.fetch_browser()` (called via
-    `dispatch_web_tool` -> `fdisp_search_web`/`fdisp_browser_fetch`), so this
-    function must not call `health.record_*`/`metrics.record_*` itself (that
-    would double-count every query). Every outcome, including a disabled tool,
-    is audited exactly once through one `AuditEmission` emitted from `finally`.
+    Health/metrics recording is owned entirely by `service.search_web()`/
+    `service.fetch_browser()` (called via `dispatch_web_tool` ->
+    `fdisp_search_web`/`fdisp_browser_fetch`), so this function must not call
+    `health.record_*`/`metrics.record_*` itself (that would double-count every
+    query). Every outcome, including a disabled tool, is audited exactly once
+    through one span emitted at its exit.
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         idempotency_key=idempotency_key,
-    )
-    t0 = time.perf_counter()
-    outcome = "ok"
-    error_code = ""
-    latency_ms = 0.0
-    try:
-        enabled, reason = _web_search_tool_availability(_cfg, req.name)
-        if not enabled:
-            # Rejected before the service is reached, so it never touches
-            # health or metrics.
-            outcome = "rejected"
-            error_code = "tool_disabled"
-            latency_ms = (time.perf_counter() - t0) * 1000
-            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+        default_outcome="ok",
+        details_builder=lambda ms: _build_audit_target_and_details(
+            req.name, req.args, ms
+        ),
+    ) as span:
         try:
-            req.validate_args()
-        except ValueError as e:
-            # The registered request model refuses the call before a context is built and
-            # before any provider is reached, so it is a refusal before execution: `rejected`,
-            # the same outcome a disabled tool gets, and no health or metric moves.
-            outcome = "rejected"
-            error_code = "validation_error"
-            latency_ms = (time.perf_counter() - t0) * 1000
-            return CallToolResponse(result=f"Validation error: {e}", is_error=True)
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-        r = await _dispatch_web_tool(req.name, req.args, context=exec_ctx)
-        outcome = r.outcome
-        latency_ms = (time.perf_counter() - t0) * 1000
-        if outcome == "error":
-            error_code = _classify_dispatch_error(r.error_type)
-        return _to_call_tool_response(r)
-    except ExecutionContextError as e:
-        # A malformed context (e.g. a non-boolean `dry_run`) is a validation
-        # error: it is refused before dispatch, so no durable state is created.
-        outcome = "error"
-        error_code = "validation_error"
-        latency_ms = (time.perf_counter() - t0) * 1000
-        return CallToolResponse(result=f"Validation error: {e}", is_error=True)
-    except WebSearchUpstreamError as e:
-        outcome = "error"
-        error_code = _classify_upstream_error(e)
-        latency_ms = (time.perf_counter() - t0) * 1000
-        raise
-    except BrowserAuthorizationError:
-        # BrowserAuthorizationError (RuntimeError-based) propagates past
-        # dispatch_tool()'s `except ValueError` catch, so it is handled here
-        # (unlike BrowserValidationError, a ValueError subclass that
-        # dispatch_tool() always converts into an is_error=True
-        # DispatchResult first, whose error_type _classify_dispatch_error
-        # reports, same as search_web's own ValueError handling).
-        outcome = "error"
-        error_code = "authorization_error"
-        latency_ms = (time.perf_counter() - t0) * 1000
-        raise
-    except Exception:
-        outcome = "error"
-        error_code = "unexpected_error"
-        latency_ms = (time.perf_counter() - t0) * 1000
-        raise
-    finally:
-        target, details = _build_audit_target_and_details(
-            req.name, req.args, latency_ms
-        )
-        try:
-            emission.emit(
-                target=target, outcome=outcome, error_code=error_code, details=details
+            enabled, reason = _web_search_tool_availability(_cfg, req.name)
+            if not enabled:
+                # Rejected before the service is reached, so it never touches
+                # health or metrics.
+                span.reject("tool_disabled")
+                return CallToolResponse(
+                    result=f"Tool disabled: {reason}", is_error=True
+                )
+            try:
+                req.validate_args()
+            except ValueError as e:
+                # The registered request model refuses the call before a context is built and
+                # before any provider is reached, so it is a refusal before execution: `rejected`,
+                # the same outcome a disabled tool gets, and no health or metric moves.
+                span.reject("validation_error")
+                return CallToolResponse(result=f"Validation error: {e}", is_error=True)
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+            r = await _dispatch_web_tool(req.name, req.args, context=exec_ctx)
+            span.set_outcome(
+                r.outcome,
+                _classify_dispatch_error(r.error_type) if r.outcome == "error" else "",
             )
-        except AuditUnavailableError as exc:
-            # The refusal is reported here rather than raised over whatever the handler is
-            # already returning or propagating (the approved exception path for an entry file
-            # that emits from `finally`).
-            count_and_report(str(exc), req.name)
+            return _to_call_tool_response(r)
+        except ExecutionContextError as e:
+            # A malformed context (e.g. a non-boolean `dry_run`) is a validation
+            # error: it is refused before dispatch, so no durable state is created.
+            span.set_outcome("error", "validation_error")
+            return CallToolResponse(result=f"Validation error: {e}", is_error=True)
+        except WebSearchUpstreamError as e:
+            span.set_outcome("error", _classify_upstream_error(e))
+            raise
+        except BrowserAuthorizationError:
+            # BrowserAuthorizationError (RuntimeError-based) propagates past
+            # dispatch_tool()'s `except ValueError` catch, so it is handled here
+            # (unlike BrowserValidationError, a ValueError subclass that
+            # dispatch_tool() always converts into an is_error=True
+            # DispatchResult first, whose error_type _classify_dispatch_error
+            # reports, same as search_web's own ValueError handling).
+            span.set_outcome("error", "authorization_error")
+            raise
+        except Exception:
+            span.set_outcome("error", "unexpected_error")
+            raise
 
 
 # ──────────────────────────────────────────────────────────────────────────────

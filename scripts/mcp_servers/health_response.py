@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from fastapi.responses import JSONResponse
 from shared.capacity_metrics import CapacityLevel
@@ -109,63 +110,52 @@ def audit_availability_state() -> CapabilityStateName:
     return CAPABILITY_STATE_OK
 
 
-def make_health_response(
-    deps: dict[str, str],
-    details: dict[str, object] | None = None,
-    security: SecurityPosture | None = None,
-    capabilities: Mapping[str, CapabilityState] | None = None,
-    degraded_reasons: Sequence[str] | None = None,
-    prerequisites: Mapping[str, SecurityCheckResult] | None = None,
-    counts: Mapping[str, int] | None = None,
-    *,
-    declared_capabilities: Sequence[str] | None = None,
-) -> JSONResponse:
-    """Build a standard MCP /health JSONResponse.
+@dataclass(frozen=True)
+class _HealthResponseSpec:
+    """Validated inputs of one /health response; the three checks fail closed here."""
 
-    Args:
-        deps: Dependency status dict; empty means healthy, non-empty means degraded.
-        details: Optional extra detail fields included in the response body.
-        security: Optional Security Posture the server produced at startup. When supplied, ready
-            requires its validated flag and the body carries a security block; when omitted the
-            security key is absent, which is how an un-migrated server stays unchanged.
-        capabilities: Optional capability name to contract state map. When supplied the body
-            carries the version-1 capability block; when omitted no new key is written, so the
-            body stays a legacy body the Agent reads through the contract's legacy branch (D-6).
-        degraded_reasons: Optional reason codes from the contract's closed vocabulary. Read only
-            alongside `capabilities`: a legacy body has no reason field.
-        prerequisites: Optional prerequisite name to check result map supplied by the handler.
-            When supplied, readiness is the state `derive_readiness()` returns for it and the
-            capability entries are rendered from it, so the builder computes no predicate of its
-            own (AC-6); when omitted the existing predicate stays, which is how a handler that
-            passes no prerequisites is unaffected (decision recorded 2026-12-09).
-        counts: Optional per-prerequisite counts. The derivation adds `prerequisites_proven` and
-            the payload carries the counts as numbers next to `degraded_reasons` (AC-5).
-        declared_capabilities: Optional capability names the handler's catalog declares, supplied
-            alongside `prerequisites`. A declared name gains the state and reason the same
-            `derive_readiness()` call produced, appended after the sorted prerequisite entries, so
-            the body proves the names the catalog entry lists (see the capability-naming convention
-            in docs/22_mcp/mcp_08_tool_capability_naming_convention.md).
+    deps: dict[str, str]
+    details: dict[str, object] | None = None
+    security: SecurityPosture | None = None
+    capabilities: Mapping[str, CapabilityState] | None = None
+    degraded_reasons: Sequence[str] | None = None
+    prerequisites: Mapping[str, SecurityCheckResult] | None = None
+    counts: Mapping[str, int] | None = None
+    declared_capabilities: Sequence[str] | None = None
 
-    Returns:
-        A JSONResponse with status 200 (healthy) or 503 (degraded).
-
-    Raises:
-        ValueError: A capability state or a reason code is outside the contract vocabulary, a
-            prerequisite name, value, or count is not as `derive_readiness()` defines it, a
-            declared name is not a non-empty str, a declared name collides with a prerequisite
-            key, or declared names are supplied on a body that carries no prerequisites.
-    """
-    if declared_capabilities is not None:
-        for name in declared_capabilities:
-            if not isinstance(name, str) or not name:
+    def __post_init__(self) -> None:
+        """Run the three interaction checks verbatim at the construction boundary."""
+        declared = self.declared_capabilities
+        if declared is not None:
+            for name in declared:
+                if not isinstance(name, str) or not name:
+                    raise ValueError(
+                        f"declared_capabilities: {name!r} is not a non-empty str"
+                    )
+            if self.prerequisites is None:
                 raise ValueError(
-                    f"declared_capabilities: {name!r} is not a non-empty str"
+                    "declared_capabilities is only accepted alongside prerequisites: a body "
+                    "without prerequisites publishes its names through capabilities"
                 )
-        if prerequisites is None:
-            raise ValueError(
-                "declared_capabilities is only accepted alongside prerequisites: a body "
-                "without prerequisites publishes its names through capabilities"
-            )
+            collision = sorted(set(declared) & set(self.prerequisites))
+            if collision:
+                raise ValueError(
+                    "declared_capabilities: "
+                    f"{', '.join(collision)} is a prerequisite name, not a declared one"
+                )
+
+
+def _build_health_response(spec: _HealthResponseSpec) -> JSONResponse:
+    """Assemble the /health JSONResponse from a validated spec (derivation and payload)."""
+
+    deps = spec.deps
+    details = spec.details
+    security = spec.security
+    capabilities = spec.capabilities
+    degraded_reasons = spec.degraded_reasons
+    prerequisites = spec.prerequisites
+    counts = spec.counts
+    declared_capabilities = spec.declared_capabilities
     if prerequisites is not None:
         derivation = derive_readiness(prerequisites, counts)
         ready = (
@@ -182,12 +172,6 @@ def make_health_response(
             if result.status in PREREQUISITE_STATE_BY_STATUS
         }
         if declared_capabilities is not None:
-            collision = sorted(set(declared_capabilities) & set(prerequisites))
-            if collision:
-                raise ValueError(
-                    "declared_capabilities: "
-                    f"{', '.join(collision)} is a prerequisite name, not a declared one"
-                )
             # A declared name carries the state and reason this same derivation produced (D2):
             # no second predicate, and the code is the derivation's first, which is its own
             # name-ordered degraded reason.
@@ -253,6 +237,65 @@ def make_health_response(
     else:
         payload[HEALTH_FIELD_AUDIT_AVAILABILITY] = availability
     return JSONResponse(payload, status_code=status_code)
+
+
+def make_health_response(
+    deps: dict[str, str],
+    details: dict[str, object] | None = None,
+    security: SecurityPosture | None = None,
+    capabilities: Mapping[str, CapabilityState] | None = None,
+    degraded_reasons: Sequence[str] | None = None,
+    prerequisites: Mapping[str, SecurityCheckResult] | None = None,
+    counts: Mapping[str, int] | None = None,
+    *,
+    declared_capabilities: Sequence[str] | None = None,
+) -> JSONResponse:
+    """Build a standard MCP /health JSONResponse.
+
+    Args:
+        deps: Dependency status dict; empty means healthy, non-empty means degraded.
+        details: Optional extra detail fields included in the response body.
+        security: Optional Security Posture the server produced at startup. When supplied, ready
+            requires its validated flag and the body carries a security block; when omitted the
+            security key is absent, which is how an un-migrated server stays unchanged.
+        capabilities: Optional capability name to contract state map. When supplied the body
+            carries the version-1 capability block; when omitted no new key is written, so the
+            body stays a legacy body the Agent reads through the contract's legacy branch (D-6).
+        degraded_reasons: Optional reason codes from the contract's closed vocabulary. Read only
+            alongside `capabilities`: a legacy body has no reason field.
+        prerequisites: Optional prerequisite name to check result map supplied by the handler.
+            When supplied, readiness is the state `derive_readiness()` returns for it and the
+            capability entries are rendered from it, so the builder computes no predicate of its
+            own (AC-6); when omitted the existing predicate stays, which is how a handler that
+            passes no prerequisites is unaffected (decision recorded 2026-12-09).
+        counts: Optional per-prerequisite counts. The derivation adds `prerequisites_proven` and
+            the payload carries the counts as numbers next to `degraded_reasons` (AC-5).
+        declared_capabilities: Optional capability names the handler's catalog declares, supplied
+            alongside `prerequisites`. A declared name gains the state and reason the same
+            `derive_readiness()` call produced, appended after the sorted prerequisite entries, so
+            the body proves the names the catalog entry lists (see the capability-naming convention
+            in docs/22_mcp/mcp_08_tool_capability_naming_convention.md).
+
+    Returns:
+        A JSONResponse with status 200 (healthy) or 503 (degraded).
+
+    Raises:
+        ValueError: A capability state or a reason code is outside the contract vocabulary, a
+            prerequisite name, value, or count is not as `derive_readiness()` defines it, a
+            declared name is not a non-empty str, a declared name collides with a prerequisite
+            key, or declared names are supplied on a body that carries no prerequisites.
+    """
+    spec = _HealthResponseSpec(
+        deps=deps,
+        details=details,
+        security=security,
+        capabilities=capabilities,
+        degraded_reasons=degraded_reasons,
+        prerequisites=prerequisites,
+        counts=counts,
+        declared_capabilities=declared_capabilities,
+    )
+    return _build_health_response(spec)
 
 
 def dedup_health_details() -> dict[str, object]:

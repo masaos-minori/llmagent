@@ -19,7 +19,6 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, cast
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger, server_log_path
@@ -30,7 +29,7 @@ from shared.security.startup_flow import (
     run_startup_validation,
 )
 
-from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
+from mcp_servers.audit import AuditSpan, hash_query_value
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
@@ -291,53 +290,41 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     through the shared best-effort counter rather than swallowed (REQ-002, INV-04): the unavailable
     state at this boundary is what the caller can read. `server_key` is not a record field, it is
     the `service` value the client stamps. A URL-shaped `target_id` enters as sha256 hex, because
-    the contract refuses a URL in any string value (REQ-009). The record is appended from the
-    single `finally`, so the disabled-tool and the malformed-context paths are covered by the same
+    the contract refuses a URL in any string value (REQ-009). The record is appended at the
+    span's exit, so the disabled-tool and the malformed-context paths are covered by the same
     emission (Plan row 39).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         target_type="document",
         idempotency_key=idempotency_key,
-    )
-    outcome = "ok"
-    error_code = ""
-    target = (
-        str(req.args.get("url", ""))[:80] if req.name == "rag_delete_document" else ""
-    )
-    try:
+        default_outcome="ok",
+    ) as span:
+        target = (
+            str(req.args.get("url", ""))[:80]
+            if req.name == "rag_delete_document"
+            else ""
+        )
+        span.target = hash_query_value(target) if target else ""
         enabled, reason = _rag_pipeline_tool_availability(_cfg, req.name)
         if not enabled:
             # Rejected before dispatch, so nothing is retrieved and no state is created.
-            outcome = "rejected"
-            error_code = "tool_disabled"
+            span.reject("tool_disabled")
             return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
 
         try:
             exec_ctx = extract_execution_context(request, req.name, req.args)
         except ExecutionContextError as exc:
-            outcome = "rejected"
-            error_code = "validation_error"
+            span.reject("validation_error")
             return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
 
         r = await _dispatch_rag_tool(req.name, req.args, context=exec_ctx)
-        outcome, error_code = r.outcome, r.error_type or ""
+        span.set_outcome(r.outcome, r.error_type or "")
         return _to_call_tool_response(r)
-    finally:
-        try:
-            emission.emit(
-                target=hash_query_value(target) if target else "",
-                outcome=outcome,
-                error_code=error_code,
-                details={},
-            )
-        except AuditUnavailableError as exc:
-            # Reported here rather than raised over whatever the handler is already returning.
-            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

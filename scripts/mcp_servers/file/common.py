@@ -18,7 +18,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.security.posture_contract import SecurityPosture
@@ -31,7 +30,7 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
-from mcp_servers.audit import AuditEmission, count_and_report, path_identifier
+from mcp_servers.audit import AuditEmission, emit_audit_record, path_identifier
 from mcp_servers.dispatch import audit_client
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.health_response import dedup_health_details, make_health_response
@@ -207,25 +206,19 @@ def emit_file_audit_event(
     `server_key` is not a record field: it is the `service` value the client stamps. The optional
     condition and target fields are `details_json` entries and the path identity is `target_id`.
     """
-    if emission is None:
-        emission = AuditEmission(
-            audit_client(),
-            session_id=session_id,
-            request_id=request_id,
-            action=action,
-            target_type="file",
-            idempotency_key=idempotency_key,
-        )
-    try:
-        emission.emit(
-            target=path_identifier(target, roots) if target else "",
-            outcome=outcome,
-            error_code=error_code,
-            details=details,
-        )
-    except AuditUnavailableError as exc:
-        # Reported rather than hidden: the record is missing, and the count says so.
-        count_and_report(str(exc), action)
+    emit_audit_record(
+        audit_client(),
+        session_id=session_id,
+        request_id=request_id,
+        action=action,
+        target=path_identifier(target, roots) if target else "",
+        outcome=outcome,
+        error_code=error_code,
+        details=details,
+        target_type="file",
+        idempotency_key=idempotency_key,
+        emission=emission,
+    )
 
 
 def validate_file_security_base(

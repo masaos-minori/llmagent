@@ -25,7 +25,6 @@ import time
 from collections.abc import Mapping
 from typing import Any, cast
 
-from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.error_codes import UNEXPECTED_ERROR
@@ -38,8 +37,9 @@ from shared.write_outcome import APPLIED, APPLIED_AUDIT_FAILED, PARTIALLY_APPLIE
 
 from mcp_servers.audit import (
     AuditEmission,
+    AuditSpan,
     audit_failure_count,
-    count_and_report,
+    emit_audit_record,
     path_identifier,
 )
 from mcp_servers.dispatch import (
@@ -207,6 +207,33 @@ def _rejection_text(code: str, detail: str) -> str:
     return f"{code}: {detail}"
 
 
+def _reject(
+    span: AuditSpan,
+    name: str,
+    code: str,
+    detail: str = "",
+    *,
+    t0: float | None = None,
+    result: str | None = None,
+) -> CallToolResponse:
+    """Record an entry rejection and assemble its response — the shared shape of the six branches.
+
+    The helper logs only when the caller supplies `t0` (the elapsed-time branches), records the
+    rejection through the span's `reject` API, and returns the standard `<code>: <detail>` text
+    unless the branch overrides the result (the disabled-tool branch keeps its custom text).
+    Details stay handler-owned: the helper never touches `span.details`.
+    """
+    if t0 is not None:
+        logger.info(
+            fmt_kvlog("call_tool", tool=name, ms=f"{time.perf_counter() - t0:.0f}")
+        )
+    span.reject(code)
+    return CallToolResponse(
+        result=result if result is not None else _rejection_text(code, detail),
+        is_error=True,
+    )
+
+
 def _sanitize_for_audit(value: str) -> str:
     """Redact sensitive portions of a path for audit logging.
 
@@ -273,25 +300,19 @@ def _emit_audit_event(
     identity `path_identifier()` produces, because the contract refuses a raw absolute path in any
     carried value (REQ-009).
     """
-    guard = emission or AuditEmission(
+    return emit_audit_record(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=action,
+        target=target,
+        outcome=outcome,
+        write_outcome=write_outcome,
+        error_code=error_code,
+        details=details,
         target_type="repository",
+        emission=emission,
     )
-    try:
-        return guard.emit(
-            target=target,
-            outcome=outcome,
-            write_outcome=write_outcome,
-            error_code=error_code,
-            details=details,
-        )
-    except AuditUnavailableError as exc:
-        # Reported rather than hidden: the record is missing, and the count says so.
-        count_and_report(str(exc), action)
-        return False
 
 
 app = FastAPI(
@@ -372,7 +393,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Handle a generic MCP call_tool request with exactly one audit record per call.
 
     One guard is built at call entry with the repository target type and the client this process is
-    bound to, and every path emits through that guard from the single `finally` emission, so the
+    bound to, and every path emits through that guard at the span's exit, so the
     disabled-tool, argument-validation, execution-context, path-resolution, containment, and
     pre-snapshot rejections, the dispatch result, the three Git exception classes, an unexpected
     exception, and a failing post-snapshot all write one record before the handler leaves
@@ -386,168 +407,132 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     as the no-auto-retry outcome rather than as a plain success (REQ-004, AC-4).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    response: CallToolResponse | None = None
+    pending: Exception | None = None
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         target_type="repository",
         idempotency_key=idempotency_key,
-    )
-    outcome: str = ""
-    write_outcome: str = ""
-    error_code: str = ""
-    target: str = ""
-    details: dict[str, object] = {}
-    response: CallToolResponse | None = None
-    pending: Exception | None = None
-    try:
-        enabled, disabled_reason = _git_tool_availability(_cfg, req.name)
-        if not enabled:
-            # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
-            # is recorded as `rejected` with its own code (REQ-002).
-            outcome, error_code = "rejected", "tool_disabled"
-            return CallToolResponse(
-                result=f"Tool disabled: {disabled_reason}", is_error=True
-            )
+    ) as span:
         try:
-            req.validate_args()
-        except ValueError as exc:
-            outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(
-                result=_rejection_text("validation_error", str(exc)), is_error=True
-            )
-        t0 = time.perf_counter()
-        try:
-            exec_ctx = extract_execution_context(request, req.name, req.args)
-        except ExecutionContextError as exc:
-            outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(
-                result=_rejection_text("validation_error", str(exc)), is_error=True
-            )
-        repo_path = cast(str, req.args.get("repo_path", ""))
-        requested = _sanitize_for_audit(repo_path)
-        ok, reason, resolved = _resolve_repo_path(repo_path)
-        if not ok:
-            logger.info(
-                fmt_kvlog(
-                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
-                )
-            )
-            outcome, error_code = "rejected", reason.code
-            details = {"requested_target": requested}
-            return CallToolResponse(
-                result=_rejection_text(reason.code, reason.detail), is_error=True
-            )
-        # Enforce allowed_repo_paths containment using component-aware checking.
-        within, deny = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
-        if not within:
-            logger.info(
-                fmt_kvlog(
-                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
-                )
-            )
-            outcome, error_code = "rejected", deny.code
-            return CallToolResponse(
-                result=_rejection_text(deny.code, deny.detail), is_error=True
-            )
-        # Reject missing/inaccessible/non-repository paths before snapshot.
-        ok, reason = await _validate_pre_snapshot_async(resolved)
-        if not ok:
-            logger.info(
-                fmt_kvlog(
-                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
-                )
-            )
-            outcome, error_code = "rejected", reason.code
-            details = {"requested_target": requested}
-            return CallToolResponse(
-                result=_rejection_text(reason.code, reason.detail), is_error=True
-            )
-        # Every rejection above returns through the same `try`, so the `finally` emits before the
-        # handler returns: no branch can leave the block before the guard appends (AC-3).
-        active_ref = cast(str, req.args.get("branch", "")) or ""
-        target = path_identifier(resolved, _cfg.allowed_repo_paths)
-        termination: TerminationResult | None = None
-        details = {
-            "pre_condition": None,
-            "post_condition": None,
-            "requested_target": requested,
-            "canonical_target": target,
-        }
-        # Both snapshots this file opens are released through the context-manager form.
-        with RepositoryState.snapshot(
-            resolved, protected_branches=_cfg.protected_branches, active_ref=active_ref
-        ) as pre_state:
-            details["pre_condition"] = _serialize_state(pre_state)
-            try:
-                result = await dispatch_tool(
-                    _service.get_dispatch_table(),
+            enabled, disabled_reason = _git_tool_availability(_cfg, req.name)
+            if not enabled:
+                # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
+                # is recorded as `rejected` with its own code (REQ-002).
+                return _reject(
+                    span,
                     req.name,
-                    req.args,
-                    context=exec_ctx,
+                    "tool_disabled",
+                    result=f"Tool disabled: {disabled_reason}",
                 )
-            except WriteOutcomeError as exc:
-                # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
-                # record keeps `error` here and the classified value in `write_outcome`. The condition
-                # name the attribution point decided is the record's `error_code` and the response's
-                # `error_code`, so the two views show the same value (`REQ-005`).
-                pending = exc
-                outcome, write_outcome, error_code = "error", exc.outcome, exc.condition
-                termination = exc.termination_result
-            except GitPolicyError as exc:
-                pending = exc
-                outcome, write_outcome, error_code = "rejected", "", exc.code
-            except GitServiceError as exc:
-                pending = exc
-                outcome, write_outcome = "error", ""
-            else:
-                outcome = "rejected" if result.is_error else "ok"
-                write_outcome = result.write_outcome
-            post_state = RepositoryState.snapshot(
+            try:
+                req.validate_args()
+            except ValueError as exc:
+                return _reject(span, req.name, "validation_error", str(exc))
+            t0 = time.perf_counter()
+            try:
+                exec_ctx = extract_execution_context(request, req.name, req.args)
+            except ExecutionContextError as exc:
+                return _reject(span, req.name, "validation_error", str(exc))
+            repo_path = cast(str, req.args.get("repo_path", ""))
+            requested = _sanitize_for_audit(repo_path)
+            ok, reason, resolved = _resolve_repo_path(repo_path)
+            if not ok:
+                span.details = {"requested_target": requested}
+                return _reject(span, req.name, reason.code, reason.detail, t0=t0)
+            # Enforce allowed_repo_paths containment using component-aware checking.
+            within, deny = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
+            if not within:
+                return _reject(span, req.name, deny.code, deny.detail, t0=t0)
+            # Reject missing/inaccessible/non-repository paths before snapshot.
+            ok, reason = await _validate_pre_snapshot_async(resolved)
+            if not ok:
+                span.details = {"requested_target": requested}
+                return _reject(span, req.name, reason.code, reason.detail, t0=t0)
+            # Every rejection above returns through the same `try`, so the span emits at the `with`
+            # block's exit before the handler returns: no branch can leave the block before the guard
+            # appends (AC-3).
+            active_ref = cast(str, req.args.get("branch", "")) or ""
+            span.target = path_identifier(resolved, _cfg.allowed_repo_paths)
+            termination: TerminationResult | None = None
+            span.details = {
+                "pre_condition": None,
+                "post_condition": None,
+                "requested_target": requested,
+                "canonical_target": span.target,
+            }
+            # Both snapshots this file opens are released through the context-manager form.
+            with RepositoryState.snapshot(
                 resolved,
                 protected_branches=_cfg.protected_branches,
                 active_ref=active_ref,
-            )
-            with post_state:
-                details["post_condition"] = _serialize_state(post_state)
-                ms = (time.perf_counter() - t0) * 1000
-                logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-            if termination is not None:
-                # The recorded step enters as the registered detail key, not a record field, and the
-                # response handler reads the same value from the same exception instance (REQ-004).
-                details["termination_result"] = termination
-            # The response is assembled after the emission, so a refused append can still be
-            # reported. The policy rejection is the 200 this handler reports; the other two classes
-            # stay the instance the caller sees, re-raised after the guard emits.
-            if pending is None:
-                response = _to_call_tool_response(cast(DispatchResult, result))
-            elif isinstance(pending, GitPolicyError):
-                response = CallToolResponse(
-                    result=_rejection_text(pending.code, pending.detail), is_error=True
+            ) as pre_state:
+                span.details["pre_condition"] = _serialize_state(pre_state)
+                try:
+                    result = await dispatch_tool(
+                        _service.get_dispatch_table(),
+                        req.name,
+                        req.args,
+                        context=exec_ctx,
+                    )
+                except WriteOutcomeError as exc:
+                    # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
+                    # record keeps `error` here and the classified value in `write_outcome`. The condition
+                    # name the attribution point decided is the record's `error_code` and the response's
+                    # `error_code`, so the two views show the same value (`REQ-005`).
+                    pending = exc
+                    span.set_outcome("error", exc.condition, write_outcome=exc.outcome)
+                    termination = exc.termination_result
+                except GitPolicyError as exc:
+                    pending = exc
+                    span.set_outcome("rejected", exc.code)
+                except GitServiceError as exc:
+                    pending = exc
+                    span.set_outcome("error")
+                else:
+                    span.set_outcome(
+                        "rejected" if result.is_error else "ok",
+                        write_outcome=result.write_outcome,
+                    )
+                post_state = RepositoryState.snapshot(
+                    resolved,
+                    protected_branches=_cfg.protected_branches,
+                    active_ref=active_ref,
                 )
-    except Exception as exc:  # noqa: BLE001 — recorded by the guard, then re-raised, never swallowed
-        # An exception the three Git classes do not name, or a post-snapshot that fails, is the
-        # unclassified failure the registry already names. An outcome the dispatch attributed stays.
-        pending = exc
-        outcome, error_code = "error", UNEXPECTED_ERROR
-    finally:
-        emitted = _emit_audit_event(
-            action=req.name,
-            target=target,
-            outcome=outcome,
-            write_outcome=write_outcome,
-            error_code=error_code,
-            details=details,
-            emission=emission,
-        )
+                with post_state:
+                    span.details["post_condition"] = _serialize_state(post_state)
+                    ms = (time.perf_counter() - t0) * 1000
+                    logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
+                if termination is not None:
+                    # The recorded step enters as the registered detail key, not a record field, and the
+                    # response handler reads the same value from the same exception instance (REQ-004).
+                    span.details["termination_result"] = termination
+                # The response is assembled after the emission, so a refused append can still be
+                # reported. The policy rejection is the 200 this handler reports; the other two classes
+                # stay the instance the caller sees, re-raised after the guard emits.
+                if pending is None:
+                    response = _to_call_tool_response(cast(DispatchResult, result))
+                elif isinstance(pending, GitPolicyError):
+                    response = CallToolResponse(
+                        result=_rejection_text(pending.code, pending.detail),
+                        is_error=True,
+                    )
+        except Exception as exc:  # noqa: BLE001 — recorded by the guard, then re-raised, never swallowed
+            # An exception the three Git classes do not name, or a post-snapshot that fails, is the
+            # unclassified failure the registry already names. An outcome the dispatch attributed stays.
+            pending = exc
+            span.outcome = "error"
+            span.error_code = UNEXPECTED_ERROR
 
     if pending is not None and not isinstance(pending, GitPolicyError):
         raise pending
     assert response is not None
     # A landed write whose completion record was refused is reported as the no-auto-retry outcome,
     # never as a plain success (REQ-004, AC-4).
-    if not emitted and write_outcome in LANDED_WRITE_OUTCOMES:
+    if not span.landed and span.write_outcome in LANDED_WRITE_OUTCOMES:
         return _audit_failure_response(response)
     return response
 

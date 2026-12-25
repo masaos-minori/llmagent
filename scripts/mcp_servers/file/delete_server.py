@@ -22,7 +22,7 @@ from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
-from mcp_servers.audit import AuditEmission
+from mcp_servers.audit import AuditEmission, AuditSpan, path_identifier
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
@@ -174,7 +174,7 @@ def _emit_audit_event(
     """Append one record for this server, delegating the emission rule to `common` (Plan row 37).
 
     The keyword signature is the contract the existing tests call, so this wrapper supplies only
-    this server's roots and the guard the call already owns. A refused append is reported through
+    this server's roots and the guard the caller supplies. A refused append is reported through
     the shared best-effort counter rather than swallowed, because a swallowed failure is a missing
     record (REQ-011, INV-04). The record itself cannot be written when the append is refused, so
     the `applied_audit_failed` outcome is reported by the writer that owns the write, not here.
@@ -201,60 +201,57 @@ def _emit_audit_event(
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Handle a generic MCP call_tool request, appending one record per call (REQ-005).
 
-    One guard is built at entry and the record is appended once in `finally`, so every branch,
+    One guard is built at entry and the record is appended once at the span's exit, so every branch,
     including a cancelled call, produces exactly one record (REQ-001). The pair the branches
     report is decided at the branch and read at the single emission site; the default is the
     failure branch, so a handler exception needs no branch of its own. A refused append is
     reported through the shared counter rather than swallowed (Plan row 37).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    emission = AuditEmission(
+    with AuditSpan(
         audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
         target_type="file",
         idempotency_key=idempotency_key,
-    )
-    outcome, error_code = "error", "unexpected_error"
-    try:
-        if not _cfg.allowed_dirs:
-            # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
-            # is recorded as `rejected` with its own code (REQ-002).
-            outcome, error_code = "rejected", "tool_disabled"
-            return CallToolResponse(
-                result="Tool disabled: allowed_dirs is empty", is_error=True
-            )
+        default_outcome="error",
+        default_error_code="unexpected_error",
+        details_builder=lambda _ms: (
+            path_identifier(target, _cfg.allowed_dirs)
+            if (target := requested_target(req.args, ("path",))[:80])
+            else "",
+            call_tool_details(target, _cfg.allowed_dirs),
+        ),
+    ) as span:
         try:
-            req.validate_args()
-        except ValueError as exc:
-            outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-        try:
-            exec_ctx = extract_execution_context(request, req.name, req.args)
-        except ExecutionContextError as exc:
-            outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-        result = await _dispatch_delete_tool(req.name, req.args, context=exec_ctx)
-        outcome, error_code = ("rejected", "") if result.is_error else ("ok", "")
-        return _to_call_tool_response(result)
-    except FileAuthorizationError:
-        outcome, error_code = "rejected", "authorization_error"
-        raise
-    finally:
-        # `req.args` is read here because `validate_args()` may have replaced it.
-        target = requested_target(req.args, ("path",))[:80]
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            action=req.name,
-            target=target,
-            outcome=outcome,
-            error_code=error_code,
-            idempotency_key=idempotency_key,
-            details=call_tool_details(target, _cfg.allowed_dirs),
-            emission=emission,
-        )
+            if not _cfg.allowed_dirs:
+                # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
+                # is recorded as `rejected` with its own code (REQ-002).
+                span.reject("tool_disabled")
+                return CallToolResponse(
+                    result="Tool disabled: allowed_dirs is empty", is_error=True
+                )
+            try:
+                req.validate_args()
+            except ValueError as exc:
+                span.reject("validation_error")
+                return CallToolResponse(
+                    result=f"Validation error: {exc}", is_error=True
+                )
+            try:
+                exec_ctx = extract_execution_context(request, req.name, req.args)
+            except ExecutionContextError as exc:
+                span.reject("validation_error")
+                return CallToolResponse(
+                    result=f"Validation error: {exc}", is_error=True
+                )
+            result = await _dispatch_delete_tool(req.name, req.args, context=exec_ctx)
+            span.set_outcome("rejected" if result.is_error else "ok")
+            return _to_call_tool_response(result)
+        except FileAuthorizationError:
+            span.reject("authorization_error")
+            raise
 
 
 # ──────────────────────────────────────────────────────────────────────────────

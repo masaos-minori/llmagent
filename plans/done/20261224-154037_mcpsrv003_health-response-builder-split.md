@@ -127,8 +127,8 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the validated spec object; reduce `make_health_response` to construction plus delegation; move derivation and assembly verbatim; run the health lock, mypy, ruff | In Progress | — | — |  |
-| 2 | Run the full `tests/mcp_servers/` suite, validation gates, lint-imports, and diff-cover; verify AC-1..AC-4 | Pending | — | — | |
+| 1 | Add the validated spec object; reduce `make_health_response` to construction plus delegation; move derivation and assembly verbatim; run the health lock, mypy, ruff | Completed | — | 20261226-033229 |  |
+| 2 | Run the full `tests/mcp_servers/` suite, validation gates, lint-imports, and diff-cover; verify AC-1..AC-4 | Completed | 20261226-033259 | 20261226-033259 | Validation-only step, completed manually (no target-file citation, so --plan-steps mapping does not apply; same pattern as the mcpsrv002 plan). Results: full package tests/mcp_servers/ = 5036 passed, 4 skipped, exit 0 (collection exactly 5040, collect-only verified; the doc's 5042 baseline predates committed test edits a39a7fd9e/3a32eb083 between 3ed3f89d0 and HEAD; suite-wide filtered total 20660 identical to the mcpsrv002 baseline — no test-count regression; the 8 deploy failures are pre-existing Python 3.13 prod-venv / scripts/db/helper.py:414 annotation issues, recorded as follow-up); lint-imports 10 kept / 0 broken; run_validation_gates.py all Pass; diff-cover exit 0 with Total 197 lines / Missing 0 / Coverage 100% (>=90 criterion) and health_response.py at 100%; total scripts/ coverage 98% >= CI floor 95%. AC-1: AST-measured entry 57 lines < 144. AC-2: single builder holds both derivation paths verbatim. AC-3: this cycle edits no tests — `git diff --stat tests/ scripts/shared/` shows only the 2 pre-existing batch test files (scripts/shared/ empty), recorded honestly. AC-4: no contract/schema file changes; check_contract_drift Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +138,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-231236_01_scripts_mcp_servers_health_response.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-231236_01_scripts_mcp_servers_health_response.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

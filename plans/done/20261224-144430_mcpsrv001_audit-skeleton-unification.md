@@ -187,11 +187,11 @@ N/A: no release unit — every phase is validated and committed independently: P
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the shared span helper in `scripts/mcp_servers/audit.py`; rewire `emit_file_audit_event` as delegate; run file tests, lint-imports, mypy | In Progress | — | — |  |
-| 2 | Migrate the file-pair `call_tool` skeletons, collapse both wrappers to delegates, update the AST guard-shape test; run file + legacy-audit tests | In Progress | — | — |  |
-| 3 | Migrate the git server `call_tool` skeleton; preserve the `write_outcome`/`bool` delegate; run git + legacy-audit tests | In Progress | — | — |  |
-| 4 | Migrate cicd (remove local `_emit_audit`), github, mdq, rag_pipeline, web_search (remove 7 latency computations), one commit each with per-package tests | In Progress | — | — |  |
-| 5 | Run the full validation gates, diff-cover sequence, and AC greps; complete the UNK-01 coverage audit; hand off deployment | Pending | — | — | |
+| 1 | Create the shared span helper in `scripts/mcp_servers/audit.py`; rewire `emit_file_audit_event` as delegate; run file tests, lint-imports, mypy | Completed | — | 20261226-010508 |  |
+| 2 | Migrate the file-pair `call_tool` skeletons, collapse both wrappers to delegates, update the AST guard-shape test; run file + legacy-audit tests | Completed | — | 20261226-010508 |  |
+| 3 | Migrate the git server `call_tool` skeleton; preserve the `write_outcome`/`bool` delegate; run git + legacy-audit tests | Completed | — | 20261226-010508 |  |
+| 4 | Migrate cicd (remove local `_emit_audit`), github, mdq, rag_pipeline, web_search (remove 7 latency computations), one commit each with per-package tests | Completed | — | 20261226-010508 |  |
+| 5 | Run the full validation gates, diff-cover sequence, and AC greps; complete the UNK-01 coverage audit; hand off deployment | Pending | — | — | End-of-batch validation run (batch of 11 procedures): diff-cover pass (100% of 167 changed scripts lines); full suite 20607 passed / 8 failed — all 8 pre-existing deploy test_init_db DB-init failures unrelated to this batch (Python 3.13 prod venv evaluates db helper annotations eagerly; repo targets 3.14). UNK-01 coverage audit and deployment hand-off not addressed by this batch; deployment is a user approval gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -201,17 +201,17 @@ N/A: no release unit — every phase is validated and committed independently: P
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-184529_01_scripts_mcp_servers_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-184529_02_scripts_mcp_servers_file_common.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-184529_03_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-184529_04_scripts_mcp_servers_file_write_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-184529_05_tests_mcp_servers_file_test_file_call_tool_audit_branches.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-184529_06_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-184529_07_scripts_mcp_servers_cicd_cicd_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-184529_08_scripts_mcp_servers_github_github_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-184529_09_scripts_mcp_servers_mdq_mdq_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-184529_10_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-184529_11_scripts_mcp_servers_web_search_web_search_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-184529_01_scripts_mcp_servers_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-184529_02_scripts_mcp_servers_file_common.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-184529_03_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-184529_04_scripts_mcp_servers_file_write_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-184529_05_tests_mcp_servers_file_test_file_call_tool_audit_branches.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-184529_06_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-184529_07_scripts_mcp_servers_cicd_cicd_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-184529_08_scripts_mcp_servers_github_github_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-184529_09_scripts_mcp_servers_mdq_mdq_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-184529_10_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-184529_11_scripts_mcp_servers_web_search_web_search_server.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

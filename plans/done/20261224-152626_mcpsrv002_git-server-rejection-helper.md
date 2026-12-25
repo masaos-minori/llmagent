@@ -127,8 +127,8 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the post-mcpsrv001 `call_tool` shape; add the `_reject` helper; migrate the six entry-rejection branches; run git tests, mypy, ruff | In Progress | — | — | Gated on the mcpsrv001 plan's implementation (`Depends on`) |
-| 2 | Run the full validation gates and the diff-cover sequence; verify AC-1/AC-2/AC-3 | Pending | — | — | |
+| 1 | Re-read the post-mcpsrv001 `call_tool` shape; add the `_reject` helper; migrate the six entry-rejection branches; run git tests, mypy, ruff | Completed | — | 20261226-025905 | Gated on the mcpsrv001 plan's implementation (`Depends on`) |
+| 2 | Run the full validation gates and the diff-cover sequence; verify AC-1/AC-2/AC-3 | Completed | 20261226-025919 | 20261226-025919 | Phase 2 complete: run_validation_gates.py all Pass; diff-cover Total 164 lines, Missing 0, Coverage 100% (>=90%); AC-1/AC-2/AC-3 verified (AC-3: this cycle edited no tests; tree shows only the two pre-existing batch test files); --plan-steps could not map this step (cites no Implementation Target Files path; validation-only), recorded manually |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +138,7 @@ N/A: no release unit — Phase 1 lands the complete single-file change with its 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-221151_01_scripts_mcp_servers_git_git_server.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-221151_01_scripts_mcp_servers_git_git_server.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

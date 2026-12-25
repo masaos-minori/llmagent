@@ -490,20 +490,27 @@ class TestWriteRequestedTargetKeys:
 
 
 class TestGuardShape:
-    """The shape the single `AuditEmission` guard produces, after procedures 03 and 04 land.
+    """The shared-span shape: one `AuditSpan` per `call_tool`, emission owned by the helper.
 
-    These tests describe the guard itself rather than today's branch-by-branch emission, so they
-    pass only when both servers emit once, from `finally`.
+    These tests describe the span boundary, not branch-by-branch emission; both file servers
+    emit through it (procedures 03 and 04).
     """
 
     @pytest.mark.parametrize("module", [write_server, delete_server])
-    def test_one_emission_call_inside_the_finally_block(self, module: Any) -> None:
+    def test_call_tool_emits_through_one_audit_span(self, module: Any) -> None:
         tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
         func = next(
             node
             for node in ast.walk(tree)
             if isinstance(node, ast.AsyncFunctionDef) and node.name == "call_tool"
         )
+        withs = [node for node in ast.walk(func) if isinstance(node, ast.With)]
+        assert len(withs) == 1
+        (item,) = withs[0].items
+        context = item.context_expr
+        assert isinstance(context, ast.Call)
+        assert isinstance(context.func, ast.Name)
+        assert context.func.id == "AuditSpan"
         calls = [
             node
             for node in ast.walk(func)
@@ -511,17 +518,13 @@ class TestGuardShape:
             and isinstance(node.func, ast.Name)
             and node.func.id == "_emit_audit_event"
         ]
-        assert len(calls) == 1
+        assert len(calls) == 0
         finalbodies = [
             node.finalbody
             for node in ast.walk(func)
             if isinstance(node, ast.Try) and node.finalbody
         ]
-        assert len(finalbodies) == 1
-        assert any(
-            isinstance(stmt, ast.Expr) and stmt.value is calls[0]
-            for stmt in finalbodies[0]
-        )
+        assert len(finalbodies) == 0
 
     @pytest.mark.parametrize("module,server_key,tool,args", CASES)
     def test_validator_exception_uses_the_default_and_propagates(
