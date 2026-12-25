@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from db.config import DbConfig
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 from shared.schema_fingerprint import assert_matches
 
 from agent.workflow.workflow_loader import (
@@ -18,7 +18,7 @@ from agent.workflow.workflow_loader import (
     WorkflowLoadError,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 # ── Workflow definition check ──────────────────────────────────────────────────
 

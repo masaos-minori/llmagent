@@ -27,7 +27,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from audit_store.client import AuditUnavailableError
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 from shared.otel_tracer import TracerProtocol
 
 from agent.audit_event_emitter import AuditEventEmitter, format_session_id
@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 
 __all__ = ["BG_FAILURE_THRESHOLD", "Orchestrator"]
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 class Orchestrator:

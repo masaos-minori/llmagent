@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 import httpx
 from shared.chat_template import ChatTemplateUnavailableError, load_chat_template
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 from shared.mcp_config import TransportType, get_effective_health_timeout
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_OK,
@@ -49,7 +49,7 @@ from agent.shared.health_models import (
     ServiceWarning,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 async def _probe_mcp_health_detail(

@@ -15,11 +15,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.services.models import SessionTarget
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 # Threshold for background task consecutive failures
 BG_FAILURE_THRESHOLD: int = 10
