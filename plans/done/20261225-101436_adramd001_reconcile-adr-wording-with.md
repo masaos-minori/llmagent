@@ -98,7 +98,7 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | U4: document connect-time grant evaluation, or re-check the grant in the SSE live loop. | The owner's choice; ADR-013 is silent on established streams. | Owner statement on this Plan entry; if live re-check, withdraw `REQ-007` and file a code issue. | False |
+| UNK-01 | U4: document connect-time grant evaluation, or re-check the grant in the SSE live loop. | The owner's choice; ADR-013 is silent on established streams. | Owner statement on this Plan entry; if live re-check, withdraw `REQ-007` and file a code issue. Resolved 2026-12-25: the user chose the documentation option, so `REQ-007` stands and no code issue is filed. This records the choice only; approval of the pending ADR-013 bullet (AAL-058) is not recorded. | False |
 | UNK-02 | Whether `tests/integration/test_session_recovery.py` (e06, e07) satisfies the "recovered only from a verified SQLite backup" half of ADR-008 INV-21. | No owner review of those tests against INV-21 wording (the index row already cites them). | Phase 1 states only what the cited tests assert; the owner decides closure of SHARED-003. | False |
 
 ## Affected areas
