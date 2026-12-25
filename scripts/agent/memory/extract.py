@@ -14,6 +14,8 @@ Role and turn structure:
 Guards:
   - Skip conversations shorter than MIN_TURNS
   - Skip content that is only a fenced code block, a log-shaped block, or tool output
+  - Read only what the author states (statement_filter): no quoted text, question,
+    negation, or proposal
   - Cap extraction at MAX_ENTRIES per call and MAX_EVENTS_PER_SESSION per session
   - Redact secrets and personal data through snippet_filter before building an event
 """
@@ -34,6 +36,7 @@ from shared.memory_defaults import (
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
 from agent.memory.snippet_filter import filter_pii, truncate_snippet
+from agent.memory.statement_filter import asserts, authored_text
 
 logger = logging.getLogger(__name__)
 
@@ -143,11 +146,16 @@ def _is_excluded_content(content: str) -> bool:
 
 
 def _classify_event_type(content: str) -> list[EventType]:
-    """Return the canonical event types the text states, in the order the groups are declared."""
+    """Return the canonical event types the text states, in the order the groups are declared.
+
+    A review finding is proposal-shaped by nature, so proposals count for it only.
+    """
     return [
         event_type
         for event_type, group in _EVIDENCE_GROUPS.items()
-        if group.search(content)
+        if asserts(
+            content, group, proposal_counts=event_type is EventType.REVIEW_FINDING
+        )
     ]
 
 
@@ -272,7 +280,7 @@ def _try_extract_from_message(
         return []
     if _is_excluded_content(content):
         return []
-    filtered = filter_pii(content)
+    filtered = filter_pii(authored_text(content))
     entities = list(filtered.kinds)
     events: list[EpisodicEvent] = []
     for event_type in _classify_event_type(filtered.text):

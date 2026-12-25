@@ -191,6 +191,16 @@ entries:
   name: build_memory_block
   signature: def build_memory_block(snippets) -> str
   summary: Return the memory block for *snippets*, or an empty string for none.
+- file: scripts/agent/memory/statement_filter.py
+  kind: function
+  name: authored_text
+  signature: def authored_text(text) -> str
+  summary: Return *text* without fenced blocks and quoted lines.
+- file: scripts/agent/memory/statement_filter.py
+  kind: function
+  name: asserts
+  signature: def asserts(text, keywords, *, proposal_counts) -> bool
+  summary: Return True when a sentence of *text* states one of *keywords*.
 - file: scripts/agent/memory/store.py
   kind: class
   name: MemoryStore

@@ -72,6 +72,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Extraction and Facade
 
+- `extract.py` turns messages into events; `statement_filter.py` decides whether a sentence states a keyword and removes fenced and quoted text first.
 - The `/stats` memory lines are described in [agent_10_06](agent_10_06_operations-and-observability-rag-diagnostics-and-memory.md); the embed-skip count is also logged in the `on_session_stop()` summary.
 
 ## Retired by ADR-008

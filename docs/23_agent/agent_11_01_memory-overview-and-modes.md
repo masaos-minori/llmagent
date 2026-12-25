@@ -52,7 +52,7 @@ Repository Context is read-only context taken from explicitly configured reposit
 
 Episodic Memory is the Agent's only persistent long-term memory.
 
-- It is generated internally from reusable work events, not from generic Q&A. Assistant-generated proposals are not persisted as durable rules.
+- It is generated internally from reusable work events, not from generic Q&A. Assistant-generated proposals are not persisted as durable rules. A keyword alone does not create an event: a question or request, a keyword negated next to it, a proposal or intention sentence, and fenced or quoted text are ignored. A review finding is the one proposal-shaped statement that is kept, because its content is a proposal by nature.
 - It is stored in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (see agent_09_01).
 - It has no user-facing add, list, search, pin, delete, prune, or rebuild operation.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.

@@ -8,6 +8,7 @@ from __future__ import annotations
 import dataclasses
 import re
 
+import pytest
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.extract import (
     MAX_ENTRIES,
@@ -18,6 +19,7 @@ from agent.memory.extract import (
 )
 from agent.memory.models import EpisodicHit, HistoryMessage
 from agent.memory.scoring import score
+from agent.memory.statement_filter import authored_text
 
 
 def _hist(*pairs: tuple[str, str]) -> list[HistoryMessage]:
@@ -453,3 +455,40 @@ def test_stored_events_hold_no_credentials_and_keep_hashes() -> None:
         assert "AKIAABCD1234ABCD1234" not in stored
         assert commit in event.content
         assert event.entities == ["SECRET"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("No error was raised.", []),
+        ("エラーは出ませんでした。", []),
+        ("Did the job fail with an error?", []),
+        ("ログのエラーを確認してください。", []),
+        ("Maybe the error comes from the cache.", []),
+        ("The review says this should be a constant.", [EventType.REVIEW_FINDING]),
+        ("No error on retry one. The second run hit an error.", [EventType.FAILURE]),
+        ("Result follows.\n```\nerror without a closing fence", []),
+    ],
+)
+def test_only_asserted_statements_are_classified(
+    text: str, expected: list[EventType]
+) -> None:
+    assert _classify_event_type(authored_text(text)) == expected
+
+
+def test_quoted_text_is_absent_from_stored_content() -> None:
+    message = (
+        "The deploy failed with a timeout after the merge of the branch.\n"
+        "> quoted: the parser raised an exception\n"
+        "```\ntraceback lines\n```\n"
+    )
+    history = [
+        HistoryMessage(role="user", content=message),
+        HistoryMessage(role="assistant", content="ok"),
+    ]
+
+    events = extract_memories(history)
+
+    assert events
+    assert all("quoted:" not in e.content for e in events)
+    assert all("traceback lines" not in e.content for e in events)

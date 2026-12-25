@@ -1,8 +1,11 @@
 ## Goal
-Create the sentence splitter, the authored-text filter and the assertion predicate.
+Modify: add pins for each rejection rule and for the review-finding exception.
 
 ## Scope
-**Release unit**: baseline
+**Release unit**: N/A: not part of a release unit
+
+- In scope: this file.
+- Out of scope: see Out of Scope.
 
 ## Assumptions
 - The source Plan is Frozen; its Assumptions apply.
@@ -15,11 +18,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/statement_filter.py` (new)
+`tests/agent/memory/test_memory_extract.py`
 ### Procedure
-1. Create the sentence splitter, the authored-text filter and the assertion predicate.
+1. Modify: add pins for each rejection rule and for the review-finding exception.
 ### Method
-The rules would otherwise grow the extractor module with a separate concern.
+Rule branches need direct tests.
 ### Details
 - `REQ-002`: a keyword occurrence MUST NOT support an event when it is in a question, or is negated next to the keyword.
 - `REQ-003`: a keyword in a proposal or intention sentence MUST NOT support an event, except for `review_finding`.
@@ -35,7 +38,7 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/memory/test_memory_extract_eval.py tests/agent/memory/test_memory_extract.py -q`.
+`uv run pytest tests/agent/memory/test_memory_extract.py -q`.
 
 ## Completion criteria
 - `REQ-002`, `REQ-003`, `REQ-004` / `AC-2`, `AC-3`, `AC-4` satisfied.
@@ -48,10 +51,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-125129 | 20261225-125129 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-125129 | 20261225-125129 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-125129 | 20261225-125129 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-125129 | 20261225-125129 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +74,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-095226_ltm005_memory-extraction-false-positives.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123317
-- **Related target files**: `scripts/agent/memory/statement_filter.py`
+- **Related target files**: `tests/agent/memory/test_memory_extract.py`

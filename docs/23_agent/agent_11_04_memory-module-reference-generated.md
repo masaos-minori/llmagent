@@ -76,6 +76,8 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `label_as_past_observation` | `def label_as_past_observation(text) -> str` | Return *text* with the past-observation label applied as its prefix. |
 |  | `neutralize_snippet_text` | `def neutralize_snippet_text(text) -> str` | Return *text* as a single line that cannot forge the memory block header. |
 |  | `build_memory_block` | `def build_memory_block(snippets) -> str` | Return the memory block for *snippets*, or an empty string for none. |
+| `scripts/agent/memory/statement_filter.py` | `authored_text` | `def authored_text(text) -> str` | Return *text* without fenced blocks and quoted lines. |
+|  | `asserts` | `def asserts(text, keywords, *, proposal_counts) -> bool` | Return True when a sentence of *text* states one of *keywords*. |
 | `scripts/agent/memory/store.py` | `MemoryStore` | `class MemoryStore` | Canonical event read accessors on the store's connection. |
 | `scripts/agent/memory/write_ops.py` | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
 |  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config) -> None` | Record one canonical relation between two events. |

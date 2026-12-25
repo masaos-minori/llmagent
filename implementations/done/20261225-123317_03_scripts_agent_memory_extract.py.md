@@ -1,11 +1,8 @@
 ## Goal
-Modify the extraction responsibilities to name the new module.
+Modify `_classify_event_type` to test each sentence with the predicate, and `_try_extract_from_message` to use the authored text.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-
-- In scope: this file.
-- Out of scope: see Out of Scope.
+**Release unit**: baseline
 
 ## Assumptions
 - The source Plan is Frozen; its Assumptions apply.
@@ -18,13 +15,15 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_11_03_memory-module-reference.md`
+`scripts/agent/memory/extract.py`
 ### Procedure
-1. Modify the extraction responsibilities to name the new module.
+1. Modify `_classify_event_type` to test each sentence with the predicate, and `_try_extract_from_message` to use the authored text.
 ### Method
-The page defines module boundaries.
+Any keyword anywhere creates an event.
 ### Details
-- `REQ-006`: the documented persistence rules MUST match the implemented ones.
+- `REQ-002`: a keyword occurrence MUST NOT support an event when it is in a question, or is negated next to the keyword.
+- `REQ-003`: a keyword in a proposal or intention sentence MUST NOT support an event, except for `review_finding`.
+- `REQ-004`: fenced blocks and quoted lines MUST be removed before classification and from the stored content.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -36,10 +35,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run python tools/run_validation_gates.py --base HEAD`.
+`uv run pytest tests/agent/memory/test_memory_extract_eval.py tests/agent/memory/test_memory_extract.py -q`.
 
 ## Completion criteria
-- `REQ-006` / `AC-6` satisfied.
+- `REQ-002`, `REQ-003`, `REQ-004` / `AC-2`, `AC-3`, `AC-4` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -49,10 +48,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-125124 | 20261225-125124 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-125124 | 20261225-125124 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-125124 | 20261225-125124 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-125124 | 20261225-125124 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +65,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-006
+- **Requirement ID**: REQ-002, REQ-003, REQ-004
 - **Source issue**: issues/20261224-211817_ltm005_memory-extraction-false-positives.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-095226_ltm005_memory-extraction-false-positives.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123317
-- **Related target files**: `docs/23_agent/agent_11_03_memory-module-reference.md`
+- **Related target files**: `scripts/agent/memory/extract.py`
