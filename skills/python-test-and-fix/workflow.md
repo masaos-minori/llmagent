@@ -313,7 +313,7 @@ MUST NOT commit `.testmondata` (`.gitignore` already lists `.testmondata` and
 
 ```bash
 uv run pytest --testmon-noselect -m "not integration and not production_paths_allowed" tests/          # run everything, prioritising likely failures, update DB
-uv run pytest --testmon-forceselect -m "not integration and not production_paths_allowed and not repo_scan" tests/       # select only tests affected by changes, on top of -k/-m filters
+uv run pytest --testmon-forceselect -m "not integration and not production_paths_allowed and not repo_scan and not benchmark" tests/       # select only tests affected by changes, on top of -k/-m filters
 ```
 
 The plain-`--testmon` deactivation fact and the select-option distinction are in the
@@ -405,7 +405,7 @@ Confirm against each Step's stated criteria above; MUST NOT re-derive them:
 - Step 2: production isolation confirmed before the first test run; no test was skipped, xfailed, or deleted to get a green run
 - Step 3 (Paths A, C, D): no flakiness introduced — the target passes under the seeds used and under `-p no:randomly`, and, where Step 3's full sequence applies, a 10-run loop of the same seed (without `--reruns`) shows no failure. Path B: the new test file passes in randomized order and with `-p no:randomly`
 - Step 6: mock only at true I/O boundaries, no `mocker.patch` on internal helpers
-- Step 10: the full non-testmon suite (`-m "not integration and not production_paths_allowed and not repo_scan"`, plus `-m repo_scan` when the change touches a checker or its tests) ran once after the last change and passed, with its pass/fail counts recorded (and a re-run after any `conftest.py` change)
+- Step 10: the full non-testmon suite (`-m "not integration and not production_paths_allowed and not repo_scan and not benchmark"`, plus `-m repo_scan` when the change touches a checker or its tests) ran once after the last change and passed, with its pass/fail counts recorded (and a re-run after any `conftest.py` change)
 - Step 10 / 13: `.testmondata`, `coverage.xml`, and `.coverage` not committed
 - Step 11 target (Paths A and B): 0 surviving mutants on the fix/new code, or `Not run` recorded with the reason (then reported as unverified); Paths C and D: not applicable
 - Step 11 diff-scoped coverage: the `diff-cover` result meets the threshold in `rules/toolchain.md` §7 (Diff-scoped coverage), or is recorded as unmet with the lines it names

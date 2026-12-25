@@ -339,7 +339,7 @@ also run the tests. Start with the touched files under `tests/` plus, for each t
 matching test file exists or the user asks (`rules/toolchain.md` section 6):
 
 ```bash
-uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan and not benchmark"
 ```
 
 Delegate failing tests to `python-test-and-fix`, failing lint/type gates to

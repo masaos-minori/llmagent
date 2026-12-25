@@ -95,10 +95,11 @@ uv run python tools/run_validation_gates.py --full --only pytest,diff-cover
 Optional (the first is the wider suite without coverage; the others are for one kind of test):
 
 ```bash
-uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # full suite (parallel); see the repo_scan note below
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan and not benchmark"  # full suite (parallel); see the repo_scan note below
 uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py -q     # boundary enforcement (MDQ/RAG cross-DB and agent-layer direct access)
 uv run pytest -m characterization tests/ -q          # characterization suite only (see the taxonomy note below)
 uv run pytest -m contract tests/ -q                  # contract suite only (see the taxonomy note below)
+uv run pytest tests/mcp_servers/mdq/test_mdq_benchmark.py -m benchmark -p no:randomly  # benchmark group, measuring mode (no -n): 45 passed, 1 warning in 300.33 s; capture output to a file outside the repository
 uv run python tools/check_test_taxonomy.py           # test-taxonomy gate: marker, citation, baseline
 ```
 
@@ -119,6 +120,8 @@ A full run that can exceed the caller's foreground timeout is started in the bac
 
 The `repo_scan` marker labels collected tests that read the live repository: a def that enumerates a repository directory with `glob`, `rglob`, or `iterdir` against a live root derived from `Path(__file__)`, `Path.cwd()`, or a bare relative path (directly or through a helper or a checker), or a def that calls a `tools/` checker or checker component with no fixture-supplied root, so the checker's own repository root is used, and asserts that the live repository produces no findings or matches a recorded baseline. It does not label a def whose only repository dependency is one named repository file read as input data (a template, a registry file), nor a def whose inputs a fixture builds (`tmp_path`, `monkeypatch.chdir` onto a built tree). The decorator sits on a collected test def, on the test class, or in `pytestmark`; a decorator on a helper, fixture, or private function is a defect. No module is exempt: `tests/tools/test_check_skill_size.py`'s live check follows the same rule, and `check_skill_size` also runs as a gate in the local validation sequence, so local coverage of that checker does not depend on the marker. Local full-suite runs deselect the marked set (about 41 s of scan cost, measured when this boundary was written: 307.42 s filtered versus 348.44 s unfiltered; the marked selection alone ran in 43.26 s), and CI runs every test. Run `-m repo_scan` when the change touches a checker whose tests carry the marker (`tools/check_compat_shims.py`, `tools/check_adr_structure.py`, `tools/check_skills_references.py`, `tools/check_workitem_structure.py`, each run as a pre-commit hook; the list is illustrative, and the marked set is the source of truth, not this list) or its tests, or when the user asks.
 
+The `benchmark` marker labels the measurement tests of `tests/mcp_servers/mdq/test_mdq_benchmark.py`, which run outside xdist: local full-suite and coverage runs deselect the group, and CI and `--full --ci-parity` still collect it, but those runs measure nothing because the plugin disables itself under xdist (every row reports `not measured`). The group is excluded because it costs about 68 s of every filtered run while reporting nothing (measured when this note was written: 332.08 s with the group versus 264.33 s without, wall time), and the one mode that measures — the optional benchmark step in the section 6 command block — costs 300.33 s serially, so it is a deliberate step for threshold decisions, not a per-cycle gate.
+
 The `integration` marker (defined in `pyproject.toml`) labels the subprocess-spawning `tests/integration/` modules that local filtered runs deselect. Three modules carry it as of the 2026-12-25 marker-consistency review, after re-measuring their real subprocess use: `test_agent_integration.py`, `test_mcp_transport_crash.py`, `test_production_security_regression.py`. The nine modules that remain unmarked there are deliberate in-process cross-layer pins — no `subprocess`, `Popen`, or `multiprocessing` use — so `-m "not integration"` keeps running them locally: `test_agent_mcp_integration.py`, `test_ingestion_e2e.py`, `test_orchestrator_integration.py`, `test_rag_llm_integration.py`, `test_rag_repository_vec0.py`, `test_rag_turn_integration.py`, `test_robustness_chaos.py`, `test_session_recovery.py`, `test_session_sqlite.py`.
 
 #### Which test tool to use
@@ -138,7 +141,7 @@ Per-test times in a parallel run's JUnit XML include worker contention; do not u
 The suite run here is the once-per-unit run of section 6, not a second one; these are its separate commands.
 
 ```bash
-uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"
+uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan and not benchmark"
 uv run coverage xml
   uv run diff-cover coverage.xml --compare-branch=master --fail-under=90
 ```
@@ -152,7 +155,7 @@ partial local coverage run does not fail on it.
 Coverage is measured only for changed lines under `scripts/`: with no `scripts/` Python change, `--full`
 runs the suite without `--cov` and skips `diff-cover` (`--coverage always` forces it). Do not use
 `coverage run -m pytest -n ...`, which does not measure workers. The filter only removes tests, so a pass
-here also passes in CI, while a miss here may pass there; `--full --ci-parity` removes the filter.
+here also passes in CI, while a miss here may pass there; `--full --ci-parity` removes the filter, re-including the `benchmark` group, though those rows measure nothing because the plugin disables itself under xdist.
 
 ### 8. Pre-commit (final gate)
 

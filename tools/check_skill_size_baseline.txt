@@ -32,7 +32,10 @@ skills/code-implementation/workflow.md	40657
 # compressed to pay part of it. The Plan's REQ-004 budget was infeasible: the shortest verified form still adds 299 B
 # over a ceiling with 0 B headroom. The passage cannot move to an edge-case file: every commit cycle reads Phase 6.
 # The ceiling equals the accepted size.
-skills/git-commit-and-sync/workflow.md	21149
+# Re-recorded at 21167 (2026-12-25, taudit003): the Phase 6 filter quote gains ` and not benchmark` (18 B) to stay
+# verbatim-identical to the documented selection in rules/toolchain.md section 7. The quote is inline in the pipeline
+# block every commit cycle reads, so it cannot move to an edge-case file. The ceiling equals the accepted size.
+skills/git-commit-and-sync/workflow.md	21167
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.
@@ -72,5 +75,8 @@ skills/python-refactoring/workflow.md	20890
 # below at 27804 B by testsel001 row 9.
 # Re-recorded at 27652 (2026-12-22, fullsuite001): Step 10 cites the section 6 filtered full-suite command instead of
 # restating it and carries the measured figures; 3 B below the prior ceiling, tightened to the accepted size.
-skills/python-test-and-fix/workflow.md	27652
+# Re-recorded at 27688 (2026-12-25, taudit003): two filter quotes gain ` and not benchmark` (2 x 18 B) to stay
+# verbatim-identical to the documented selection in rules/toolchain.md section 7. The quotes are inline in the
+# suite-run commands every test cycle reads, so they cannot move to an edge-case file. The ceiling equals the accepted size.
+skills/python-test-and-fix/workflow.md	27688
 # Re-recorded at 31214 (2026-12-18, wfimp009): plan-to-implementation-procedure workflow.md 30824 -> 31214 B; Step 2 reads the Plan by sections (one command naming five sections) instead of in full, which costs about 390 B once and saves a Plan-sized read per cycle.

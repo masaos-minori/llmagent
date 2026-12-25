@@ -1,8 +1,8 @@
 """run_tests_isolated.py — Run the documented local test selection with private state roots.
 
 Ad hoc: the tool creates a user plus mount namespace with `unshare -rm`, mounts a tmpfs over each
-writable-state root under `/opt/llm`, and runs the selection documented in `rules/toolchain.md:138`
-with `-p no:randomly`, so a red run on a host that writes production state cannot be mistaken for a
+writable-state root under `/opt/llm`, and runs the selection documented in `rules/toolchain.md`
+section 7 with `-p no:randomly`, so a red run on a host that writes production state cannot be mistaken for a
 baseline difference. The JUnit XML of the run is compared with the known-failure baseline by
 `tools/compare_test_baseline.py`, which is delegated to rather than reimplemented, and the tool
 returns that comparison's exit code. Standard library only.
@@ -63,7 +63,7 @@ BASELINE = REPO_ROOT / "tools" / "known_test_failures_baseline.txt"
 COMPARE_TOOL = REPO_ROOT / "tools" / "compare_test_baseline.py"
 
 ISOLATED_RUN_ENV = "LLMAGENT_ISOLATED_RUN"
-MARKER_EXPRESSION = "not integration and not production_paths_allowed and not repo_scan"
+MARKER_EXPRESSION = "not integration and not production_paths_allowed and not repo_scan and not benchmark"
 FALLBACK_GUARD = "tests/conftest.py:508 (_forbid_production_paths)"
 
 # Fixed note, recorded at the plan's evidence revision; the tool does not classify this class per
@@ -105,7 +105,7 @@ def maps_only_uid0(path: Path) -> bool:
 
 
 def build_pytest_argv(args: argparse.Namespace, python: str) -> list[str]:
-    """The documented local selection of rules/toolchain.md:138, with the fixed random order."""
+    """The documented local selection of rules/toolchain.md section 7, with the fixed random order."""
     return [
         python,
         "-m",

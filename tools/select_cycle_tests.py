@@ -61,7 +61,7 @@ from tools._tool_common import EXIT_ERROR, EXIT_FINDINGS, EXIT_OK, REPO_ROOT, ru
 
 # The documented filtered full suite filter (rules/toolchain.md section 6), kept identical so the
 # decision never redefines the filter the database was built with.
-MARKER_FILTER = "not integration and not production_paths_allowed and not repo_scan"
+MARKER_FILTER = "not integration and not production_paths_allowed and not repo_scan and not benchmark"
 
 # D4 default. The owner can change the bound without moving a file or symbol.
 DEFAULT_MAX_AGE_HOURS = 24.0

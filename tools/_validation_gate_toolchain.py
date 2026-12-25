@@ -16,7 +16,7 @@ from tools._validation_gate_defs import MODE_FULL, SOURCE_TOOLCHAIN, Gate
 # The marker expression rules/toolchain.md section 7 deselects. It is a constant so the table and
 # the CI-parity adaptation read the same string; the copies in tools/run_tests_isolated.py and the
 # skill files are out of this module's scope.
-TOOLCHAIN_MARKER = "not integration and not production_paths_allowed and not repo_scan"
+TOOLCHAIN_MARKER = "not integration and not production_paths_allowed and not repo_scan and not benchmark"
 
 _PYTEST_GATE = "pytest"
 
@@ -185,8 +185,8 @@ def adapt_ci_parity(gates: list[Gate], ci_parity: bool) -> list[Gate]:
 
     With the flag off the gates are returned as given, so the default full-mode command stays
     byte-identical. With it on the `pytest` gate keeps every token of its first command except the
-    `-m` pair, so the `integration`, `production_paths_allowed` and `repo_scan` tests run as CI runs
-    them, and its second command is dropped because the `repo_scan` boundary tests it names already
+    `-m` pair, so the `integration`, `production_paths_allowed`, `repo_scan` and `benchmark` tests run as CI
+    runs them, and its second command is dropped because the `repo_scan` boundary tests it names already
     run inside `tests/`. Every other gate is returned unchanged.
     """
     if not ci_parity:

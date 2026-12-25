@@ -124,7 +124,7 @@ End of unit: after the last member, run the full suite with coverage and diff-co
 reads the working-tree change set (`git diff --name-only` against `--base`, default `HEAD`, plus
 untracked paths) and delegates the chosen pytest command with fixed argv and no shell. Every
 delegated run applies the documented filter of `rules/toolchain.md` section 6,
-`-m "not integration and not production_paths_allowed and not repo_scan"`, because selection
+`-m "not integration and not production_paths_allowed and not repo_scan and not benchmark"`, because selection
 counts depend on the filter the trace database was built with; the full-suite runs add
 `-n logical`, and the selection run is serial, because xdist is verified for testmon only in the
 build path. `--max-age-hours` overrides the age bound and `--dry-run` prints the decision without

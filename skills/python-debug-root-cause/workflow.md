@@ -571,7 +571,7 @@ After the Phase 4 isolation check still holds (use `-m "not integration and not 
 
 ```bash
 uv run pytest tests/<package>/test_<module>.py -v
-uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # wider suite (see below)
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan and not benchmark"  # wider suite (see below)
 uv run ruff check <changed files>
 uv run mypy --no-namespace-packages <changed files>
 uv run python tools/run_validation_gates.py           # project gates for the changed files

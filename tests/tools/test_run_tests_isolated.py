@@ -255,6 +255,7 @@ class TestRecordedArgv:
             "not integration",
             "not production_paths_allowed",
             "not repo_scan",
+            "not benchmark",
         ):
             assert name in selection[0]
         assert argv[argv.index("--junitxml") + 1] == str(junit)

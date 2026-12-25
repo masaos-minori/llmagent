@@ -465,11 +465,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Baseline and decision capture | Pending | — | — | |
-| 2 | Phase 2: Canonical rule text | In Progress | — | — |  |
-| 3 | Phase 3: Coverage environment and gate machinery | In Progress | — | — |  |
-| 4 | Phase 4: Skill quotes | In Progress | — | — |  |
-| 5 | Phase 5: Test alignment and verification | In Progress | — | — |  |
+| 1 | Phase 1: Baseline and decision capture | Completed | 20261225 | 20261225 | Baseline re-recorded at `a39a7fd9e`; UNK-01 recommended option confirmed by review |
+| 2 | Phase 2: Canonical rule text | Completed | 20261225 | 20261225 |  |
+| 3 | Phase 3: Coverage environment and gate machinery | Completed | 20261225 | 20261225 |  |
+| 4 | Phase 4: Skill quotes | Completed | 20261225 | 20261225 |  |
+| 5 | Phase 5: Test alignment and verification | Completed | 20261225 | 20261225 | 192 tool tests pass; AC-2 count 20538/20799 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -479,17 +479,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-175643_01_rules_toolchain.md.md | 1,2,4,5 | Procedure | Pending | — | — |
-| implementations/20261224-175643_02_tox.ini.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_03_tools__validation_gate_toolchain.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-175643_04_tools_run_tests_isolated.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-175643_05_tools_select_cycle_tests.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-175643_06_skills_python-test-and-fix_workflow.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_07_skills_python-test-and-fix_workflow-edge.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_08_skills_python-implementation_workflow.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_09_skills_python-debug-root-cause_workflow.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_10_skills_git-commit-and-sync_workflow.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175643_11_skills_code-implementation_workflow-edge.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175643_01_rules_toolchain.md.md | 1,2,4,5 | Procedure | Completed | — | — |
+| implementations/20261224-175643_02_tox.ini.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_03_tools__validation_gate_toolchain.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-175643_04_tools_run_tests_isolated.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-175643_05_tools_select_cycle_tests.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-175643_06_skills_python-test-and-fix_workflow.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_07_skills_python-test-and-fix_workflow-edge.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_08_skills_python-implementation_workflow.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_09_skills_python-debug-root-cause_workflow.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_10_skills_git-commit-and-sync_workflow.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175643_11_skills_code-implementation_workflow-edge.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

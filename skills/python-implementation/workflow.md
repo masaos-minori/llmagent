@@ -346,7 +346,7 @@ python tools/check_compat_shims.py         # diagnosis only: a gate runs it
 pre-commit run --files <changed files>        # final gate (rules/toolchain.md §8)
 ```
 
-The wider suite is `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"` (`rules/toolchain.md` section 6). Follow `python-test-and-fix` Step 10 for it: run it in the
+The wider suite is `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan and not benchmark"` (`rules/toolchain.md` section 6). Follow `python-test-and-fix` Step 10 for it: run it in the
 background with the output in a temporary directory outside the repository, check
 `pgrep -af "pytest|mutmut"` first so another session's run is not using the same checkout, and
 compare `git rev-parse HEAD` and `git status --short` before and after.

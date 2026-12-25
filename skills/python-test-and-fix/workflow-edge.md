@@ -19,5 +19,5 @@ the testmon option that deselects nothing; `--testmon-forceselect` narrows the s
 selection run is not a full run.
 
 Every run the tool delegates applies the documented filter of `rules/toolchain.md` section 6,
-`-m "not integration and not production_paths_allowed and not repo_scan"`, because selection
+`-m "not integration and not production_paths_allowed and not repo_scan and not benchmark"`, because selection
 counts depend on the filter the trace database was built with.
