@@ -205,13 +205,3 @@ class CommandRegistry(
                 return await self._run_matched_command(cmd, args)
 
         return False
-        for cmd in _COMMANDS:
-            if cmd.prefix:
-                if line == cmd.name or line.startswith(cmd.name + " "):
-                    args = line[len(cmd.name) :].strip()
-                    return await self._run_matched_command(cmd, args)
-            else:
-                if line == cmd.name:
-                    return await self._run_matched_command(cmd)
-
-        return False
