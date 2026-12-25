@@ -2092,3 +2092,41 @@ class TestSetTitleContract:
         db = helper.return_value.open.return_value.__enter__.return_value
         db.execute.assert_called_once()
         db.commit.assert_called_once_with()
+
+
+# ── /session memory-rebuild-fts ─────────────────────────────────────────────────
+
+
+class TestCmdSessionMemoryRebuildFts:
+    @pytest.mark.asyncio
+    async def test_records_a_session_rebuild_job(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        from unittest.mock import patch
+
+        from agent.memory.write_ops import EpisodicFtsRebuildResult
+
+        cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        with patch("agent.commands.cmd_session.rebuild_fts_index") as rebuild:
+            rebuild.return_value = EpisodicFtsRebuildResult(
+                rows_inserted=2, events=2, fts_rows=2, verified=True
+            )
+            await cmd._cmd_session("memory-rebuild-fts")
+            out = capsys.readouterr().out
+
+        job = _reported_job(out, registry)
+        assert (job.operation, job.store) == ("rebuild", StoreTarget.SESSION)
+        assert job.state is JobState.COMPLETED
+        assert job.verified is True
+
+    @pytest.mark.asyncio
+    async def test_refuses_an_extra_argument(self) -> None:
+        from unittest.mock import patch
+
+        cmd = _make_cmd()
+        with patch("agent.commands.cmd_session.rebuild_fts_index") as rebuild:
+            with pytest.raises(CommandValidationError):
+                await cmd._cmd_session("memory-rebuild-fts now")
+
+        rebuild.assert_not_called()

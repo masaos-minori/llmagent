@@ -71,6 +71,8 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Query terms:** A retrieval builds its terms scoped to `content` and `summary` only; a term matching only the `entities` column does not match
 - **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
 - **Fallback:** The FTS-only path (Key Constraints) needs no embedding API and no `vec0` load
+- **Japanese text:** the index and the query share one segmentation (`scripts/agent/memory/fts_text.py`): each Japanese run is replaced by Sudachi normalized forms (split mode C plus the differing mode A parts), and `episodic_events` keeps the original text. Queries keep only content words. A two-character term is found when Sudachi yields it as a word; a query with no content word returns no lexical hit. A segmentation failure falls back to the raw text with a warning. Segmentation was chosen over the `trigram` tokenizer, which changes the table definition and misses two-character words.
+- **Rebuild:** `/session memory-rebuild-fts` rebuilds the index from `episodic_events` in one transaction. Run it once for rows stored before segmentation; until then those rows match only non-Japanese words and exact whole runs.
 
 ### KNN (K-Nearest Neighbors)
 

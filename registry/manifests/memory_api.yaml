@@ -70,6 +70,17 @@ entries:
   signature: def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars,
     policy) -> list[EpisodicEvent]
   summary: Extract canonical episodic events from a conversation history list.
+- file: scripts/agent/memory/fts_text.py
+  kind: function
+  name: index_text
+  signature: def index_text(text) -> str
+  summary: Return the form of *text* that is written to the full-text index.
+- file: scripts/agent/memory/fts_text.py
+  kind: function
+  name: query_terms
+  signature: def query_terms(text) -> list[str]
+  summary: 'Return the search terms of *text*: non-Japanese words and Japanese content
+    words.'
 - file: scripts/agent/memory/ingestion.py
   kind: class
   name: MemoryIngestionService
@@ -212,6 +223,16 @@ entries:
   signature: def save_event(event, embedding, embed_dim, *, db_config, capacity) ->
     None
   summary: Insert or replace one canonical event and sync its required FTS entry.
+- file: scripts/agent/memory/write_ops.py
+  kind: class
+  name: EpisodicFtsRebuildResult
+  signature: class EpisodicFtsRebuildResult
+  summary: Result of a memory FTS rebuild.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: rebuild_fts_index
+  signature: def rebuild_fts_index(db_config, *, stop) -> EpisodicFtsRebuildResult
+  summary: Rebuild `episodic_events_fts` from `episodic_events` in one write transaction.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: write_relation

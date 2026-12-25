@@ -1,11 +1,8 @@
 ## Goal
-Modify the Session DB subcommand table and the off-loop list: add the command.
+Modify: add dispatch and result cases for `memory-rebuild-fts`.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-
-- In scope: this file.
-- Out of scope: see Out of Scope.
+**Release unit**: segmentation
 
 ## Assumptions
 - The source Plan is Frozen; its Assumptions apply.
@@ -18,13 +15,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
+`tests/agent/commands/test_agent_cmd_session.py`
 ### Procedure
-1. Modify the Session DB subcommand table and the off-loop list: add the command.
+1. Modify: add dispatch and result cases for `memory-rebuild-fts`.
 ### Method
-They enumerate the subcommands.
+The new route needs a pin.
 ### Details
-- `REQ-006`: the documentation MUST record the tokenization decision, the two-character behaviour, and the rebuild step.
+- `REQ-005`: `/session memory-rebuild-fts` MUST rebuild the memory FTS index from `episodic_events` in one write transaction, report success only after the FTS row count equals the event count, and change no other table.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -36,10 +33,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run python tools/run_validation_gates.py --base HEAD`.
+`uv run pytest tests/agent/commands/test_agent_cmd_session.py -q`.
 
 ## Completion criteria
-- `REQ-006` / `AC-6` satisfied.
+- `REQ-005` / `AC-5` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -49,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-125419 | 20261225-125419 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-125419 | 20261225-125419 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-125419 | 20261225-125419 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-125419 | 20261225-125419 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +63,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-006
+- **Requirement ID**: REQ-005
 - **Source issue**: issues/20261224-211814_ltm002_japanese-memory-text-search.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-095534_ltm002_japanese-memory-text-search.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123336
-- **Related target files**: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
+- **Related target files**: `tests/agent/commands/test_agent_cmd_session.py`

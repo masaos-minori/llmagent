@@ -15,7 +15,6 @@ See scoring.py for scoring formula details.
 from __future__ import annotations
 
 import logging
-import re
 import sqlite3
 from dataclasses import replace
 
@@ -23,6 +22,7 @@ from db.config import DbConfig
 from db.helper import SQLiteHelper
 from shared.memory_defaults import MEMORY_FTS_LIMIT, MEMORY_RECENCY_DAYS, MEMORY_RRF_K
 
+from agent.memory.fts_text import query_terms
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicHit
 from agent.memory.scoring import score
@@ -45,7 +45,7 @@ def build_fts_query(text: str) -> str:
     summary; the canonical FTS table has no tags column. The user text is treated as data, so a token
     that reads as FTS5 syntax cannot change the query structure.
     """
-    tokens = re.findall(r"\w+", text)
+    tokens = query_terms(text)
     if not tokens:
         return '""'
     clauses = [

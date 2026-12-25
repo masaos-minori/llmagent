@@ -7,6 +7,8 @@ only canonical events, their FTS and Vector rows, and their relations.
 
 import logging
 import sqlite3
+import threading
+from dataclasses import dataclass
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
@@ -15,6 +17,7 @@ from shared.json_utils import dumps, now_iso
 
 from agent.memory.enums import RelationType
 from agent.memory.exceptions import MemoryStorageError
+from agent.memory.fts_text import index_text
 from agent.memory.mapper import _floats_to_blob
 from agent.memory.models import EpisodicEvent
 
@@ -52,6 +55,8 @@ _EPISODIC_FTS_INSERT_SQL = (
 
 # The Vector entry is optional: it is used only when the caller has an embedding, so an
 # FTS-only event survives an embedding failure.
+_REBUILD_BATCH = 500
+
 _EPISODIC_VEC_INSERT_SQL = (
     "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)"
 )
@@ -154,7 +159,12 @@ def _insert_event(
     db.execute(_EPISODIC_FTS_DELETE_SQL, (event.event_id,))
     db.execute(
         _EPISODIC_FTS_INSERT_SQL,
-        (event.event_id, event.content, event.summary, dumps(event.entities)),
+        (
+            event.event_id,
+            index_text(event.content),
+            index_text(event.summary),
+            dumps(event.entities),
+        ),
     )
     if embedding is not None:
         if db.session_vector_enabled:
@@ -172,6 +182,70 @@ def _insert_event(
         raise MemoryStorageError(
             f"event {event.event_id} is not in episodic_events after the write"
         )
+
+
+@dataclass(frozen=True)
+class EpisodicFtsRebuildResult:
+    """Result of a memory FTS rebuild.
+
+    `events` and `fts_rows` are read after the commit, so `verified` means the index
+    holds one row per event. A stopped run reports only that it was interrupted.
+    """
+
+    rows_inserted: int = 0
+    events: int = 0
+    fts_rows: int = 0
+    verified: bool = False
+    interrupted: bool = False
+
+
+def rebuild_fts_index(
+    db_config: DbConfig, *, stop: threading.Event | None = None
+) -> EpisodicFtsRebuildResult:
+    """Rebuild `episodic_events_fts` from `episodic_events` in one write transaction.
+
+    Only the derived index changes. A run stopped by `stop` rolls back and leaves the
+    previous index.
+    """
+    inserted = 0
+    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
+        if stop is not None:
+            db.interrupt_when(stop)
+        try:
+            with db.begin_immediate():
+                db.execute("DELETE FROM episodic_events_fts")
+                last = 0
+                while rows := db.fetchall(
+                    "SELECT rowid, event_id, content, summary, entities"
+                    " FROM episodic_events WHERE rowid > ? ORDER BY rowid LIMIT ?",
+                    (last, _REBUILD_BATCH),
+                ):
+                    for rowid, event_id, content, summary, entities in rows:
+                        if stop is not None and stop.is_set():
+                            raise sqlite3.OperationalError("interrupted")
+                        db.execute(
+                            _EPISODIC_FTS_INSERT_SQL,
+                            (
+                                event_id,
+                                index_text(content),
+                                index_text(summary or ""),
+                                entities,
+                            ),
+                        )
+                        inserted += 1
+                        last = rowid
+        except sqlite3.OperationalError:
+            if stop is None or not stop.is_set():
+                raise
+            return EpisodicFtsRebuildResult(interrupted=True)
+        events = db.fetchall("SELECT COUNT(*) FROM episodic_events")[0][0]
+        fts_rows = db.fetchall("SELECT COUNT(*) FROM episodic_events_fts")[0][0]
+    return EpisodicFtsRebuildResult(
+        rows_inserted=inserted,
+        events=events,
+        fts_rows=fts_rows,
+        verified=events == fts_rows,
+    )
 
 
 def _event_postcondition(db: SQLiteHelper, event_id: str) -> bool:

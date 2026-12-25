@@ -25,6 +25,7 @@ from agent.commands.maintenance_job_runner import MaintenanceJobRunner
 from agent.commands.mixin_base import MixinBase
 from agent.commands.session_title import SessionTitleGen
 from agent.commands.utils import parse_command_args, parse_int_arg
+from agent.memory.write_ops import rebuild_fts_index
 from agent.services.export_formatter import render_export, write_export
 from agent.services.maintenance_jobs import (
     MaintenanceJob,
@@ -239,7 +240,7 @@ class _SessionMixin(MixinBase):
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
         | export markdown|md|json [--output <file>]
-        | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover.
+        | stats|health|checkpoint|vacuum|purge|recover|retention|memory-rebuild-fts|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover.
         """
         parsed = parse_command_args(args.strip().split())
         sub = parsed.subcommand or "list"
@@ -305,6 +306,11 @@ class _SessionMixin(MixinBase):
                 "retention",
                 lambda stop: ops.retention(stop=stop),
             ),
+            "memory-rebuild-fts": (
+                StoreTarget.SESSION,
+                "rebuild",
+                lambda stop: rebuild_fts_index(self._ctx.cfg.db, stop=stop),
+            ),
             "rag-consistency": (
                 StoreTarget.RAG,
                 "consistency",
@@ -318,6 +324,8 @@ class _SessionMixin(MixinBase):
                 lambda stop: self._rag_recover(rest.strip() or None, stop),
             ),
         }
+        if sub == "memory-rebuild-fts" and rest:
+            raise CommandValidationError(_session_usage(sub))
         route = routes.get(sub)
         if route is not None:
             store, operation, run = route
