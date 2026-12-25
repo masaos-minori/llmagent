@@ -14,6 +14,7 @@ from shared.security.result_dto import (
     SecurityCheckResult,
     SecurityCheckStatus,
     assert_non_secret,
+    require_str,
 )
 
 # One version literal, held in result_dto, so a check and its posture cannot disagree.
@@ -167,6 +168,14 @@ def compute_config_fingerprint(values: Mapping[str, object]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _require_bool(data: Mapping[str, object], key: str) -> bool:
+    """Return `data[key]` when it is a bool; the offending value is never echoed."""
+    value = data[key]
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a boolean")
+    return value
+
+
 @dataclass(frozen=True)
 class SecurityPosture:
     """The versioned, non-secret security posture one MCP server publishes on /health."""
@@ -242,11 +251,11 @@ class SecurityPosture:
                 raise ValueError("posture check entry must be a mapping")
             checks.append(SecurityCheckResult.from_dict(entry))
         return cls(
-            contract_version=str(data["contract_version"]),
-            server_key=str(data["server_key"]),
-            policy_version=str(data["policy_version"]),
-            validated=bool(data["validated"]),
-            ready=bool(data["ready"]),
-            fingerprint=str(data["fingerprint"]),
+            contract_version=require_str(data, "contract_version"),
+            server_key=require_str(data, "server_key"),
+            policy_version=require_str(data, "policy_version"),
+            validated=_require_bool(data, "validated"),
+            ready=_require_bool(data, "ready"),
+            fingerprint=require_str(data, "fingerprint"),
             checks=tuple(checks),
         )

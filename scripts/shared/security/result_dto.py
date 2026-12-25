@@ -179,6 +179,14 @@ def assert_non_secret(value: str, field_name: str) -> None:
         raise ValueError(f"{field_name} contains a config section header")
 
 
+def require_str(data: Mapping[str, object], key: str) -> str:
+    """Return `data[key]` when it is a string; the offending value is never echoed."""
+    value = data[key]
+    if not isinstance(value, str):
+        raise ValueError(f"{key} must be a string")
+    return value
+
+
 @dataclass(frozen=True)
 class SecurityCheckResult:
     """One Security Validation result: the only type a server returns and the Agent reads."""
@@ -225,8 +233,8 @@ class SecurityCheckResult:
         if missing:
             raise ValueError(f"check result is missing keys: {sorted(missing)}")
         return cls(
-            check_id=str(data["id"]),
-            status=SecurityCheckStatus(str(data["status"])),
-            reason_code=str(data["reason_code"]),
-            message=str(data["message"]),
+            check_id=require_str(data, "id"),
+            status=SecurityCheckStatus(require_str(data, "status")),
+            reason_code=require_str(data, "reason_code"),
+            message=require_str(data, "message"),
         )

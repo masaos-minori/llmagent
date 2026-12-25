@@ -258,3 +258,15 @@ class TestFingerprintShape:
                 message="shell command allowlist present",
                 fingerprint=fingerprint,
             )
+
+
+class TestFromDictTypes:
+    """A published payload with a non-string field is refused, not coerced."""
+
+    @pytest.mark.parametrize("key", ["id", "status", "reason_code", "message"])
+    def test_from_dict_rejects_a_non_string_field(self, key: str) -> None:
+        payload: dict[str, object] = dict(_result(SecurityCheckStatus.OK).to_dict())
+        payload[key] = 7
+
+        with pytest.raises(ValueError, match=f"{key} must be a string"):
+            SecurityCheckResult.from_dict(payload)

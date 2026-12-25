@@ -419,3 +419,28 @@ class TestPrerequisiteInventoryMapping:
         assert derivation.state == CAPABILITY_STATE_OK
         assert derivation.codes == ()
         assert derivation.proven("sandbox_contract")
+
+
+class TestFromDictTypes:
+    """A published posture with a wrong-typed field is refused, not coerced."""
+
+    @pytest.mark.parametrize("key", ["validated", "ready"])
+    @pytest.mark.parametrize("value", ["false", 1, None])
+    def test_from_dict_rejects_a_non_boolean_flag(
+        self, key: str, value: object
+    ) -> None:
+        payload = _posture().to_dict()
+        payload[key] = value
+
+        with pytest.raises(ValueError, match=f"{key} must be a boolean"):
+            SecurityPosture.from_dict(payload)
+
+    @pytest.mark.parametrize(
+        "key", ["contract_version", "server_key", "policy_version", "fingerprint"]
+    )
+    def test_from_dict_rejects_a_non_string_field(self, key: str) -> None:
+        payload = _posture().to_dict()
+        payload[key] = 1
+
+        with pytest.raises(ValueError, match=f"{key} must be a string"):
+            SecurityPosture.from_dict(payload)

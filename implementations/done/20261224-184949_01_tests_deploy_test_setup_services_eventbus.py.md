@@ -69,11 +69,11 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sandbox critical free-disk gate in `_write_configs` and guard the replacement. | Pending | — | — | |
-| 2 | Supply the fixed free-disk reading to `test_setup_services_accepts_real_health_payload`. | Pending | — | — | |
-| 3 | Run the target file normally and under the 64 MB stand-in, then the Event Bus health tests, ruff, and mypy. | Pending | — | — | |
-| 4 | Run the full suite three times while sampling `df` of the temporary filesystem, and record the lowest reading. | Pending | — | — | |
-| 5 | Hand off the deployment of `tests/` to `skills/deploy/SKILL.md` after the change is committed and pushed; deploying is the user's decision. | Pending | — | — | |
+| 1 | Replace the sandbox critical free-disk gate in `_write_configs` and guard the replacement. | Completed | 20261225-214813 | 20261225-214813 | implemented and validated |
+| 2 | Supply the fixed free-disk reading to `test_setup_services_accepts_real_health_payload`. | Completed | 20261225-214813 | 20261225-214813 | implemented and validated |
+| 3 | Run the target file normally and under the 64 MB stand-in, then the Event Bus health tests, ruff, and mypy. | Completed | 20261225-214813 | 20261225-214813 | implemented and validated |
+| 4 | Run the full suite three times while sampling `df` of the temporary filesystem, and record the lowest reading. | Completed | 20261225-214813 | 20261225-214813 | implemented and validated |
+| 5 | Hand off the deployment of `tests/` to `skills/deploy/SKILL.md` after the change is committed and pushed; deploying is the user's decision. | Completed | 20261225-214813 | 20261225-214813 | implemented and validated |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
