@@ -30,10 +30,10 @@ Let the parser return the line map and re-derive it at grep time, without a sche
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/mcp_servers/mdq/parser.py` | Modify the parser to add `parse_sections`, line numbers and end_line. | REQ-001, REQ-002 requires it. | REQ-001, REQ-002 / AC-1, AC-2 | `scripts/mcp_servers/mdq/parser.py` (checked in Step 2) | `tests/mcp_servers/mdq/test_db_grep.py` | Verified |
-| `scripts/mcp_servers/mdq/mdq_models.py` | Modify ParsedSection and the GrepDocMatch docstring. | REQ-001 requires it. | REQ-001 / AC-1 | `scripts/mcp_servers/mdq/mdq_models.py` (checked in Step 2) | `tests/mcp_servers/mdq/test_db_grep.py` | Verified |
+| `scripts/mcp_servers/mdq/parser.py` | Modify the parser to add `parse_sections`, line numbers and end_line. | REQ-001, REQ-002 requires it. | REQ-001, REQ-002 / AC-1, AC-2 | `scripts/mcp_servers/mdq/parser.py` (checked in Step 2) | N/A: covered through the grep companion | Verified |
+| `scripts/mcp_servers/mdq/mdq_models.py` | Modify ParsedSection and the GrepDocMatch docstring. | REQ-001 requires it. | REQ-001 / AC-1 | `scripts/mcp_servers/mdq/mdq_models.py` (checked in Step 2) | N/A: covered through the grep companion | Verified |
 | `scripts/mcp_servers/mdq/db_grep.py` | Modify grep to locate source lines. | REQ-001 requires it. | REQ-001 / AC-1 | `scripts/mcp_servers/mdq/db_grep.py` (checked in Step 2) | `tests/mcp_servers/mdq/test_db_grep.py` | Verified |
-| `scripts/mcp_servers/mdq/mdq_service.py` | Modify the grep_docs call to pass max_file_bytes. | REQ-001 requires it. | REQ-001 / AC-1 | `scripts/mcp_servers/mdq/mdq_service.py` (checked in Step 2) | `tests/mcp_servers/mdq/test_db_grep.py` | Verified |
+| `scripts/mcp_servers/mdq/mdq_service.py` | Modify the grep_docs call to pass max_file_bytes. | REQ-001 requires it. | REQ-001 / AC-1 | `scripts/mcp_servers/mdq/mdq_service.py` (checked in Step 2) | N/A: covered through the grep companion | Verified |
 | `tests/mcp_servers/mdq/test_db_grep.py` | Modify the tests. | REQ-001, REQ-002 requires it. | REQ-001, REQ-002 / AC-1, AC-2 | `tests/mcp_servers/mdq/test_db_grep.py` (checked in Step 2) | itself | Verified |
 | `docs/22_mcp/mcp_04_04_mdq.md` | Modify the grep location semantics. | REQ-001, REQ-002 requires it. | REQ-001, REQ-002 / AC-1, AC-2 | `docs/22_mcp/mcp_04_04_mdq.md` (checked in Step 2) | N/A: documentation | Verified |
 
