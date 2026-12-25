@@ -32,7 +32,7 @@ Session lifecycle storage is owned by `SessionStoreRepository` in `agent.session
 
 ### Session Message Persistence
 
-Session messages are persisted only through `SessionMessageRepository` over `SQLiteHelper`; it owns role validation, content normalization and `tool_calls` JSON encoding. Its write methods report the number of rows actually inserted, so a row skipped by a guard is visible to the caller and a zero-row write from a non-empty group is distinguishable from a committed write. Every entry point skips an invalid-role row and logs a warning, `save_phase_grouped()` included. Entry points take `role` positionally and apply no default.
+Session messages are persisted only through `SessionMessageRepository` over `SQLiteHelper`; it owns role validation, content normalization and `tool_calls` JSON encoding. Its write methods report the number of rows actually inserted, so a row skipped by a guard is visible to the caller and a zero-row write from a non-empty group is distinguishable from a committed write. Every entry point skips an invalid-role row and logs a warning, `save_phase_grouped()` included. Entry points take `role` positionally and apply no default. `messages` also holds the memory extraction position of a session as an appended `system` row (`[Memory position]`); message reads and the compensation delete exclude it.
 
 The `AgentSession` facade builds one message repository for its lifetime. The repository holds no session id: each write receives the facade's current `session_id`, so after `/session load` persistence never attributes writes to a superseded session.
 

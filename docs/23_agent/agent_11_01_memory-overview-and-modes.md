@@ -61,7 +61,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 ### Wiring
 
 - Construction: `build_agent_context` in `scripts/agent/factory.py` builds the memory facade only when `use_memory_layer` is true and stores it in the optional `AppServices.memory`; with the flag false the attribute is `None` and the memory package is never imported at startup. The repository scope stays empty and the branch is resolved once at construction (an empty branch, the global scope, on failure or a detached HEAD).
-- Extraction: events are extracted and persisted at session end inside the `persist_snapshot` shutdown step, after the diagnostics write, and when a session is left through `/session load` or `/clear new`. A history already finalized is not extracted again.
+- Extraction: events are extracted and persisted at session end inside the `persist_snapshot` shutdown step, after the diagnostics write, and when a session is left through `/session load` or `/clear new`. A history already finalized is not extracted again, also after a restart: the extraction position is stored in the session. A session without a stored position is extracted once more.
 - Retrieval: the per-turn consumer is `ConversationStateManager.handle_memory_injection`, the one hook the Orchestrator and the workflow engine adapter both call.
 
 ## Context Budget

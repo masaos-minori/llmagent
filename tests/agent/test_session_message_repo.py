@@ -635,6 +635,23 @@ class TestInsertedRowCounts:
         assert repo.save_phase_grouped(1, [("bogus", "b", None, None)]) == 0
 
 
+class TestMemoryPositionRows:
+    def test_reads_and_compensation_skip_position_rows(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        repo.save(1, "user", "first")
+        repo.save_memory_position(1, 1)
+
+        messages, _ = repo.fetch_messages(1)
+        suffix, high_water = repo.fetch_messages_after(1, 0)
+        deleted = repo.delete_messages_from(1, 0)
+
+        assert [m["content"] for m in messages] == ["first"]
+        assert ([m["content"] for m in suffix], high_water) == (["first"], 1)
+        assert deleted == 1
+        assert repo.memory_position(1) == 1
+
+
 class TestFetchMessagesAfter:
     """REQ-002, AC-5: fetch_messages_after returns persisted rows strictly above the
     marker in message_id order, with the rows' high-water id (0 for an empty suffix)."""

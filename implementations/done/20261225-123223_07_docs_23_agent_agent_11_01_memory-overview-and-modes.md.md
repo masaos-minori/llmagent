@@ -1,5 +1,5 @@
 ## Goal
-Create end-to-end tests over `AgentSession`, `SessionPersister`, the real ingestion service and a temporary session database.
+Modify the `Extraction` bullet: the position persists across restarts; sessions without one are extracted once more.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -18,14 +18,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`tests/agent/test_memory_position.py` (new)
+`docs/23_agent/agent_11_01_memory-overview-and-modes.md`
 ### Procedure
-1. Create end-to-end tests over `AgentSession`, `SessionPersister`, the real ingestion service and a temporary session database.
+1. Modify the `Extraction` bullet: the position persists across restarts; sessions without one are extracted once more.
 ### Method
-No test simulates a second process.
+It states only that a finalized history is not extracted again.
 ### Details
-- `REQ-001`: the extraction position of a session MUST be stored in `session.sqlite` and survive a process restart; a session without a stored position defaults to 0.
-- `REQ-004`: turn compensation MUST NOT delete a position record.
+- `REQ-005`: the session data-layer and memory documentation MUST describe the stored position and the one-time catch-up for older sessions.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -37,10 +36,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/test_memory_position.py -q`.
+`uv run python tools/run_validation_gates.py --base HEAD`.
 
 ## Completion criteria
-- `REQ-001`..`REQ-004` / `AC-1`..`AC-4` satisfied.
+- `REQ-005` / `AC-5` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -50,10 +49,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124611 | 20261225-124611 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124611 | 20261225-124611 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124611 | 20261225-124611 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124611 | 20261225-124611 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -67,10 +66,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-004
+- **Requirement ID**: REQ-005
 - **Source issue**: issues/20261224-211822_ltm010_memory-extraction-position-persistence.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-094242_ltm010_memory-extraction-position-persistence.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123223
-- **Related target files**: `tests/agent/test_memory_position.py`
+- **Related target files**: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`

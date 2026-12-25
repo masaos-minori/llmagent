@@ -25,6 +25,11 @@ _INSERT_MESSAGE_SQL = (
     " VALUES (?, ?, ?, ?, ?)"
 )
 
+# Stored memory extraction position: an appended system row, latest wins. It is
+# bookkeeping, never conversation, so every read and the compensation delete skip it.
+_MEMORY_POSITION_PREFIX = "[Memory position]\n"
+_NOT_POSITION_SQL = " AND NOT (role = 'system' AND content LIKE '[Memory position]%')"
+
 # Insert row built by SessionMessageRepository._build_message_rows: the
 # (session_id, role, content, tool_calls_json, tool_call_id) tuple of
 # _INSERT_MESSAGE_SQL, with content already normalized and tool_calls already
@@ -142,7 +147,8 @@ class SessionMessageRepository:
             write_mode=True
         ) as db:
             deleted = db.execute(
-                "DELETE FROM messages WHERE session_id = ? AND message_id > ?",
+                "DELETE FROM messages WHERE session_id = ? AND message_id > ?"
+                + _NOT_POSITION_SQL,
                 (session_id, marker),
             ).rowcount
             db.commit()
@@ -191,6 +197,31 @@ class SessionMessageRepository:
         """Return the currently active valid roles set."""
         return _DEFAULT_VALID_ROLES
 
+    def memory_position(self, session_id: int) -> int:
+        """Return the stored memory extraction position (``0`` when none).
+
+        An unreadable row yields ``0`` with a warning, which repeats one
+        extraction instead of skipping one. Raises ``sqlite3.Error`` on DB failure.
+        """
+        with SQLiteHelper("session", db_config=self._db_config).open() as db:
+            row = db.execute(
+                "SELECT content FROM messages WHERE session_id = ? AND role = 'system'"
+                " AND content LIKE '[Memory position]%'"
+                " ORDER BY message_id DESC LIMIT 1",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            return 0
+        try:
+            return int(str(row[0]).removeprefix(_MEMORY_POSITION_PREFIX))
+        except ValueError:
+            logger.warning("Unreadable memory position in session %s", session_id)
+            return 0
+
+    def save_memory_position(self, session_id: int, marker: int) -> None:
+        """Append the memory extraction position of a session."""
+        self.save(session_id, "system", f"{_MEMORY_POSITION_PREFIX}{marker}")
+
     def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool]:
         """Fetch and parse messages for a session from DB.
 
@@ -214,7 +245,9 @@ class SessionMessageRepository:
             rows = (
                 db.fetchall(
                     "SELECT message_id, role, content, tool_calls, tool_call_id"
-                    " FROM messages WHERE session_id = ? ORDER BY message_id",
+                    " FROM messages WHERE session_id = ?"
+                    + _NOT_POSITION_SQL
+                    + " ORDER BY message_id",
                     (session_id,),
                 )
                 if session_found
@@ -245,7 +278,8 @@ class SessionMessageRepository:
                 "SELECT message_id, role, content, tool_calls, tool_call_id"
                 " FROM messages WHERE session_id = ? AND message_id > ?"
                 " AND (? IS NULL OR message_id <= ?)"
-                " ORDER BY message_id",
+                + _NOT_POSITION_SQL
+                + " ORDER BY message_id",
                 (session_id, marker, upto, upto),
             )
         messages = [self._parse_row(session_id, r) for r in rows]

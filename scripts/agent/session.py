@@ -7,6 +7,7 @@ AgentSession facade — delegates to domain-specific repository modules.
 from __future__ import annotations
 
 import logging
+import sqlite3
 from typing import TYPE_CHECKING
 
 from db.config import DbConfig
@@ -89,16 +90,36 @@ class AgentSession:
         The record is a per-session boundary marker, not a length: message ids
         are monotonic across compression re-inserts and re-entry, so a finalized
         session is not finalized again until persisted rows exist beyond this
-        boundary (0 when the session was never finalized).
+        boundary (0 when the session was never finalized). It is the larger of the
+        stored position, which survives a restart, and the in-process one, which
+        covers a failed write.
         """
-        return self._memory_finalized.get(session_id, 0)
+        try:
+            stored = self._message_repo.memory_position(session_id)
+        except sqlite3.Error, RuntimeError:
+            logger.warning(
+                "Memory position of session %s not read", session_id, exc_info=True
+            )
+            stored = 0
+        return max(stored, self._memory_finalized.get(session_id, 0))
 
     def record_memory_finalized_marker(self, session_id: int, marker: int) -> None:
         """Record the high-water ``message_id`` boundary finalized for ``session_id``.
 
         ``marker`` is the highest persisted message_id finalized for the session.
+        A position is stored only when it advances, so an unchanged session writes
+        nothing.
         """
+        advanced = marker > self.memory_finalized_marker(session_id)
         self._memory_finalized[session_id] = marker
+        if not advanced:
+            return
+        try:
+            self._message_repo.save_memory_position(session_id, marker)
+        except sqlite3.Error, RuntimeError:
+            logger.warning(
+                "Memory position of session %s not stored", session_id, exc_info=True
+            )
 
     def switch_session(self, session_id: int | None) -> None:
         """Make ``session_id`` current and always advance the generation.

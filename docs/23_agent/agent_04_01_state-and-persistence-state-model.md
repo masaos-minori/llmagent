@@ -41,7 +41,7 @@ The live session carries a monotonically increasing generation. It is runtime-on
 
 #### Transition and persistence snapshots
 
-A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_07_07_cli-and-commands-slash-commands-session-mcp.md) for the command semantics) works from an immutable snapshot of the live session fields: id, generation, history, and statistics. The new state is built off to the side, all fields are committed together, and the snapshot is restored when any step fails. Shutdown persistence takes one immutable snapshot (session id, generation, a copy of the history, turn id, and statistics) and uses it for both Memory extraction and diagnostics; persistence is refused when the generation changed since the capture. Memory extraction creates new entries on every run, so a session is not extracted again until persisted rows exist beyond its finalized boundary marker.
+A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_07_07_cli-and-commands-slash-commands-session-mcp.md) for the command semantics) works from an immutable snapshot of the live session fields: id, generation, history, and statistics. The new state is built off to the side, all fields are committed together, and the snapshot is restored when any step fails. Shutdown persistence takes one immutable snapshot (session id, generation, a copy of the history, turn id, and statistics) and uses it for both Memory extraction and diagnostics; persistence is refused when the generation changed since the capture. Memory extraction creates new entries on every run, so a session is not extracted again until persisted rows exist beyond its finalized boundary marker. The marker is stored in the session as a memory position row, so it survives a restart.
 
 ### Message Saving Rules
 
@@ -122,6 +122,7 @@ record of that effect (`Orchestrator._execute_turn()`).
 - **Reduction state.** The latest summary row and the latest state row become the session's reduction state, not
   history entries, so context assembly applies the same reduction as before the load
   ([agent_04_02](agent_04_02_state-and-persistence-history-compression.md)).
+- **Memory position rows.** The stored extraction position is bookkeeping: it is excluded from the loaded conversation and from turn compensation.
 - **Non-system rows.** Every user, assistant, and tool row is restored.
 - **Other persisted system rows are dropped.** Only the owner-assigned current
   prompt is trusted; any other persisted system row cannot become an instruction
