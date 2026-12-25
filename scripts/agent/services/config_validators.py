@@ -21,6 +21,7 @@ and identical text on both paths is what AC-1 pins.
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Mapping
 from pathlib import PurePath
 from typing import TYPE_CHECKING, Any
@@ -601,6 +602,13 @@ def validate_memory_local_only(cfg: MemoryConfig) -> None:
 def validate_memory_recall_unscoped(cfg: MemoryConfig) -> None:
     """Validate that memory_recall_unscoped is a bool."""
     strict_bool(cfg.memory_recall_unscoped, "memory_recall_unscoped")
+
+
+def validate_memory_vector_max_distance(cfg: MemoryConfig) -> None:
+    """Validate that memory_vector_max_distance is finite and not negative."""
+    value = strict_float(cfg.memory_vector_max_distance, "memory_vector_max_distance")
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"memory_vector_max_distance must be >= 0, got {value}")
 
 
 def validate_use_memory_layer(cfg: MemoryConfig) -> None:

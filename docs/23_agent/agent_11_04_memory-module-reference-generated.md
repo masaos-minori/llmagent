@@ -53,7 +53,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
 |  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
 | `scripts/agent/memory/fts_text.py` | `index_text` | `def index_text(text) -> str` | Return the form of *text* that is written to the full-text index. |
-|  | `query_terms` | `def query_terms(text) -> list[str]` | Return the search terms of *text*: non-Japanese words and Japanese content words. |
+|  | `query_terms` | `def query_terms(text) -> list[str]` | Return the search terms of *text*: content words only, without stop words. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
 | `scripts/agent/memory/injection.py` | `InjectionPolicy` | `class InjectionPolicy` | Controls how many canonical events are injected per turn. |
 |  | `MemoryInjectionService` | `class MemoryInjectionService` | Injects relevant memory snippets into the LLM context per lifecycle hook. |
@@ -69,6 +69,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |
 |  | `score` | `def score(bm25_rank, hit, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
+|  | `event_factors` | `def event_factors(hit, repo, recency_days, branch, query) -> float` | Sum of the resolution, recurrence, recency, and repository and branch factors. |
 | `scripts/agent/memory/services.py` | `MemoryCounters` | `class MemoryCounters` | Live operator-facing view of the layer: mode, circuit state, and degradation counts. |
 |  | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
 | `scripts/agent/memory/snippet_filter.py` | `FilteredSnippet` | `class FilteredSnippet` | Result of PII filtering on a snippet. |

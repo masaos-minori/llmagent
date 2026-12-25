@@ -1017,3 +1017,59 @@ def test_identical_content_takes_one_slot_across_both_lists() -> None:
         "third fact",
     ]
     assert neighbours == vector
+
+
+def _scored(event_id: str, score: float, **kwargs: object) -> EpisodicHit:
+    event = EpisodicEvent(
+        event_id=event_id,
+        event_type=EventType.WORK_RESULT,
+        content=f"content of {event_id}",
+        **kwargs,  # type: ignore[arg-type]
+    )
+    return EpisodicHit(event=event, score=score)
+
+
+@pytest.mark.parametrize(
+    ("floor", "expected"), [(1.0, {"near"}), (0.0, {"near", "far"})]
+)
+def test_vector_floor_drops_far_hits_from_search_only(
+    floor: float, expected: set[str]
+) -> None:
+    vector = [_scored("near", 0.8), _scored("far", 1.2)]
+    retriever = HybridRetriever(db_config=MIN_DB_CONFIG, vector_max_distance=floor)
+    with (
+        patch.object(retriever._fts, "search", return_value=[]),
+        patch.object(retriever._vec, "knn_search", return_value=vector),
+    ):
+        found = retriever.search("query", embedding=[0.1])
+        neighbours = retriever.knn_search([0.1], 5)
+
+    assert {h.event.event_id for h in found} == expected
+    assert neighbours == vector
+
+
+def test_an_all_filtered_vector_result_is_not_a_fallback() -> None:
+    retriever = HybridRetriever(db_config=MIN_DB_CONFIG, vector_max_distance=1.0)
+    with (
+        patch.object(retriever._fts, "search", return_value=[]),
+        patch.object(retriever._vec, "knn_search", return_value=[_scored("far", 1.2)]),
+    ):
+        assert retriever.search("query", embedding=[0.1]) == []
+
+    assert retriever.last_retrieval_mode == "hybrid"
+    assert retriever.fts_fallback_count == 0
+
+
+def test_event_factors_reorder_the_merged_hits() -> None:
+    vector = [
+        _scored("open", 0.1),
+        _scored("resolved", 0.2, resolution_state=ResolutionState.RESOLVED),
+    ]
+    retriever = HybridRetriever(db_config=MIN_DB_CONFIG)
+    with (
+        patch.object(retriever._fts, "search", return_value=[]),
+        patch.object(retriever._vec, "knn_search", return_value=vector),
+    ):
+        found = retriever.search("query", embedding=[0.1])
+
+    assert [h.event.event_id for h in found] == ["resolved", "open"]

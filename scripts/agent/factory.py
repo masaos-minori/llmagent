@@ -253,6 +253,7 @@ def _build_memory_services(
     retriever = HybridRetriever(
         fts_limit=memory_cfg.memory_fts_limit,
         rrf_k=memory_cfg.memory_rrf_k,
+        vector_max_distance=memory_cfg.memory_vector_max_distance,
         recency_days=memory_cfg.memory_recency_days,
         db_config=ctx.cfg.db,
     )

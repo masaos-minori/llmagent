@@ -716,6 +716,7 @@ class TestMemoryServicesWiring:
         ctx.cfg.memory.memory_dedup_threshold = 0.2
         ctx.cfg.memory.memory_fts_limit = 80
         ctx.cfg.memory.memory_rrf_k = 70
+        ctx.cfg.memory.memory_vector_max_distance = 0.9
         ctx.cfg.memory.memory_recency_days = 9.0
 
     def test_memory_is_none_when_disabled(self, monkeypatch: Any) -> None:
@@ -798,6 +799,7 @@ class TestMemoryServicesWiring:
         assert fts._fts_limit == 80
         assert fts._recency_days == 9.0
         assert memory.retriever._rrf_k == 70
+        assert memory.injection._retriever._vector_max_distance == 0.9
 
     def test_local_only_rejects_a_non_local_url(self, monkeypatch: Any) -> None:
         _apply_patches(monkeypatch)

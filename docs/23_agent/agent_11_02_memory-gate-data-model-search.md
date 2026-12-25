@@ -85,7 +85,9 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 
 - **Engine:** Integrates FTS5 and KNN results using Reciprocal Rank Fusion (RRF)
 - **Formula:** `rrf_score = 1.0 / (k + rank + 1)`. Where `k` is `memory_rrf_k` (value: see `MemoryConfig` in `scripts/agent/config_dataclasses.py`) and `rank` is 0-indexed
-- **Result:** De-duplicated and sorted by descending RRF score; degrades to the FTS-only path per the Key Constraints when the Vector capability is absent
+- **Distance floor:** vector hits farther than `memory_vector_max_distance` are dropped before the merge (`0` keeps all). Dropping every vector hit is not counted as a text-only fallback
+- **Stop words:** the text query keeps content words only (English function words and light Japanese words are removed); a query without content words returns no text hit. The index text is unchanged
+- **Result:** De-duplicated; each RRF score is multiplied by one plus the event factors (resolution, recurrence, recency, repository and branch) and sorted in descending order. The text-only score is unchanged. Degrades to the FTS-only path per the Key Constraints when the Vector capability is absent
 
 ---
 

@@ -235,7 +235,7 @@ _PROTECTED_DOCS_LINES: list[tuple[str, int]] = [
     # Adding the AGENT-014 entry (ADR-021) moved it back to 171.
     ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 171),
     ("docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md", 64),
-    ("docs/23_agent/agent_08_03_configuration-tools-memory.md", 70),
+    ("docs/23_agent/agent_08_03_configuration-tools-memory.md", 71),
     ("docs/23_agent/agent_11_02_memory-gate-data-model-search.md", 53),
 ]
 

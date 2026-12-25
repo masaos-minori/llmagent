@@ -108,6 +108,7 @@ _MEMORY_KEYS: Mapping[str, Callable[..., Any]] = {
     "memory_embed_dim": _get_int,
     "memory_fts_limit": _get_int,
     "memory_rrf_k": _get_int,
+    "memory_vector_max_distance": _get_float,
     "memory_recency_days": _get_float,
     "memory_local_only": _get_bool,
     "memory_recall_unscoped": _get_bool,

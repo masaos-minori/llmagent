@@ -1263,6 +1263,11 @@ entries:
   summary: Validate that memory_recall_unscoped is a bool.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_vector_max_distance
+  signature: def validate_memory_vector_max_distance(cfg) -> None
+  summary: Validate that memory_vector_max_distance is finite and not negative.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_use_memory_layer
   signature: def validate_use_memory_layer(cfg) -> None
   summary: Validate that use_memory_layer is a bool.

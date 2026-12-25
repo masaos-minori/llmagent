@@ -41,7 +41,26 @@ _QUERY_STOP_FORMS = frozenset(
         "よい",
         "事",
         "こと",
+        "出来る",
+        "できる",
+        "物",
+        "もの",
+        "為",
+        "ため",
+        "様",
+        "よう",
     }
+)
+
+# English function words; technical terms are never listed here.
+_ENGLISH_STOP_WORDS = frozenset(
+    (
+        "a an the is are was were be been being am do does did doing have has had of in on "
+        "at to for from by with about as into and or but not no it its this that these "
+        "those i you he she we they them my your our their me us what which who whom how "
+        "why when where can could will would shall should may might must if then than so "
+        "there here all any some"
+    ).split()
 )
 
 _tokenizer: Any = None
@@ -99,11 +118,15 @@ def index_text(text: str) -> str:
 
 
 def query_terms(text: str) -> list[str]:
-    """Return the search terms of *text*: non-Japanese words and Japanese content words."""
+    """Return the search terms of *text*: content words only, without stop words."""
     terms: list[str] = []
     for i, piece in enumerate(_JAPANESE_RUN.split(text)):
         if i % 2 == 0:
-            terms.extend(re.findall(r"\w+", piece))
+            terms.extend(
+                word
+                for word in re.findall(r"\w+", piece)
+                if word.lower() not in _ENGLISH_STOP_WORDS
+            )
             continue
         morphemes = _segmented(piece)
         if morphemes is None:

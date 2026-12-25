@@ -13,6 +13,8 @@ MEMORY_MAX_SUMMARY_CHARS = 120
 MEMORY_EMBED_TIMEOUT_SEC = 5.0
 MEMORY_FTS_LIMIT = 50
 MEMORY_RRF_K = 60
+# Largest vector distance recalled; 0 disables the floor (the scale depends on the model).
+MEMORY_VECTOR_MAX_DISTANCE = 0.0
 MEMORY_RECENCY_DAYS = 7.0
 MEMORY_MAX_EVENTS_PER_SESSION = 20
 # L2 distance below which a nearest neighbor is recorded as `duplicate_of`.

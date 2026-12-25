@@ -82,6 +82,7 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_embed_url", "http://127.0.0.1:9000"),
     ("memory", "memory_local_only", True),
     ("memory", "memory_recall_unscoped", False),
+    ("memory", "memory_vector_max_distance", 0.5),
     # Episodic retention fields (amem005, Plan row 20). The mapping runs through the
     # generic table because its item rule is `strict_int`, so the equality assertion
     # holds for it; only its `allow_empty` decision needs the dedicated case.
@@ -170,6 +171,7 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_local_only", 1),
     ("memory", "memory_local_only", "false"),
     ("memory", "memory_recall_unscoped", "false"),
+    ("memory", "memory_vector_max_distance", -0.1),
     ("memory", "use_memory_layer", "true"),
     ("memory", "use_memory_layer", 1),
     ("memory", "memory_max_events_per_session", 0),
@@ -293,6 +295,7 @@ _MEMORY_LIVE: dict[str, Any] = {
     "memory_embed_enabled": True,
     "memory_local_only": False,
     "memory_recall_unscoped": True,
+    "memory_vector_max_distance": 1.0,
     # Episodic retention fields (amem005, Plan row 20): the approved defaults, which the
     # accept rows below change so an accepted value stays observable.
     "memory_episodic_retention_periods": {"failure": 180},

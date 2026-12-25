@@ -1,5 +1,5 @@
 ## Goal
-Modify the memory keys: add `memory_vector_max_distance = 1.0` with the model named.
+Modify: add the floor default `0.0`.
 
 ## Scope
 **Release unit**: relevance
@@ -15,13 +15,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`config/agent.toml`
+`scripts/shared/memory_defaults.py`
 ### Procedure
-1. Modify the memory keys: add `memory_vector_max_distance = 1.0` with the model named.
+1. Modify: add the floor default `0.0`.
 ### Method
-The measured value belongs to the deployed model.
+Defaults are defined here once.
 ### Details
-- `REQ-001`: `HybridRetriever.search` MUST drop vector hits whose distance exceeds `memory_vector_max_distance`; the value `0` disables the floor. The code default is `0`; `config/agent.toml` sets the measured `1.0` with a comment naming the model. `knn_search` MUST NOT apply it.
+- `REQ-001`: `HybridRetriever.search` MUST drop vector hits whose distance exceeds `memory_vector_max_distance` (new); the value `0` disables the floor. The code default is `0`; `config/agent.toml` sets the measured `1.0` with a comment naming the model. `knn_search` MUST NOT apply it.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -33,7 +33,7 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/test_config_builders.py -q`.
+`uv run pytest tests/agent/test_config_dataclasses.py -q`.
 
 ## Completion criteria
 - `REQ-001` / `AC-1` satisfied.
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-131731 | 20261225-131731 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-131731 | 20261225-131731 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-131731 | 20261225-131731 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-131731 | 20261225-131731 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +69,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-100434_ltm007_memory-relevance-threshold.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123804
-- **Related target files**: `config/agent.toml`
+- **Related target files**: `scripts/shared/memory_defaults.py`

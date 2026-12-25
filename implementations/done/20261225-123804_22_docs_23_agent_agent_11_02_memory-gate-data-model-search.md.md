@@ -1,5 +1,5 @@
 ## Goal
-Modify the memory notes: the floor and its measurement.
+Modify the search sections: floor, stop words, merged score.
 
 ## Scope
 **Release unit**: relevance
@@ -15,11 +15,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_08_03_configuration-tools-memory.md`
+`docs/23_agent/agent_11_02_memory-gate-data-model-search.md`
 ### Procedure
-1. Modify the memory notes: the floor and its measurement.
+1. Modify the search sections: floor, stop words, merged score.
 ### Method
-Key behaviour is described there.
+They describe the unbounded search.
 ### Details
 - `REQ-005`: the documentation MUST describe the key, how the value was measured, the stop-word rule and the merged score.
 
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-131859 | 20261225-131859 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-131859 | 20261225-131859 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-131859 | 20261225-131859 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-131859 | 20261225-131859 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +69,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-100434_ltm007_memory-relevance-threshold.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123804
-- **Related target files**: `docs/23_agent/agent_08_03_configuration-tools-memory.md`
+- **Related target files**: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`

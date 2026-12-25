@@ -162,6 +162,9 @@ memory_max_events_per_session = 20
 memory_fts_limit = 50
 # Reciprocal rank fusion constant
 memory_rrf_k = 60
+# Largest L2 distance of a recalled vector hit, measured for Qwen3-Embedding-0.6B (Q8).
+# Another embedding model has another distance scale; 0 disables the floor.
+memory_vector_max_distance = 1.0
 # Recency window in days for the score boost
 memory_recency_days = 7.0
 memory_episodic_retention_periods = { failure = 180, resolution = 180, review_finding = 180, investigation_result = 90, work_result = 90, decision_history = 365 }

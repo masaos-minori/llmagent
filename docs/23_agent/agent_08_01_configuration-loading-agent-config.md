@@ -59,7 +59,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_tokens`
 - Approval: `approval_github_allowed_repos`, `approval_high_risk_branches`,
   `approval_protected_paths`, `approval_shell_safe_prefixes`
-- Memory: `memory_embed_url`, `memory_local_only`, `memory_recall_unscoped`,
+- Memory: `memory_embed_url`, `memory_local_only`, `memory_recall_unscoped`, `memory_vector_max_distance`,
   `memory_episodic_retention_periods`, `memory_episodic_retention_batch_size`,
   `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
   `memory_episodic_retention_recurrence_step`
@@ -232,6 +232,7 @@ the policy means comparing each key the file states with the Code default column
 | `memory_max_events_per_session` | `ExtractionPolicy`, set by `_build_memory_services` | integer | events | `20` | [STARTUP-ONLY] |
 | `memory_fts_limit` | `HybridRetriever` FTS candidate limit (the KNN bound is a fixed constant) | integer | candidates | `50` | [RESTART] |
 | `memory_rrf_k` | `HybridRetriever` rank-fusion constant | integer | n/a | `60` | [RESTART] |
+| `memory_vector_max_distance` | `HybridRetriever` vector distance floor; `0` disables | float | L2 distance | `0.0` (shipped file: `1.0`) | [RESTART] |
 | `memory_recency_days` | `HybridRetriever` recency window | float | days | `7.0` | [RESTART] |
 | `memory_episodic_retention_periods` | episodic retention engine | mapping | days | `{failure: 180, resolution: 180, review_finding: 180, investigation_result: 90, work_result: 90, decision_history: 365}` | [OK] |
 | `memory_episodic_retention_batch_size` | episodic retention engine | integer | rows | `500` | [OK] |

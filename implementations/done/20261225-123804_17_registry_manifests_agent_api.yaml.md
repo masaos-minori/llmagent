@@ -1,5 +1,5 @@
 ## Goal
-Modify the search sections: floor, stop words, merged score.
+Modify by regenerating.
 
 ## Scope
 **Release unit**: relevance
@@ -15,11 +15,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_11_02_memory-gate-data-model-search.md`
+`registry/manifests/agent_api.yaml`
 ### Procedure
-1. Modify the search sections: floor, stop words, merged score.
+1. Modify by regenerating.
 ### Method
-They describe the unbounded search.
+A validator and functions are added.
 ### Details
 - `REQ-005`: the documentation MUST describe the key, how the value was measured, the stop-word rule and the merged score.
 
@@ -33,7 +33,7 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run python tools/run_validation_gates.py --base HEAD`.
+`uv run pytest tests/tools/test_generate_reference_table.py -q`.
 
 ## Completion criteria
 - `REQ-005` / `AC-5` satisfied.
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-131832 | 20261225-131832 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-131832 | 20261225-131832 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-131832 | 20261225-131832 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-131832 | 20261225-131832 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +69,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-100434_ltm007_memory-relevance-threshold.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123804
-- **Related target files**: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`
+- **Related target files**: `registry/manifests/agent_api.yaml`

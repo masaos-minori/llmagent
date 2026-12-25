@@ -20,12 +20,17 @@ from dataclasses import replace
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
-from shared.memory_defaults import MEMORY_FTS_LIMIT, MEMORY_RECENCY_DAYS, MEMORY_RRF_K
+from shared.memory_defaults import (
+    MEMORY_FTS_LIMIT,
+    MEMORY_RECENCY_DAYS,
+    MEMORY_RRF_K,
+    MEMORY_VECTOR_MAX_DISTANCE,
+)
 
 from agent.memory.fts_text import query_terms
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicHit
-from agent.memory.scoring import score
+from agent.memory.scoring import event_factors, score
 
 # RRF constant
 RRF_K = MEMORY_RRF_K
@@ -319,6 +324,7 @@ class HybridRetriever:
         fts_limit: int = _FTS_CANDIDATE_LIMIT,
         rrf_k: int = RRF_K,
         recency_days: float = MEMORY_RECENCY_DAYS,
+        vector_max_distance: float = MEMORY_VECTOR_MAX_DISTANCE,
         db_config: DbConfig,
     ) -> None:
         """Initialize hybrid retrieval with FTS and optional vector search backends."""
@@ -328,6 +334,8 @@ class HybridRetriever:
         )
         self._vec = VectorRetriever(db_config=self._db_config)
         self._rrf_k = rrf_k
+        self._recency_days = recency_days
+        self._vector_max_distance = vector_max_distance
         self.last_retrieval_mode: str = "unknown"
         self.fts_fallback_count: int = 0
 
@@ -344,7 +352,9 @@ class HybridRetriever:
         """Run FTS5 search (and optionally KNN) and return ranked EpisodicHit list.
 
         Falls back to FTS-only when embedding is None or the vec table is unavailable.
-        When embedding is supplied, merges FTS5 and KNN results via RRF.
+        When embedding is supplied, merges FTS5 and KNN results via RRF: vector hits
+        farther than `vector_max_distance` are dropped first (0 keeps all), and each merged
+        score is the rank-fusion score multiplied by one plus the event factors.
 
         When `session_id` is given, rows whose provenance `session_id` equals it are excluded
         inside the query, before `limit` is applied, so they never consume the result cap;
@@ -388,7 +398,18 @@ class HybridRetriever:
             return fts_hits
 
         self.last_retrieval_mode = "hybrid"
-        merged = rrf_merge([fts_hits, _unique_content(vec_hits)], k=self._rrf_k)
+        # A vector hit's score is its distance. Filtering all of them is not a fallback.
+        if self._vector_max_distance > 0:
+            vec_hits = [h for h in vec_hits if h.score <= self._vector_max_distance]
+        merged = [
+            replace(
+                hit,
+                score=hit.score
+                * (1.0 + event_factors(hit, repo, self._recency_days, branch, query)),
+            )
+            for hit in rrf_merge([fts_hits, _unique_content(vec_hits)], k=self._rrf_k)
+        ]
+        merged.sort(key=lambda hit: hit.score, reverse=True)
         # hit.score is set to the RRF score by rrf_merge; already sorted by rrf_merge.
         return _unique_content(merged)[:limit]
 

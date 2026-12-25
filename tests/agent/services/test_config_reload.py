@@ -1095,6 +1095,7 @@ class TestRegistryFieldClassification:
             "memory_max_content_chars",
             "memory_local_only",
             "memory_recall_unscoped",
+            "memory_vector_max_distance",
             "use_memory_layer",
             "memory_embed_enabled",
             "memory_embed_dim",

@@ -15,6 +15,7 @@ from unittest.mock import patch
 import pytest
 from agent.memory import fts_text, write_ops
 from agent.memory.enums import EventType
+from agent.memory.fts_text import query_terms
 from agent.memory.models import EpisodicEvent
 from agent.memory.retriever import FtsRetriever
 from db.config import DbConfig
@@ -130,3 +131,13 @@ def test_stopped_rebuild_keeps_the_previous_index(db_config: DbConfig) -> None:
     assert result.interrupted
     assert not result.verified
     assert _found(db_config, "server") == [_CONTENT]
+
+
+def test_stop_words_are_not_search_terms() -> None:
+    assert query_terms("what is the state of it") == ["state"]
+    assert query_terms("The WAL checkpoint for SQLite") == [
+        "WAL",
+        "checkpoint",
+        "SQLite",
+    ]
+    assert query_terms("what can we do about this") == []

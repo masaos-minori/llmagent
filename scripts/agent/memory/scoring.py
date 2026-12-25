@@ -68,6 +68,17 @@ def score(
     The canonical context factor reads repository and branch. An empty event_time contributes
     no recency factor rather than raising, because the recency helper keeps its unchanged contract.
     """
+    return -bm25_rank + event_factors(hit, repo, recency_days, branch, query)
+
+
+def event_factors(
+    hit: EpisodicHit,
+    repo: str,
+    recency_days: float = MEMORY_RECENCY_DAYS,
+    branch: str = "",
+    query: str = "",
+) -> float:
+    """Sum of the resolution, recurrence, recency, and repository and branch factors."""
     event = hit.event
 
     resolution = 0.0
@@ -92,4 +103,4 @@ def score(
 
     recency = recency_boost(event.event_time, recency_days) if event.event_time else 0.0
 
-    return -bm25_rank + resolution + recurrence + recency + context
+    return resolution + recurrence + recency + context

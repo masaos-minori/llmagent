@@ -52,7 +52,7 @@ from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
 RECORDED_EQUAL_COUNT = 33
-RECORDED_DIFFERING_COUNT = 21
+RECORDED_DIFFERING_COUNT = 22
 RECORDED_DIFFERING_FIELDS = frozenset(
     {
         "approval.allowed_root",
@@ -68,6 +68,7 @@ RECORDED_DIFFERING_FIELDS = frozenset(
         "llm.http_timeout",
         "llm.llm_context_window_tokens",
         "llm.llm_max_tokens",
+        "memory.memory_vector_max_distance",
         "llm.llm_response_reserve_tokens",
         "llm.llm_safety_margin_tokens",
         "llm.llm_url",

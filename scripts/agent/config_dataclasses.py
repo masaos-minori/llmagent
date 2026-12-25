@@ -41,6 +41,7 @@ from shared.memory_defaults import (
     MEMORY_MAX_INJECT_EPISODIC,
     MEMORY_RECENCY_DAYS,
     MEMORY_RRF_K,
+    MEMORY_VECTOR_MAX_DISTANCE,
 )
 
 from agent.services.config_validators import (
@@ -114,6 +115,9 @@ from agent.services.config_validators import (
 )
 from agent.services.config_validators import (
     validate_memory_rrf_k as _v_mem_rrf,
+)
+from agent.services.config_validators import (
+    validate_memory_vector_max_distance as _v_mem_vmd,
 )
 from agent.services.config_validators import (
     validate_progress_stagnation_window as _v_tool_psw,
@@ -287,6 +291,8 @@ class MemoryConfig:
     memory_fts_limit: int = MEMORY_FTS_LIMIT
     # RRF fusion constant
     memory_rrf_k: int = MEMORY_RRF_K
+    # Vector hits farther than this are not recalled; 0 disables the floor
+    memory_vector_max_distance: float = MEMORY_VECTOR_MAX_DISTANCE
     # Recency window in days for boost calculation
     memory_recency_days: float = MEMORY_RECENCY_DAYS
     # When true, reject non-local embed_url — local-only safety mode
@@ -329,6 +335,7 @@ class MemoryConfig:
         _v_mem_met(self)
         _v_mem_dim(self)
         _v_mem_unscoped(self)
+        _v_mem_vmd(self)
         if self.memory_embed_enabled and not self.memory_embed_url:
             raise ValueError(
                 "memory_embed_enabled=True requires memory_embed_url to be non-empty",

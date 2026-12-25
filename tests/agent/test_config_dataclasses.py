@@ -524,6 +524,11 @@ class TestMemoryConfigValidation:
         with pytest.raises(ValueError, match="memory_rrf_k must be >= 1"):
             MemoryConfig(memory_rrf_k=0)
 
+    @pytest.mark.parametrize("value", [-0.1, float("nan"), float("inf")])
+    def test_invalid_vector_max_distance_raises(self, value: float) -> None:
+        with pytest.raises(ValueError, match="memory_vector_max_distance"):
+            MemoryConfig(memory_vector_max_distance=value)
+
     def test_recency_days_zero_raises(self) -> None:
         with pytest.raises(ValueError, match="memory_recency_days must be > 0"):
             MemoryConfig(memory_recency_days=0.0)

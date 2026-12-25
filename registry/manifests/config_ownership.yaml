@@ -171,6 +171,10 @@ entries:
   hot_reloadable: true
   section: memory
   validator: validate_memory_recall_unscoped
+- field: memory_vector_max_distance
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_vector_max_distance
 - field: plan_blocked_tools
   hot_reloadable: true
   section: tool

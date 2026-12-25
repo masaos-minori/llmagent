@@ -79,8 +79,7 @@ entries:
   kind: function
   name: query_terms
   signature: def query_terms(text) -> list[str]
-  summary: 'Return the search terms of *text*: non-Japanese words and Japanese content
-    words.'
+  summary: 'Return the search terms of *text*: content words only, without stop words.'
 - file: scripts/agent/memory/ingestion.py
   kind: class
   name: MemoryIngestionService
@@ -156,6 +155,11 @@ entries:
   name: score
   signature: def score(bm25_rank, hit, repo, recency_days, branch, query) -> float
   summary: Combined score for one canonical event; higher is better.
+- file: scripts/agent/memory/scoring.py
+  kind: function
+  name: event_factors
+  signature: def event_factors(hit, repo, recency_days, branch, query) -> float
+  summary: Sum of the resolution, recurrence, recency, and repository and branch factors.
 - file: scripts/agent/memory/services.py
   kind: class
   name: MemoryCounters
