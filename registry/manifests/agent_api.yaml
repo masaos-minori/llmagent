@@ -1706,17 +1706,6 @@ entries:
   signature: def validate_posture(posture, *, expected_server_key) -> PostureValidationResult
   summary: Check a posture against the shared contract, in the fixed order the contract
     names.
-- file: scripts/agent/services/posture_validator.py
-  kind: function
-  name: compare_fingerprint
-  signature: def compare_fingerprint(server_key, posture) -> PostureValidationResult
-  summary: Report whether a server's fingerprint changed since the last posture seen
-    for that key.
-- file: scripts/agent/services/posture_validator.py
-  kind: function
-  name: reset_fingerprint_state
-  signature: def reset_fingerprint_state() -> None
-  summary: Clear the process-local fingerprint map, for tests.
 - file: scripts/agent/services/rag_maintenance_service.py
   kind: class
   name: RagMaintenanceService

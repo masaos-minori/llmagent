@@ -230,8 +230,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/posture_validator.py` | `PostureValidationResult` | `class PostureValidationResult` | One contract verdict the classification layer (row `18`) consumes. |
 |  | `parse_posture` | `def parse_posture(body, server_key) -> PostureValidationResult` | Read the `security` block out of a /health body and validate what it holds. |
 |  | `validate_posture` | `def validate_posture(posture, *, expected_server_key) -> PostureValidationResult` | Check a posture against the shared contract, in the fixed order the contract names. |
-|  | `compare_fingerprint` | `def compare_fingerprint(server_key, posture) -> PostureValidationResult` | Report whether a server's fingerprint changed since the last posture seen for that key. |
-|  | `reset_fingerprint_state` | `def reset_fingerprint_state() -> None` | Clear the process-local fingerprint map, for tests. |
 | `scripts/agent/services/rag_maintenance_service.py` | `RagMaintenanceService` | `class RagMaintenanceService` | Maintenance operations scoped exclusively to rag.sqlite. |
 | `scripts/agent/services/session_restore.py` | `repair_orphan_tool_calls` | `def repair_orphan_tool_calls(messages, session_id) -> list[LLMMessage]` | Pair assistant tool_calls rows with tool-result rows at load time. |
 |  | `RestoredSessionState` | `class RestoredSessionState` | State rebuilt from a stored session, ready to be committed atomically. |

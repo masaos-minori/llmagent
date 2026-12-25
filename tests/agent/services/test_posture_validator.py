@@ -2,8 +2,8 @@
 
 Tests for scripts/agent/services/posture_validator.py: parse_posture() reads the security block a
 server published, validate_posture() rejects a posture that answers for another server key, carries a
-different contract version, omits a required check, or states an impossible shape, compare_fingerprint()
-reports fingerprint drift for a server key, and no server-supplied text reaches a rejection message.
+different contract version, omits a required check, or states an impossible shape, and no
+server-supplied text reaches a rejection message.
 """
 
 from __future__ import annotations
@@ -14,9 +14,7 @@ from pathlib import Path
 import agent.services.posture_validator as posture_validator
 from agent.services.posture_validator import (
     SECURITY_BODY_KEY,
-    compare_fingerprint,
     parse_posture,
-    reset_fingerprint_state,
     validate_posture,
 )
 from shared.security.posture_contract import (
@@ -29,7 +27,6 @@ from shared.security.result_dto import (
     REASON_CHECK_SET_MISMATCH,
     REASON_CONFIG_INVALID,
     REASON_CONTRACT_VERSION_MISMATCH,
-    REASON_FINGERPRINT_MISMATCH,
     REASON_OK,
     REASON_POSTURE_MISSING,
     REASON_SERVER_KEY_MISMATCH,
@@ -241,46 +238,6 @@ class TestValidatePosture:
         result = parse_posture(_body(_posture_dict(checks=checks)), SERVER_KEY)
         assert result.accepted is False
         assert result.reason_code == REASON_CONFIG_INVALID
-
-
-class TestCompareFingerprint:
-    """Drift is detected between two postures for the same server key, never across keys."""
-
-    def setup_method(self) -> None:
-        reset_fingerprint_state()
-
-    def test_the_first_posture_for_a_key_is_accepted(self) -> None:
-        result = compare_fingerprint(SERVER_KEY, _posture())
-        assert result.accepted is True
-        assert result.reason_code == REASON_OK
-
-    def test_an_unchanged_fingerprint_is_accepted(self) -> None:
-        compare_fingerprint(SERVER_KEY, _posture())
-        result = compare_fingerprint(SERVER_KEY, _posture())
-        assert result.accepted is True
-
-    def test_a_changed_fingerprint_is_reported(self) -> None:
-        compare_fingerprint(SERVER_KEY, _posture())
-        result = compare_fingerprint(SERVER_KEY, _posture(fingerprint="b" * 64))
-        assert result.accepted is False
-        assert result.reason_code == REASON_FINGERPRINT_MISMATCH
-
-    def test_the_drift_message_carries_no_fingerprint_value(self) -> None:
-        compare_fingerprint(SERVER_KEY, _posture())
-        result = compare_fingerprint(SERVER_KEY, _posture(fingerprint="b" * 64))
-        assert "a" * 64 not in result.message
-        assert "b" * 64 not in result.message
-
-    def test_each_server_key_tracks_its_own_fingerprint(self) -> None:
-        compare_fingerprint(SERVER_KEY, _posture())
-        result = compare_fingerprint("file_read", _posture(server_key="file_read"))
-        assert result.accepted is True
-
-    def test_reset_clears_the_process_local_map(self) -> None:
-        compare_fingerprint(SERVER_KEY, _posture())
-        reset_fingerprint_state()
-        result = compare_fingerprint(SERVER_KEY, _posture(fingerprint="c" * 64))
-        assert result.accepted is True
 
 
 class TestModuleContract:

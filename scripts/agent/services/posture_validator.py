@@ -1,8 +1,7 @@
 """scripts/agent/services/posture_validator.py
 
 Agent-side Security Posture contract validation — parse_posture() reads the `security` block a server
-published on /health, validate_posture() checks a posture against the shared contract, and
-compare_fingerprint() reports posture drift for a server key between two probes.
+published on /health, and validate_posture() checks a posture against the shared contract.
 
 Dependency direction: posture_validator → shared.security
 Import from here:  from agent.services.posture_validator import parse_posture, validate_posture
@@ -11,7 +10,6 @@ Import from here:  from agent.services.posture_validator import parse_posture, v
 from __future__ import annotations
 
 import re
-import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -24,7 +22,6 @@ from shared.security.result_dto import (
     REASON_CHECK_SET_MISMATCH,
     REASON_CONFIG_INVALID,
     REASON_CONTRACT_VERSION_MISMATCH,
-    REASON_FINGERPRINT_MISMATCH,
     REASON_OK,
     REASON_POSTURE_MISSING,
     REASON_SERVER_KEY_MISMATCH,
@@ -177,37 +174,3 @@ def _check_set_verdict(
             f"posture omits required check(s): {', '.join(missing)}",
         )
     return None
-
-
-_last_fingerprints: dict[str, str] = {}
-_fingerprint_lock = threading.Lock()
-
-
-def compare_fingerprint(
-    server_key: str, posture: SecurityPosture
-) -> PostureValidationResult:
-    """Report whether a server's fingerprint changed since the last posture seen for that key.
-
-    The Agent never recomputes a fingerprint: doing so means reading the server's own config file,
-    which removes it. The first posture seen for a key is accepted and remembered, so drift is
-    reported from the second posture onward. Returns a verdict rather than a bool for the same reason
-    the validator does: the reason code has to reach the classifier.
-    """
-    with _fingerprint_lock:
-        previous = _last_fingerprints.get(server_key)
-        _last_fingerprints[server_key] = posture.fingerprint
-    if previous is not None and previous != posture.fingerprint:
-        return _rejected(
-            server_key,
-            REASON_FINGERPRINT_MISMATCH,
-            "posture fingerprint changed since the last posture seen for this server",
-        )
-    return _accepted(
-        server_key, "posture fingerprint matches the last one seen", posture
-    )
-
-
-def reset_fingerprint_state() -> None:
-    """Clear the process-local fingerprint map, for tests."""
-    with _fingerprint_lock:
-        _last_fingerprints.clear()
