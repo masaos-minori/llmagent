@@ -464,3 +464,26 @@ class TestRemovedDelegationMessageShape:
             {"use_semantic_cache": True, "rag_auth_token": "x"}
         )
         assert len(result.errors) == 2
+
+
+class TestEveryProblemIsReported:
+    def test_two_bad_templates_produce_two_errors(self) -> None:
+        result = RagConfigValidator().validate(
+            {"mqe_prompt_template": 1, "rerank_prompt_template": True}
+        )
+        assert result.errors == [
+            "Configuration key 'mqe_prompt_template' must be a string, got int",
+            "Configuration key 'rerank_prompt_template' must be a string, got bool",
+        ]
+
+    def test_removed_key_messages_and_order(self) -> None:
+        result = RagConfigValidator().validate(
+            {"rag_auth_token": "x", "use_semantic_cache": True}
+        )
+        assert result.errors == [
+            "Configuration key(s) use_semantic_cache are no longer supported "
+            "-- remove use_semantic_cache from your configuration.",
+            "Configuration key(s) rag_auth_token are no longer supported "
+            "-- RAG is reached only through rag-pipeline-mcp; "
+            "remove rag_auth_token from your configuration.",
+        ]

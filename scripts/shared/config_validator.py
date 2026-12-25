@@ -45,6 +45,31 @@ _INT_MINIMUMS: dict[str, int] = {
     "max_depth": 0,
 }
 
+# Removed keys, rejected per group with the group's hint
+_REMOVED_KEY_GROUPS: tuple[tuple[frozenset[str], str], ...] = (
+    (
+        frozenset(
+            (
+                "semantic_cache_max_size",
+                "semantic_cache_threshold",
+                "use_semantic_cache",
+            )
+        ),
+        "",
+    ),
+    (
+        frozenset(
+            (
+                "rag_query_service_url",
+                "rag_auth_token",
+                "rag_identity_mismatch_policy",
+                "rag_pipeline_service_url",
+            )
+        ),
+        "RAG is reached only through rag-pipeline-mcp; ",
+    ),
+)
+
 # Roles carried in a capacity key name: `<metric>_warning_<unit>`.
 WARNING_ROLE = "warning"
 CRITICAL_ROLE = "critical"
@@ -64,42 +89,19 @@ class RagConfigValidator:
         supplies it because a process cannot read another process's configuration file, so
         equality with the owner is a validation rule rather than a runtime cross-file read.
         """
-        rag = self._extract_rag_section(cfg)
         errors: list[str] = []
         warnings: list[str] = []
 
-        use_rrf_warning = self._check_use_rrf(rag)
+        use_rrf_warning = self._check_use_rrf(cfg)
         if use_rrf_warning is not None:
             warnings.append(use_rrf_warning)
 
-        removed_key_error = self._check_removed_semantic_cache_keys(rag)
-        if removed_key_error is not None:
-            errors.append(removed_key_error)
-
-        delegation_key_error = self._check_removed_rag_delegation_keys(rag)
-        if delegation_key_error is not None:
-            errors.append(delegation_key_error)
-
-        template_type_error = self._check_prompt_template_types(rag)
-        if template_type_error is not None:
-            errors.append(template_type_error)
-
-        errors.extend(self._check_numeric_ranges(rag))
-
-        errors.extend(self._check_capacity_keys(rag, owner_values))
+        errors.extend(self._check_removed_keys(cfg))
+        errors.extend(self._check_prompt_template_types(cfg))
+        errors.extend(self._check_numeric_ranges(cfg))
+        errors.extend(self._check_capacity_keys(cfg, owner_values))
 
         return ConfigValidationResult(errors=errors, warnings=warnings)
-
-    @staticmethod
-    def _extract_rag_section(cfg: Mapping[str, Any]) -> Mapping[str, Any]:
-        """Extract the RAG configuration section from the given configuration dictionary.
-
-        The input is expected to be a flat dictionary with top-level RAG keys
-        (e.g., embed_url, chunk_size, etc.). No nested {"rag": {...}} shape
-        is supported or tested in production.
-        """
-        # Input is always flat — all three production call sites pass flat dicts
-        return cfg
 
     @staticmethod
     def _check_use_rrf(rag: Mapping[str, Any]) -> str | None:
@@ -109,44 +111,18 @@ class RagConfigValidator:
         return None
 
     @staticmethod
-    def _check_removed_semantic_cache_keys(rag: Mapping[str, Any]) -> str | None:
-        """Return a rejection error message when any removed semantic cache key is present."""
-        REMOVED_KEYS = frozenset(
-            (
-                "semantic_cache_max_size",
-                "semantic_cache_threshold",
-                "use_semantic_cache",
-            )
-        )
-        found = [k for k in rag if k in REMOVED_KEYS]
-        if found:
-            keys_str = ", ".join(sorted(found))
-            return (
-                f"Configuration key(s) {keys_str} are no longer supported "
-                f"-- remove {keys_str} from your configuration."
-            )
-        return None
-
-    @staticmethod
-    def _check_removed_rag_delegation_keys(rag: Mapping[str, Any]) -> str | None:
-        """Return a rejection error message when a removed RAG delegation key is present."""
-        removed_keys = frozenset(
-            (
-                "rag_query_service_url",
-                "rag_auth_token",
-                "rag_identity_mismatch_policy",
-                "rag_pipeline_service_url",
-            )
-        )
-        found = [k for k in rag if k in removed_keys]
-        if found:
-            keys_str = ", ".join(sorted(found))
-            return (
-                f"Configuration key(s) {keys_str} are no longer supported "
-                "-- RAG is reached only through rag-pipeline-mcp; "
-                f"remove {keys_str} from your configuration."
-            )
-        return None
+    def _check_removed_keys(rag: Mapping[str, Any]) -> list[str]:
+        """Return one rejection error per group of removed keys that is present."""
+        errors: list[str] = []
+        for removed, hint in _REMOVED_KEY_GROUPS:
+            found = sorted(k for k in rag if k in removed)
+            if found:
+                keys_str = ", ".join(found)
+                errors.append(
+                    f"Configuration key(s) {keys_str} are no longer supported "
+                    f"-- {hint}remove {keys_str} from your configuration."
+                )
+        return errors
 
     @staticmethod
     def _check_numeric_ranges(rag: Mapping[str, Any]) -> list[str]:
@@ -185,23 +161,24 @@ class RagConfigValidator:
         return errors
 
     @staticmethod
-    def _check_prompt_template_types(rag: Mapping[str, Any]) -> str | None:
-        """Return an error message when a prompt template is present but not a str.
+    def _check_prompt_template_types(rag: Mapping[str, Any]) -> list[str]:
+        """Return one error per prompt template that is present but not a str.
 
         Missing keys are left alone: ``resolve_rag_config`` fills both defaults
         before validating, so a missing template never reaches production.
         A ``bool`` is rejected (it is not a ``str``).
         """
+        errors: list[str] = []
         for key in ("mqe_prompt_template", "rerank_prompt_template"):
             if key not in rag:
                 continue
             value = rag[key]
             if not isinstance(value, str):
-                return (
+                errors.append(
                     f"Configuration key {key!r} must be a string, got "
                     f"{type(value).__name__}"
                 )
-        return None
+        return errors
 
     @staticmethod
     def _capacity_key_parts(key: str) -> tuple[str, str, str] | None:

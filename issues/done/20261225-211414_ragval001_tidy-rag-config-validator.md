@@ -62,3 +62,6 @@ Keep the public `validate` signature.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/shared/config_validator.py`, `tests/shared/test_config_validator.py`
+
+## Verification (2026-12-25)
+- Confirmed: `_extract_rag_section` returns its argument, the two key checks differ only in keys and hint, the template check returns early.
