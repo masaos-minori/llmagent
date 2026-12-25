@@ -174,11 +174,13 @@ class TestIncrementalRefresh:
         assert result["elapsed_seconds"] >= 0
 
     def test_skips_nonexistent_path(
-        self, service: MdqService, caplog: pytest.LogCaptureFixture
+        self, service: MdqService, caplog: pytest.LogCaptureFixture, tmp_path: Path
     ) -> None:
         """A non-existent path is counted in skipped_count, as index_paths() counts it."""
         result = asyncio.run(
-            _refresh_paths(service, RefreshIndexRequest(paths=["/nonexistent/path.md"]))
+            _refresh_paths(
+                service, RefreshIndexRequest(paths=[str(tmp_path / "missing.md")])
+            )
         )
         assert result["indexed_count"] == 0
         assert result["skipped_count"] == 1
@@ -765,10 +767,11 @@ class TestIndexPathsCounters:
         assert _meta_counts(meta) == (1, 0, 0)
         assert meta["duration_ms"] >= 0
 
-    def test_nonexistent_path_is_skipped(self, service: MdqService) -> None:
-        message, meta = asyncio.run(
-            index_paths(service, IndexPathsRequest(paths=["/nonexistent/path.md"]))
-        )
+    def test_nonexistent_path_is_skipped(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        req = IndexPathsRequest(paths=[str(tmp_path / "missing.md")])
+        message, meta = asyncio.run(index_paths(service, req))
 
         assert message == PARTIAL_SUCCESS_TEXT
         assert _meta_counts(meta) == (0, 1, 0)

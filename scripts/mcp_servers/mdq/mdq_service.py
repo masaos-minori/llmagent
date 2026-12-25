@@ -282,13 +282,13 @@ class MdqService:
             min(request_items, config_cap) if request_items is not None else config_cap
         )
         p = Path(req.path)
-        if not p.exists():
-            raise MdqNotFoundError(f"File not found: {req.path}")
         if not authorize_path(p, self.allowed_dirs):
             logger.warning("Path denied: %s (outside allowed dirs)", req.path)
             raise MdqAuthorizationError(
                 f"Access denied: {req.path} is outside allowed directories"
             )
+        if not p.exists():
+            raise MdqNotFoundError(f"File not found: {req.path}")
 
         conn = self._get_db_connection()
         try:
@@ -445,13 +445,12 @@ class MdqService:
                 self._is_indexing = False
 
     def _validate_paths(self, paths: list[str]) -> None:
-        """Validate each path exists and is within allowed directories; raises MdqAuthorizationError on violation."""
+        """Raise MdqAuthorizationError for a path outside the allowed directories.
+
+        Existence is not tested here: the per-path validation tallies a missing path.
+        """
         for path_str in paths:
-            p = Path(path_str)
-            if not p.exists():
-                logger.warning("Path does not exist: %s", path_str)
-                continue
-            if not authorize_path(p, self.allowed_dirs):
+            if not authorize_path(Path(path_str), self.allowed_dirs):
                 raise MdqAuthorizationError(
                     f"Access denied: {path_str} is outside allowed directories"
                 )

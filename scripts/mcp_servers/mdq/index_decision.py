@@ -122,14 +122,16 @@ def _validated_indexable_path(
     failure, not an indexable-path failure.
     """
     p = Path(path_str)
-    if not p.exists():
-        logger.warning("Path does not exist: %s", path_str)
-        tally.skipped += 1
-        return None
+    # Authorization precedes the existence test, so the answer for a path outside the
+    # allowed roots does not reveal whether it exists.
     if not authorize_path(p, service.allowed_dirs):
         raise MdqAuthorizationError(
             f"Access denied: {path_str} is outside allowed directories"
         )
+    if not p.exists():
+        logger.warning("Path does not exist: %s", path_str)
+        tally.skipped += 1
+        return None
     if not _is_indexable_path(p):
         logger.warning(_NON_MARKDOWN_PATH_WARNING, path_str)
         tally.skipped += 1

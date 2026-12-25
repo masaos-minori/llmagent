@@ -78,6 +78,7 @@ All tools receiving paths enforce fail-closed authorization via `allowed_dirs`. 
 | `get_chunk` | `source_path` of chunk to retrieve (re-checked upon reading) | Raises `MdqAuthorizationError` if outside `allowed_dirs` |
 | `grep_docs` | Explicitly specified path, or the authorized set of all indexed `source_path`s (re-checked upon reading) | An unauthorized explicit path rejects the entire call with `MdqAuthorizationError`; with no filter, unauthorized paths are silently excluded |
 
+- `outline`, `index_paths`, and `refresh_index` authorize a path before testing whether it exists, so a path outside `allowed_dirs` gets the same authorization error whether or not it exists. Proven by `tests/mcp_servers/mdq/test_mdq_path_jail.py` (`TestAuthorizationPrecedesExistence`).
 - `..` traversal and symbolic-link escapes are blocked by `Path.resolve()` within `authorize_path()` (`scripts/mcp_servers/mdq/auth.py`).
 - Empty `allowed_dirs = []` (default) denies all path access (fail-closed). `canonicalized_roots()` gives the SQL query boundary the same canonical form `authorize_path()` resolves to, so the predicate and the authorization never disagree.
 

@@ -151,11 +151,12 @@ class TestNotFoundError:
             asyncio.run(service.get_chunk(req))
 
     def test_outline_file_not_found_raises_not_found_error(
-        self, service: MdqService
+        self, service: MdqService, tmp_path: Path
     ) -> None:
         from mcp_servers.mdq.mdq_models import OutlineRequest
 
-        req = OutlineRequest(path="/nonexistent/file.md")
+        service._allowed_dirs = [str(tmp_path)]
+        req = OutlineRequest(path=str(tmp_path / "file.md"))
         with pytest.raises(MdqNotFoundError):
             asyncio.run(service.outline(req))
 

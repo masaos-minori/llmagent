@@ -242,3 +242,51 @@ class TestSearchSourcePredicate:
         assert result["matched_count"] == 1
         assert len(result["results"]) == 1
         assert result["results"][0].source_path.startswith(str(real_root.resolve()))
+
+
+# ── existence is not observable outside allowed_dirs ──────────────────────────
+
+
+@pytest.mark.parametrize("exists", [True, False], ids=["existing", "absent"])
+class TestAuthorizationPrecedesExistence:
+    """A path outside allowed_dirs gets one answer whether or not it exists."""
+
+    @pytest.fixture
+    def service(self, tmp_path: Path) -> MdqService:
+        allowed = tmp_path / "allowed"
+        allowed.mkdir()
+        svc = MdqService(make_startup(str(tmp_path / "mdq.sqlite")))
+        svc._allowed_dirs = [str(allowed)]
+        return svc
+
+    @staticmethod
+    def _outside(tmp_path: Path, exists: bool) -> str:
+        target = tmp_path / "outside.md"
+        if exists:
+            target.write_text("# S\n\nSecret.", encoding="utf-8")
+        return str(target)
+
+    async def test_outline(
+        self, service: MdqService, tmp_path: Path, exists: bool
+    ) -> None:
+        req = OutlineRequest(path=self._outside(tmp_path, exists))
+        with pytest.raises(MdqAuthorizationError, match="Access denied"):
+            await service.outline(req)
+
+    @pytest.mark.parametrize("dry_run", [False, True])
+    async def test_index_paths(
+        self, service: MdqService, tmp_path: Path, exists: bool, dry_run: bool
+    ) -> None:
+        path = self._outside(tmp_path, exists)
+        req = IndexPathsRequest(paths=[path], dry_run=dry_run)
+        with pytest.raises(MdqAuthorizationError, match="Access denied"):
+            await service.index_paths(req)
+
+    @pytest.mark.parametrize("dry_run", [False, True])
+    async def test_refresh_index(
+        self, service: MdqService, tmp_path: Path, exists: bool, dry_run: bool
+    ) -> None:
+        path = self._outside(tmp_path, exists)
+        req = RefreshIndexRequest(paths=[path], dry_run=dry_run)
+        with pytest.raises(MdqAuthorizationError, match="Access denied"):
+            await service.refresh_index(req)
