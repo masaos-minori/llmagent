@@ -363,7 +363,7 @@ def _is_fatal_capability_finding(gate: PostureGate, finding: CapabilityFinding) 
 
 
 def _capability_warning(
-    gate: PostureGate, finding: CapabilityFinding, url: str
+    gate: PostureGate, finding: CapabilityFinding
 ) -> ServiceWarning:
     """Build the ServiceWarning for a capability finding: the capability names only.
 
@@ -381,10 +381,10 @@ def _capability_warning(
         message = f"{label} capability failure (degraded_optional={degraded})"
     if not _is_fatal_capability_finding(gate, finding):
         message = f"{OutputTag.NON_FATAL} {message}"
-    return ServiceWarning(label=label, url=url, message=message)
+    return ServiceWarning(label=label, message=message)
 
 
-def _posture_warning(gate: PostureGate, url: str) -> ServiceWarning:
+def _posture_warning(gate: PostureGate) -> ServiceWarning:
     """Build the ServiceWarning for one non-green gate: key, class, and reason code only.
 
     A fingerprint value and a server-supplied check message never reach an Agent message or log.
@@ -396,7 +396,7 @@ def _posture_warning(gate: PostureGate, url: str) -> ServiceWarning:
     message = f"{label} {failure_class.value} failure (reason={gate.reason_code})"
     if not _is_fatal_gate(gate):
         message = f"{OutputTag.NON_FATAL} {message}"
-    return ServiceWarning(label=label, url=url, message=message)
+    return ServiceWarning(label=label, message=message)
 
 
 def remediation_for(error: ServiceWarning) -> str:
@@ -430,14 +430,14 @@ async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
             f"llm-tokenizer gave no exact token count at {url!r} (tokenize_url); "
             "every LLM call would be refused"
         )
-        return ServiceWarning(label="llm-tokenizer", url=url, message=message)
+        return ServiceWarning(label="llm-tokenizer", message=message)
     try:
         template = await load_chat_template(url, http, timeout=2.0)
     except ChatTemplateUnavailableError as exc:
         message = (
             f"llm-chat-template unavailable ({exc}); every LLM call would be refused"
         )
-        return ServiceWarning(label="llm-chat-template", url=url, message=message)
+        return ServiceWarning(label="llm-chat-template", message=message)
     window = ctx.cfg.llm.llm_context_window_tokens
     if (
         isinstance(window, int)
@@ -448,7 +448,7 @@ async def _check_tokenizer(ctx: AgentContext) -> ServiceWarning | None:
             f"llm_context_window_tokens={window} exceeds the server's n_ctx="
             f"{template.n_ctx}"
         )
-        return ServiceWarning(label="llm-context-window", url=url, message=message)
+        return ServiceWarning(label="llm-context-window", message=message)
     return None
 
 
@@ -479,7 +479,7 @@ async def _check_endpoints(
             reason = f"unreachable at {health_url}: {exc}"
             failure = f"{OutputTag.NON_FATAL} {label} {reason}"
         if failure is not None:
-            entry = ServiceWarning(label=label, url=health_url, message=failure)
+            entry = ServiceWarning(label=label, message=failure)
             if required:
                 errors.append(entry)
             else:
@@ -497,7 +497,6 @@ def _check_postures(
     catalog = _load_catalog_for_gates()
     for server_key in sorted(gates):
         gate = gates[server_key]
-        url = ctx.cfg.mcp.mcp_servers[server_key].url
         required_capability = (
             required_capability_for(catalog, server_key)
             if catalog is not None
@@ -507,14 +506,14 @@ def _check_postures(
         if gate.failure_class is None:
             if finding.required_proven and not finding.degraded_optional:
                 continue
-            entry = _capability_warning(gate, finding, url)
+            entry = _capability_warning(gate, finding)
             if _is_fatal_capability_finding(gate, finding):
                 errors.append(entry)
             else:
                 logger.warning("%s", entry.message)
                 warnings.append(entry)
             continue
-        entry = _posture_warning(gate, url)
+        entry = _posture_warning(gate)
         if _is_fatal_gate(gate):
             errors.append(entry)
         else:

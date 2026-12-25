@@ -86,11 +86,7 @@ class TestCheckServicesSeverityClassification:
     async def test_readiness_error_is_fatal_with_remediation(self) -> None:
         ctx = _make_startup_ctx()
         result = HealthCheckResult(
-            errors=[
-                ServiceWarning(
-                    label="llm", url="http://x/health", message="llm unreachable"
-                )
-            ]
+            errors=[ServiceWarning(label="llm", message="llm unreachable")]
         )
         pipeline, exc = await _run_check_services(
             ctx, check_service_health=AsyncMock(return_value=result)
@@ -106,11 +102,7 @@ class TestCheckServicesSeverityClassification:
     async def test_readiness_warning_when_issues_and_not_production(self) -> None:
         ctx = _make_startup_ctx()
         result = HealthCheckResult(
-            warnings=[
-                ServiceWarning(
-                    label="llm", url="http://x/health", message="llm unreachable"
-                )
-            ]
+            warnings=[ServiceWarning(label="llm", message="llm unreachable")]
         )
         pipeline, exc = await _run_check_services(
             ctx, check_service_health=AsyncMock(return_value=result)

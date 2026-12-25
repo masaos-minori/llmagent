@@ -733,12 +733,6 @@ class TestCheckServiceHealthPosture:
         with pytest.raises(RuntimeError, match="http service not initialized"):
             await check_service_health(_ctx({SERVER_KEY: _server()}, None), gates={})
 
-    async def test_warning_carries_the_configured_url(self) -> None:
-        http = _http({HEALTH_URL: httpx.ConnectError("connection refused")})
-        ctx = _ctx({SERVER_KEY: _server(required=False)}, http)
-        result = await _check(ctx)
-        assert result.warnings[0].url == BASE_URL
-
     async def test_required_capability_not_proven_is_an_error(self) -> None:
         """T-05 (REQ-005): a green posture gate whose required capability is degraded still blocks."""
         body = _body(

@@ -191,11 +191,7 @@ class TestStartupMemoryFailures:
         """WARNING when issues exist but production_mode is False."""
         ctx = _make_startup_ctx()
         result = HealthCheckResult(
-            warnings=[
-                ServiceWarning(
-                    label="llm", url="http://x/health", message="llm unreachable"
-                )
-            ]
+            warnings=[ServiceWarning(label="llm", message="llm unreachable")]
         )
         pipeline, exc = await _run_check_services(
             ctx, check_service_health=AsyncMock(return_value=result)

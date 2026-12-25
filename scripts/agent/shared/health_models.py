@@ -22,7 +22,6 @@ class ServiceWarning:
     """A warning about a service during startup validation."""
 
     label: str
-    url: str
     message: str
 
 

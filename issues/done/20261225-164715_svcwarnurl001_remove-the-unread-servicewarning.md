@@ -33,6 +33,7 @@ Remove the field and the parameters and lookups that exist only to fill it.
 ## Constraints
 - All warning and error messages, including the URLs inside `message`, stay as they are.
 - Ordering of errors and warnings is unchanged.
+- The removed lookup in `_check_postures` cannot raise today: `gates` is built from the same `mcp_servers` mapping by `collect_server_postures`.
 
 ## Acceptance Criteria
 - `ServiceWarning` has only `label` and `message`.
