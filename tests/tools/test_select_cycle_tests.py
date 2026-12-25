@@ -338,9 +338,12 @@ def test_workitem_paths_only_run_nothing_even_with_a_stale_database(
     calls: list[list[str]] = []
     monkeypatch.setattr(sct, "change_set", lambda base: ["implementations/a.md"])
     monkeypatch.setattr(sct, "database_age_hours", lambda path, now: None)
-    monkeypatch.setattr(
-        sct, "runner", lambda argv, cwd: (calls.append(argv), (0, ""))[1]
-    )
+
+    def _fake_runner(argv: list[str], cwd: Path) -> tuple[int, str]:
+        calls.append(argv)
+        return 0, ""
+
+    monkeypatch.setattr(sct, "runner", _fake_runner)
 
     assert sct.main([]) == 0
     assert calls == []

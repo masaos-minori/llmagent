@@ -1,5 +1,5 @@
 ## Goal
-- Make `tests/tools/test_workitem_status_table.py` mypy-clean with type-only edits so `tests/tools` can move from the measured backlog into the mypy gate.
+- Make `tests/tools/test_check_needs_confirmation_inventory.py` mypy-clean with type-only edits so `tests/tools` can move from the measured backlog into the mypy gate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -13,9 +13,9 @@
 
 ## Implementation
 ### Target file
-`tests/tools/test_workitem_status_table.py`
+`tests/tools/test_check_needs_confirmation_inventory.py`
 ### Procedure
-- Run `uv run mypy --no-namespace-packages tests/tools/test_workitem_status_table.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
+- Run `uv run mypy --no-namespace-packages tests/tools/test_check_needs_confirmation_inventory.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
 ### Method
 - Type-only edits: annotations, narrowing, casts; no assertion or runtime-behavior change.
 ### Details
@@ -34,8 +34,8 @@ N/A: test-only change.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run mypy --no-namespace-packages tests/tools/test_workitem_status_table.py`: no error.
-- `uv run pytest tests/tools/test_workitem_status_table.py -q`: same pass count as before the change.
+- `uv run mypy --no-namespace-packages tests/tools/test_check_needs_confirmation_inventory.py`: no error.
+- `uv run pytest tests/tools/test_check_needs_confirmation_inventory.py -q`: same pass count as before the change.
 
 ## Completion criteria
 - The file is mypy-clean with no malformed suppression comments and its pytest results are unchanged.
@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test behavior unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-073938 | 20261226-073938 |  |
+| 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-073938 | 20261226-073938 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-073938 | 20261226-073938 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 0 failed (no new tests in this batch); tests/tools pytest 4097 passed, 0 failed (same as before, type-only edits); tests/tools mypy 29 -> 0 errors across the 12 files; primary mypy Success (879 files, tests/tools now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; mutation proof: reverting the Any cast on SimpleNamespace raises 3 arg-type errors; reverted, mypy-clean |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261225-212141_tmtools001_clear-mypy-errors-in.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-235519
-- **Related target files**: `tests/tools/test_workitem_status_table.py`
+- **Related target files**: `tests/tools/test_check_needs_confirmation_inventory.py`

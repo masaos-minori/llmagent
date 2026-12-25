@@ -11,6 +11,7 @@ import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -656,7 +657,7 @@ class TestStaleSlashCommandRule:
 class TestBrokenHeadingsFenceAware:
     def _issues(self, lines: list[str]) -> list[cdq.Issue]:
         doc = DocFile(path=Path("x.md"), rel_path="x.md", lines=lines)
-        return cdq.check_broken_headings(_DOCS_DIR, [doc])
+        return cast("list[cdq.Issue]", cdq.check_broken_headings(_DOCS_DIR, [doc]))
 
     def test_shebang_inside_fence_is_not_a_heading(self) -> None:
         assert self._issues(["```sh", "#!/sbin/openrc-run", "```"]) == []

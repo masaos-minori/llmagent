@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -447,7 +448,7 @@ def test_write_failure_reports_created_and_deletes_none(
         attempts.append(path)
         if len(attempts) == 2:
             raise OSError("disk full")
-        original(path, text, **kwargs)
+        original(path, text, **cast("dict[str, Any]", kwargs))
 
     monkeypatch.setattr(gib, "atomic_write_text", fail_second)
     spec = _write_spec(

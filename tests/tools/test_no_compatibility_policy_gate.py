@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import cast
 
 import check_compat_shims as checker
 import pytest
@@ -239,7 +240,7 @@ class TestOptionPairIdentity:
         for repo in config["repos"]:
             for hook in repo.get("hooks", []):
                 if hook.get("id") == "check-compat-shims":
-                    return hook["entry"]
+                    return cast(str, hook["entry"])
         raise AssertionError("check-compat-shims hook not found")
 
     def _ci_run_step(self) -> str:
@@ -252,7 +253,7 @@ class TestOptionPairIdentity:
             for step in job.get("steps", []):
                 run = step.get("run", "")
                 if "check_compat_shims" in run:
-                    return run
+                    return cast(str, run)
         raise AssertionError("checker run step not found")
 
     @pytest.mark.parametrize("getter", [_precommit_entry, _ci_run_step])

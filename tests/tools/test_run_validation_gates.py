@@ -30,6 +30,7 @@ from tools.run_validation_gates import (
     SOURCE_TOOLCHAIN,
     TOOLCHAIN_GATES,
     Gate,
+    Runner,
     _checker_id_from_cell,
     _checker_id_from_command,
     _expand_changed_files,
@@ -53,7 +54,7 @@ ROUTING_MD = REPO_ROOT / "rules/tool-gates.md"
 PRECOMMIT_CONFIG = REPO_ROOT / ".pre-commit-config.yaml"
 
 
-def _runner_for(*returncodes: int):
+def _runner_for(*returncodes: int) -> Runner:
     """Return a fake ``Runner`` yielding ``returncodes`` in order (last repeats)."""
     sequence = list(returncodes)
     index = 0
@@ -1578,7 +1579,7 @@ def _gate_named(name: str) -> Gate:
     return next(g for g in ROUTING_GATES if g.name == name)
 
 
-def _recording_runner(*returncodes: int) -> tuple[list[list[str]], object]:
+def _recording_runner(*returncodes: int) -> tuple[list[list[str]], Runner]:
     """A fake runner that records each argv and yields ``returncodes`` in order."""
     seen: list[list[str]] = []
     inner = _runner_for(*returncodes)

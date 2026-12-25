@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -263,7 +264,7 @@ class TestParseInventoryMarkers:
             "#### NC-2",
             "**Status:** open",
         ]
-        entries = _parse_inventory_entries(SimpleNamespace(lines=lines))
+        entries = _parse_inventory_entries(cast(Any, SimpleNamespace(lines=lines)))
         assert len(entries) == 2
         nc1 = entries[0]
         assert nc1.last_reviewed == "2026-01-15"
@@ -272,12 +273,12 @@ class TestParseInventoryMarkers:
 
     def test_none_blocking_value_is_parsed_as_text(self) -> None:
         lines = ["## Part 2:", "#### NC-1", "**Status:** open", "**Blocking:** None"]
-        entries = _parse_inventory_entries(SimpleNamespace(lines=lines))
+        entries = _parse_inventory_entries(cast(Any, SimpleNamespace(lines=lines)))
         assert entries[0].blocking == "None"
 
     def test_absent_markers_map_to_none(self) -> None:
         lines = ["## Part 2:", "#### NC-1", "**Status:** open"]
-        entries = _parse_inventory_entries(SimpleNamespace(lines=lines))
+        entries = _parse_inventory_entries(cast(Any, SimpleNamespace(lines=lines)))
         assert len(entries) == 1
         nc1 = entries[0]
         assert nc1.last_reviewed is None

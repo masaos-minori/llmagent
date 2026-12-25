@@ -23,13 +23,13 @@ uv run ruff check scripts/       # confirm clean
 ### 2. Type check
 
 ```bash
-uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag/ingestion/test_chunk_splitter.py tests/rag/test_rag_stages.py tests/audit_store   # primary (same invocation as CI and pre-commit)
+uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag/ingestion/test_chunk_splitter.py tests/rag/test_rag_stages.py tests/audit_store tests/tools   # primary (same invocation as CI and pre-commit)
 uv run pyright scripts/          # alternate (cross-validate)
 ```
 
-Always pass `--no-namespace-packages`: CI and the pre-commit mypy hook run mypy that way over the paths in `files` of `pyproject.toml` (`scripts/`, `tools/`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store` and three named test files). Without it mypy can abort with `Source file found twice`, and its `warn_unused_ignores` verdicts differ, so a clean result does not show that CI passes.
+Always pass `--no-namespace-packages`: CI and the pre-commit mypy hook run mypy that way over the paths in `files` of `pyproject.toml` (`scripts/`, `tools/`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store`, `tests/tools` and three named test files). Without it mypy can abort with `Source file found twice`, and its `warn_unused_ignores` verdicts differ, so a clean result does not show that CI passes.
 
-Scope extension: the mypy gate is extended to test code in steps, one clean directory or file at a time, never with a `type: ignore` added only to pass (decision recommended in the Plan testmypy001, adopted 2026-12-25). A single run over all of `tests/` stops on duplicate `conftest` modules, so each directory is measured and added on its own (`uv run mypy --no-namespace-packages <dir>`). Backlog measured on 2026-12-26, in errors: `tests/tools` 29, `tests/integration` 48, `tests/db` 104, `tests/shared` 175, `tests/rag` 309, `tests/mcp_servers` 558, `tests/agent` 1080. Take them in ascending order; a directory is done when it reports no error and joins the four places that name the command: `.github/workflows/ci.yml`, `tox.ini`, `pyproject.toml` `files`, and `tools/_validation_gate_toolchain.py`.
+Scope extension: the mypy gate is extended to test code in steps, one clean directory or file at a time, never with a `type: ignore` added only to pass (decision recommended in the Plan testmypy001, adopted 2026-12-25). A single run over all of `tests/` stops on duplicate `conftest` modules, so each directory is measured and added on its own (`uv run mypy --no-namespace-packages <dir>`). Backlog measured on 2026-12-26, in errors: `tests/integration` 48, `tests/db` 104, `tests/shared` 175, `tests/rag` 309, `tests/mcp_servers` 558, `tests/agent` 1080. Take them in ascending order; a directory is done when it reports no error and joins the four places that name the command: `.github/workflows/ci.yml`, `tox.ini`, `pyproject.toml` `files`, and `tools/_validation_gate_toolchain.py`.
 
 Run mypy as written. The pre-commit hook also passes `--no-incremental`; do not change that entry until `NC-022` (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`) is decided.
 

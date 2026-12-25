@@ -68,6 +68,7 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
                 "tests/rag/ingestion/test_chunk_splitter.py",
                 "tests/rag/test_rag_stages.py",
                 "tests/audit_store",
+                "tests/tools",
             ),
         ),
         source=SOURCE_TOOLCHAIN,

@@ -31,7 +31,7 @@ def doc(tmp_path: Path) -> Path:
     return document
 
 
-def _row(doc: Path, step: str) -> list[str]:
+def _row(doc: Path, step: str | int) -> list[str]:
     for line in doc.read_text(encoding="utf-8").splitlines():
         if line.startswith("| ") and line.split("|")[1].strip() == str(step):
             return [cell.strip() for cell in line.strip("|").split("|")]

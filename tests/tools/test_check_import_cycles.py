@@ -217,6 +217,8 @@ def test_live_repository_scan_reports_no_multi_node_cycle(
     lines = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
     summaries = [line for line in lines if SUMMARY_RE.match(line)]
     assert len(summaries) == 1
-    assert int(SUMMARY_RE.match(summaries[0]).group(1)) > 0
+    matched = SUMMARY_RE.match(summaries[0])
+    assert matched is not None
+    assert int(matched.group(1)) > 0
     for line in lines:
         assert line == summaries[0] or line.startswith("info:")

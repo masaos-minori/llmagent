@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -226,7 +226,7 @@ class TestDryRun:
 
 
 def _manage(*args: str) -> int:
-    return manage(list(args))
+    return cast(int, manage(list(args)))
 
 
 class TestSetStepStatusCommand:

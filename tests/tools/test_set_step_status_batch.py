@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,7 @@ def procedure(tmp_path: Path) -> Path:
     return doc
 
 
-def _run(records: list[object], tmp_path: Path, argv_extra: list[str] = []) -> int:
+def _run(records: Sequence[object], tmp_path: Path, argv_extra: list[str] = []) -> int:
     records_file = tmp_path / "records.json"
     records_file.write_text(json.dumps(records), encoding="utf-8")
     return ssb.main([str(records_file), *argv_extra])

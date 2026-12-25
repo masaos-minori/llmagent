@@ -10,6 +10,7 @@ import hashlib
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 import orjson
 import pytest
@@ -926,7 +927,7 @@ def _list_all(
     root: Path, capsys: pytest.CaptureFixture[str], *extra: str
 ) -> list[dict]:
     _, out, _ = _run(root, capsys, "list", "--dir", "all", "--format", "json", *extra)
-    return orjson.loads(out)
+    return cast("list[dict[Any, Any]]", orjson.loads(out))
 
 
 @pytest.fixture

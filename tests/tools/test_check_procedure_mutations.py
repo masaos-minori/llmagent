@@ -49,7 +49,9 @@ def _check(**overrides: object) -> dict[str, object]:
         "tests": TESTS,
         "expect": "fail",
     }
-    for key in overrides.pop("drop", []):
+    dropped = overrides.pop("drop", [])
+    assert isinstance(dropped, list)
+    for key in dropped:
         check.pop(key)
     check.update(overrides)
     return check
