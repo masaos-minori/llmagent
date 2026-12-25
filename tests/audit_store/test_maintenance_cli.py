@@ -410,7 +410,10 @@ class TestRefusedBeforeConnecting:
 
 
 class TestErrorReplies:
-    @pytest.mark.parametrize("code", sorted(proto.REPLY_ERRORS))
+    # `append_unknown` is an unknown outcome, not a refusal.
+    @pytest.mark.parametrize(
+        "code", sorted(proto.REPLY_ERRORS - {proto.ERR_APPEND_UNKNOWN})
+    )
     def test_every_error_reply_exits_one_and_names_the_code(
         self,
         code: str,
@@ -451,17 +454,54 @@ class TestUnreachableSocket:
     ) -> None:
         stub(lambda frame: None)
         assert mod.main(["verify"]) == mod.EXIT_UNREACHABLE
-        assert "cannot be reached" in capsys.readouterr().err
+        assert "outcome unknown" in capsys.readouterr().err
 
     def test_a_hang_past_the_timeout_exits_two(
         self, stub: Callable[[Behavior], _StubServer]
     ) -> None:
         # A hung Writer must not hold an operator command open past its timeout.
         hang = stub(lambda frame: time.sleep(2))
-        with pytest.raises(mod.MaintenanceUnreachableError):
+        with pytest.raises(mod.MaintenanceOutcomeUnknownError):
             mod.run_command(
                 mod.parse_command(["verify"]), socket_path=str(hang.path), timeout=0.1
             )
+
+    def test_the_default_wait_exceeds_the_configured_server_wait(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        server = stub(_answers("verify"))
+        monkeypatch.setattr(
+            mod, "resolve_config", lambda: wc.WriterConfig(request_timeout_seconds=30.0)
+        )
+        waits: list[float | None] = []
+
+        class _Recording(socket.socket):
+            def settimeout(self, value: float | None) -> None:
+                waits.append(value)
+                super().settimeout(value)
+
+        monkeypatch.setattr(mod.socket, "socket", _Recording)
+        mod.run_command(mod.parse_command(["verify"]), socket_path=str(server.path))
+        assert max(w for w in waits if w is not None) > 30.0
+
+    def test_an_unreachable_socket_says_so(self, workdir: Path) -> None:
+        with pytest.raises(mod.MaintenanceUnreachableError, match="cannot be reached"):
+            mod.run_command(
+                mod.parse_command(["verify"]), socket_path=str(workdir / "no.sock")
+            )
+
+    def test_an_unknown_reply_is_not_printed_as_refused(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        stub(lambda frame: proto.error_reply(proto.ERR_APPEND_UNKNOWN))
+        assert mod.main(["purge"]) == mod.EXIT_UNREACHABLE
+        err = capsys.readouterr().err
+        assert "outcome unknown" in err
+        assert "refused" not in err
 
 
 class TestReplyFrameLimit:
@@ -484,7 +524,7 @@ class TestReplyFrameLimit:
         assert mod.main(["query", "--period-start", "1", "--period-end", "2"]) == (
             mod.EXIT_UNREACHABLE
         )
-        assert "cannot be reached" in capsys.readouterr().err
+        assert "outcome unknown" in capsys.readouterr().err
         # The refusal happened at the reply read: the request itself was sent.
         assert len(server.requests) == 1
 

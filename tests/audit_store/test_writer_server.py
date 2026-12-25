@@ -412,6 +412,52 @@ class TestQueueAndThreading:
             first_gate_store.gate.set()
             await instance.stop()
 
+    async def test_timeout_of_a_running_maintenance_job_answers_unknown(
+        self, workdir: Path
+    ) -> None:
+        # A started job keeps running, so it must not be reported as refused.
+        instance = mod.AuditWriterServer(
+            _config(workdir, request_timeout_seconds=0.3), _socket(workdir)
+        )
+        gate = threading.Event()
+
+        def slow(*_: object) -> dict[str, Any]:
+            gate.wait(timeout=10)
+            return proto.ok_reply()
+
+        instance._execute = slow  # type: ignore[method-assign]
+        await instance.start()
+        try:
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {"kind": mp.KIND_VERIFY, "arguments": {}},
+            )
+            assert reply == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
+        finally:
+            gate.set()
+            await instance.stop()
+
+    async def test_timeout_of_an_unstarted_maintenance_job_answers_store_refused(
+        self, workdir: Path, first_gate_store: type[_GatedStore]
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, request_timeout_seconds=0.3),
+            _socket(workdir),
+            store_factory=first_gate_store,
+        )
+        await instance.start()
+        try:
+            instance._queue.put(mod._Request(event=_event(1), future=Future()))
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {"kind": mp.KIND_VERIFY, "arguments": {}},
+            )
+            assert reply == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+            assert instance._queue.get_nowait().future.cancelled() is True
+        finally:
+            first_gate_store.gate.set()
+            await instance.stop()
+
     async def test_only_the_worker_thread_touches_the_store(
         self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:

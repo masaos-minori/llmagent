@@ -391,6 +391,12 @@ serves, and a finding there stops the process with the integrity exit code.
 - The operator commands are the client surface for this socket. The path is the runtime path with the shared
   suffix recorded in `scripts/audit_store/writer_server.py`, so a Writer started with a different maintenance
   path is not reachable from the command.
+- A command whose job had not started when the Writer's `request_timeout_seconds` ran out is refused with
+  `store_refused`. A job that had started keeps running and is answered with `append_unknown`. The operator
+  command waits longer than the Writer, and prints `outcome unknown` (exit code 2) for that code and for a
+  lost or unreadable reply. Check the result before repeating the command: query the audit trail for the
+  run's record, run `verify`, or look in the backup or export directory. A missing record does not prove
+  that the command did not run.
 - The read and copy kinds on that socket are `query`, `export` and `backup`. `query` and `export` require
   `period_start` and `period_end`, `export` also names its format from the closed set, `backup` takes no
   argument because its generation identifier is the job id the Writer assigns, and every argument is a named

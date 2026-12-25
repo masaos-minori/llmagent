@@ -488,7 +488,8 @@ class AuditWriterServer:
 
         A cancelled future means the worker never ran the job, so the record can
         not appear and the refusal stays `store_refused`; a job that was already
-        running may still commit, so the outcome is unknown (REQ-003, AC-4).
+        running may still commit, so the outcome is unknown (REQ-003, AC-4). Appends
+        and maintenance jobs share the rule.
         """
         return (
             proto.ERR_STORE_REFUSED if future.cancelled() else proto.ERR_APPEND_UNKNOWN
@@ -562,8 +563,9 @@ class AuditWriterServer:
                 timeout=self._config.request_timeout_seconds,
             )
         except TimeoutError:
+            # A started job keeps running, so only a cancelled one is a refusal.
             logger.warning("maintenance %s timed out", request.kind)
-            return proto.error_reply(proto.ERR_STORE_REFUSED)
+            return proto.error_reply(self._timeout_code(job.future))
         except Exception:  # noqa: BLE001 — a store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return reply

@@ -16,8 +16,8 @@ The Writer checks the peer against the maintenance allow-list before it reads an
 (AC-2), so a command from a peer outside the list answers `unauthorized`.
 
 Exit codes: 0 for an ok reply; 1 for a refusal, which is an error reply, a command the protocol
-would not accept, or a restore refusal; 2 when the socket cannot be reached or answers outside
-the protocol.
+would not accept, or a restore refusal; 2 when the socket cannot be reached, or when the outcome
+of a sent command is unknown (no reply, a reply outside the protocol, or `append_unknown`).
 """
 
 from __future__ import annotations
@@ -52,6 +52,9 @@ EXIT_OK = 0
 EXIT_REFUSED = 1
 EXIT_UNREACHABLE = 2
 
+# Added to the Writer's own request wait, so its reply arrives before this client gives up.
+REPLY_MARGIN_SECONDS = 5.0
+
 # The command this module names, the offline one outside the protocol's kind set (REQ-007).
 RESTORE_COMMAND = "restore"
 
@@ -80,6 +83,10 @@ class RestoreCommand:
 
 class MaintenanceUnreachableError(RuntimeError):
     """The maintenance socket could not be reached, so no command ran."""
+
+
+class MaintenanceOutcomeUnknownError(RuntimeError):
+    """The command was sent and no usable reply came, so it may have run."""
 
 
 def resolve_maintenance_socket_path() -> str:
@@ -153,18 +160,21 @@ def run_command(
     request: mp.MaintenanceRequest,
     *,
     socket_path: str | None = None,
-    timeout: float = proto.DEFAULT_REQUEST_TIMEOUT_SECONDS,
+    timeout: float | None = None,
     max_frame_bytes: int | None = None,
 ) -> dict[str, Any]:
     """One connection, one request, one reply, as the runtime client is."""
     path = socket_path or resolve_maintenance_socket_path()
     # The reply is read with the configured maintenance limit, not the runtime default, so a
     # reply built for the maintenance boundary is not truncated here (AC-3).
+    config = resolve_config()
     limit = (
         max_frame_bytes
         if max_frame_bytes is not None
-        else resolve_config().maintenance_frame_bytes
+        else config.maintenance_frame_bytes
     )
+    if timeout is None:
+        timeout = config.request_timeout_seconds + REPLY_MARGIN_SECONDS
     payload = {
         "kind": request.kind,
         "arguments": {
@@ -176,13 +186,20 @@ def run_command(
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(timeout)
     try:
-        sock.connect(path)
-        sock.sendall(proto.encode_frame(payload, limit))
-        return proto.recv_frame(sock, limit)
-    except (OSError, mp.ProtocolError) as exc:
-        raise MaintenanceUnreachableError(
-            f"maintenance socket {path!r} cannot be reached"
-        ) from exc
+        try:
+            sock.connect(path)
+            sock.sendall(proto.encode_frame(payload, limit))
+        except (OSError, mp.ProtocolError) as exc:
+            raise MaintenanceUnreachableError(
+                f"maintenance socket {path!r} cannot be reached"
+            ) from exc
+        try:
+            return proto.recv_frame(sock, limit)
+        except (OSError, mp.ProtocolError) as exc:
+            raise MaintenanceOutcomeUnknownError(
+                f"outcome unknown: no reply from maintenance socket {path!r}; "
+                "the command may have run"
+            ) from exc
     finally:
         sock.close()
 
@@ -306,8 +323,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         # The offline command's refusal is the same shape the socket commands print.
         print(f"maintenance command refused: {exc}", file=sys.stderr)
         return EXIT_REFUSED
-    except MaintenanceUnreachableError as exc:
+    except (MaintenanceUnreachableError, MaintenanceOutcomeUnknownError) as exc:
         print(f"maintenance command failed: {exc}", file=sys.stderr)
+        return EXIT_UNREACHABLE
+    if reply.get("error") == proto.ERR_APPEND_UNKNOWN:
+        print(
+            "maintenance command outcome unknown: append_unknown; "
+            "the command may still be running",
+            file=sys.stderr,
+        )
         return EXIT_UNREACHABLE
     if reply.get("ok") is not True:
         code = reply.get("error")
