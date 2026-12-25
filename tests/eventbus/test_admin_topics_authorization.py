@@ -305,6 +305,25 @@ class TestAdminGating:
             assert call_args.kwargs["previous_generation"] == before.generation
             assert call_args.kwargs["new_generation"] == before.generation + 1
 
+    def test_changed_count_covers_added_and_removed_consumers(
+        self, admin_client: TestClient
+    ) -> None:
+        """One removed and one added consumer count as two changes."""
+        from unittest.mock import patch
+
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = post_topics_authorization(
+                admin_client,
+                {"consumer_authorization": {"c2": ["topicA"]}},
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 200
+        assert resp.json()["changed_count"] == 2
+        assert (
+            mock_log.call_args.kwargs["detail"]
+            == "consumer_authorization:2;persistent:false"
+        )
+
     def test_audit_not_emitted_on_noop(self, admin_client: TestClient) -> None:
         """No-op does not emit audit record."""
         from unittest.mock import patch

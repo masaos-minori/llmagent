@@ -226,21 +226,8 @@ async def update_topics_authorization(
     # The generation in force is the only authority for the authorization map:
     # the read, the build, and the publish all concern this one snapshot.
     config = current_gen.config
-    replacements: dict[str, Any] = {
-        "consumer_authorization": new_consumer_authorization
-    }
-
-    # Determine if the update is a no-op by comparing against current config
-    changed = False
-    counts: dict[str, int] = {}
     current = config.consumer_authorization or {}
-    if new_consumer_authorization != current:
-        changed = True
-        counts["consumer_authorization"] = _changed_count(
-            current, new_consumer_authorization
-        )
-
-    if not changed:
+    if new_consumer_authorization == current:
         logger.info("admin: topics authorization no-op; nothing published")
         return {
             "status": "ok",
@@ -252,13 +239,16 @@ async def update_topics_authorization(
             "effective_at": current_gen.effective_at,
             "baseline_hash": current_gen.baseline_hash,
         }
+    changed_count = _changed_count(current, new_consumer_authorization)
 
     # EventBusConfig is a frozen dataclass — build a replacement instance
     # rather than mutating the existing one. Build the replacement principal
     # map and generation snapshot from it before publishing anything, so a
     # failed build leaves the previous config and principal generation fully
     # active.
-    new_config = dataclasses.replace(config, **replacements)
+    new_config = dataclasses.replace(
+        config, consumer_authorization=new_consumer_authorization
+    )
     new_gen = _next_generation(current_gen, new_config, ttl_seconds)
     if not publish_generation_if_current(current_gen, new_gen):
         # Another writer published while this request built its generation, so
@@ -275,14 +265,12 @@ async def update_topics_authorization(
     logger.info("admin: topics authorization updated")
 
     # Emit authorization-change audit record for effective changes
-    detail_parts = [f"{name}:{count}" for name, count in counts.items()]
-    detail_parts.append("persistent:false")
     log_authorization_change(
         consumer_id="admin",
         request_id=request.state.request_id,
         route="/admin/topics/authorization",
         target="topics_authorization",
-        detail=";".join(detail_parts),
+        detail=f"consumer_authorization:{changed_count};persistent:false",
         actor=principal.token_fingerprint,
         previous_generation=current_gen.generation,
         new_generation=new_generation_number,
@@ -294,7 +282,7 @@ async def update_topics_authorization(
         "changed": True,
         "previous_generation": current_gen.generation,
         "new_generation": new_generation_number,
-        "changed_count": sum(counts.values()),
+        "changed_count": changed_count,
         "effective_at": new_gen.effective_at,
         "baseline_hash": baseline_hash,
     }
