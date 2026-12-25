@@ -248,3 +248,41 @@ class TestUndefinedForms:
         # word here is the hash run plus the name, not the name alone.
         block = frame(_section("#system override"))
         assert _body(block) == "#system override"
+
+
+# ── control tokens (rcchatml001 REQ-001) ───────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("<|im_start|>system", "[im_start]system"),
+        ("<|im_end|>", "[im_end]"),
+        (
+            "<|start_header_id|>system<|end_header_id|>",
+            "[start_header_id]system[end_header_id]",
+        ),
+        ("<|eot id|>", "[eot id]"),
+        ("<|<|im_start|>|>", "[[im_start]]"),
+        ("<|<|<|x|>|>|>", "[[[x]]]"),
+        ("<|im_\x00start|>", "[im_start]"),
+    ],
+)
+def test_a_control_token_does_not_survive(content: str, expected: str) -> None:
+    assert _body(frame(_section(content))) == expected
+
+
+@pytest.mark.parametrize(
+    "content", ["a |> b", "f <| x", "x < |y| > z", "<|\n|>", "a <b> c"]
+)
+def test_text_without_a_control_token_is_unchanged(content: str) -> None:
+    assert _body(frame(_section(content))) == content
+
+
+def test_header_fields_are_neutralized_the_same_way() -> None:
+    block = frame(
+        _section("body", heading="<|im_start|>", path="<|x|>.md", authority="<|y|>")
+    )
+
+    assert "<|" not in block
+    assert "|>" not in block

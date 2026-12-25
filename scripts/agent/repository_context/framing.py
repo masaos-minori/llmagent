@@ -39,6 +39,9 @@ _ROLE_NAMES = "system|user|assistant|tool|developer"
 # role marker from it.
 _ROLE_TAG_RE = re.compile(rf"<\|?(?:{_ROLE_NAMES})\|?>", re.IGNORECASE)
 
+# Any `<|name|>` special token the chat template tokenizer may read as a turn boundary.
+_CONTROL_TOKEN_RE = re.compile(r"<\|([^<>|\n]*)\|>")
+
 # Either boundary marker inside untrusted text, in any case and with optional whitespace
 # inside the brackets. Derived from the two literals, so one definition drives both.
 _BOUNDARY_RE = re.compile(
@@ -59,7 +62,7 @@ def _neutralize(text: str) -> str:
     """Apply the neutralization convention to one piece of content.
 
     Order within the step: control characters are dropped, fence runs collapse, role tags
-    become brackets, boundary markers become parentheses, and role-like headings get
+    become brackets, `<|name|>` control tokens become brackets, boundary markers become parentheses, and role-like headings get
     their hash run bracketed. Only newline survives as a control character, and the
     marker step runs after control characters are dropped.
     """
@@ -68,6 +71,11 @@ def _neutralize(text: str) -> str:
     )
     cleaned = _FENCE_RE.sub("~~~", cleaned)
     cleaned = _ROLE_TAG_RE.sub(lambda m: f"[{m.group(0)[1:-1].strip('|')}]", cleaned)
+    cleaned = _CONTROL_TOKEN_RE.sub(r"[\1]", cleaned)
+    if _CONTROL_TOKEN_RE.search(cleaned):
+        # Nested tokens left a new one behind: bracket every delimiter, which is one
+        # pass whatever the nesting depth.
+        cleaned = cleaned.replace("<|", "[").replace("|>", "]")
     cleaned = _BOUNDARY_RE.sub(r"(\1\2)", cleaned)
     cleaned = _ROLE_HEADING_RE.sub(lambda m: f"[{m.group(1)}] {m.group(2)}", cleaned)
     return cleaned
