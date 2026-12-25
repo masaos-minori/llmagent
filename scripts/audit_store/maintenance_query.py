@@ -20,18 +20,15 @@ from __future__ import annotations
 
 import math
 import sqlite3
-import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from audit_store.events import AuditEvent, detail_value
+from audit_store.events import AuditEvent, detail_value, maintenance_event
 from audit_store.maintenance_protocol import MaintenanceRequest
 from audit_store.writer_config import WriterConfig
 
 # Source value the run record carries; the identity fields are stamped by the append path.
-SOURCE = "maintenance"
 OP_QUERY = "query"
 
 # Filter columns REQ-002 lists. Names only: a value that looks like a statement is refused
@@ -221,13 +218,8 @@ def run_query(
     )
     result = QueryResult(rows=rows, truncated=len(rows) == cap)
     append(
-        AuditEvent(
-            event_id=str(uuid.uuid4()),
-            event_type="maintenance_op",
-            occurred_at=time.time(),
-            source=SOURCE,
-            outcome="ok",
-            details_json={
+        maintenance_event(
+            {
                 "op": detail_value(OP_QUERY),
                 "rows_returned": detail_value(len(rows)),
                 "truncated": detail_value(result.truncated),

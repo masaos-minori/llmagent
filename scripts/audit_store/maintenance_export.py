@@ -29,8 +29,6 @@ import csv
 import io
 import os
 import sqlite3
-import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -39,11 +37,10 @@ from typing import Any
 from shared.json_utils import dumps
 
 from audit_store import maintenance_query
-from audit_store.events import AuditEvent, detail_value
+from audit_store.events import AuditEvent, detail_value, maintenance_event
 from audit_store.maintenance_protocol import MaintenanceRequest
 from audit_store.writer_config import WriterConfig
 
-SOURCE = "maintenance"
 OP_EXPORT = "export"
 
 EXPORT_FORMATS = frozenset({"json", "jsonl", "csv"})
@@ -196,13 +193,8 @@ def run_export(
     ensure_export_root(config.export_dir)
     write_export_file(path, fmt, rows)
     append(
-        AuditEvent(
-            event_id=str(uuid.uuid4()),
-            event_type="maintenance_op",
-            occurred_at=time.time(),
-            source=SOURCE,
-            outcome="ok",
-            details_json=manifest,
+        maintenance_event(
+            manifest,
         )
     )
     return result

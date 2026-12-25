@@ -10,6 +10,8 @@ details_json allow-list, event-size limit, path/URL pattern rejection
 from __future__ import annotations
 
 import dataclasses
+import time
+import uuid
 from typing import get_args
 
 import orjson
@@ -344,3 +346,19 @@ class TestPathAndUrlRejection:
     def test_absolute_path_in_string_field_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="path or URL"):
             mod.validate_event(_event(target_id="/opt/llm/db/audit.sqlite"))
+
+
+def test_maintenance_event_fixes_the_record_envelope() -> None:
+    before = time.time()
+    event = mod.maintenance_event({"op": "query"})
+
+    assert uuid.UUID(event.event_id).version == 4
+    assert before <= event.occurred_at <= time.time()
+    assert event == mod.AuditEvent(
+        event_id=event.event_id,
+        event_type="maintenance_op",
+        occurred_at=event.occurred_at,
+        source="maintenance",
+        outcome="ok",
+        details_json={"op": "query"},
+    )

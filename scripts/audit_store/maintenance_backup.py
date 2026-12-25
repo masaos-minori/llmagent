@@ -31,8 +31,6 @@ import os
 import shutil
 import sqlite3
 import tempfile
-import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,13 +40,12 @@ import orjson
 from shared.json_utils import dumps, now_iso
 
 from audit_store import integrity
-from audit_store.events import AuditEvent, carry_value, detail_value
+from audit_store.events import AuditEvent, carry_value, detail_value, maintenance_event
 from audit_store.identity import StoreIdentity
 from audit_store.maintenance_protocol import KIND_BACKUP, MaintenanceRequest
 from audit_store.maintenance_store import MaintenanceStore, maintenance_authorizer
 from audit_store.writer_config import WriterConfig
 
-SOURCE = "maintenance"
 OP_BACKUP = "backup"
 
 # Manifest fields (REQ-006), pinned by the companion test.
@@ -282,13 +279,8 @@ def run_backup(
         copy.close()
         shutil.rmtree(staging_dir, ignore_errors=True)
     append(
-        AuditEvent(
-            event_id=str(uuid.uuid4()),
-            event_type="maintenance_op",
-            occurred_at=time.time(),
-            source=SOURCE,
-            outcome="ok",
-            details_json={
+        maintenance_event(
+            {
                 "op": detail_value(OP_BACKUP),
                 "backup_id": detail_value(run_id),
                 "rows_returned": detail_value(manifest["row_count"]),

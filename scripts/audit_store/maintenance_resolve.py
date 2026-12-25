@@ -17,16 +17,13 @@ type only.
 from __future__ import annotations
 
 import sqlite3
-import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from audit_store.events import AuditEvent, detail_value
+from audit_store.events import AuditEvent, detail_value, maintenance_event
 from audit_store.maintenance_protocol import MaintenanceRequest, ProtocolError
 
 # Source value the resolution record carries; the identity fields are stamped by the append path.
-SOURCE = "maintenance"
 OP_RESOLVE = "resolve"
 
 # The only statement text in the module: one fixed, parameterized existence check (REQ-003).
@@ -66,13 +63,8 @@ def run_resolve(
     if not find_operation(conn, operation_id):
         raise ProtocolError(f"no operation to resolve: {operation_id!r}")
     append(
-        AuditEvent(
-            event_id=str(uuid.uuid4()),
-            event_type="maintenance_op",
-            occurred_at=time.time(),
-            source=SOURCE,
-            outcome="ok",
-            details_json={
+        maintenance_event(
+            {
                 "op": detail_value(OP_RESOLVE),
                 "resolved_operation": detail_value(operation_id),
             },

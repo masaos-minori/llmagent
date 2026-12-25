@@ -59,3 +59,6 @@ Refactor only.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165432
 - **Related target files**: scripts/audit_store/events.py, scripts/audit_store/maintenance_*.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: five identical constructions; `SOURCE` is read only by them (`tests/audit_store/test_retention.py` reads `retention.SOURCE`, which stays).

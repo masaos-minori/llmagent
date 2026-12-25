@@ -30,15 +30,13 @@ from __future__ import annotations
 
 import socket
 import sqlite3
-import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from audit_store import integrity
-from audit_store.events import AuditEvent, carry_value, detail_value
+from audit_store.events import AuditEvent, carry_value, detail_value, maintenance_event
 from audit_store.maintenance_backup import (
     GENERATION_SUFFIX,
     IDENTITY_QUERY,
@@ -49,7 +47,6 @@ from audit_store.maintenance_backup import (
 )
 from audit_store.writer_config import WriterConfig
 
-SOURCE = "maintenance"
 OP_RESTORE = "restore"
 
 PRE_RESTORE_SUFFIX = ".pre-restore"
@@ -275,13 +272,8 @@ def run_restore(
         rows_returned=rows,
     )
     append(
-        AuditEvent(
-            event_id=str(uuid.uuid4()),
-            event_type="maintenance_op",
-            occurred_at=time.time(),
-            source=SOURCE,
-            outcome="ok",
-            details_json={
+        maintenance_event(
+            {
                 "op": detail_value(OP_RESTORE),
                 "backup_id": detail_value(backup_id),
                 "path_hash": carry_value(store_path),

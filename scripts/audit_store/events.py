@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from typing import get_args
 
@@ -62,6 +64,8 @@ OUTCOMES: frozenset[str] = frozenset({"ok", "error", "rejected", "allowed"})
 # and the MCP reconciler reads it.
 INTENT_EVENT_TYPES: frozenset[str] = frozenset({"tool_exec", "mcp_tool_exec"})
 INTENT_OUTCOME = "allowed"
+
+_MAINTENANCE_SOURCE = "maintenance"
 
 # write_outcome is carried as the opaque closed enum from scripts/shared/write_outcome.py;
 # the spelling decision stays there. "" means the event is not a write event.
@@ -240,6 +244,18 @@ class AuditEvent:
     details_json: dict[str, str] = field(default_factory=dict)
     previous_hash: str = ""
     record_hash: str = ""  # computed by the store (procedure 5), not here
+
+
+def maintenance_event(details: dict[str, str]) -> AuditEvent:
+    """The `maintenance_op` record of one completed maintenance run."""
+    return AuditEvent(
+        event_id=str(uuid.uuid4()),
+        event_type="maintenance_op",
+        occurred_at=time.time(),
+        source=_MAINTENANCE_SOURCE,
+        outcome="ok",
+        details_json=details,
+    )
 
 
 def validate_event(event: AuditEvent) -> None:
