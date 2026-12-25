@@ -31,7 +31,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 import respx
-from mcp_servers.dispatch import _write_tools
 from shared.http_transport import (
     _AMBIGUOUS_RETRY_STATUSES,
     _PRESEND_SAFE_ERRORS,
@@ -42,6 +41,7 @@ from shared.http_transport import (
     TransportError,
 )
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
+from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from shared.transport_dto import ToolExecutionContext
 
 pytestmark = pytest.mark.characterization
@@ -288,8 +288,8 @@ async def test_429_retried_for_write_tool() -> None:
     assert mock_post.call_count == 3
 
 
-def test_write_tools_mirror_dispatch_write_tools() -> None:
-    assert frozenset(_write_tools) == _WRITE_TOOLS
+def test_write_tools_mirror_side_effecting_tools() -> None:
+    assert _WRITE_TOOLS == ALL_SIDE_EFFECTING_TOOLS
 
 
 class TestLogicalCallIdHeader:

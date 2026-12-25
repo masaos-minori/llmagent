@@ -47,12 +47,6 @@ from shared.tool_metadata import retry_policy_is_retryable
 from shared.write_outcome import WriteOutcome
 
 from mcp_servers.dedup_gate import (
-    _IDEMPOTENCY_CACHE_MAX_ENTRIES as _IDEMPOTENCY_CACHE_MAX_ENTRIES,
-)
-from mcp_servers.dedup_gate import (
-    _IDEMPOTENCY_CACHE_TTL_SECONDS as _IDEMPOTENCY_CACHE_TTL_SECONDS,
-)
-from mcp_servers.dedup_gate import (
     _OWNED_STATES,
     DispatchResult,
     _dedup_decision,
@@ -108,14 +102,8 @@ HandlerResult = str | tuple[str, HandlerOutcome] | HandlerExecutionResult
 
 # The durable-dedup decision machinery (DispatchResult, the overlay
 # cache, the owner nonce, the acquisition-branch mapping, the owned-state set)
-# lives in mcp_servers.dedup_gate and is re-exported here: every consumer keeps
-# importing it from mcp_servers.dispatch, and the re-exported `_duplicate_cache`
-# is the same object the gate module reads and writes.
-
-# Canonical side-effect membership (ADR-004, sideeffect001): the single source
-# in shared.tool_constants, shared with the HTTP fail-closed gate, the
-# tool_policy static classification, and the server.py REQ-004 boundary.
-_write_tools = ALL_SIDE_EFFECTING_TOOLS
+# lives in mcp_servers.dedup_gate. Consumers import DispatchResult from here, and
+# the imported `_duplicate_cache` is the same object the gate module reads and writes.
 
 
 def _normalize_args_hash(args: ToolArgs) -> str:
@@ -126,8 +114,13 @@ def _normalize_args_hash(args: ToolArgs) -> str:
 
 
 def _is_side_effecting(tool_name: str) -> bool:
-    """Check if a tool name belongs to the write/dangerous/exec sets."""
-    return tool_name in _write_tools
+    """Check if a tool name belongs to the write/dangerous/exec sets.
+
+    Membership is the canonical set (ADR-004, sideeffect001) in shared.tool_constants,
+    shared with the HTTP fail-closed gate, the tool_policy static classification, and
+    the server.py REQ-004 boundary.
+    """
+    return tool_name in ALL_SIDE_EFFECTING_TOOLS
 
 
 # --- Audit client at the call boundary -----------------------------

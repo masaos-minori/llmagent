@@ -12,9 +12,11 @@ from typing import Any
 import mcp_servers.dispatch as dispatch_mod
 import pytest
 from audit_store.client import AuditUnavailableError
-from mcp_servers.dispatch import (
+from mcp_servers.dedup_gate import (
     _IDEMPOTENCY_CACHE_MAX_ENTRIES,
     _IDEMPOTENCY_CACHE_TTL_SECONDS,
+)
+from mcp_servers.dispatch import (
     HandlerExecutionResult,
     HandlerResult,
     _duplicate_cache,

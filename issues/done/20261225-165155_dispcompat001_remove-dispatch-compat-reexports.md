@@ -47,7 +47,7 @@ Not required: no document names these symbols.
 `dispatch_tool()` structure and `DispatchResult` exports.
 
 ## Dependencies
-Depends on `plans/done/20261224-155911_mcpsrv006_dispatch-tool-helpers.md` (unimplemented; same files): implement it first or rebase on it.
+N/A: none. Verified: the mcpsrv006 plan (`dispatch_tool()` body helpers, still unimplemented) shares `dispatch.py` and `test_mcp_dispatch.py` but none of the lines or symbols changed here (import block, `_write_tools`, `_is_side_effecting`), so there is no ordering dependency.
 
 ## Unresolved Questions
 N/A: none
