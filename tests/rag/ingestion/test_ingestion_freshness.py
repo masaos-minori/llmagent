@@ -330,7 +330,7 @@ class TestDecideExistingDocumentFreshness:
         assert result == (doc_id, False, True, False)
 
     def test_empty_stored_fetched_at_decision_carries_verdict_false(self) -> None:
-        """REQ-001: an empty stored fetched_at yields verdict False (mirrors _is_stale_update)."""
+        """REQ-001: an empty stored fetched_at yields verdict False (mirrors is_older_than_stored)."""
         conn, db = _make_freshness_db()
         doc_id = _seed_document(conn, fetched_at="")
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]

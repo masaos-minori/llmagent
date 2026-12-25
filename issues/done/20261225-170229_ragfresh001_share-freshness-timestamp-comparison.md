@@ -66,3 +66,7 @@ Preserve each caller's guard order exactly; only the parse and compare move.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170229
 - **Related target files**: `scripts/rag/ingestion/etag_manager.py`, `scripts/rag/ingestion/document_manager.py`, `tests/rag/ingestion/` freshness tests, `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md`, `docs/21_rag/rag_05_04-error-handling-reference.md`
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: the four `fromisoformat` blocks in `etag_manager.py` and `document_manager.py` are the only ones under `scripts/rag/ingestion`; `_is_stale_update()` has one caller that tests for `None`.
+- Guard order differs between callers and stays in the callers.

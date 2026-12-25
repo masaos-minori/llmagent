@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 from db.helper import SQLiteHelper
 from db.models import RagConsistencyReport
@@ -24,8 +23,9 @@ from shared.logger import Logger
 
 from rag.ingestion.etag_manager import (
     InvalidIncomingTimestampError,
-    InvalidStoredTimestampError,
     StoredFreshness,
+    is_older_than_stored,
+    parse_fetched_at,
     read_stored_freshness,
 )
 from rag.utils import is_local_file_url
@@ -154,26 +154,10 @@ class DocumentManager:
             return False
         if not new_fetched_at:
             raise ValueError("new_fetched_at must be a non-empty string")
-        try:
-            new_dt = datetime.fromisoformat(new_fetched_at.replace("Z", "+00:00"))
-            if new_dt.tzinfo is None:
-                new_dt = new_dt.replace(tzinfo=UTC)
-        except ValueError as exc:
-            raise InvalidIncomingTimestampError(
-                f"Invalid incoming timestamp: {new_fetched_at}"
-            ) from exc
-        stored_fetched_at = stored.fetched_at
-        if not stored_fetched_at:
-            return False
-        try:
-            stored_dt = datetime.fromisoformat(stored_fetched_at.replace("Z", "+00:00"))
-            if stored_dt.tzinfo is None:
-                stored_dt = stored_dt.replace(tzinfo=UTC)
-        except ValueError as exc:
-            raise InvalidStoredTimestampError(
-                f"Invalid stored timestamp: {stored_fetched_at}"
-            ) from exc
-        return new_dt < stored_dt
+        new_dt = parse_fetched_at(
+            new_fetched_at, InvalidIncomingTimestampError, "incoming"
+        )
+        return is_older_than_stored(new_dt, stored.fetched_at)
 
     def delete_existing_document(self, doc_id: int) -> None:
         """Delete a document and its chunks_vec rows; documents delete cascades to chunks."""

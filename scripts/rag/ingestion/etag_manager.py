@@ -47,6 +47,33 @@ def read_stored_freshness(db: SQLiteHelper, doc_id: int) -> StoredFreshness | No
     return StoredFreshness(etag, last_modified, str(fetched_at or ""))
 
 
+def parse_fetched_at(value: str, error: type[ValueError], label: str) -> datetime:
+    """Parse a fetched_at string, reading a naive value as UTC.
+
+    Raises `error` with "Invalid {label} timestamp: {value}" when it does not parse.
+    """
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+    except ValueError as exc:
+        raise error(f"Invalid {label} timestamp: {value}") from exc
+    return parsed
+
+
+def is_older_than_stored(new_dt: datetime, stored_fetched_at: str) -> bool:
+    """Return True when new_dt is strictly older than the stored fetched_at.
+
+    An empty stored value yields False. An unparseable one raises
+    InvalidStoredTimestampError.
+    """
+    if not stored_fetched_at:
+        return False
+    return new_dt < parse_fetched_at(
+        stored_fetched_at, InvalidStoredTimestampError, "stored"
+    )
+
+
 class ETagManager:
     """Decides document freshness for existing documents; never writes.
 
@@ -79,41 +106,8 @@ class ETagManager:
             raise ValueError("new_fetched_at must be a non-empty string")
         if etag is None and last_modified is None:
             return False
-        new_dt = self._parse_incoming(new_fetched_at)
+        new_dt = parse_fetched_at(
+            new_fetched_at, InvalidIncomingTimestampError, "incoming"
+        )
         stored = read_stored_freshness(self._db, self._doc_id)
-        return self._is_stale_update(new_dt, stored) is not None
-
-    @staticmethod
-    def _parse_incoming(new_fetched_at: str) -> datetime:
-        """Parse the incoming timestamp, raising before the caller's any read."""
-        try:
-            new_dt = datetime.fromisoformat(new_fetched_at.replace("Z", "+00:00"))
-            if new_dt.tzinfo is None:
-                new_dt = new_dt.replace(tzinfo=UTC)
-        except ValueError as exc:
-            raise InvalidIncomingTimestampError(
-                f"Invalid incoming timestamp: {new_fetched_at}"
-            ) from exc
-        return new_dt
-
-    def _is_stale_update(
-        self, new_dt: datetime, stored: StoredFreshness | None
-    ) -> str | None:
-        """Return the stored fetched_at string when the incoming data is older than stored fetched_at, else None."""
-        stored_fetched_at = stored.fetched_at if stored is not None else ""
-        if not stored_fetched_at:
-            return None
-
-        # Parse stored timestamp
-        try:
-            stored_dt = datetime.fromisoformat(stored_fetched_at.replace("Z", "+00:00"))
-            if stored_dt.tzinfo is None:
-                stored_dt = stored_dt.replace(tzinfo=UTC)
-        except ValueError as exc:
-            raise InvalidStoredTimestampError(
-                f"Invalid stored timestamp: {stored_fetched_at}"
-            ) from exc
-
-        if new_dt < stored_dt:
-            return stored_fetched_at
-        return None
+        return stored is not None and is_older_than_stored(new_dt, stored.fetched_at)

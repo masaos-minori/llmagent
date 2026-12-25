@@ -37,16 +37,16 @@ related:
   `datetime.fromisoformat()` after replacing a trailing `Z` with `+00:00`; a
   timezone-naive value is accepted and normalized to UTC (`replace(tzinfo=UTC)`).
 - **Invalid incoming timestamp:** if the incoming `fetched_at` fails to parse,
-  `ETagManager._parse_incoming()` or `DocumentManager._stale_candidate()` raises `InvalidIncomingTimestampError(f"Invalid incoming timestamp: {value}")`.
+  `parse_fetched_at()` (`etag_manager.py`, used by both guards) raises `InvalidIncomingTimestampError(f"Invalid incoming timestamp: {value}")`.
 - **Invalid stored timestamp:** if the stored `fetched_at` fails to parse,
-  `_is_stale_update()` (or `_stale_candidate()`) raises `InvalidStoredTimestampError(f"Invalid stored timestamp: {value}")`.
+  `is_older_than_stored()` raises `InvalidStoredTimestampError(f"Invalid stored timestamp: {value}")`.
   Both error classes subclass `ValueError`; the message text (`Invalid incoming timestamp: …` vs `Invalid stored timestamp: …`) distinguishes the two at the call site.
 - **Equal timestamps:** the staleness check is a strict `new_dt < stored_dt` — an
   incoming `fetched_at` equal to the stored value is **not** treated as stale, so the
   incoming values win in the commit path.
 - **Missing/empty stored `fetched_at`:** if no `documents` row exists for the
   `doc_id`, or its stored `fetched_at` is empty or absent,
-  `_is_stale_update()` finds no stored value (returns `None`) without attempting to
+  `is_older_than_stored()` finds no stored value (returns `False`) without attempting to
   parse it, which the guards read as "not stale" — the incoming value always wins in
   this case.
 - **Both `etag` and `last_modified` absent:** no staleness check occurs —
