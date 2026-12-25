@@ -396,6 +396,43 @@ def test_fingerprint_gate_aborts_on_column_drift(tmp_path: pathlib.Path) -> None
     assert {name: _hash(db_dir / name) for name in _LIVE_FILES} == before
 
 
+def test_fingerprint_gate_names_the_index_statement_and_passes_after_it(
+    tmp_path: pathlib.Path,
+) -> None:
+    db_dir = tmp_path / "db"
+    db_dir.mkdir(parents=True, exist_ok=True)
+    scripts_dir = _write_stub_scripts(tmp_path)
+    _provision_all_canonical(db_dir)
+    conn = sqlite3.connect(db_dir / "session.sqlite")
+    try:
+        conn.execute("DROP INDEX idx_messages_session")
+        conn.commit()
+    finally:
+        conn.close()
+    driver = _write_driver(tmp_path, db_dir=db_dir, scripts_dir=scripts_dir)
+
+    refused = _run(driver)
+
+    assert refused.returncode != 0
+    assert _FINGERPRINT_FATAL in refused.stderr
+    match = re.search(
+        r'sqlite3 \S+session\.sqlite "(CREATE INDEX [^"]+)"', refused.stderr
+    )
+    assert match is not None, refused.stderr
+    conn = sqlite3.connect(db_dir / "session.sqlite")
+    try:
+        conn.execute(match.group(1))
+        conn.commit()
+    finally:
+        conn.close()
+
+    # A fresh driver directory: _write_config copies config/ once per directory.
+    shutil.rmtree(tmp_path / "config")
+    accepted = _run(_write_driver(tmp_path, db_dir=db_dir, scripts_dir=scripts_dir))
+
+    assert accepted.returncode == 0, accepted.stderr
+
+
 def test_fingerprint_gate_aborts_when_database_is_missing_or_empty(
     tmp_path: pathlib.Path,
 ) -> None:

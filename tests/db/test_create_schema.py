@@ -1583,12 +1583,13 @@ class TestValidateFirstGate:
 
 # ── Vector schema mode (ADR-008 DD-09, DD-24) ─────────────────────────────────
 
-# SHA-256 of the historical (single-template) session DDL, computed before the mode
-# split: the vector-enabled output must stay byte-identical so that existing databases
-# keep passing the fingerprint gate.
+# SHA-256 of the vector-enabled session DDL: an unintended byte change would make
+# existing databases fail the fingerprint gate. The value includes
+# `idx_messages_session`, which an existing database gets from an operator statement
+# (ADR-020 DD-09).
 _ENABLED_DDL_SHA256 = {
-    4: "c5ad93810b5195cf790cfb5fbf4c87884a72f9f10f563ff84117cf3f44686a23",
-    1024: "d5ad2a23d86ca32324d26bc8073b0c7c8e88391f76c3da3abe6c6fee80750990",
+    4: "2275ccbfc5a85cdf7d29143cabacf9b54ff65725620648375ea238eaedd739d3",
+    1024: "42f8ce37188496b7f84b8742fa4d0444e545f4c561246497e3ad60326e9d6771",
 }
 
 

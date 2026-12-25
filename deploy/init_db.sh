@@ -99,6 +99,10 @@ PY
 ); then
     echo "[FATAL] Database schema does not match the current schema (workflow/rag/session)." >&2
     echo "Automatic migration and version stamping are not supported." >&2
+    echo "If session.sqlite differs only by the missing index idx_messages_session, do not recreate it." >&2
+    echo "Stop the services, run this statement, then re-run deploy/init_db.sh:" >&2
+    echo "  sqlite3 ${DEPLOY_DB}/session.sqlite \"CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, message_id);\"" >&2
+    echo "Otherwise:" >&2
     echo "Stop the service, archive the existing database if required, remove or rename it, and create a new database using the current schema:" >&2
     echo "  1. Archive it with the rotation step (rotate_all_dbs)" >&2
     echo "  2. Remove or rename the reported database under ${DEPLOY_DB}" >&2

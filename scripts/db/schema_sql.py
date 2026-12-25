@@ -110,6 +110,8 @@ _SESSION_SCHEMA_TEMPLATE: str = """
         tool_call_id TEXT,
         created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
+    CREATE INDEX IF NOT EXISTS idx_messages_session
+        ON messages(session_id, message_id);
     CREATE TABLE IF NOT EXISTS session_diagnostics (
         id           INTEGER PRIMARY KEY AUTOINCREMENT,
         session_id   INTEGER REFERENCES sessions(session_id) ON DELETE CASCADE,

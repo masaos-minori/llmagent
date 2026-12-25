@@ -28,7 +28,7 @@ related:
 `create_schema()` (`db/create_schema.py`) initializes the rag, session and workflow schemas; `eventbus.sqlite` is created by `python -m eventbus.db_tools ensure` (section 8b).
 
 - All statements in create-only DDL use `IF NOT EXISTS` — idempotent and safe to run multiple times.
-- **No automatic migration and no version stamping of existing databases exist for any domain.** A database that does not match the current schema is refused at startup or by a health/deploy gate and is never mutated, archived, or deleted by the software. The operator archives it and recreates it from the current canonical DDL.
+- **No automatic migration and no version stamping of existing databases exist for any domain.** A database that does not match the current schema is refused at startup or by a health/deploy gate and is never mutated, archived, or deleted by the software. The operator archives it and recreates it from the current canonical DDL. The one exception is an added non-unique index (ADR-020 DD-09; the step is in section 8e).
 - Refusal wording (identical policy, per-domain wording): "The database does not match the current schema. Automatic migration and version stamping are not supported. Stop the service, archive the existing database if required, remove or rename it, and create a new database using the current schema."
 - `create_schema()` calls the three per-database initializers in order: `create_rag_schema()`, `create_session_schema()`, and `create_workflow_schema()` (which records no version). Against an existing matching file all three change nothing.
 
@@ -97,13 +97,24 @@ Archive-and-recreate runbook (operator procedure; details in [db_07 section 11](
 4. Recreate the database with the current canonical DDL: `deploy/init_db.sh`, or `create_schema()` for rag, session and workflow, or `python -m eventbus.db_tools ensure` for `eventbus.sqlite`.
 5. Restart the service; the startup gate now accepts the new file.
 
+#### Adding the `messages` index to an existing `session.sqlite`
+
+A `session.sqlite` that lacks only `idx_messages_session` is upgraded in place, not recreated (ADR-020 DD-09). Sessions and Episodic Memory are kept.
+
+1. Stop the services.
+2. Run `sqlite3 /opt/llm/db/session.sqlite "CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, message_id);"`.
+3. Run `bash deploy/init_db.sh`; the schema gate must pass.
+4. Take a new backup.
+
+A backup taken before this step has the previous shape, so recovery verification refuses it. The same statement may be run on a copy of such a backup before it is used.
+
 How to read a database's current schema without changing it: [DB API and Operations](db_07_api_and_operations-recovery-and-reference.md#11a-identifying-a-databases-current-schema) (section 11a).
 
 ---
 
 ## 9. Schema Evolution
 
-A canonical DDL change (workflow `schema_sql.py`, eventbus `schema.sql`, rag/session create-only DDL) lands as a new current shape: databases matching the previous shape are refused and must be archived and recreated by the operator (sections 8 and 8e).
+A canonical DDL change (workflow `schema_sql.py`, eventbus `schema.sql`, rag/session create-only DDL) lands as a new current shape: databases matching the previous shape are refused and must be archived and recreated by the operator (sections 8 and 8e), except when the change only adds a non-unique index (ADR-020 DD-09).
 
 ---
 

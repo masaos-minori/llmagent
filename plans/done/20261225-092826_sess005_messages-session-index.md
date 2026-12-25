@@ -138,9 +138,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Schema | Pending | — | — | |
-| 2 | Deploy gate | Pending | — | — | |
-| 3 | Documentation and verification | Pending | — | — | |
+| 1 | Schema | In Progress | — | — |  |
+| 2 | Deploy gate | In Progress | — | — |  |
+| 3 | Documentation and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,7 +150,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-120401_01_scripts_db_schema_sql.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-120401_03_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-120401_05_docs_10_adr_adr_02_05_020_db-sqlite-store-recovery.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-120401_06_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-120401_07_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -175,3 +179,5 @@ N/A: no release unit
 | REQ-004 | Documentation Impact | `docs/10_adr/adr_02_05_020_db-sqlite-store-recovery.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_09_01_data-layer-session-db.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-120401 -->
