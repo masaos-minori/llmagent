@@ -1,10 +1,13 @@
 """tests/agent/test_reduction_state.py
 
 The reduction state and its `system` row encoding (ADR-021 DD-09).
+
+Source: docs/10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md
 """
 
 from __future__ import annotations
 
+import pytest
 from agent.reduction_state import (
     INTERRUPTED_TOOL_CALL_MARKER,
     ReductionState,
@@ -15,6 +18,8 @@ from agent.reduction_state import (
     summary_content,
 )
 from shared.types import LLMMessage
+
+pytestmark = pytest.mark.contract
 
 
 def _state() -> ReductionState:

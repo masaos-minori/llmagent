@@ -2,6 +2,8 @@
 
 The assembly function: payload order, reduction stages, and invariants (ADR-021).
 Token counts are characters of content, so every budget below is in characters.
+
+Source: docs/10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md
 """
 
 from __future__ import annotations
@@ -25,6 +27,8 @@ from agent.context_assembly import (
 )
 from agent.reduction_state import ReductionState, summary_content
 from shared.types import LLMMessage
+
+pytestmark = pytest.mark.contract
 
 
 def _size(messages: list[LLMMessage]) -> int:

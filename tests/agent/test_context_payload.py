@@ -1,6 +1,9 @@
 """tests/agent/test_context_payload.py
 
-The caller's side of the assembly: the summary step, its failure, and storing the state.
+The caller's side of the assembly: the summary step, its failure, and storing the
+state (ADR-021).
+
+Source: docs/10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from agent.reduction_state import ReductionState, summary_content
 from agent.turn_persistence import TurnPersistence
 from shared.token_counter import TokenizerUnavailableError
 from shared.types import LLMMessage
+
+pytestmark = pytest.mark.contract
 
 _HISTORY: list[LLMMessage] = [
     {"role": "user", "content": "u" * 500},
