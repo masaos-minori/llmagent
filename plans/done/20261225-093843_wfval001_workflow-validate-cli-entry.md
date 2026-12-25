@@ -14,6 +14,8 @@ Medium
 ## Background
 Measured at HEAD `7a3976450` during the 2026-12-25 whole-suite test audit (`docs/test_suite_audit_report.md`, Finding F-001; Task T-003) and re-measured at HEAD `daebd8cdcb0e3063cbf72c5e401afc84f51b0c05` in this cycle with an identical row (checked in Step 2): the filtered full-suite coverage run `uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan" -q --cov=scripts --cov-report=term` reports `scripts/agent/workflow/validate.py 30 17 43% 30-55, 59` (suite total `35669 860 98%`). Every statement of `main()` (`scripts/agent/workflow/validate.py:28-55`) and the `__main__` guard body (`:59`) is uncovered; only `validate_path` is exercised, via `tests/agent/workflow/test_workflow_loader.py:371` `test_preflight_validate_path_loads_shipped_retry_on`. The CLI is a deploy-time gate invoked by four scripts that branch on its exit code: `deploy/deploy.sh:27` and `deploy/deploy.sh:36`, `deploy/setup_services.sh:54`, `deploy/start_agent.sh:202`, each shaped `python -m agent.workflow.validate "${WORKFLOW_JSON}"` (checked in Step 2). CLI behavior measured directly at the current HEAD (`PYTHONPATH=scripts uv run python -m agent.workflow.validate …`, checked in Step 2): shipped `config/workflows/default.json` exits 0 printing `OK: config/workflows/default.json is a valid workflow definition`, and with `--print-metadata` also `Name     : default`, `Version  : 1.0.0`, `Stages   : plan, execute, verify`; a JSON missing the `name` key exits 1 with stderr `[fatal] Invalid workflow definition /tmp/opencode/bad_wf.json: missing required key: 'name'`; a missing file exits 1 with stderr `[fatal] Invalid workflow definition /nonexistent/workflow.json: workflow file not found: /nonexistent/workflow.json` — the measured missing-file behavior is the same `WorkflowLoadError` FATAL path, not a separate branch (`scripts/agent/workflow/validate.py:44-48`). The `[fatal]` prefix is `OutputTag.FATAL = "[fatal]"` (`scripts/agent/output_tags.py:18`) written through `CliOutputPort` to `sys.stderr` (`scripts/agent/output_port.py:229`) and `sys.stdout` for the `OK:` line, so `capsys` captures both. `tools/check_docstrings_baseline.txt:85` records `agent/workflow/validate.py	missing separator` (checked in Step 2). The documented role is `docs/90_deployment/deployment_01_deployment.md:103` "Validates the workflow definition (parseable JSON, required fields/stages/retry-policy) via `python -m agent.workflow.validate`" and the runnable example at `docs/23_agent/agent_10_04_operations-and-observability-validation-and-troubleshooting.md:40`; the measured behavior shows no documentation mismatch, so no follow-up Issue is required (checked in Step 2). `tests/agent/workflow/` collects 269 tests today and its modules carry no taxonomy marker — they are carried by `tools/test_taxonomy_baseline.txt` (for example `tests/agent/workflow/test_no_workflow_bypass.py` at `:169`), a baseline the checker expects to shrink (`tools/check_test_taxonomy.py:21-22` "the baseline must shrink"), so a new module in this classified area must carry a registered taxonomy marker rather than a new baseline entry (checked in Step 2).
 
+Verification update (20261225): the baseline row at HEAD `19008b926` was unchanged (`30 17 43% 30-55, 59`). The module `tests/agent/workflow/test_workflow_validate_cli.py` was added with four pins; the row is now `30 1 97% 59` (the accepted `__main__` residual). Mutations: exit code `1`->`2` fails the invalid and the missing-file pins together (they share the contract); the `OK:` literal fails the valid-file pin; the `Name     :` literal fails the metadata pin; the `Invalid workflow definition` prefix fails the invalid and the missing-file pins together. Each was reverted before the next. The taxonomy check needs a requirement citation in the docstring (added). `tests/agent/workflow`: 278 passed.
+
 ## Problem
 The exit-code contract that four deploy scripts branch on is asserted by no test: a change to the success message, the `[fatal]` stderr line, or the return codes at `scripts/agent/workflow/validate.py:48` and `:55` would be caught only by running a deploy. This is the only uncovered-population member of the audit with a production-gate role.
 
@@ -97,19 +99,19 @@ Path A classification rationale: one new test-module target file, no cross-modul
 
 ## Implementation steps
 1. **Phase 1: Baseline measurement and module skeleton**
-   - [ ] Re-measure the coverage row at the implementation HEAD with the audit command and record it in the Execution Status Notes (`REQ-001`; `scripts/agent/workflow/validate.py`)
-   - [ ] Create `tests/agent/workflow/test_workflow_validate_cli.py` with the module docstring citing the source Issue and `pytestmark = pytest.mark.contract` (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Re-measure the coverage row at the implementation HEAD with the audit command and record it in the Execution Status Notes (`REQ-001`; `scripts/agent/workflow/validate.py`)
+   - [x] Create `tests/agent/workflow/test_workflow_validate_cli.py` with the module docstring citing the source Issue and `pytestmark = pytest.mark.contract` (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
 2. **Phase 2: The four pins**
-   - [ ] Add the valid-shipped-file pin (exit 0, `OK:` line) using the repository-relative fixture-path idiom (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
-   - [ ] Add the invalid-definition pin (`tmp_path` JSON missing `name`; exit 1, `[fatal]` stderr carrying the path and `missing required key`) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
-   - [ ] Add the missing-file pin (`tmp_path` nonexistent path; exit 1, `[fatal]` stderr carrying the measured `workflow file not found` text) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
-   - [ ] Add the `--print-metadata` pin (exit 0; `Name`, `Version`, `Stages` lines) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Add the valid-shipped-file pin (exit 0, `OK:` line) using the repository-relative fixture-path idiom (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Add the invalid-definition pin (`tmp_path` JSON missing `name`; exit 1, `[fatal]` stderr carrying the path and `missing required key`) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Add the missing-file pin (`tmp_path` nonexistent path; exit 1, `[fatal]` stderr carrying the measured `workflow file not found` text) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Add the `--print-metadata` pin (exit 0; `Name`, `Version`, `Stages` lines) (`REQ-002`; `tests/agent/workflow/test_workflow_validate_cli.py`)
 3. **Phase 3: Mutation proofs**
-   - [ ] For each of the four pins, mutate the asserted value locally (`main()` return code, the `OutputTag.FATAL` prefix, the `OK:` literal, the metadata line literal), confirm exactly the matching pin fails, revert the mutation, and record each triple in the Execution Status Notes (`REQ-003`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] For each of the four pins, mutate the asserted value locally (`main()` return code, the `OutputTag.FATAL` prefix, the `OK:` literal, the metadata line literal), confirm exactly the matching pin fails, revert the mutation, and record each triple in the Execution Status Notes (`REQ-003`; `tests/agent/workflow/test_workflow_validate_cli.py`)
 4. **Phase 4: Coverage re-measurement and gates**
-   - [ ] Re-run the coverage command and record the new row; confirm at least 90% with the `:59` residual recorded with its reason (`REQ-004`, `AC-3`; `scripts/agent/workflow/validate.py`)
-   - [ ] Run `uv run pytest tests/agent/workflow -q` and the filtered full suite; confirm green with no new failure against `tools/known_test_failures_baseline.txt` (`REQ-005`, `AC-4`; `tests/agent/workflow/test_workflow_validate_cli.py`)
-   - [ ] Run `uv run python tools/check_test_taxonomy.py` and `uv run python tools/check_mock_patch_targets.py`; confirm no findings, and confirm `git status --porcelain` lists only the new test module (`REQ-005`, `AC-4`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Re-run the coverage command and record the new row; confirm at least 90% with the `:59` residual recorded with its reason (`REQ-004`, `AC-3`; `scripts/agent/workflow/validate.py`)
+   - [x] Run `uv run pytest tests/agent/workflow -q` and the filtered full suite; confirm green with no new failure against `tools/known_test_failures_baseline.txt` (`REQ-005`, `AC-4`; `tests/agent/workflow/test_workflow_validate_cli.py`)
+   - [x] Run `uv run python tools/check_test_taxonomy.py` and `uv run python tools/check_mock_patch_targets.py`; confirm no findings, and confirm `git status --porcelain` lists only the new test module (`REQ-005`, `AC-4`; `tests/agent/workflow/test_workflow_validate_cli.py`)
 
 ### Release units
 N/A: no release unit
@@ -133,10 +135,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Baseline measurement and module skeleton | Pending | — | — | |
-| 2 | The four pins | Pending | — | — | |
-| 3 | Mutation proofs | Pending | — | — | |
-| 4 | Coverage re-measurement and gates | Pending | — | — | |
+| 1 | Baseline measurement and module skeleton | Completed | 2026-12-25 | 2026-12-25 | baseline 43% re-measured; module created |
+| 2 | The four pins | Completed | 2026-12-25 | 2026-12-25 | four pins pass |
+| 3 | Mutation proofs | Completed | 2026-12-25 | 2026-12-25 | mutations fail the matching pins; reverted |
+| 4 | Coverage re-measurement and gates | Completed | 2026-12-25 | 2026-12-25 | 97% (only :59 residual); 278 passed; taxonomy, mock-patch, gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
