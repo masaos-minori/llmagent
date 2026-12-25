@@ -225,6 +225,35 @@ def test_sweep_promotion_inserts_outbox_rows(
     assert not (tmp_path / "deadletter" / f"{ev['event_id']}.json").exists()
 
 
+def test_sweep_promotes_only_the_not_yet_promoted_event(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """One sweep over an already-promoted and a newly promotable event."""
+    from eventbus import dlq
+    from eventbus.db_conn import open_db
+
+    db = open_db(str(tmp_path / "eventbus.sqlite"))
+    done, pending = _event(), _event()
+    for ev in (done, pending):
+        client.post("/publish", json=ev)
+        _make_promotable(db, ev["event_id"])
+    assert dlq.promote_single(db, done["event_id"]) is True
+    before = db.execute(
+        "SELECT dlq_at FROM events WHERE event_id = ?", (done["event_id"],)
+    ).fetchone()["dlq_at"]
+
+    assert dlq.sweep_orphans(db, max_retry=2) == 1
+
+    rows = db.execute("SELECT event_id FROM dlq_outbox ORDER BY event_id").fetchall()
+    assert [r["event_id"] for r in rows] == sorted(
+        [done["event_id"], pending["event_id"]]
+    )
+    after = db.execute(
+        "SELECT dlq_at FROM events WHERE event_id = ?", (done["event_id"],)
+    ).fetchone()["dlq_at"]
+    assert after == before
+
+
 def test_racing_promotion_inserts_single_outbox_row(
     client: TestClient, tmp_path: Path
 ) -> None:

@@ -115,58 +115,13 @@ def is_promotable(db: sqlite3.Connection, event_id: str, max_retry: int) -> bool
     return row is not None
 
 
-def _shared_promote(db: sqlite3.Connection, max_retry: int) -> int:
-    """Shared promotion logic for the sweep path. DB-only since dlqbox001.
+def _promote_event(db: sqlite3.Connection, event_id: str, now: str) -> bool:
+    """Promote one event in its own transaction; True only when this call did it.
 
-    ADR-006 INV-13: promotes events where every consumer with a delivery
-    record has reached the retry threshold and none has ACKed. Each promotion commits
-    the dlq_at stamp together with its dlq_outbox request row in one transaction; the
-    rowcount guard means a racing promotion never duplicates the request row. File
-    generation belongs to the outbox worker (process_outbox), never to this path.
+    Commits the dlq_at stamp and the dlq_outbox request row together; the rowcount
+    guard means a racing promotion never duplicates the request row. DB-only since
+    dlqbox001: file generation belongs to the outbox worker (process_outbox).
     """
-    now = now_iso()
-    rows = db.execute(
-        "SELECT e.event_id"  # nosec B608 — constant SQL fragment, values parameterized
-        " FROM events e"
-        " WHERE e.dlq_at IS NULL AND " + _PROMOTABLE_CONDITION,
-        (max_retry,),
-    ).fetchall()
-
-    promoted = 0
-    for row in rows:
-        event_id = row["event_id"]
-        cur = db.execute(
-            "UPDATE events SET dlq_at = ? WHERE event_id = ? AND dlq_at IS NULL",
-            (now, event_id),
-        )
-        if cur.rowcount == 1:
-            insert_outbox_row(db, event_id, now)
-        db.commit()
-        if cur.rowcount:
-            _dlq_promotion_counter.inc()
-            promoted += 1
-
-    return promoted
-
-
-def _shared_promote_single(
-    db: sqlite3.Connection,
-    event_id: str,
-    consumer_failure_count: int | None = None,
-) -> bool:
-    """Shared promotion logic for single inline promotion. DB-only since dlqbox001.
-
-    Commits the dlq_at stamp and the dlq_outbox request row in one transaction; the
-    rowcount guard means a racing promotion never duplicates the request row and the
-    return value stays True only when this call newly promoted (rowcount > 0).
-    File generation belongs to the outbox worker (process_outbox), never to this path.
-
-    Args:
-        db: Database connection.
-        event_id: Event identifier.
-        consumer_failure_count: Per-consumer failure count, logged only.
-    """
-    now = now_iso()
     cur = db.execute(
         "UPDATE events SET dlq_at = ? WHERE event_id = ? AND dlq_at IS NULL",
         (now, event_id),
@@ -176,12 +131,17 @@ def _shared_promote_single(
     db.commit()
     if cur.rowcount:
         _dlq_promotion_counter.inc()
-        logger.warning(
-            "dlq inline promoted event_id=%s consumer_delivery_failure_count=%s",
-            event_id,
-            consumer_failure_count,
-        )
     return cur.rowcount > 0
+
+
+def _max_failure_count(db: sqlite3.Connection, event_id: str) -> int | None:
+    """Return the highest per-consumer failure count of an event, or None."""
+    row = db.execute(
+        "SELECT MAX(consumer_delivery_failure_count) FROM consumer_delivery "
+        "WHERE event_id = ?",
+        (event_id,),
+    ).fetchone()
+    return int(row[0]) if row and row[0] else None
 
 
 def sweep_orphans(
@@ -197,7 +157,15 @@ def sweep_orphans(
     always carries its dlq_outbox request row in the same commit, so the sweep also
     re-drives generation for events whose artifact was never generated.
     """
-    return _shared_promote(db, max_retry)
+    now = now_iso()
+    rows = db.execute(
+        "SELECT e.event_id"  # nosec B608 — constant SQL fragment, values parameterized
+        " FROM events e"
+        " WHERE e.dlq_at IS NULL AND " + _PROMOTABLE_CONDITION,
+        (max_retry,),
+    ).fetchall()
+
+    return sum(1 for row in rows if _promote_event(db, row["event_id"], now))
 
 
 def reconcile_missing_dlq_files(
@@ -238,15 +206,7 @@ def reconcile_missing_dlq_files(
             if _existing_file_mismatches(dst, row):
                 mismatch += 1
             continue
-        consumer_row = db.execute(
-            "SELECT MAX(consumer_delivery_failure_count) FROM consumer_delivery "
-            "WHERE event_id = ?",
-            (event_id,),
-        ).fetchone()
-        failure_count = (
-            int(consumer_row[0]) if consumer_row and consumer_row[0] else None
-        )
-        record = _build_dlq_record(row, row["dlq_at"], failure_count)
+        record = _build_dlq_record(row, row["dlq_at"], _max_failure_count(db, event_id))
         try:
             _atomic_write(deadletter_dir, event_id, record)
         except OSError:
@@ -332,7 +292,14 @@ def promote_single(
         event_id: Event identifier.
         consumer_failure_count: Per-consumer failure count.
     """
-    return _shared_promote_single(db, event_id, consumer_failure_count)
+    promoted = _promote_event(db, event_id, now_iso())
+    if promoted:
+        logger.warning(
+            "dlq inline promoted event_id=%s consumer_delivery_failure_count=%s",
+            event_id,
+            consumer_failure_count,
+        )
+    return promoted
 
 
 def _atomic_write(deadletter_dir: str, event_id: str, record: DlqEventRecord) -> None:
@@ -389,13 +356,7 @@ def _rebuild_event_record(
     ).fetchone()
     if row is None:
         return None
-    consumer_row = db.execute(
-        "SELECT MAX(consumer_delivery_failure_count) FROM consumer_delivery "
-        "WHERE event_id = ?",
-        (event_id,),
-    ).fetchone()
-    failure_count = int(consumer_row[0]) if consumer_row and consumer_row[0] else None
-    return _build_dlq_record(row, row["dlq_at"], failure_count)
+    return _build_dlq_record(row, row["dlq_at"], _max_failure_count(db, event_id))
 
 
 async def _register_failed_attempt(
