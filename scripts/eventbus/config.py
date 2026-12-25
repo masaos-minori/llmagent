@@ -38,6 +38,21 @@ def _is_public_host(host: str) -> bool:
     return host not in ("127.0.0.1", "::1")
 
 
+def authorized_pairs(
+    consumer_authorization: dict[str, list[str]] | None,
+) -> set[tuple[str, str]]:
+    """Expand the authorization mapping into (consumer_id, topic) pairs.
+
+    An empty mapping yields an empty set (deny-all), distinct from a missing key,
+    which the principal-map build refuses when a consumer credential is configured.
+    """
+    return {
+        (consumer_id, topic)
+        for consumer_id, topics in (consumer_authorization or {}).items()
+        for topic in topics
+    }
+
+
 def authorization_baseline_hash(cfg: EventBusConfig) -> str:
     """Return a SHA-256 hex digest over the canonical authorization pair set.
 
@@ -46,10 +61,7 @@ def authorization_baseline_hash(cfg: EventBusConfig) -> str:
     before hashing, so the digest is invariant under any permutation of the
     mapping (AC-2).
     """
-    pairs: set[tuple[str, str]] = set()
-    for consumer_id, consumer_topics in (cfg.consumer_authorization or {}).items():
-        pairs.update((consumer_id, topic) for topic in consumer_topics)
-    canonical = json.dumps(sorted(pairs))
+    canonical = json.dumps(sorted(authorized_pairs(cfg.consumer_authorization)))
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
@@ -412,10 +424,11 @@ _CONFIG_KEY_TYPES: dict[str, type] = {
     "retention_purge_lag_critical_seconds": float,
 }
 
-# Token keys whose value may be a "${ENV:VAR_NAME}" reference. Resolved in
-# load_config() before any value is validated, so a reference can never be used
-# as a literal token and an unset variable fails the load.
-_TOKEN_CONFIG_KEYS: tuple[str, ...] = (
+# Every scalar token setting. load_config() resolves "${ENV:VAR_NAME}" references
+# in these before any value is validated, so a reference can never be used as a
+# literal token and an unset variable fails the load; the principal-map build
+# refuses a value shared between two of them.
+TOKEN_FIELD_NAMES: tuple[str, ...] = (
     "auth_token",
     "publisher_token",
     "consumer_token",
@@ -453,7 +466,7 @@ def _resolve_token_refs(data: dict[str, Any]) -> dict[str, Any]:
 
     Top-level token keys are resolved in place; the resolved consumer tokens are returned.
     """
-    for key in _TOKEN_CONFIG_KEYS:
+    for key in TOKEN_FIELD_NAMES:
         value = data.get(key)
         if isinstance(value, str):
             data[key] = resolve_env_ref(value)

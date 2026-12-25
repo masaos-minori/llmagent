@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
+import uuid
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import NoReturn
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -19,7 +21,12 @@ from eventbus.audit import (
     TOPIC_AUTHORIZATION_REJECTED,
     log_auth_failure,
 )
-from eventbus.config import EventBusConfig, authorization_baseline_hash
+from eventbus.config import (
+    TOKEN_FIELD_NAMES,
+    EventBusConfig,
+    authorization_baseline_hash,
+    authorized_pairs,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,14 +118,7 @@ def _reject_duplicate_tokens(config: EventBusConfig) -> None:
     interpolates or logs the values.
     """
     seen: dict[str, list[str]] = {}
-    for name in (
-        "auth_token",
-        "publisher_token",
-        "consumer_token",
-        "operator_token",
-        "monitoring_token",
-        "admin_token",
-    ):
+    for name in TOKEN_FIELD_NAMES:
         value = getattr(config, name)
         if value:
             seen.setdefault(value, []).append(name)
@@ -131,20 +131,6 @@ def _reject_duplicate_tokens(config: EventBusConfig) -> None:
                 f"{', '.join(sorted(fields))} share a non-empty value. "
                 "Each token field must hold a distinct value."
             )
-
-
-def _authorized_pairs(
-    consumer_authorization: dict[str, list[str]] | None,
-) -> set[tuple[str, str]]:
-    """Expand the authorization mapping into (consumer_id, topic) pairs.
-
-    An empty mapping yields an empty set (deny-all), distinct from a missing key,
-    which the caller refuses when a consumer credential is configured.
-    """
-    pairs: set[tuple[str, str]] = set()
-    for consumer_id, consumer_topics in (consumer_authorization or {}).items():
-        pairs.update((consumer_id, topic) for topic in consumer_topics)
-    return pairs
 
 
 def _build_principal_map(config: EventBusConfig) -> dict[str, Principal]:
@@ -194,7 +180,7 @@ def _build_principal_map(config: EventBusConfig) -> dict[str, Principal]:
             "consumer_tokens."
         )
 
-    pairs = _authorized_pairs(consumer_authorization)
+    pairs = authorized_pairs(consumer_authorization)
     consumer_grants = frozenset(pairs)
 
     # Each per-role token grants only its own role. Grants are attached only to a
@@ -325,14 +311,27 @@ async def resolve_principal(
             headers={"WWW-Authenticate": 'Bearer realm="eventbus"'},
         )
 
-    principal = principals[token]
-    token_fp = _derive_token_fingerprint(token)
+    return principals[token]
 
-    return Principal(
-        roles=principal.roles,
-        consumer_grants=principal.consumer_grants,
-        token_fingerprint=token_fp,
+
+def _deny(
+    request: Request,
+    *,
+    consumer_id: str,
+    target: str,
+    error_type: str,
+    detail: str,
+) -> NoReturn:
+    """Write the authorization-failure audit record and raise HTTP 403."""
+    log_auth_failure(
+        consumer_id=consumer_id,
+        request_id=request.state.request_id,
+        route=request.url.path,
+        target=target,
+        error_type=error_type,
+        detail="",
     )
+    raise HTTPException(status_code=403, detail=detail)
 
 
 def require_role(role: Role):
@@ -348,16 +347,12 @@ def require_role(role: Role):
                 role,
                 principal.roles,
             )
-            log_auth_failure(
+            _deny(
+                request,
                 consumer_id="",
-                request_id=request.state.request_id,
-                route=request.url.path,
                 target=role.value,
                 error_type=AUTHORIZATION_FAILED,
-                detail="",
-            )
-            raise HTTPException(
-                status_code=403, detail=f"Forbidden: requires {role} role"
+                detail=f"Forbidden: requires {role} role",
             )
         return principal
 
@@ -380,16 +375,11 @@ def authorize_consumer_access(
     """
     if Role.CONSUMER not in principal.roles or not principal.consumer_grants:
         logger.warning("Authorization failed: Consumer-scoped credential required")
-        log_auth_failure(
+        _deny(
+            request,
             consumer_id=consumer_id,
-            request_id=request.state.request_id,
-            route=request.url.path,
             target=consumer_id,
             error_type=CONSUMER_IDENTITY_REJECTED,
-            detail="",
-        )
-        raise HTTPException(
-            status_code=403,
             detail="Forbidden: a Consumer-scoped credential is required",
         )
 
@@ -398,16 +388,11 @@ def authorize_consumer_access(
             "Authorization failed: consumer_id=%s not allowed for this caller",
             consumer_id,
         )
-        log_auth_failure(
+        _deny(
+            request,
             consumer_id=consumer_id,
-            request_id=request.state.request_id,
-            route=request.url.path,
             target=consumer_id,
             error_type=CONSUMER_IDENTITY_REJECTED,
-            detail="",
-        )
-        raise HTTPException(
-            status_code=403,
             detail=f"Forbidden: consumer_id '{consumer_id}' not allowed",
         )
 
@@ -420,16 +405,11 @@ def authorize_consumer_access(
             logger.warning(
                 "Authorization failed: topic=%s not allowed for this caller", topic
             )
-            log_auth_failure(
+            _deny(
+                request,
                 consumer_id=consumer_id,
-                request_id=request.state.request_id,
-                route=request.url.path,
                 target=topic,
                 error_type=TOPIC_AUTHORIZATION_REJECTED,
-                detail="",
-            )
-            raise HTTPException(
-                status_code=403,
                 detail=f"Forbidden: topic '{topic}' not allowed",
             )
 
@@ -467,13 +447,9 @@ def attach_request_id_middleware(app: FastAPI) -> None:
     token, this function performs no authentication.
     """
 
-    from fastapi import (
-        Request,  # noqa: F401 — used only as a type annotation on the nested middleware function's parameter below
-    )
-
     async def _request_id_middleware(request: Request, call_next):  # noqa: ANN001,ANN202 — call_next's type is internal to Starlette and not worth importing solely for this annotation
         """Inject X-Request-Id into response headers."""
-        req_id = str(__import__("uuid").uuid4())
+        req_id = str(uuid.uuid4())
         request.state.request_id = req_id
         response = await call_next(request)
         response.headers["X-Request-Id"] = req_id

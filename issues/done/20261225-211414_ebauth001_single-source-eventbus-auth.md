@@ -71,3 +71,8 @@ Behaviour-preserving only.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/eventbus/auth.py`, `scripts/eventbus/config.py`, `scripts/eventbus/authz_ttl.py`, `scripts/eventbus/app.py`, `tests/eventbus`
+
+## Verification (2026-12-25)
+- Confirmed against source: duplicated field list and pair expansion (three sites), four 403 blocks, Principal rebuild, local Request import, unreachable warning (EventBusConfig._check_network raises first).
+- Decisions pinned first by `tests/eventbus/test_authz_definitions.py`.
+- The 401 paths carry a WWW-Authenticate header and stay outside the helper.

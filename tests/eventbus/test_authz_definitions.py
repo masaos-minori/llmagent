@@ -11,18 +11,16 @@ from uuid import UUID
 import pytest
 from eventbus import auth
 from eventbus.auth import Principal, Role
-from eventbus.config import EventBusConfig, authorization_baseline_hash
+from eventbus.config import (
+    TOKEN_FIELD_NAMES,
+    EventBusConfig,
+    authorization_baseline_hash,
+)
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 
-_TOKEN_FIELDS = (
-    "auth_token",
-    "publisher_token",
-    "consumer_token",
-    "operator_token",
-    "monitoring_token",
-    "admin_token",
-)
+_TOKEN_FIELDS = TOKEN_FIELD_NAMES
 
 
 def _config(**overrides: Any) -> EventBusConfig:
@@ -168,6 +166,16 @@ def test_token_field_list_covers_every_token_setting() -> None:
         f.name for f in dataclasses.fields(EventBusConfig) if f.name.endswith("_token")
     }
     assert declared == set(_TOKEN_FIELDS)
+
+
+def test_resolve_principal_returns_the_published_principal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stored = _principal({Role.OPERATOR}, set())
+    generation = SimpleNamespace(principals={"tok": stored})
+    monkeypatch.setattr(auth, "current_generation", lambda: generation)
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok")
+    assert asyncio.run(auth.resolve_principal(_request(), credentials)) is stored
 
 
 def test_request_id_is_a_fresh_uuid4() -> None:

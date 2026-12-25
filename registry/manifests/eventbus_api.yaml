@@ -179,6 +179,11 @@ entries:
   summary: Return the path to the Event Envelope JSON schema file.
 - file: scripts/eventbus/config.py
   kind: function
+  name: authorized_pairs
+  signature: def authorized_pairs(consumer_authorization) -> set[tuple[str, str]]
+  summary: Expand the authorization mapping into (consumer_id, topic) pairs.
+- file: scripts/eventbus/config.py
+  kind: function
   name: authorization_baseline_hash
   signature: def authorization_baseline_hash(cfg) -> str
   summary: Return a SHA-256 hex digest over the canonical authorization pair set.

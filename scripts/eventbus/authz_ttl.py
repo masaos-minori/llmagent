@@ -23,7 +23,11 @@ from eventbus.auth import (
     current_generation,
     publish_generation_if_current,
 )
-from eventbus.config import EventBusConfig, authorization_baseline_hash
+from eventbus.config import (
+    EventBusConfig,
+    authorization_baseline_hash,
+    authorized_pairs,
+)
 from eventbus.route_helpers import app_get_config
 
 logger = logging.getLogger(__name__)
@@ -98,11 +102,7 @@ def sweep_expired_authorizations(
         )
         return None
 
-    old_consumer_pairs = {
-        (consumer_id, topic)
-        for consumer_id, topics in (gen.config.consumer_authorization or {}).items()
-        for topic in topics
-    }
+    old_consumer_pairs = authorized_pairs(gen.config.consumer_authorization)
     counts: dict[str, int] = {}
     removed_consumer = len(expired_pairs & old_consumer_pairs)
     if removed_consumer:

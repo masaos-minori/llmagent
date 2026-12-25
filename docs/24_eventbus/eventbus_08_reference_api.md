@@ -79,6 +79,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `EventBroker` | `class EventBroker` | In-memory pub/sub broker with per-subscriber queues and topic filtering. |
 | `scripts/eventbus/config.py` | `get_config_path` | `def get_config_path() -> Path` | Return the path to the Event Bus TOML configuration file. |
 |  | `get_schema_path` | `def get_schema_path() -> Path` | Return the path to the Event Envelope JSON schema file. |
+|  | `authorized_pairs` | `def authorized_pairs(consumer_authorization) -> set[tuple[str, str]]` | Expand the authorization mapping into (consumer_id, topic) pairs. |
 |  | `authorization_baseline_hash` | `def authorization_baseline_hash(cfg) -> str` | Return a SHA-256 hex digest over the canonical authorization pair set. |
 |  | `EventBusConfig` | `class EventBusConfig` | Immutable configuration for the Event Bus service. |
 |  | `load_config` | `def load_config(path) -> EventBusConfig` | Load and validate the EventBus TOML configuration file. |

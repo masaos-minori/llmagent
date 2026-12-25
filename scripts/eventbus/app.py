@@ -20,14 +20,13 @@ from eventbus.ack_route import router as ack_router
 from eventbus.admin_route import router as admin_router
 from eventbus.audit import log_privileged_action
 from eventbus.auth import (
-    attach_request_id_middleware,  # noqa: PLC0415 — new module
-    build_and_publish_generation,  # noqa: PLC0415 — new module
+    attach_request_id_middleware,
+    build_and_publish_generation,
     current_generation,
 )
 from eventbus.authz_ttl import authz_sweep_loop
 from eventbus.broker import EventBroker
 from eventbus.config import (
-    _is_public_host,
     authorization_baseline_hash,
     get_config_path,
     get_schema_path,
@@ -106,16 +105,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Dedicated retention maintenance task (ADR-006 Decision Detail 20): a
     # separate task object, inert while retention_enabled is false.
     app.state.retention_task = asyncio.create_task(retention_loop(app))
-    if _is_public_host(app.state.config.host):
-        logger.warning(
-            "eventbus bound to public address %s:%d without loopback-only protection",
-            app.state.config.host,
-            app.state.config.port,
-        )
-    else:
-        logger.info(
-            "eventbus starting on %s:%d", app.state.config.host, app.state.config.port
-        )
+    logger.info(
+        "eventbus starting on %s:%d", app.state.config.host, app.state.config.port
+    )
     yield
     await _shutdown_lifespan(app)
 
