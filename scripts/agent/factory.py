@@ -283,7 +283,6 @@ def _build_memory_services(
         max_content_chars=memory_cfg.memory_max_content_chars,
         db_config=ctx.cfg.db,
         extraction_policy=ExtractionPolicy(
-            max_entries=memory_cfg.memory_max_events_per_session,
             max_events_per_session=memory_cfg.memory_max_events_per_session,
         ),
         capacity=ctx.capacity_monitor.tracker,
@@ -292,7 +291,6 @@ def _build_memory_services(
     return MemoryServices(
         injection=injection,
         ingestion=ingestion,
-        store=store,
         retriever=retriever,
         embedding_client=embed_client,
     )

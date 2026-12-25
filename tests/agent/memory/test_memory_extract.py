@@ -11,7 +11,6 @@ import re
 import pytest
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.extract import (
-    MAX_ENTRIES,
     MIN_USER_CONTENT_CHARS,
     ExtractionPolicy,
     _classify_event_type,
@@ -325,20 +324,6 @@ class TestExtractMemories:
             msgs.append(HistoryMessage(role="assistant", content=f"{content} {i}"))
         result = extract_memories(msgs, policy=policy)
         assert len(result) == 3
-
-    def test_per_call_cap_is_separate_from_the_session_limit(self) -> None:
-        policy = ExtractionPolicy(max_events_per_session=200, max_entries=2)
-        content = (
-            "The job failed with an exception and the retry crashed again "
-            "before the report was written to the database."
-        )
-        msgs: list[HistoryMessage] = []
-        for i in range(10):
-            msgs.append(HistoryMessage(role="user", content=f"question {i}"))
-            msgs.append(HistoryMessage(role="assistant", content=f"{content} {i}"))
-        result = extract_memories(msgs, policy=policy)
-        assert len(result) <= MAX_ENTRIES
-        assert len(result) == 2
 
     def test_over_limit_message_yields_multiple_events_sharing_identity_fields(
         self,

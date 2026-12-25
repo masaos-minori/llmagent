@@ -199,7 +199,7 @@ Full details: [agent_08_01_configuration-loading-agent-config.md](agent_08_01_co
 - **Primary API:** `memory.get_activation_mode()`, `memory.on_user_prompt(query, session_id)`,
   `memory.on_session_stop(session_id, history)`
 - **Caller:** `Orchestrator`, `AgentREPL` (at startup/shutdown)
-- **Callee:** `MemoryStore`, `HybridRetriever`, `EmbeddingClient`
+- **Callee:** `HybridRetriever`, `EmbeddingClient`, `MemoryStore` (through `MemoryIngestionService`)
 - **Configuration:** `cfg.memory.*`
 - **On Failure:** Errors are logged. REPL continues without memory (graceful degradation). An internal error of the memory service during startup (a programming error rather than a network or database failure) is logged as an error with a traceback and shown as an internal-error warning; startup still continues without memory.
 

@@ -11,7 +11,7 @@ Found by the `memo-issue.md` refactoring review pass over `scripts/agent/memory/
 
 ## Problem
 - `scripts/agent/memory/services.py` `MemoryServices.__init__` takes and stores `store`; `rg '\.store\b' scripts/agent` shows no read of this member (the other matches are `MaintenanceJob.store`). `MemoryIngestionService` receives the `MemoryStore` directly from `_build_memory_services` in `scripts/agent/factory.py`.
-- `scripts/agent/memory/extract.py` `extract_memories` caps one call at `min(policy.max_events_per_session, policy.max_entries)`. Both bound the same list. `_build_memory_services` sets both from `memory_max_events_per_session`, and both defaults are 20 (`MAX_ENTRIES`, `MEMORY_MAX_EVENTS_PER_SESSION` in `scripts/shared/memory_defaults.py`).
+- `scripts/agent/memory/extract.py` `extract_memories` caps one call at `min(policy.max_events_per_session, policy.max_entries)`. Both bound the same list. `_build_memory_services` sets both from `memory_max_events_per_session`, and both defaults are 20 (`MAX_ENTRIES` in `scripts/agent/memory/extract.py`, `MEMORY_MAX_EVENTS_PER_SESSION` in `scripts/shared/memory_defaults.py`).
 
 ## Reason for Change
 Unused wiring and a second knob for one limit make the memory configuration look richer than it is.

@@ -16,7 +16,6 @@ from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.injection import MemoryInjectionService
 from agent.memory.models import HistoryMessage, MemorySnippet
 from agent.memory.retriever import HybridRetriever
-from agent.memory.store import MemoryStore
 
 
 @dataclass(frozen=True)
@@ -36,14 +35,12 @@ class MemoryServices:
         self,
         injection: MemoryInjectionService,
         ingestion: MemoryIngestionService,
-        store: MemoryStore,
         retriever: HybridRetriever,
         embedding_client: EmbeddingClient,
     ) -> None:
-        """Initialize the memory services facade with injection, ingestion, storage, and retrieval components."""
+        """Initialize the memory services facade with injection, ingestion, and retrieval components."""
         self.injection = injection
         self.ingestion = ingestion
-        self.store = store
         self.retriever = retriever
         self.embedding_client = embedding_client
 

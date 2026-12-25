@@ -788,7 +788,6 @@ class TestMemoryServicesWiring:
         ingestion = memory.ingestion
         assert ingestion._max_content_chars == 300
         assert ingestion._extraction_policy.max_events_per_session == 25
-        assert ingestion._extraction_policy.max_entries == 25
         assert ingestion._dedup_policy.threshold == 0.2
         fts = memory.retriever._fts
         assert fts._fts_limit == 80

@@ -39,7 +39,6 @@ from agent.memory.models import (
 )
 from agent.memory.retriever import HybridRetriever
 from agent.memory.snippet_filter import PAST_OBSERVATION_LABEL
-from agent.memory.store import MemoryStore
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -939,7 +938,6 @@ class TestMemoryServicesFacade:
         return MemoryServices(
             injection=inj,
             ingestion=ing,
-            store=MagicMock(spec=MemoryStore),
             retriever=MagicMock(spec=HybridRetriever),
             embedding_client=MagicMock(spec=EmbeddingClient),
         )
@@ -1001,7 +999,6 @@ class TestMemoryCounters:
         services = MemoryServices(
             injection=MagicMock(spec=MemoryInjectionService),
             ingestion=ingestion,
-            store=MagicMock(spec=MemoryStore),
             retriever=retriever,
             embedding_client=embed,
         )

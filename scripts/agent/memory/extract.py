@@ -16,7 +16,7 @@ Guards:
   - Skip content that is only a fenced code block, a log-shaped block, or tool output
   - Read only what the author states (statement_filter): no quoted text, question,
     negation, or proposal
-  - Cap extraction at MAX_ENTRIES per call and MAX_EVENTS_PER_SESSION per session
+  - Cap extraction at MAX_EVENTS_PER_SESSION events per call
   - Redact secrets and personal data through snippet_filter before building an event
 """
 
@@ -48,9 +48,6 @@ MIN_USER_CONTENT_CHARS = 60
 
 # Minimum number of non-system turns for extraction to run
 MIN_TURNS = 2
-
-# Maximum events extracted per on_session_stop call
-MAX_ENTRIES = 20
 
 # Maximum events extracted per session (configurable through the policy field)
 MAX_EVENTS_PER_SESSION = MEMORY_MAX_EVENTS_PER_SESSION
@@ -132,7 +129,6 @@ class ExtractionPolicy:
     min_content_chars: int = MIN_CONTENT_CHARS
     min_user_content_chars: int = MIN_USER_CONTENT_CHARS
     min_turns: int = MIN_TURNS
-    max_entries: int = MAX_ENTRIES
     max_events_per_session: int = MAX_EVENTS_PER_SESSION
 
 
@@ -347,7 +343,7 @@ def extract_memories(
         )
 
     candidates.sort(key=lambda e: e.importance, reverse=True)
-    events = candidates[: min(_policy.max_events_per_session, _policy.max_entries)]
+    events = candidates[: _policy.max_events_per_session]
 
     logger.debug(
         "extract_memories: extracted %s events from %s history messages",
