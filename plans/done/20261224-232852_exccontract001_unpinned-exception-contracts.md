@@ -31,6 +31,8 @@ HEAD: `MqeParseError` def `scripts/rag/llm_prompts.py:47`, raises at `:182, :186
 `:289`, imported by `scripts/rag/llm_client.py:45` and converted at `:135`; the malformed-fallback
 class is `tests/rag/test_stage_lifecycle.py:537`; the docs citations above are the re-anchored lines.
 
+Verification update (20261225): the seven pins were added at HEAD `f35b38f89` (three `MqeParseError`, two preview-type raises, one caught-outcome denial, one `TokenizationError`), with no production change. Mutations (drop the cause chain in `llm_prompts.py` and `chunk_japanese.py`, swap the raised approval type, and drop the subclass discrimination at the catch) each fail the matching pin. The caught-outcome pin needs `approval_medium_preview_fallback = False` for a MEDIUM tool such as `delete_file`; with the default the call falls back to the static preview and prompts. `tests/rag` and the approval module: 1252 passed.
+
 ## Problem
 Two branches inside the pinned function are never pinned by a test: the identity-row read is never
 executed anywhere in `tests/shared`, and the sidecar move executes only as an unasserted side effect
@@ -211,14 +213,14 @@ docs, report the finding before editing either side.
      `tests/rag/test_rag_stages.py`, `tests/agent/test_tool_approval_paths.py`,
      `tests/rag/ingestion/test_chunk_splitter.py`)
 2. **Phase 2: Core Logic Implementation**
-   - [ ] Add `TestMqeParseRefusals` with the three defs and run their mutations (REQ-001;
+   - [x] Add `TestMqeParseRefusals` with the three defs and run their mutations (REQ-001;
      `tests/rag/test_rag_stages.py`)
-   - [ ] Add `TestApprovalPreviewContract` with the three defs and run their mutations (REQ-002,
+   - [x] Add `TestApprovalPreviewContract` with the three defs and run their mutations (REQ-002,
      REQ-003; `tests/agent/test_tool_approval_paths.py`)
-   - [ ] Add the TokenizationError pin to `TestNormalizationFailureIngest` and run its mutation
+   - [x] Add the TokenizationError pin to `TestNormalizationFailureIngest` and run its mutation
      (REQ-004; `tests/rag/ingestion/test_chunk_splitter.py`)
 3. **Phase 3: Deployment & Verification**
-   - [ ] Run `uv run pytest tests/rag tests/agent tests/rag/ingestion -q`, the four `rg -c` detectors
+   - [x] Run `uv run pytest tests/rag tests/agent tests/rag/ingestion -q`, the four `rg -c` detectors
      in `AC-1`, and the standard validation gates (`run_validation_gates.py`); no deploy.sh or script
      changes exist to validate (REQ-001 to REQ-005; the three target files)
 
@@ -249,7 +251,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Add the MqeParseError, approval, and TokenizationError pins | Completed | 2026-12-25 | 2026-12-25 | seven pins added in three test files |
+| 2 | Run the mutations, detectors, and gates | Completed | 2026-12-25 | 2026-12-25 | mutations fail as required; AC-1 counts non-zero; 1252 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

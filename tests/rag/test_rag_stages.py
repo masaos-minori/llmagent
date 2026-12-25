@@ -976,6 +976,34 @@ class TestParseMqeResponseNormalization:
         assert len(result.queries) == 21
 
 
+class TestMqeParseRefusals:
+    """The three typed refusals of _parse_mqe_response."""
+
+    def test_no_bracket_pair_raises_mqe_parse_error(self):
+        from rag.llm_prompts import MqeParseError, _parse_mqe_response
+
+        with pytest.raises(MqeParseError, match="contains no JSON array"):
+            _parse_mqe_response("no brackets here", "original")
+
+    def test_malformed_json_raises_mqe_parse_error_with_cause(self):
+        import orjson
+        from rag.llm_prompts import MqeParseError, _parse_mqe_response
+
+        with pytest.raises(MqeParseError, match="JSON is malformed") as excinfo:
+            _parse_mqe_response("[1, 2,]", "original")
+        assert isinstance(excinfo.value.__cause__, orjson.JSONDecodeError)
+
+    def test_non_list_json_raises_mqe_parse_error(self):
+        """The not-a-list guard is unreachable via the regex alone; stub the decoder."""
+        from rag.llm_prompts import MqeParseError, _parse_mqe_response
+
+        with (
+            patch("rag.llm_prompts.orjson.loads", return_value={"a": 1}),
+            pytest.raises(MqeParseError, match="is not a list"),
+        ):
+            _parse_mqe_response("[1]", "original")
+
+
 class TestMqeStage:
     """Tests for MqeStage."""
 

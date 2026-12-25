@@ -409,3 +409,63 @@ class TestSingleRiskClassificationPerCall:
         grant = approved[0].grant
         assert grant is not None
         assert grant.mode == ApprovalDecisionType.APPROVED.value
+
+
+# ── Approval preview exception contract (exccontract001) ──────────────────────
+
+
+class TestApprovalPreviewContract:
+    """The two preview exception types and the caught outcome of the HIGH path."""
+
+    @pytest.mark.asyncio
+    async def test_dry_run_execution_failure_raises_preview_error(self) -> None:
+        from agent.tool_approval import _build_preview_with_dry_run
+        from agent.tool_exceptions import (
+            ApprovalPreviewBlockingError,
+            ApprovalPreviewError,
+        )
+
+        ctx = _make_ctx()
+        ctx.services_required.tools.execute = AsyncMock(
+            side_effect=RuntimeError("boom")
+        )
+        with pytest.raises(ApprovalPreviewError) as excinfo:
+            await _build_preview_with_dry_run(
+                ctx, "write_file", {"path": "/tmp/f"}, required=True
+            )
+        assert "Dry-run execution failed for" in str(excinfo.value)
+        assert not isinstance(excinfo.value, ApprovalPreviewBlockingError)
+
+    @pytest.mark.asyncio
+    async def test_dry_run_error_result_raises_blocking_preview_error(self) -> None:
+        from agent.tool_approval import _build_preview_with_dry_run
+        from agent.tool_exceptions import ApprovalPreviewBlockingError
+
+        ctx = _make_ctx()
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="denied", is_error=True, request_id="", server_key=""
+            )
+        )
+        with pytest.raises(ApprovalPreviewBlockingError, match="returned an error"):
+            await _build_preview_with_dry_run(
+                ctx, "write_file", {"path": "/tmp/f"}, required=True
+            )
+
+    @pytest.mark.asyncio
+    async def test_blocking_preview_error_denies_with_audit(self) -> None:
+        # MEDIUM risk is denied only once the static-preview substitution is disabled.
+        cfg = _make_cfg()
+        cfg.approval.approval_medium_preview_fallback = False
+        ctx = _make_ctx(cfg=cfg)
+        audit = attach_audit(ctx)
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="denied", is_error=True, request_id="", server_key=""
+            )
+        )
+        result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f"})
+        assert result is False
+        logged = dataclasses.asdict(audit.events[-1])
+        assert logged["details_json"]["decision"] == "denied_dry_run_error"
+        assert logged["details_json"]["fallback_reason"] == "dry_run_error"

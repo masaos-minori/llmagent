@@ -17,7 +17,11 @@ from unittest.mock import patch
 import orjson
 import pytest
 from rag.enums import IngestionFailureReason
-from rag.exceptions import ChunkFormatError, PipelineValidationError
+from rag.exceptions import (
+    ChunkFormatError,
+    PipelineValidationError,
+    TokenizationError,
+)
 from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin
 from rag.ingestion.chunk_splitter import ChunkSplitter, _crawl_to_chunk_document
@@ -2232,6 +2236,18 @@ class TestNormalizationFailureIngest:
             read_chunk_json(p).content
             for p in _chunk_series(tmp_path / "chunk", "other")
         ) == sorted(control_other_content.values())
+
+    def test_normalization_failure_raises_tokenization_error_with_cause(
+        self, tmp_path: Path
+    ) -> None:
+        """The RuntimeError of the tokenizer is converted, keeping it as the cause."""
+        splitter = _make_prune_splitter(tmp_path, max_chunk=600)
+        with (
+            patch.object(splitter, "_tokenizer", _RaisingTokenizer(self._FAIL_MARKER)),
+            pytest.raises(TokenizationError, match="Sudachi tokenize error") as excinfo,
+        ):
+            splitter._normalize_ja_sentence(f"本文に{self._FAIL_MARKER}を含む。")
+        assert isinstance(excinfo.value.__cause__, RuntimeError)
 
 
 # ── TestTokenizerIndependence (adrr008 REQ-002) ────────────────────────────────
