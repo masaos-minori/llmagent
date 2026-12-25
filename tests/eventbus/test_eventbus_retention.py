@@ -939,3 +939,42 @@ class TestParticipantStabilityAcrossLifecycleEvents:
                 db.execute("SELECT COUNT(*) FROM retention_participants").fetchone()[0]
                 == 1
             )
+
+
+class TestEventbusCheckConstraints:
+    """CHECK constraints of `schema.sql`, pinned with violation attempts.
+
+    Owning layer: the retention and outbox code writes only the documented
+    statuses and the singleton row (Python primary); the DDL CHECK is the
+    backstop pinned here. The `db` fixture applies the production schema.
+    """
+
+    def test_outbox_status_outside_vocabulary_is_refused(self, db: Any) -> None:
+        _insert_event(db, "e1")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            _outbox(db, "e1", status="closed")
+        _outbox(db, "e1")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            db.execute("UPDATE dlq_outbox SET status = 'closed' WHERE event_id = 'e1'")
+        assert db.execute("SELECT status FROM dlq_outbox").fetchone()[0] == "pending"
+
+    def test_participant_status_outside_vocabulary_is_refused(self, db: Any) -> None:
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            _participant(db, "c1", status="retired")
+        _participant(db, "c1")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            db.execute(
+                "UPDATE retention_participants SET status = 'retired'"
+                " WHERE consumer_id = 'c1'"
+            )
+        row = _registry_row(db, "c1")
+        assert row is not None
+        assert row[0] == "active"
+
+    def test_retention_state_is_a_singleton(self, db: Any) -> None:
+        _legal_hold(db, 0)
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            db.execute("INSERT INTO retention_state (id) VALUES (2)")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            db.execute("UPDATE retention_state SET id = 2 WHERE id = 1")
+        assert [r[0] for r in db.execute("SELECT id FROM retention_state")] == [1]

@@ -22,12 +22,18 @@ import pytest
 from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.schema_sql import (
+    build_rag_schema_sql,
     build_session_schema_sql,
     build_workflow_schema_sql,
     canonical_ddl,
 )
 from eventbus.db_conn import _init_schema as eventbus_init_schema
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
+from shared.episodic_values import (
+    EVENT_TYPE_VALUES,
+    RELATION_TYPE_VALUES,
+    RESOLUTION_STATE_VALUES,
+)
 from shared.schema_fingerprint import (
     apply_ddl_in_memory,
     assert_matches,
@@ -778,6 +784,247 @@ class TestWorkflowStatusCheckConstraints:
         from agent.workflow.models import TOOL_CALL_STATES
 
         assert self._ddl_check_set("tool_call_state", "state") == set(TOOL_CALL_STATES)
+
+
+def _refuses(
+    conn: sqlite3.Connection, sql: str, params: tuple[object, ...] = ()
+) -> None:
+    """Assert that one statement is refused by a CHECK constraint."""
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        conn.execute(sql, params)
+
+
+class TestRagCheckConstraints:
+    """CHECK constraints of the RAG store, built from the production builder.
+
+    Owning layer: the ingestion pipeline validates language, index, type and
+    content first; the DDL CHECK is the backstop pinned here. The fixture applies
+    `build_rag_schema_sql` through `apply_ddl_in_memory`, which strips the
+    virtual-table statements, so no extension is loaded and no DDL is copied.
+    """
+
+    def _conn(self) -> sqlite3.Connection:
+        conn = apply_ddl_in_memory(build_rag_schema_sql(384))
+        # The chunk triggers write to chunks_fts and chunks_vec, which the helper
+        # strips; SQLite resolves trigger targets at statement preparation, so drop
+        # the triggers (the tables under test and their CHECKs stay production DDL).
+        for trigger in ("chunks_ai", "chunks_ad", "chunks_au", "chunks_vec_ad"):
+            conn.execute(f"DROP TRIGGER {trigger}")
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+
+    def _doc(self, conn: sqlite3.Connection) -> None:
+        conn.execute(
+            "INSERT INTO documents (doc_id, url, lang, fetched_at) VALUES (1, 'u', 'ja', 'now')"
+        )
+
+    def test_documents_lang_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        _refuses(
+            conn,
+            "INSERT INTO documents (url, lang, fetched_at) VALUES ('x', 'de', 'now')",
+        )
+        self._doc(conn)
+        _refuses(conn, "UPDATE documents SET lang = 'de' WHERE doc_id = 1")
+        assert conn.execute("SELECT lang FROM documents").fetchone() == ("ja",)
+
+    def test_chunks_negative_chunk_index_is_refused(self) -> None:
+        conn = self._conn()
+        self._doc(conn)
+        _refuses(
+            conn,
+            "INSERT INTO chunks (doc_id, chunk_index, content) VALUES (1, -1, 'b')",
+        )
+        conn.execute(
+            "INSERT INTO chunks (chunk_id, doc_id, chunk_index, content) VALUES (1, 1, 0, 'b')"
+        )
+        _refuses(conn, "UPDATE chunks SET chunk_index = -1 WHERE chunk_id = 1")
+        assert conn.execute("SELECT chunk_index FROM chunks").fetchone() == (0,)
+
+    def test_chunks_chunk_type_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        self._doc(conn)
+        _refuses(
+            conn,
+            "INSERT INTO chunks (doc_id, chunk_index, content, chunk_type)"
+            " VALUES (1, 0, 'b', 'image')",
+        )
+        conn.execute(
+            "INSERT INTO chunks (chunk_id, doc_id, chunk_index, content, chunk_type)"
+            " VALUES (1, 1, 0, 'b', 'code')"
+        )
+        _refuses(conn, "UPDATE chunks SET chunk_type = 'image' WHERE chunk_id = 1")
+        assert conn.execute("SELECT chunk_type FROM chunks").fetchone() == ("code",)
+
+    def test_chunks_empty_content_is_refused(self) -> None:
+        conn = self._conn()
+        self._doc(conn)
+        _refuses(
+            conn, "INSERT INTO chunks (doc_id, chunk_index, content) VALUES (1, 0, '')"
+        )
+        conn.execute(
+            "INSERT INTO chunks (chunk_id, doc_id, chunk_index, content) VALUES (1, 1, 0, 'b')"
+        )
+        _refuses(conn, "UPDATE chunks SET content = '' WHERE chunk_id = 1")
+        assert conn.execute("SELECT content FROM chunks").fetchone() == ("b",)
+
+
+class TestSessionCheckConstraints:
+    """CHECK constraints of the Episodic tables, built without the vector table.
+
+    Owning layer: the memory writer validates event type, state, recurrence,
+    importance and relation type in Python first (vocabularies in
+    `shared.episodic_values`); the DDL CHECK is the backstop pinned here.
+    """
+
+    def _conn(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(":memory:")
+        conn.executescript(build_session_schema_sql(384, vector_enabled=False))
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+
+    @staticmethod
+    def _event(conn: sqlite3.Connection, event_id: str = "e1") -> None:
+        conn.execute(
+            "INSERT INTO episodic_events (event_id, event_type, content)"
+            " VALUES (?, ?, 'c')",
+            (event_id, EVENT_TYPE_VALUES[0]),
+        )
+
+    def test_event_type_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        bad = "not_an_event_type"
+        assert bad not in EVENT_TYPE_VALUES
+        _refuses(
+            conn,
+            "INSERT INTO episodic_events (event_id, event_type, content) VALUES ('x', ?, 'c')",
+            (bad,),
+        )
+        self._event(conn)
+        _refuses(conn, "UPDATE episodic_events SET event_type = ?", (bad,))
+        assert conn.execute("SELECT event_type FROM episodic_events").fetchone() == (
+            EVENT_TYPE_VALUES[0],
+        )
+
+    def test_resolution_state_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        bad = "not_a_state"
+        assert bad not in RESOLUTION_STATE_VALUES
+        _refuses(
+            conn,
+            "INSERT INTO episodic_events (event_id, event_type, resolution_state, content)"
+            " VALUES ('x', ?, ?, 'c')",
+            (EVENT_TYPE_VALUES[0], bad),
+        )
+        self._event(conn)
+        before = conn.execute("SELECT resolution_state FROM episodic_events").fetchone()
+        _refuses(conn, "UPDATE episodic_events SET resolution_state = ?", (bad,))
+        assert (
+            conn.execute("SELECT resolution_state FROM episodic_events").fetchone()
+            == before
+        )
+
+    def test_recurrence_below_one_is_refused(self) -> None:
+        conn = self._conn()
+        _refuses(
+            conn,
+            "INSERT INTO episodic_events (event_id, event_type, content, recurrence)"
+            " VALUES ('x', ?, 'c', 0)",
+            (EVENT_TYPE_VALUES[0],),
+        )
+        self._event(conn)
+        _refuses(conn, "UPDATE episodic_events SET recurrence = 0")
+        assert conn.execute("SELECT recurrence FROM episodic_events").fetchone() == (1,)
+
+    def test_importance_outside_unit_interval_is_refused(self) -> None:
+        conn = self._conn()
+        _refuses(
+            conn,
+            "INSERT INTO episodic_events (event_id, event_type, content, importance)"
+            " VALUES ('x', ?, 'c', 1.5)",
+            (EVENT_TYPE_VALUES[0],),
+        )
+        self._event(conn)
+        _refuses(conn, "UPDATE episodic_events SET importance = 1.5")
+        assert conn.execute("SELECT importance FROM episodic_events").fetchone() == (
+            0.5,
+        )
+
+    def test_relation_type_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        bad = "not_a_relation"
+        assert bad not in RELATION_TYPE_VALUES
+        self._event(conn, "e1")
+        self._event(conn, "e2")
+        _refuses(
+            conn,
+            "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type)"
+            " VALUES ('e1', 'e2', ?)",
+            (bad,),
+        )
+        conn.execute(
+            "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type)"
+            " VALUES ('e1', 'e2', ?)",
+            (RELATION_TYPE_VALUES[0],),
+        )
+        _refuses(conn, "UPDATE episodic_relations SET relation_type = ?", (bad,))
+        assert conn.execute(
+            "SELECT relation_type FROM episodic_relations"
+        ).fetchone() == (RELATION_TYPE_VALUES[0],)
+
+
+class TestWorkflowIdempotencyCheckConstraints:
+    """CHECK constraints of the idempotency tables in the workflow store.
+
+    Owning layer: `agent.workflow.models.TOOL_CALL_STATES` is the primary
+    vocabulary (the equality pin lives in `TestWorkflowStatusCheckConstraints`);
+    the owner guard `length(owner_id) > 0` is DDL-only. Both are pinned here with
+    violation attempts.
+    """
+
+    _NOW = "2026-01-01T00:00:00+00:00"
+
+    def _conn(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(":memory:")
+        conn.executescript(build_workflow_schema_sql())
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+
+    def test_tool_call_state_outside_vocabulary_is_refused(self) -> None:
+        conn = self._conn()
+        _refuses(
+            conn,
+            "INSERT INTO tool_call_state VALUES ('k', 't', 'tool', 'running', 'r', 'h', 1.0, 1.0)",
+        )
+        conn.execute(
+            "INSERT INTO tool_call_state VALUES ('k', 't', 'tool', 'pending', 'r', 'h', 1.0, 1.0)"
+        )
+        _refuses(conn, "UPDATE tool_call_state SET state = 'running'")
+        assert conn.execute("SELECT state FROM tool_call_state").fetchone() == (
+            "pending",
+        )
+
+    def test_attempt_empty_owner_is_refused(self) -> None:
+        conn = self._conn()
+        conn.execute(
+            "INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?)",
+            ("t1", "s1", None, 1, "1.0.0", "pending", "n1", self._NOW, self._NOW),
+        )
+        insert = (
+            "INSERT INTO attempts (attempt_id, task_id, stage_id, status, started_at,"
+            " ended_at, error_msg, owner_id, lease_expires_at) VALUES (?,?,?,?,?,?,?,?,?)"
+        )
+        _refuses(
+            conn,
+            insert,
+            ("a1", "t1", "plan", "running", self._NOW, None, None, "", self._NOW),
+        )
+        conn.execute(
+            insert,
+            ("a1", "t1", "plan", "running", self._NOW, None, None, "host", self._NOW),
+        )
+        _refuses(conn, "UPDATE attempts SET owner_id = ''")
+        assert conn.execute("SELECT owner_id FROM attempts").fetchone() == ("host",)
 
 
 class TestWorkflowSchemaNoMarkers:

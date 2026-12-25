@@ -37,6 +37,10 @@ constants are defined in `scripts/shared/episodic_values.py:33,41,46` and only s
 `test_eventbus_requeue_edge_cases.py:448,:453,:529`, `test_eventbus_concurrent.py:298,:333`), all
 injected errors or except handlers, none a CHECK violation.
 
+Verification update (plan-to-implementation-procedure Step 3a, 20261225): at HEAD `f35b38f89` none of the six new classes exists, and every CHECK clause named in the Design coverage table is still present in the four DDL owners (`schema_sql.py`, `schema.sql`, `audit_store/ddl.py`, `mcp_dedup_schema.py`). No claim changed.
+
+Implementation note (20261225): the RAG fixture must drop the four `chunks` triggers because `apply_ddl_in_memory` strips the virtual tables they write to; the four host files hold 18 new defs and the four test trees ran 4191 passed. The four candidate docs carry no CHECK-constraint list, so no doc changed.
+
 ## Problem
 17 of the 19 CHECK clauses are never violated by a test (`rg -c -F 'CHECK constraint failed'
 tests/` → no match), so nothing proves SQLite enforces them or that the DDL the tests build is the
@@ -274,18 +278,18 @@ U = violating update or refused-singleton pair, S = singleton).
    - [x] No preparation needed: canonical builders, apply helpers, and row helpers already exist in
      every host module (REQ-008)
 2. **Phase 2: Core Logic Implementation**
-   - [ ] Add the three classes (11 defs) to `tests/db/test_create_schema.py` after
+   - [x] Add the three classes (11 defs) to `tests/db/test_create_schema.py` after
      `TestWorkflowStatusCheckConstraints` and run their mutations (REQ-001, REQ-002, REQ-003)
-   - [ ] Add `TestEventbusCheckConstraints` (3 defs) and run its mutations (REQ-004;
+   - [x] Add `TestEventbusCheckConstraints` (3 defs) and run its mutations (REQ-004;
      `tests/eventbus/test_eventbus_retention.py`)
-   - [ ] Add `TestAuditSingletonCheckConstraints` (2 defs) and run its mutations (REQ-005;
+   - [x] Add `TestAuditSingletonCheckConstraints` (2 defs) and run its mutations (REQ-005;
      `tests/audit_store/test_ddl.py`)
-   - [ ] Add `TestDedupStatusCheckConstraints` (2 defs) and run its mutation (REQ-006;
+   - [x] Add `TestDedupStatusCheckConstraints` (2 defs) and run its mutation (REQ-006;
      `tests/shared/test_mcp_dedup.py`)
 3. **Phase 3: Deployment & Verification**
-   - [ ] Write the ownership docstrings (`REQ-007`) and check the four candidate docs for existing
+   - [x] Write the ownership docstrings (`REQ-007`) and check the four candidate docs for existing
      constraint lists; edit only where a list already exists
-   - [ ] Run `uv run pytest tests/db tests/eventbus tests/audit_store tests/shared -q`, the `AC-1`
+   - [x] Run `uv run pytest tests/db tests/eventbus tests/audit_store tests/shared -q`, the `AC-1`
      class detectors, the `AC-2` no-added-`CREATE TABLE` diff check, the full filtered run, and the
      standard validation gates (`run_validation_gates.py`) (AC-1..AC-4; the four target files)
 
@@ -326,7 +330,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Add the RAG, session, and workflow CHECK pins (`tests/db/test_create_schema.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 2 | Add the eventbus CHECK pins (`tests/eventbus/test_eventbus_retention.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 3 | Add the audit singleton CHECK pins (`tests/audit_store/test_ddl.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 4 | Add the dedup status CHECK pins (`tests/shared/test_mcp_dedup.py`) | Completed | 2026-12-25 | 2026-12-25 |  |
+| 5 | Run the mutations, detectors, and gates (all target files) | Completed | 2026-12-25 | 2026-12-25 | AC-1..AC-4 verified; 4191 passed; gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -336,7 +344,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-160005_01_tests_db_test_create_schema.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-160005_02_tests_eventbus_test_eventbus_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-160005_03_tests_audit_store_test_ddl.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-160005_04_tests_shared_test_mcp_dedup.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -361,3 +372,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Required Changes 4; Constraint 3 (pending gap) | `tests/shared/test_mcp_dedup.py` | Phase 2 step 4 | AC-1..AC-3 | Validation plan row 4 | Explicit in issue |
 | REQ-007 | Required Changes 5; Documentation Impact; Unresolved Questions | the four target files + four candidate docs | Phase 3 step 1 | AC-4 | Validation plan rows 5, 6 | Explicit in issue |
 | REQ-008 | Constraints 1-2, 4; Out of Scope | the four target files | All phases | AC-2, AC-4 | Validation plan rows 5, 6, 7, 8 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-160005 -->

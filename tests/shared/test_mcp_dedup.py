@@ -1205,3 +1205,56 @@ class TestVocabularyMembership:
         assert state not in ACQUISITION_STATES, gap
         assert state not in TERMINAL_STATES, gap
         assert state not in RESULT_CLASSES, gap
+
+
+class TestDedupStatusCheckConstraints:
+    """The `dedup_call_state.status` vocabulary CHECK.
+
+    Owning layer: `DedupStore` writes only `pending`, `completed`, `failed` and
+    `interrupted` (Python primary); the DDL CHECK is the backstop pinned here, on a
+    store opened through the production path. The pin follows the vocabulary as
+    written; whether `pending` is a row state stays with the call-state contract.
+    """
+
+    @staticmethod
+    def _open(tmp_path):
+        return open_dedup_store(DedupStoreConfig(db_path=str(tmp_path / "chk.sqlite")))
+
+    def test_insert_with_status_outside_vocabulary_is_refused(self, tmp_path):
+        store = self._open(tmp_path)
+        try:
+            conn = sqlite3.connect(store.db_path)
+            try:
+                with pytest.raises(
+                    sqlite3.IntegrityError, match="CHECK constraint failed"
+                ):
+                    conn.execute(
+                        "INSERT INTO dedup_call_state (key, tool_name, args_hash, status,"
+                        " snapshot_json, created_epoch, updated_epoch)"
+                        " VALUES ('k', 't', 'h', 'running', '{}', 1.0, 1.0)"
+                    )
+            finally:
+                conn.close()
+        finally:
+            store.close()
+
+    def test_update_to_status_outside_vocabulary_is_refused(self, tmp_path):
+        store = self._open(tmp_path)
+        try:
+            res = store.try_acquire_execution(
+                "k1", "web_search", "h1", _SNAP, "owner-a"
+            )
+            assert res.status == "acquired"
+            conn = sqlite3.connect(store.db_path)
+            try:
+                with pytest.raises(
+                    sqlite3.IntegrityError, match="CHECK constraint failed"
+                ):
+                    conn.execute("UPDATE dedup_call_state SET status = 'running'")
+                assert conn.execute(
+                    "SELECT status FROM dedup_call_state"
+                ).fetchone() == ("pending",)
+            finally:
+                conn.close()
+        finally:
+            store.close()

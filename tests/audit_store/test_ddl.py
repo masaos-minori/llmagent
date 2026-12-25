@@ -130,3 +130,36 @@ class TestUserVersion:
             assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         finally:
             conn.close()
+
+
+class TestAuditSingletonCheckConstraints:
+    """The `id = 1` singleton guards of the two single-row audit tables.
+
+    Owning layer: the retention and identity code only ever writes row 1 (Python
+    primary); the DDL CHECK is the backstop pinned here, built from
+    `AUDIT_CANONICAL_DDL` only.
+    """
+
+    def test_retention_state_is_a_singleton(self) -> None:
+        conn = _fresh_store()
+        conn.execute("INSERT INTO audit_retention_state (id) VALUES (1)")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            conn.execute("INSERT INTO audit_retention_state (id) VALUES (2)")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            conn.execute("UPDATE audit_retention_state SET id = 2 WHERE id = 1")
+        assert [r[0] for r in conn.execute("SELECT id FROM audit_retention_state")] == [
+            1
+        ]
+
+    def test_store_meta_is_a_singleton(self) -> None:
+        conn = _fresh_store()
+        insert = (
+            "INSERT INTO store_meta (id, store_uuid, generation, schema_fingerprint,"
+            " created_epoch) VALUES (?, 'u', 1, 'f', 0.0)"
+        )
+        conn.execute(insert, (1,))
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            conn.execute(insert, (2,))
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            conn.execute("UPDATE store_meta SET id = 2 WHERE id = 1")
+        assert [r[0] for r in conn.execute("SELECT id FROM store_meta")] == [1]
