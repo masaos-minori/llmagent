@@ -12,6 +12,8 @@ import asyncio
 import contextlib
 import difflib
 import logging
+import os
+import secrets
 import shutil
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -224,12 +226,18 @@ class WriteFileService(FileSecurityMixin):
         Returns the final file size. Raises FileAuthorizationError on permission
         error, FileValidationError on other OS errors. Cleans up the tmp file on
         failure either way.
+
+        The tmp file has a random name and is created exclusively, so a symlink or
+        file planted in the directory is never written through. Mode 0o666 lets the
+        kernel apply the umask, as a plain file creation does.
         """
-        tmp = target.parent / f".tmp_{target.name}"
+        tmp = target.parent / f".tmp_{secrets.token_hex(16)}"
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            tmp.write_text(content, encoding="utf-8")
-            Path(str(tmp)).replace(str(target))
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(content)
+            tmp.replace(str(target))
         except PermissionError as e:
             WriteFileService._cleanup_tmp(tmp)
             raise FileAuthorizationError(str(e)) from e
@@ -237,6 +245,9 @@ class WriteFileService(FileSecurityMixin):
             WriteFileService._cleanup_tmp(tmp)
             logger.error("write_file: OS error writing '%s': %s", target, e)
             raise FileValidationError(str(e)) from e
+        except BaseException:
+            WriteFileService._cleanup_tmp(tmp)
+            raise
 
         return target.stat().st_size
 

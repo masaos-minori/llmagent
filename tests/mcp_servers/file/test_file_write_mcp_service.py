@@ -932,3 +932,44 @@ class TestRejectedWriteNoSuccessAudit:
         with pytest.raises(FileAuthorizationError):
             svc.write_file(req)
         assert not records(audit)
+
+
+# ── atomic write temp file ────────────────────────────────────────────────────
+
+
+class TestAtomicWriteTempFile:
+    def test_planted_tmp_symlink_is_not_followed(
+        self, service: WriteFileService, tmp_path: Path, tmp_path_factory
+    ) -> None:
+        outside = tmp_path_factory.mktemp("outside") / "secret.txt"
+        outside.write_text("untouched")
+        (tmp_path / ".tmp_a.txt").symlink_to(outside)
+        target = tmp_path / "a.txt"
+
+        service.write_file(WriteFileRequest(path=str(target), content="new"))
+
+        assert outside.read_text() == "untouched"
+        assert not target.is_symlink()
+        assert target.read_text() == "new"
+
+    def test_new_file_mode_follows_the_umask(
+        self, service: WriteFileService, tmp_path: Path
+    ) -> None:
+        plain = tmp_path / "plain.txt"
+        plain.write_text("x")
+        target = tmp_path / "a.txt"
+
+        service.write_file(WriteFileRequest(path=str(target), content="new"))
+
+        assert target.stat().st_mode == plain.stat().st_mode
+
+    def test_failed_replace_leaves_no_temp_file(
+        self, service: WriteFileService, tmp_path: Path
+    ) -> None:
+        target = tmp_path / "a_directory"
+        target.mkdir()
+
+        with pytest.raises(FileValidationError):
+            service.write_file(WriteFileRequest(path=str(target), content="new"))
+
+        assert [p.name for p in tmp_path.iterdir()] == ["a_directory"]

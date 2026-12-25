@@ -52,6 +52,9 @@ N/A: none
 ## Unresolved Questions
 N/A: none
 
+## Verification (20261225)
+- Confirmed. Decision: create the file with `os.open(O_CREAT|O_EXCL, 0o666)` and a random name instead of `mkstemp`; the kernel applies the umask, so no mode restore and no `os.umask` call is needed.
+
 ## AI Implementation Instruction
 Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Do not call `os.umask` in a way that races other threads.
 
