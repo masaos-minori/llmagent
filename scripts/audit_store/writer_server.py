@@ -566,6 +566,9 @@ class AuditWriterServer:
             # A started job keeps running, so only a cancelled one is a refusal.
             logger.warning("maintenance %s timed out", request.kind)
             return proto.error_reply(self._timeout_code(job.future))
+        except mp.PartialEffectError:
+            # The job may have changed state, so it is not a refusal.
+            return proto.error_reply(proto.ERR_APPEND_UNKNOWN)
         except Exception:  # noqa: BLE001 — a store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return reply
@@ -583,6 +586,9 @@ class AuditWriterServer:
             return  # a resend of a committed event is a success, not a failure
         kind = item.request.kind if isinstance(item, _MaintenanceJob) else "append"
         detail = str(exc) if isinstance(exc, AuditStoreError) else ""
+        if isinstance(exc, mp.PartialEffectError):
+            # The fixed message plus the cause's class: no event content.
+            detail = f"{exc} ({type(exc.__cause__).__name__})"
         logger.error("audit store %s failed: %s %s", kind, type(exc).__name__, detail)
 
     def _execute(

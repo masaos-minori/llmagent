@@ -157,6 +157,14 @@ QUERY_ROW_FIELDS = frozenset(
 )
 
 
+class PartialEffectError(RuntimeError):
+    """A maintenance job failed after it may have changed state.
+
+    The Writer answers it `append_unknown` instead of `store_refused`, so an operator is
+    not told that a command with a committed or published effect was refused.
+    """
+
+
 @dataclasses.dataclass(frozen=True)
 class MaintenanceRequest:
     """One parsed maintenance request: its kind and its typed arguments."""

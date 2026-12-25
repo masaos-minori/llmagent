@@ -397,6 +397,9 @@ serves, and a finding there stops the process with the integrity exit code.
   lost or unreadable reply. Check the result before repeating the command: query the audit trail for the
   run's record, run `verify`, or look in the backup or export directory. A missing record does not prove
   that the command did not run.
+- A job that raises after it may have taken effect is also answered `append_unknown`: a purge after a
+  committed batch, an export after it created its file, and a backup after it published its generation. A job
+  that raises before any effect is answered `store_refused`.
 - The read and copy kinds on that socket are `query`, `export` and `backup`. `query` and `export` require
   `period_start` and `period_end`, `export` also names its format from the closed set, `backup` takes no
   argument because its generation identifier is the job id the Writer assigns, and every argument is a named

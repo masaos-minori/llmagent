@@ -40,7 +40,11 @@ from audit_store.events import (
     AuditEvent,
     detail_value,
 )
-from audit_store.maintenance_protocol import SCOPE_ALL, SCOPE_STREAM_PREFIX
+from audit_store.maintenance_protocol import (
+    SCOPE_ALL,
+    SCOPE_STREAM_PREFIX,
+    PartialEffectError,
+)
 
 # Source value the purge event carries; the identity fields are stamped by the append path.
 SOURCE = "retention"
@@ -284,6 +288,8 @@ def run_purge(
     `stream_id` restricts the run to one stream, which is the optional argument the maintenance
     request carries; empty means every stream with a row older than the cutoff. The batch bound
     is counted across the whole run either way, so a single-stream request cannot widen it.
+    A failure after a batch committed raises `PartialEffectError`, so the run is not
+    reported as refused.
     """
     run_started = time.time() if now is None else now
     cutoff = run_started - retention_days * 86400.0
@@ -291,32 +297,38 @@ def run_purge(
     results: list[RetentionResult] = []
     total_deleted = 0
     streams = [stream_id] if stream_id else _row_stream_ids(conn, cutoff)
-    for stream in streams:
-        if total_deleted >= batch_rows:
-            break
-        deleted, blocked = _purge_stream(
-            conn,
-            stream,
-            cutoff=cutoff,
-            covered=scope_covers(scopes, stream),
-            allowance=batch_rows - total_deleted,
-        )
-        total_deleted += deleted
-        if deleted or blocked:
-            results.append(
-                RetentionResult(
-                    stream_id=stream,
-                    deleted=deleted,
-                    blocked=blocked,
-                    batches=1,
+    try:
+        for stream in streams:
+            if total_deleted >= batch_rows:
+                break
+            deleted, blocked = _purge_stream(
+                conn,
+                stream,
+                cutoff=cutoff,
+                covered=scope_covers(scopes, stream),
+                allowance=batch_rows - total_deleted,
+            )
+            total_deleted += deleted
+            if deleted or blocked:
+                results.append(
+                    RetentionResult(
+                        stream_id=stream,
+                        deleted=deleted,
+                        blocked=blocked,
+                        batches=1,
+                    )
                 )
-            )
-            emit_purge_event(
-                append,
-                run_id=run_id,
-                stream_id=stream,
-                rows_deleted=deleted,
-                rows_blocked=blocked,
-                batches_run=len(results),
-            )
+                emit_purge_event(
+                    append,
+                    run_id=run_id,
+                    stream_id=stream,
+                    rows_deleted=deleted,
+                    rows_blocked=blocked,
+                    batches_run=len(results),
+                )
+    except Exception as exc:
+        # A result is recorded only after its batch committed.
+        if results:
+            raise PartialEffectError("purge failed after a committed batch") from exc
+        raise
     return results

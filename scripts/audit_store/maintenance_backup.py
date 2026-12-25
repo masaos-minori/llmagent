@@ -42,7 +42,11 @@ from shared.json_utils import dumps, now_iso
 from audit_store import integrity
 from audit_store.events import AuditEvent, carry_value, detail_value, maintenance_event
 from audit_store.identity import StoreIdentity
-from audit_store.maintenance_protocol import KIND_BACKUP, MaintenanceRequest
+from audit_store.maintenance_protocol import (
+    KIND_BACKUP,
+    MaintenanceRequest,
+    PartialEffectError,
+)
 from audit_store.maintenance_store import MaintenanceStore, maintenance_authorizer
 from audit_store.writer_config import WriterConfig
 
@@ -259,6 +263,7 @@ def run_backup(
     staging_dir = Path(tempfile.mkdtemp(prefix=STAGING_PREFIX))
     staged = staging_dir / f"{run_id}{GENERATION_SUFFIX}"
     copy = open_granted(staged)
+    published: Path | None = None
     try:
         maintenance.connection.backup(copy)
         verify_copy(copy, maintenance.connection, maintenance.identity)
@@ -268,6 +273,7 @@ def run_backup(
         # `shutil.move` rather than `os.rename`: the staging root and the backup root can sit on
         # different filesystems, where rename raises EXDEV. The staged file carries the mode the
         # copy connection created it with, so the mode is set again after the move.
+        published = generation
         shutil.move(str(staged), str(generation))
         Path(generation).chmod(FILE_MODE)
         write_manifest(root / f"{run_id}{MANIFEST_SUFFIX}", manifest)
@@ -275,19 +281,30 @@ def run_backup(
         result = BackupResult(
             backup_id=run_id, path=str(generation), manifest=manifest, removed=removed
         )
+    except Exception as exc:
+        if published is not None and published.exists():
+            raise PartialEffectError(
+                "backup failed after publishing its generation"
+            ) from exc
+        raise
     finally:
         copy.close()
         shutil.rmtree(staging_dir, ignore_errors=True)
-    append(
-        maintenance_event(
-            {
-                "op": detail_value(OP_BACKUP),
-                "backup_id": detail_value(run_id),
-                "rows_returned": detail_value(manifest["row_count"]),
-                "path_hash": carry_value(result.path),
-                "format": detail_value(""),
-                "truncated": detail_value(""),
-            },
+    try:
+        append(
+            maintenance_event(
+                {
+                    "op": detail_value(OP_BACKUP),
+                    "backup_id": detail_value(run_id),
+                    "rows_returned": detail_value(manifest["row_count"]),
+                    "path_hash": carry_value(result.path),
+                    "format": detail_value(""),
+                    "truncated": detail_value(""),
+                },
+            )
         )
-    )
+    except Exception as exc:
+        raise PartialEffectError(
+            "backup failed after publishing its generation"
+        ) from exc
     return result

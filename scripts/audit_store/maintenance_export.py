@@ -38,7 +38,7 @@ from shared.json_utils import dumps
 
 from audit_store import maintenance_query
 from audit_store.events import AuditEvent, detail_value, maintenance_event
-from audit_store.maintenance_protocol import MaintenanceRequest
+from audit_store.maintenance_protocol import MaintenanceRequest, PartialEffectError
 from audit_store.writer_config import WriterConfig
 
 OP_EXPORT = "export"
@@ -191,10 +191,16 @@ def run_export(
         truncated=len(rows) == cap,
     )
     ensure_export_root(config.export_dir)
-    write_export_file(path, fmt, rows)
-    append(
-        maintenance_event(
-            manifest,
+    try:
+        write_export_file(path, fmt, rows)
+        append(
+            maintenance_event(
+                manifest,
+            )
         )
-    )
+    except Exception as exc:
+        # The name is this run's own, so an existing file is what this run wrote.
+        if path.exists():
+            raise PartialEffectError("export failed after writing its file") from exc
+        raise
     return result
