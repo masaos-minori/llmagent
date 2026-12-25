@@ -5,9 +5,7 @@
 # themselves remain solely in ADR-004 (Decision Group 3). config/agent.toml
 # `required` values are validated against this registry at startup (ADR-004 item 13).
 # Every entry is classified required by the repository owner instruction recorded in
-# ADR-004 Group 7. One question stays open as a Known Issue in
-# docs/00_governance/governance_03_issue-and-uncertainty-management.md: where this
-# registry's authority is documented (MCP-004).
+# ADR-004 Group 7.
 version: 1
 entries:
   - component_id: cicd

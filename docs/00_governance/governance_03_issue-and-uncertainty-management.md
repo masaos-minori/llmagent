@@ -91,26 +91,6 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly ([Maint
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
-#### MCP-004
-
-- **ID:** MCP-004
-- **Title:** component-mandatoriness registry authority/placement reconciliation has no ledger entry
-- **Status**: open
-- **Severity:** Low
-- **Area:** MCP
-- **Type:** design-gap
-- **Source:** the former header note in `registry/component_mandatoriness.yaml` ("Authority/placement reconciliation pending adrauth001 (U-1)")
-- **Owner:** Repository owner
-- **First Found:** adrchk020 mandatoriness registry posture re-verification
-- **Target:** `docs/00_governance/governance_01_documentation-policy.md`
-- **Related:** `config/documentation_canonical_sources.toml`
-- **Summary:** The registry is registered under claim type `security-policy` in `config/documentation_canonical_sources.toml`, while the governance_01 `security-policy` row names only Accepted security ADRs as its canonical source kind; the choice of how to reconcile them has no recorded decision.
-- **Current Description:** the registry home is fixed by ADR-004 item 13 and `config/documentation_canonical_sources.toml` registers `registry/component_mandatoriness.yaml` as the source for `mcp.component-mandatoriness`.
-- **Observed Implementation:** the governance_01 `### Resolution Matrix` is a table by claim type with no owner column and no per-decision-target rows, so no owner list exists to approve; `tools/check_canonical_source_registry.py` accepts the current registration.
-- **Impact:** the registry's authority is described differently by the canonical-source registry and the policy matrix; no checker or runtime behavior depends on the difference.
-- **Recommended Action:** the maintainer chooses between naming the registry in the governance_01 `security-policy` canonical source kind and changing the registry's `claim_type` in `config/documentation_canonical_sources.toml`; recorded pending that decision, no approval is written here.
-- **Resolution Target:** the chosen reconciliation recorded in `governance_01_documentation-policy.md` or `config/documentation_canonical_sources.toml`
-
 #### SHARED-003
 
 - **ID:** SHARED-003

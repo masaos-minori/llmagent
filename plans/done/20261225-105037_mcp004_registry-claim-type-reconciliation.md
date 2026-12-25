@@ -112,9 +112,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the registration | Pending | — | — | |
-| 2 | Close the Known Issue | Pending | — | — | |
-| 3 | Deployment and verification | Pending | — | — | |
+| 1 | Change the registration | Completed | — | — |  |
+| 2 | Close the Known Issue | Completed | — | — |  |
+| 3 | Deployment and verification | Completed | — | — | Validation run (checkers, loader test, gates pass). Deploy of config/ and registry/ not run: handed off to the user (skills/deploy). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
