@@ -17,9 +17,6 @@ import pytest
 from agent.memory.enums import EventType, RelationType, ResolutionState
 from db.schema_sql import build_session_schema_sql
 from db.session_consistency import (
-    _EVENT_TYPE_VALUES,
-    _RELATION_TYPE_VALUES,
-    _RESOLUTION_STATE_VALUES,
     check_session_consistency,
     is_consistent,
 )
@@ -471,15 +468,10 @@ class TestEpisodicVocabularyPins:
         assert check is not None, f"CHECK on {table}.{column} not found"
         return {part.strip().strip("'") for part in check.group(1).split(",")}
 
-    def test_db_tuples_equal_the_shared_contract_home(self) -> None:
-        assert _EVENT_TYPE_VALUES == EVENT_TYPE_VALUES
-        assert _RESOLUTION_STATE_VALUES == RESOLUTION_STATE_VALUES
-        assert _RELATION_TYPE_VALUES == RELATION_TYPE_VALUES
-
-    def test_db_tuples_equal_the_enum_member_values(self) -> None:
-        assert _EVENT_TYPE_VALUES == tuple(EventType)
-        assert _RESOLUTION_STATE_VALUES == tuple(ResolutionState)
-        assert _RELATION_TYPE_VALUES == tuple(RelationType)
+    def test_shared_tuples_equal_the_enum_member_values(self) -> None:
+        assert EVENT_TYPE_VALUES == tuple(EventType)
+        assert RESOLUTION_STATE_VALUES == tuple(ResolutionState)
+        assert RELATION_TYPE_VALUES == tuple(RelationType)
 
     def test_ddl_check_sets_equal_the_shared_tuples(self) -> None:
         assert self._ddl_check_set("episodic_events", "event_type") == set(

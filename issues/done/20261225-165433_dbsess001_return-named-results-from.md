@@ -62,3 +62,6 @@ Keep each group's `_probe` guard separate.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165433
 - **Related target files**: scripts/db/session_consistency.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: 8- and 6-integer tuples, three aliases read only by `tests/db/test_session_consistency.py`, fixed placeholder counts. The generated placeholders give the same SQL text today.

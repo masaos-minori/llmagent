@@ -14,6 +14,7 @@ import math
 import sqlite3
 import struct
 from collections.abc import Callable
+from dataclasses import asdict, dataclass
 
 from shared.episodic_values import (
     EVENT_TYPE_VALUES,
@@ -32,9 +33,6 @@ from db.schema_sql import canonical_ddl
 #: `tests/db/test_session_consistency.py`. The canonical DDL CHECK constraints, composed
 #: from the same shared values, stay the SSOT for the canonical shape. The importance
 #: bounds are numeric mirrors that remain local definitions in this module.
-_EVENT_TYPE_VALUES = EVENT_TYPE_VALUES
-_RESOLUTION_STATE_VALUES = RESOLUTION_STATE_VALUES
-_RELATION_TYPE_VALUES = RELATION_TYPE_VALUES
 _IMPORTANCE_MIN = 0.0
 _IMPORTANCE_MAX = 1.0
 
@@ -53,6 +51,37 @@ _CANONICAL_FINDING_FIELDS: tuple[str, ...] = (
     "embedding_dimension_mismatch_count",
     "non_finite_embedding_count",
 )
+
+
+@dataclass(frozen=True)
+class _CanonicalRelations:
+    """Canonical row counts and orphans; field names are the report's."""
+
+    canonical_events: int = 0
+    canonical_fts: int = 0
+    canonical_vec: int = 0
+    canonical_relations: int = 0
+    canonical_fts_gap: int = 0
+    canonical_fts_orphan_count: int = 0
+    canonical_vec_orphan_count: int = 0
+    canonical_relation_orphan_count: int = 0
+
+
+@dataclass(frozen=True)
+class _CanonicalValues:
+    """Canonical value violations; field names are the report's."""
+
+    invalid_event_type_count: int = 0
+    invalid_resolution_state_count: int = 0
+    invalid_relation_type_count: int = 0
+    importance_out_of_range_count: int = 0
+    embedding_dimension_mismatch_count: int = 0
+    non_finite_embedding_count: int = 0
+
+
+def _placeholders(values: tuple[str, ...]) -> str:
+    """One `?` per value, for an `IN (...)` list."""
+    return ",".join("?" * len(values))
 
 
 def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int]:
@@ -81,8 +110,8 @@ def _collect_referential_validity(
 
 def _check_canonical_relations(
     db: SQLiteHelper, *, vector_enabled: bool = True
-) -> tuple[int, int, int, int, int, int, int, int]:
-    """Return (events, fts, vec, relations, fts_gap, fts_orphan, vec_orphan, relation_orphan).
+) -> _CanonicalRelations:
+    """Return the canonical row counts and orphan counts.
 
     Canonical entries are counted beside the referential group. Orphans are
     index or relation rows that do not resolve to a canonical event.
@@ -111,35 +140,33 @@ def _check_canonical_relations(
         "SELECT COUNT(*) FROM episodic_relations WHERE source_event_id NOT IN (SELECT event_id FROM episodic_events) OR target_event_id NOT IN (SELECT event_id FROM episodic_events)"
     ).fetchone()[0]
 
-    return (
-        events,
-        fts,
-        vec,
-        relations,
-        max(0, events - fts),
-        fts_orphan,
-        vec_orphan,
-        relation_orphan,
+    return _CanonicalRelations(
+        canonical_events=events,
+        canonical_fts=fts,
+        canonical_vec=vec,
+        canonical_relations=relations,
+        canonical_fts_gap=max(0, events - fts),
+        canonical_fts_orphan_count=fts_orphan,
+        canonical_vec_orphan_count=vec_orphan,
+        canonical_relation_orphan_count=relation_orphan,
     )
 
 
 def _check_canonical_values(
     db: SQLiteHelper, *, vector_enabled: bool = True
-) -> tuple[int, int, int, int, int, int]:
-    """Return (invalid_event_type, invalid_resolution_state, invalid_relation_type,
-    importance_out_of_range, dimension_mismatch, non_finite_embedding) counts.
-    """
+) -> _CanonicalValues:
+    """Return the canonical value violation counts."""
     invalid_event_type = db.execute(
-        "SELECT COUNT(*) FROM episodic_events WHERE event_type NOT IN (?,?,?,?,?,?)",
-        _EVENT_TYPE_VALUES,
+        f"SELECT COUNT(*) FROM episodic_events WHERE event_type NOT IN ({_placeholders(EVENT_TYPE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
+        EVENT_TYPE_VALUES,
     ).fetchone()[0]
     invalid_resolution_state = db.execute(
-        "SELECT COUNT(*) FROM episodic_events WHERE resolution_state NOT IN (?,?,?)",
-        _RESOLUTION_STATE_VALUES,
+        f"SELECT COUNT(*) FROM episodic_events WHERE resolution_state NOT IN ({_placeholders(RESOLUTION_STATE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
+        RESOLUTION_STATE_VALUES,
     ).fetchone()[0]
     invalid_relation_type = db.execute(
-        "SELECT COUNT(*) FROM episodic_relations WHERE relation_type NOT IN (?,?,?)",
-        _RELATION_TYPE_VALUES,
+        f"SELECT COUNT(*) FROM episodic_relations WHERE relation_type NOT IN ({_placeholders(RELATION_TYPE_VALUES)})",  # nosec B608 — only "?" placeholders are interpolated
+        RELATION_TYPE_VALUES,
     ).fetchone()[0]
     importance_out_of_range = db.execute(
         "SELECT COUNT(*) FROM episodic_events WHERE importance < ? OR importance > ?",
@@ -168,13 +195,13 @@ def _check_canonical_values(
         ):
             non_finite_embedding += 1
 
-    return (
-        invalid_event_type,
-        invalid_resolution_state,
-        invalid_relation_type,
-        importance_out_of_range,
-        dimension_mismatch,
-        non_finite_embedding,
+    return _CanonicalValues(
+        invalid_event_type_count=invalid_event_type,
+        invalid_resolution_state_count=invalid_resolution_state,
+        invalid_relation_type_count=invalid_relation_type,
+        importance_out_of_range_count=importance_out_of_range,
+        embedding_dimension_mismatch_count=dimension_mismatch,
+        non_finite_embedding_count=non_finite_embedding,
     )
 
 
@@ -277,34 +304,18 @@ def check_session_consistency(
 
     # Canonical relation integrity (added group; the groups above are unchanged).
     # Canonical group defaults (amem003 REQ-011): counts only, no row content.
-    (
-        canonical_events,
-        canonical_fts,
-        canonical_vec,
-        canonical_relations,
-        canonical_fts_gap,
-        canonical_fts_orphan_count,
-        canonical_vec_orphan_count,
-        canonical_relation_orphan_count,
-    ) = _probe(
+    relations = _probe(
         "Canonical relation check",
         diagnostic_errors,
-        (0, 0, 0, 0, 0, 0, 0, 0),
+        _CanonicalRelations(),
         lambda: _check_canonical_relations(db, vector_enabled=vector_enabled),
     )
 
     # Canonical value validation (added group)
-    (
-        invalid_event_type_count,
-        invalid_resolution_state_count,
-        invalid_relation_type_count,
-        importance_out_of_range_count,
-        embedding_dimension_mismatch_count,
-        non_finite_embedding_count,
-    ) = _probe(
+    values = _probe(
         "Canonical value check",
         diagnostic_errors,
-        (0, 0, 0, 0, 0, 0),
+        _CanonicalValues(),
         lambda: _check_canonical_values(db, vector_enabled=vector_enabled),
     )
 
@@ -316,20 +327,8 @@ def check_session_consistency(
         read_smoke_test_ok=read_smoke_test_ok,
         affected_orphaned_message_ids=affected_orphaned_message_ids,
         diagnostic_errors=tuple(diagnostic_errors) if diagnostic_errors else None,
-        canonical_events=canonical_events,
-        canonical_fts=canonical_fts,
-        canonical_vec=canonical_vec,
-        canonical_relations=canonical_relations,
-        canonical_fts_gap=canonical_fts_gap,
-        canonical_fts_orphan_count=canonical_fts_orphan_count,
-        canonical_vec_orphan_count=canonical_vec_orphan_count,
-        canonical_relation_orphan_count=canonical_relation_orphan_count,
-        invalid_event_type_count=invalid_event_type_count,
-        invalid_resolution_state_count=invalid_resolution_state_count,
-        invalid_relation_type_count=invalid_relation_type_count,
-        importance_out_of_range_count=importance_out_of_range_count,
-        embedding_dimension_mismatch_count=embedding_dimension_mismatch_count,
-        non_finite_embedding_count=non_finite_embedding_count,
+        **asdict(relations),
+        **asdict(values),
     )
     return report
 
