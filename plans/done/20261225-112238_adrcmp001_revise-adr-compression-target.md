@@ -26,6 +26,17 @@ Verification update (issue-to-plan Step 2, adversarial check on 20261225):
 - The checker limits that remain valid for any method: `tools/check_adr_preservation.py` reports ERROR for a change in `## Approval`, `## Known Deviations`, an Invariant text, Related ADRs and Implementation References items, and any added or removed `path.py::test` citation; the `## Decision` section is WARNING only (a sentence-level mapping is required). `tools/check_adr_invariant_matrix.py` states that the ADR body Verification section is the canonical evidence record and the index matrix mirrors it, which conflicts with the new prompt's work 05 (turn ADR test lists into references to the matrix).
 - Per-store capacity policy, owner, role, and backup-rotation detail already exist in `docs/41_db/db_08_active_databases.md` and `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`; the `Fail-Fast` rows and the WAL-before-backup rule of the ADR-008 matrix have no counterpart there (checked with `rg` on `docs/41_db/`).
 
+Verification update (plan-to-implementation-procedure Step 3a, 20261225): Step 1 was already done by commit `698e741e6` (`docs(adr): point the ADR-008 Capacity monitoring row to db_08`, 20261225 11:42); the later commit `26b0e1d65` (Implementation Notes referenced to db_01 and db_08) is outside this Plan's scope. No implementation procedure is needed. Measurement (REQ-003, AC-4; `git show <rev>:<file> | wc -c`):
+
+| Point | Bytes | Change |
+|---|---|---|
+| Before Phase 1 (`47b603145~1`) | 46343 | baseline |
+| After Phase 1 (`47b603145`) | 45846 | -497 (-1.1%) |
+| After this pilot (`698e741e6`) | 45766 | -80 (-0.2% of 45846) |
+| HEAD (includes `26b0e1d65`) | 45734 | -609 in total (-1.3%) |
+
+`check_adr_preservation.py --base 6165de1b1` reports no ERROR and one WARNING (`Decision` text changed, the expected sentence-level mapping notice). Every `(ADR-008 DD-26)` token of the row is kept (AC-2). The AC-3 checkers pass: structure, reference, invariant matrix, authority, `generate_adr_authority --check`, known-deviation sync, docs quality, `check_docs_content_policy --strict`, docs structure. Conclusion for the owner decision (REQ-001): duplication removal yields about 0.2% per row-level pilot, so the 30-40% target is not reachable by it; recommendation is to stop Phase 2 as duplication removal and not to relax a checker (Option C), and to treat Option B only as the new prompt's migration of class-B content to `docs/41_db/`, `docs/23_agent/`, and the EventBus documents, as a separate Plan whose size is measured per ADR. The choice among B, C, or stop remains the owner's (AC-1); this Plan performs no Phase 2 work. (Explicit in code)
+
 ## Problem
 The 30-40% target cannot be met by duplication removal alone under the current rules, and the new migration method is untested and partly blocked by the Verification and Approval protections. Most of an ADR's bytes sit in sections that the checkers and `governance_01` (an ADR cleanup does not delete Approval text) protect, so the achievable reduction is only the literal duplication left between them, which was a few percent at most in the pilot. Running Phase 2 against an unreachable target would either produce a similar small gain or push implementers to weaken protected content.
 
@@ -114,8 +125,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pilot edit of the `Capacity monitoring` row (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Pending | — | — | |
-| 2 | Measure, verify, and ask the owner (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Pending | — | — | |
+| 1 | Pilot edit of the `Capacity monitoring` row (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Completed | 2026-12-25 | 2026-12-25 | Done by 698e741e6 |
+| 2 | Measure, verify, and ask the owner (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Completed | 2026-12-25 | 2026-12-25 | Measured: -80 B (0.2%) for the pilot, no ERROR; owner choice B/C/stop pending, reported |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

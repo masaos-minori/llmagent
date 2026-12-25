@@ -12,6 +12,8 @@ Low
 ## Background
 Found while reconciling `docs/00_governance/` (a documentation compression and consistency review). The governance documents were renamed from the `00_governance_NN_*` form to `governance_NN_*`; the schema description kept the old name. `plans/done/20261224-122632_govdoc001_class-value-set-divergence.md` already aligned the `class` enum of this schema with `governance_01` but did not touch the description text. Evidence: `rg -n "00_governance_0" schemas/` reports exactly one hit, `schemas/doc_front_matter.json:55`; `ls docs/00_governance/governance_01_documentation-policy.md` succeeds. (Explicit in code)
 
+Verification update (plan-to-implementation-procedure Step 3a, 20261225): the edit was already made by commit `9a7caa3e3` (`fix(schemas): correct the policy file name in the class description`, 20261225 11:41), one changed line in `schemas/doc_front_matter.json`. `rg -n "00_governance_0" schemas/` reports no hit, the JSON is valid, `check_docs_structure.py --schema` reports `All checks passed`, and the two consumer test modules report 88 passed. No implementation procedure is needed; REQ-001 and REQ-002 hold. The deploy hand-off (Step 2, second item) stays the owner's decision and is not performed. (Explicit in code)
+
 ## Problem
 A reader or tool consumer of the schema is pointed at a nonexistent file when looking up the six document classes. No checker or test reads this description string (`rg -n "Document class" tools tests` reports no hit on it), so the error is invisible to every gate.
 
@@ -91,8 +93,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the `class` description (`schemas/doc_front_matter.json`) | Pending | — | — | |
-| 2 | Verify and hand off deployment (`schemas/doc_front_matter.json`) | Pending | — | — | |
+| 1 | Edit the `class` description (`schemas/doc_front_matter.json`) | Completed | 2026-12-25 | 2026-12-25 | Done by 9a7caa3e3 |
+| 2 | Verify and hand off deployment (`schemas/doc_front_matter.json`) | Completed | 2026-12-25 | 2026-12-25 | Verified (88 passed, schema check passed); deploy not performed, owner decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

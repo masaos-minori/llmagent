@@ -14,6 +14,8 @@ Medium
 - The rule is in the docstring of `tools/check_test_taxonomy.py`: in `tests/agent` and `tests/shared` a module is `contract` (assertions traceable to a requirement source, with that citation in the module source) or `characterization`, decided by `pytestmark`; otherwise it must be in `tools/test_taxonomy_baseline.txt`.
 - `uv run python tools/check_test_taxonomy.py` on `master` reports 3 `unclassified-module` findings, one per module (checked in Step 2).
 - The gap surfaced during post-sync validation of the `auditrec001` push. It is not caused by that change: the checker reports no finding for `tests/agent/test_lifecycle_audit_best_effort.py`.
+- Verification update (plan-to-implementation-procedure Step 3a, 20261225): the goal was already met by commit `07bd115ea` (`test(agent): classify the context assembly tests as contract tests`, 20261225 09:50), made before this Plan was filed at 09:13 was acted on. All three modules now carry `pytestmark = pytest.mark.contract` and a `Source:` line with the ADR-021 path; `tests/agent/test_reduction_state.py` gained `import pytest`. `uv run python tools/check_test_taxonomy.py` reports `no findings`, `tools/test_taxonomy_baseline.txt` has no entry for the three modules, and the three modules report 35 passed (`-n 0`). No implementation procedure is needed; REQ-001 to REQ-004 hold. (Explicit in code)
+- UNK-02 residual: `07bd115ea` classified `tests/agent/test_context_payload.py` as one module-level `contract`, so `test_an_unreachable_tokenizer_leaves_the_payload_unreduced` (run-time fallback; ADR-021 states only a startup abort, line 215) is covered by a marker that its source does not support. `tools/check_test_taxonomy.py` documents the module as the classification unit, so the committed form is the checker-compliant one; per-test markers are not adopted. Recommendation: keep as is; revisit only if the owner wants the fallback pinned in ADR-021 (separate issue).
 - The `ctxasm001` plan does not mention `taxonomy`, `characterization`, or `pytestmark` (`grep -n -i`), so classification was never planned there.
 
 ## Problem
@@ -119,10 +121,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Classify `tests/agent/test_context_assembly.py` as `contract` with the ADR-021 citation | Pending | — | — | |
-| 2 | Classify `tests/agent/test_context_payload.py` (contract, or per-test markers if mixed) with the ADR-021 citation | Pending | — | — | |
-| 3 | Classify `tests/agent/test_reduction_state.py` as `contract` with the ADR-021 citation | Pending | — | — | |
-| 4 | Verify the test count, the taxonomy checker, ruff, and the validation gates | Pending | — | — | |
+| 1 | Classify `tests/agent/test_context_assembly.py` as `contract` with the ADR-021 citation | Completed | 2026-12-25 | 2026-12-25 | Done by 07bd115ea |
+| 2 | Classify `tests/agent/test_context_payload.py` (contract, or per-test markers if mixed) with the ADR-021 citation | Completed | 2026-12-25 | 2026-12-25 | Done by 07bd115ea; module-level contract kept (UNK-02 residual in Background) |
+| 3 | Classify `tests/agent/test_reduction_state.py` as `contract` with the ADR-021 citation | Completed | 2026-12-25 | 2026-12-25 | Done by 07bd115ea |
+| 4 | Verify the test count, the taxonomy checker, ruff, and the validation gates | Completed | 2026-12-25 | 2026-12-25 | 35 passed; check_test_taxonomy no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
