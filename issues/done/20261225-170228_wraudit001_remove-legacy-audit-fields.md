@@ -64,3 +64,7 @@ Delete only the two symbols and the prose about them.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170228
 - **Related target files**: `scripts/shared/write_outcome.py`, `scripts/audit_store/events.py` (normalization-map docstring line), `tests/shared/test_write_outcome.py`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: only `tests/shared/test_write_outcome.py`, one docstring line in `audit_store/events.py` and one citation in the audit document name them.
+- The builder's payload exclusion is not the active control: `validate_event()` enforces `DETAILS_ALLOW_LIST` and the closed vocabularies in `scripts/audit_store/events.py`. Nothing enforced is removed.

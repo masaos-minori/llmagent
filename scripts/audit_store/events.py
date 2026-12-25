@@ -13,7 +13,6 @@ migrate in plan 003, no legacy shape survives here):
 - ``mcp_request_id`` -> ``request_id``
 - ``task_linkage`` -> ``task_id``; ``turn_id`` stays the turn identifier
   (``task_id`` currently holds a turn ID in ``scripts/agent/audit_event_emitter.py``)
-- ``build_write_audit_fields`` keys are absorbed into the contract fields
 
 The values of ``event_type``, ``outcome``, and ``error_code`` are the frozen union
 of the live values enumerated from the emitters and the contract's own values,
