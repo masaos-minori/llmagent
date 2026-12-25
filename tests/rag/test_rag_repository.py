@@ -1029,9 +1029,10 @@ class TestSudachiResolverWiring:
         from pathlib import Path
 
         import rag.repository as repo_mod
+        import rag.sudachi_tokenizer as st_mod
 
         sentinel = Path("/tmp/sentinel-sudachi.dic")
-        monkeypatch.setattr(repo_mod, "resolve_sudachi_dict_path", lambda: sentinel)
+        monkeypatch.setattr(st_mod, "resolve_sudachi_dict_path", lambda: sentinel)
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)
 
@@ -1048,7 +1049,6 @@ class TestSudachiResolverWiring:
         import rag.repository as repo_mod
 
         monkeypatch.delenv("LLMAGENT_SUDACHI_DICT", raising=False)
-        monkeypatch.delattr(repo_mod, "__compiled__", raising=False)
 
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)

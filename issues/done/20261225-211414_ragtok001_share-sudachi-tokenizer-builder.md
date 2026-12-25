@@ -63,3 +63,7 @@ Behaviour-preserving only.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/rag/repository.py`, `scripts/rag/ingestion/chunk_japanese.py`, a new module under `scripts/rag/`, `tests/rag`
+
+## Verification (2026-12-25)
+- Confirmed: the duplicated builder, `object` typing with `type: ignore`, and identical log branches.
+- `chunk_japanese` imports sudachipy at module level, so the shared module must import it lazily.

@@ -10,17 +10,14 @@ _merge_ja_sentence_pairs. Mixed into ChunkSplitter via multiple inheritance.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable
-from typing import Protocol, cast
+from collections.abc import Callable
 
 from shared.logger import Logger
-from shared.runtime_paths import resolve_sudachi_dict_path
-from sudachipy import dictionary as sudachi_dict
-from sudachipy import tokenizer as sudachi_tok
 
 from rag.exceptions import TokenizationError
 from rag.ingestion.chunk_utils import _split_overlong, accumulate_items, start_next_buf
 from rag.models_data import ChunkSettings
+from rag.sudachi_tokenizer import Tokenizer, split_mode_c
 from rag.utils import normalize_unicode
 
 logger = Logger(__name__, "/opt/llm/logs/chunk.log")
@@ -60,44 +57,9 @@ def _keep_short_pair(result: list[_Pair], buf: _Pair, item: _Pair) -> _Pair:
     return (item[0], norm_str)
 
 
-class _Token(Protocol):
-    """A Sudachi morpheme as seen by the Japanese chunker.
-
-    Captures exactly the two operations ``_normalize_ja_sentence`` uses so no
-    third-party Sudachi type leaks into the typed path (ragcrv006, REQ-006).
-    """
-
-    def part_of_speech(self) -> list[str]: ...
-    def normalized_form(self) -> str: ...
-
-
-class Tokenizer(Protocol):
-    """Sudachi-compatible tokenizer adapter behind a local Protocol.
-
-    The real Sudachi tokenizer is stored on ``ChunkSplitter`` as ``self._tokenizer``
-    and typed against this Protocol so the tokenization path carries no ``Any``
-    (ragcrv006, REQ-006). ``mode`` is the ``SplitMode`` forwarded to ``tokenize``;
-    the only permitted value is ``_SPLIT_MODE_C`` (chunkrev011, REQ-003).
-    """
-
-    def tokenize(self, text: str, mode: object) -> Iterable[_Token]: ...
-
-
-# SplitMode.C: longest compound unit; optimal for NLP downstream tasks. Kept at
-# the consumer so the adapter stays a single ``self._tokenizer`` field.
-_SPLIT_MODE_C = sudachi_tok.Tokenizer.SplitMode.C
-
-
-def build_sudachi_tokenizer() -> Tokenizer:
-    """Build the Sudachi tokenizer: resolve the dictionary path and create it.
-
-    The single chunk-side construction seam (chunkrev011, REQ-001). The resolver's
-    value is forwarded verbatim, and a dictionary failure raises here exactly as
-    the inline build in ``ChunkSplitter.__init__`` did.
-    """
-    return cast(
-        Tokenizer, sudachi_dict.Dictionary(dict=resolve_sudachi_dict_path()).create()
-    )
+# SplitMode.C: longest compound unit. Kept at the consumer so the adapter stays a
+# single ``self._tokenizer`` field.
+_SPLIT_MODE_C = split_mode_c()
 
 
 class ChunkJapaneseMixin:

@@ -32,7 +32,7 @@ related:
 ### 8.1 Module Overview
 
 `chunk_japanese.py` — `ChunkJapaneseMixin`: Morphological analysis-based chunking for Japanese text using Sudachi SplitMode.C. Includes NFKC normalization, sentence boundary splitting, and buffer-based accumulation with overlap. Mixed into `ChunkSplitter` via multiple inheritance.
-The Sudachi tokenizer is built once through `build_sudachi_tokenizer()`, the single chunk-side construction seam, so tests can substitute a tokenizer without patching Sudachi internals.
+The Sudachi tokenizer is built once through `build_sudachi_tokenizer()` in `scripts/rag/sudachi_tokenizer.py`, the construction seam shared with FTS query building, so tests can substitute a tokenizer without patching Sudachi internals.
 
 ---
 

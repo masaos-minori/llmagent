@@ -7,13 +7,13 @@ import time
 from typing import Any
 
 from db.helper import SQLiteHelper
-from shared.runtime_paths import resolve_sudachi_dict_path
 from shared.types import (
     MergedHit,
     RagHit,
     RawHit,
 )
 
+from rag.sudachi_tokenizer import Tokenizer, build_sudachi_tokenizer, split_mode_c
 from rag.utils import floats_to_blob
 
 logger = logging.getLogger(__name__)
@@ -32,30 +32,23 @@ class _SudachiTokenizer:
 
     def __init__(self) -> None:
         """Initialize with uninitialized tokenizer state."""
-        self._tkn: object = None
+        self._tkn: Tokenizer | None = None
         self._mode: object = None
 
-    def _ensure_loaded(self) -> None:
-        """Lazily initialize the Sudachi tokenizer on first use."""
+    def _ensure_loaded(self) -> Tokenizer:
+        """Lazily initialize the Sudachi tokenizer on first use and return it."""
         if self._tkn is None:
-            from sudachipy import (
-                dictionary as _sd_dict,
-            )
-            from sudachipy import (
-                tokenizer as _sd_tok,
-            )
-
-            d = _sd_dict.Dictionary(dict=resolve_sudachi_dict_path())
-            self._tkn = d.create()
-            self._mode = _sd_tok.Tokenizer.SplitMode.C
+            self._tkn = build_sudachi_tokenizer()
+            self._mode = split_mode_c()
+        return self._tkn
 
     def tokenize_pos_filter(self, text: str, keep_pos: frozenset[str]) -> list[str]:
         """Return normalized_form() for tokens whose part_of_speech()[0] is in keep_pos."""
-        self._ensure_loaded()
+        tkn = self._ensure_loaded()
         try:
             return [
                 m.normalized_form()
-                for m in self._tkn.tokenize(text, self._mode)  # type: ignore[attr-defined]  # — self._tkn is typed object; sudachipy is loaded lazily
+                for m in tkn.tokenize(text, self._mode)
                 if m.part_of_speech()[0] in keep_pos and m.normalized_form().strip()
             ]
         except RuntimeError as e:
@@ -94,18 +87,12 @@ def _build_fts_query(text: str) -> str:
     used_token_count = len(sanitized)
     truncated = original_token_count > _MAX_FTS_TOKENS
 
-    if truncated:
-        logger.info(
-            "FTS query construction: original=%d, used=%d, truncated=True",
-            original_token_count,
-            used_token_count,
-        )
-    else:
-        logger.info(
-            "FTS query construction: original=%d, used=%d, truncated=False",
-            original_token_count,
-            used_token_count,
-        )
+    logger.info(
+        "FTS query construction: original=%d, used=%d, truncated=%s",
+        original_token_count,
+        used_token_count,
+        truncated,
+    )
 
     if not sanitized:
         return ""

@@ -1259,10 +1259,10 @@ class TestSudachiResolverWiring:
         from pathlib import Path
         from unittest.mock import MagicMock
 
-        import rag.ingestion.chunk_japanese as cj_mod
+        import rag.sudachi_tokenizer as st_mod
 
         sentinel = Path("/tmp/sentinel-sudachi.dic")
-        monkeypatch.setattr(cj_mod, "resolve_sudachi_dict_path", lambda: sentinel)
+        monkeypatch.setattr(st_mod, "resolve_sudachi_dict_path", lambda: sentinel)
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)
 
@@ -1286,10 +1286,7 @@ class TestSudachiResolverWiring:
         """With LLMAGENT_SUDACHI_DICT unset and uncompiled, Dictionary gets "core"."""
         from unittest.mock import MagicMock
 
-        import rag.ingestion.chunk_japanese as cj_mod
-
         monkeypatch.delenv("LLMAGENT_SUDACHI_DICT", raising=False)
-        monkeypatch.delattr(cj_mod, "__compiled__", raising=False)
 
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)
@@ -1317,8 +1314,9 @@ class TestSudachiTokenizerSeam:
     def test_factory_output_exposes_protocol_shape(self) -> None:
         """The factory's tokenizer tokenizes a Japanese sentence with _SPLIT_MODE_C."""
         import rag.ingestion.chunk_japanese as cj_mod
+        from rag.sudachi_tokenizer import build_sudachi_tokenizer
 
-        tokenizer = cj_mod.build_sudachi_tokenizer()
+        tokenizer = build_sudachi_tokenizer()
         tokens = list(
             tokenizer.tokenize("私は猫を飼っています。", cj_mod._SPLIT_MODE_C)
         )

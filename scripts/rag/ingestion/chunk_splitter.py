@@ -31,8 +31,6 @@ from rag.exceptions import ChunkFormatError, PipelineValidationError
 from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import (
     ChunkJapaneseMixin,
-    Tokenizer,
-    build_sudachi_tokenizer,
 )
 from rag.ingestion.chunk_utils import merge_text_items
 from rag.ingestion.pipeline_utils import (
@@ -56,6 +54,7 @@ from rag.ingestion.pipeline_utils import (
     write_pointer,
 )
 from rag.models_data import ChunkDocument, ChunkSettings, CrawlDocument
+from rag.sudachi_tokenizer import Tokenizer, build_sudachi_tokenizer
 from rag.utils import normalize_unicode
 
 
