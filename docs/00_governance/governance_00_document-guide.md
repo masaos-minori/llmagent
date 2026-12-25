@@ -22,23 +22,13 @@ These documents describe the documentation policies, metadata conventions, issue
 
 ## Reading Order
 
-| Category | File |
+| File | Use for |
 |---|---|
-| Documentation Policy | `governance_01_documentation-policy.md` |
-| Documentation Metadata | `governance_02_documentation-metadata.md` |
-| Issue and Uncertainty Management | `governance_03_issue-and-uncertainty-management.md` |
-| Documentation Checks | `governance_04_documentation-checks.md` |
-| Change Impact and Dependency Graphs | `governance_05_change-impact-and-dependency-graphs.md` |
-
-## AI Query Routing
-
-| Question | Rule |
-|---|---|
-| Documentation policy & rules | `governance_01` |
-| Metadata definitions & naming conventions | `governance_02` |
-| Known issues, inconsistencies, uncertainties | `governance_03` |
-| Quality checks & validation procedures | `governance_04` |
-| Change impact, RACI model, dependency graphs | `governance_05` |
+| `governance_01_documentation-policy.md` | Documentation policy and rules: classification, canonical source precedence, conflict resolution, ADR conventions, merge conditions |
+| `governance_02_documentation-metadata.md` | Metadata definitions, glossary, link rules, naming conventions |
+| `governance_03_issue-and-uncertainty-management.md` | Known issues, inconsistencies, uncertainties, approval ledger |
+| `governance_04_documentation-checks.md` | Quality checks and validation procedures |
+| `governance_05_change-impact-and-dependency-graphs.md` | Change impact, RACI model, dependency graphs |
 
 ## Canonical Sources
 

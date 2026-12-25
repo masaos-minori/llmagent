@@ -19,10 +19,11 @@ This document defines how a change maps to the documents it affects, the approva
 When a change occurs, the following documents must be updated based on the change type:
 
 - **Architecture change** — Update the Accepted ADR for the decision (see ADR Change Protocol) and the Reference documents in the affected area, update Guide documents for cross-area impacts, update Operations documents if operational behavior changes
-- **Configuration change** — Update Reference documents for the affected configuration, update the affected area's Reference documents if behavior changes, update Guide documents if cross-area impacts exist
+- **Configuration change** (including an API contract or interface change) — Update Reference documents for the affected configuration and, if behavior changes, the affected area's Reference documents; update Guide documents if cross-area impacts exist
 - **Command change** — Update Command Reference documents, update Guide documents for affected areas, update Known Issues if a documented command is removed or renamed
 - **Behavioral change** — Update the Reference documents describing the behavior, update Operations documents if observable behavior changes, update Known Issues if discrepancies are found
 - **Documentation-only change** — Update only the affected documents without triggering broader reviews
+- **Deployment and governance-policy changes** — No type-specific list exists; apply the Change Impact Rule below (steps 2 to 5)
 
 ## Change Impact Rule
 
@@ -57,7 +58,7 @@ To determine which documents are affected by a change:
 | Change Type | Architecture Impact | Config Impact | Behavior Impact | Doc-Only Impact | Approval Required |
 |-------------|---------------------|---------------|-----------------|-----------------|-------------------|
 | Architecture | High | Medium | High | Low | Yes (RACI) |
-| Config | Low | High | Medium | Low | Yes (Owner) |
+| Config | Low | High | Medium | Low | Yes (RACI) |
 | Behavior | Medium | Low | High | Low | Yes (RACI) |
 | Doc-Only | Low | Low | Low | High | No |
 
@@ -67,7 +68,7 @@ change` row of the table under `Reading the Approval Required Column`.
 
 ### Reading the Approval Required Column
 
-`Approval Required` means design approval of the change by the accountable party. `No` for Doc-Only means no design approval is needed and a documentation-only change does not trigger the broader reviews of the Update Rule. It does not remove the Review Rule or the Merge Conditions of [Documentation Policy](governance_01_documentation-policy.md#review-rule), which remain the canonical definition of when review is required and which conditions block a merge; this section defines only which change types also require RACI approval, as summarized in the table below.
+`Approval Required` means design approval of the change by the accountable party (`Yes (RACI)` is approval by `@lead`, the repository owner; see RACI Model). `No` for Doc-Only means no design approval is needed and a documentation-only change does not trigger the broader reviews of the Update Rule. It does not remove the Review Rule or the Merge Conditions of [Documentation Policy](governance_01_documentation-policy.md#review-rule), which remain the canonical definition of when review is required and which conditions block a merge; this section defines only which change types also require RACI approval, as summarized in the table below.
 
 | Change | Review | RACI approval | Merge condition |
 |---|---|---|---|
@@ -119,11 +120,8 @@ Enforced automatically by `tools/check_dependency_graph_cycles.py` (see
 `docs/00_governance/governance_04_documentation-checks.md` "21. Area Dependency Graph
 Validation").
 
-Confirmed edges (direct source evidence: `scripts/agent/services/mcp_tool_discovery_fetch.py`
-(the `/v1/tools` fetch layer of `scripts/agent/services/mcp_tool_discovery.py`) fetches every
-MCP server's `/v1/tools` over HTTP; the import statements under
-`scripts/agent/`, `scripts/mcp_servers/`, `scripts/rag/` and `scripts/eventbus/` show
-the Shared/DB dependencies; `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`
+Confirmed edges (evidence: the Agent fetches every MCP server's `/v1/tools` over HTTP, the
+imports under `scripts/` show the Shared/DB dependencies, and the rag-pipeline MCP server
 imports `rag.pipeline`):
 - Agent → MCP
 - Agent → Shared/DB
@@ -133,11 +131,9 @@ imports `rag.pipeline`):
 - EventBus → Shared/DB
 
 The `MCP → RAG` edge exists only through the rag-pipeline MCP server, an MCP-facing
-wrapper around `scripts/rag/`'s `RagPipeline` (`RagPipelineMCPService.start()`
-imports and instantiates it; no other file under `scripts/mcp_servers/rag_pipeline/`
-duplicates RAG pipeline logic).
+wrapper around `RagPipeline` of `scripts/rag/`; it duplicates no RAG pipeline logic.
 
-Not an edge: `Agent → RAG`. `scripts/agent/services/rag_maintenance_service.py` maintains
+Not an edge: `Agent → RAG`. The Agent's RAG maintenance service maintains
 `rag.sqlite` through the `db` layer and imports nothing from `scripts/rag/`. RAG search and
 ingestion reach the Agent only through the generic `Agent → MCP` edge.
 
@@ -175,21 +171,9 @@ self-reference, duplicate reference); verified by `tools/check_docs_structure.py
 
 ## Governance Applicability Matrix
 
-Governance's relationship to each area is expressed as applicability, not as a
-directed runtime or deployment dependency — Governance applies across every area rather than depending
-on, or being depended on by, any one of them. Governance therefore does not
-participate as a node in the Software Runtime Dependency Graph or the Deployment
-Management Graph above. It is a node of the Documentation Reference Graph, because Governance documents cross-reference, and are cross-referenced by, the area documents; the Applicability Matrix is the separate, non-graph view of how governance rules apply to each area.
+Governance's relationship to each area is applicability, not a directed runtime or deployment dependency, so Governance is not a node of the Software Runtime Dependency Graph or the Deployment Management Graph. It is a node of the Documentation Reference Graph, because Governance documents cross-reference, and are cross-referenced by, the area documents.
 
-| Area | Governance Applies |
-|------|---------------------|
-| Overview | Yes |
-| Deployment | Yes |
-| RAG | Yes |
-| MCP | Yes |
-| Agent | Yes |
-| EventBus | Yes |
-| Shared/DB | Yes |
+The matrix: governance rules apply to every area (Overview, Deployment, RAG, MCP, Agent, EventBus, Shared/DB) without exception.
 
 Not cycle-checked: this is a matrix, not a directed graph.
 

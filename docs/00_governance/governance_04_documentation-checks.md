@@ -100,28 +100,12 @@ Checks for stale compatibility layers left behind after API migrations.
 - `tests/`
 - `tools/`
 
-**Why the scan cannot be narrowed:**
+**Why the scan cannot be narrowed:** every stage is whole-tree by design and the live corpus reports no findings, so narrowing would remove coverage instead of cost. Narrowing is permitted only per pattern inside a file, never per file.
 
-Every stage is whole-tree by design, and the live corpus reports no findings, so narrowing the
-scan would remove coverage instead of cost. Narrowing is permitted only per pattern inside a file,
-never per file.
-
-- `check_doc_symbols` cannot be scoped at all: it takes the repository root and the docs directory
-  and ignores file arguments, because it collects definitions from `tools/` and resolves references
-  against `scripts/`.
-- `check_compat_patterns` must see every scanned file, since a pattern hit can appear in any of
-  them and a corpus with no findings cannot show which file a narrowed scan would have missed. Its
-  narrowing is per pattern, not per file: only the patterns whose required literals appear in a
-  file are applied to it.
-- The AST rules share one parse and must see every scanned file, because each rule reacts to its
-  own guarded name wherever it is defined. Skipping the parse for a file that contains none of the
-  rule anchors is a per-file skip proven safe by the anchor set, not a narrowing of the scan set.
-- `check_removed_name_reintroduction` reads `*.md` files only, but the whole corpus is still its
-  baseline: a name is presented as current only when it is confirmed absent from source, which is
-  a whole-tree fact.
-- `check_leftover_phrases` is path-scoped by directory prefix, so its scope covers every file
-  under a prefix.
-- `check_adr_prohibited_patterns` is content-keyed to an ADR and has no path scope.
+- `check_doc_symbols` takes the repository root and the docs directory and ignores file arguments: it collects definitions from `tools/` and resolves references against `scripts/`.
+- `check_compat_patterns` and the AST rules must see every scanned file, because a hit can appear in any of them. Applying only the patterns whose required literals appear in a file, or skipping the parse of a file that holds no rule anchor, is a per-pattern or anchor-proven skip, not a narrowing of the scan set.
+- `check_removed_name_reintroduction` reads `*.md` files only, but its baseline is the whole corpus: a name is presented as current only when confirmed absent from source, a whole-tree fact.
+- `check_leftover_phrases` is scoped by directory prefix and covers every file under a prefix; `check_adr_prohibited_patterns` is content-keyed to an ADR and has no path scope.
 
 **Trigger set versus scan set:** the `check-compat-shims` pre-commit hook runs on a narrower file
 set than the tool's default scan set. Files that the hook's `files:` pattern does not match (for
@@ -204,15 +188,7 @@ Validates `docs/10_adr/*.md` structure:
 - `## Status` value must be one the ADR Status Definitions of the policy document allow (Error)
 - An Accepted ADR must carry a `### Approval Record` with non-empty `Approved By`, `Approval Date` (a `YYYY-MM-DD` date or the legacy `Not recorded` form), and `Approval Reference` bullets, none of them a placeholder (Error)
 - A `Current Decision Approval (pending)` bullet under `### Approval Record` must cite an ADR approval ledger ID that has an entry in the ledger (Error)
-- Decision-item identifier `DD-NN` written after an item's number must equal that number (Error)
-- One `DD-NN` identifies exactly one decision item in an ADR's decision list (Error)
-- A `DD-NN` cited as `ADR-NNN DD-NN` must name an ADR body file whose decision list carries that identifier
-  (Error)
-- A number declared unused inside the decision list (`DD-NN is not used.`) must not appear as an item
-  identifier or as a citation target (Error)
-- A decision list that carries an identifier for one item must carry one for every item (Error)
-- A `DD-NN` citation must name the ADR whose item it refers to; a `DD-NN` written with no ADR name is not a
-  citation (Error)
+- Decision-item identifier rules of Policy "ADR Decision and Invariant Identifiers" (Error): the identifier written after an item's number equals that number; one `DD-NN` identifies one item; a list that identifies one item identifies all; a number declared unused (`DD-NN is not used.`) is neither an item identifier nor a citation target; a citation names its ADR (`ADR-NNN DD-NN`) and that ADR's list carries the identifier; a `DD-NN` with no ADR name is not a citation
 - Every entry under the ledger's `### Active Items` must be cited by a `Current Decision Approval (pending)`
   bullet in the ADR the entry names (Error)
 - A ledger ID cited by a `### Approval Record` bullet that is not a pending bullet must have no entry still
@@ -224,7 +200,9 @@ Validates `docs/10_adr/*.md` structure:
 
 Verifies that Known Issue IDs cited by an ADR's `## Known Deviations` section exist as entries in `governance_03_issue-and-uncertainty-management.md` Part 1 (a cited ID with no entry is a dangling reference, Warning), that a Known Issue whose `Target` is an ADR is cited in that ADR's `## Known Deviations` (the reverse direction, Warning), rejects resolved-item bullets in `## Known Deviations` (Error), rejects a top-level `## Known Deviations` bullet that cites no Known Issue ID (Error; an open deviation must cite its ledger ID), and rejects a Known Issue ID cited anywhere else under `docs/` that has no entry in Part 1 (Error; typically an ID deleted when the issue was resolved). The canonical set is the ledger documents found by the `_CANONICAL_SUFFIX` name plus the consolidated governance ledger, and the dangling-reference scan covers every other document under `docs/`; the `### Approval Record` body is excluded from that scan (an accepted limit, see Accepted Limits). The ID prefixes are read from Part 1's own ordering convention.
 
-**Enforcement:** pre-commit (`known-deviation-sync`) and `.github/workflows/governance-docs-consistency.yml`. Rule ID `GV-022`: an Error (resolved-item bullet, a Known Deviations bullet without a Known Issue ID, or an `UNK-`/`NC-` identifier cited in an ADR that fails to resolve to exactly one ledger heading) fails the run; a Warning (dangling reference in an ADR's Known Deviations, or a Known Issue missing from its Target ADR's Known Deviations) does not.
+It also rejects an `UNK-`/`NC-` identifier cited in an ADR that fails to resolve to exactly one ledger heading (Error).
+
+**Enforcement:** pre-commit (`known-deviation-sync`) and `.github/workflows/governance-docs-consistency.yml`. Rule ID `GV-022`: an Error fails the run; a Warning does not.
 
 ### 12. ADR Invariant Matrix Checks (`check_adr_invariant_matrix.py`, `check_adr_reference.py`)
 
@@ -296,16 +274,14 @@ Notation: write the label in parentheses, optionally followed by an em dash and 
 
 ### 20. ADR Section Header Compliance
 
-`check_adr_structure.py` verifies the heading list and order, template-instruction residue, global `INV-NNN` ids, and the `DD-NN` identifier rules (section ADR Structure Check above). The headings' normative source, their generated mirror, and the shared duplicate notes are in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization); mirror drift is gated by `generate_adr_authority.py --check`. The `DD-NN` notation is defined in Policy's "ADR Decision and Invariant Identifiers" subsection. A positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to.
+`check_adr_structure.py` verifies the heading list and order, template-instruction residue, global `INV-NNN` ids, and the `DD-NN` identifier rules (section 10). The headings' normative source, their generated mirror, and the shared duplicate notes are in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization); mirror drift is gated by `generate_adr_authority.py --check`. A positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to.
 
 ### 21. Area Dependency Graph Validation
 
 The dependency graphs and their edge lists are defined in [Change Impact and Dependency Graphs](governance_05_change-impact-and-dependency-graphs.md).
 
 **Automated** (Software Runtime Dependency Graph only): `tools/check_dependency_graph_cycles.py`
-parses the Software Runtime Dependency Graph's edge list from
-`docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` and fails if a cycle exists among its
-5 in-scope nodes (Agent, MCP, RAG, EventBus, Shared/DB). Wired into
+parses that graph's edge list and fails if a cycle exists among its in-scope nodes. Wired into
 `.github/workflows/governance-docs-consistency.yml`.
 
 **Manual** (all other relation types): the Deployment Management Graph, Documentation
@@ -318,12 +294,9 @@ Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy
 (Blocking/Non-Blocking conditions, including the `GV-017` condition, and the Merge Workflow).
 
 A `GV-017` finding blocks the merge because `check_compat_shims.py` is wired at three enforcement points: the
-`Backward Compatibility Check` workflow (`backward-compat-check.yml`, which installs `PyYAML>=6.0` before its
-checker step and fails on any finding), the `check-compat-shims` pre-commit hook (`.pre-commit-config.yaml`,
-which passes both opt-in flags), and the validation-gates row of `rules/tool-gates.md` for the no-leftovers claim
-(which runs the checker without the opt-in flags). The workflow is the only point that a local
-`git commit --no-verify` cannot bypass, so the CI point carries the blocking claim alongside the
-pre-commit hook and the validation gate.
+`Backward Compatibility Check` workflow (`backward-compat-check.yml`, fails on any finding), the `check-compat-shims`
+pre-commit hook (both opt-in flags), and the no-leftovers row of `rules/tool-gates.md` (no opt-in flags). Only the
+workflow cannot be bypassed by a local `git commit --no-verify`, so it carries the blocking claim.
 Every finding must be resolved or covered by an approved
 [temporary exception](governance_03_issue-and-uncertainty-management.md#temporary-exception-process) before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
@@ -352,7 +325,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-004 | Related section placement (no body Related section anywhere; ADRs keep `## Related ADRs`/`## Implementation References`; ADR front matter `related:` covers body `.md` references; general documents are not required to) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
 | GV-005 | Self-reference prohibition (Metadata Related Rules) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
 | GV-006 | Duplicate Related Link prohibition (Metadata Related Rules) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
-| GV-007 | Issue inventory conformance: vocabulary, template, referential integrity, and the ADR approval-ledger entry checks (six fields, no repeated id, ascending ids, no recorded Approver or Date in an Active Items entry) | Iss | Auto | `check_issue_inventory_conformance.py` | PR | Blocking | Existing | None |
+| GV-007 | Issue inventory conformance: vocabulary, template, referential integrity, and ADR approval-ledger entry checks (section 14) | Iss | Auto | `check_issue_inventory_conformance.py` | PR | Blocking | Existing | None |
 | GV-008 | Needs Confirmation assignment, review metadata, priority, and resolution target (`Assigned To`, `Last Reviewed`, `Priority`, `Resolution Target`, and Status/Blocking consistency) | Iss | Auto | `check_needs_confirmation_inventory.py` | PR | Warning | Existing | None |
 | GV-009 | Duplicate canonical document specification | Pol | Manual | Human review | PR | Warning | Existing | Manual review by design (warning-only) |
 | GV-010 | Multiple Primary Canonical Sources within the same area | Pol | Manual | Human review | PR | Warning | Existing | Manual review by design (warning-only) |
@@ -363,19 +336,17 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-015 | Glossary limited to project-specific terms | Meta | Manual | Human review | Periodic | Warning | Existing | None |
 | GV-016 | No unnecessary Metadata or Status fields added | Meta | Auto | `check_metadata_field_policy.py` | Pre-commit | Warning | Existing | Run by pre-commit and CI (warning, non-blocking) |
 | GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Blocking | Existing | Opt-in flag, which the `Backward Compatibility Check` workflow and the `check-compat-shims` pre-commit hook pass; an approved temporary exception can cover a finding; context-aware case: Accepted Limit |
-| GV-018 | Docs content policy violation (implementation detail in docs/*.md; index-table detection includes `File`/`Module`-first inventory headers) | Chk | Auto | `check_docs_content_policy.py --strict` | PR | Blocking | Existing | None |
+| GV-018 | Docs content policy violation (implementation detail in docs/*.md; section 9) | Chk | Auto | `check_docs_content_policy.py --strict` | PR | Blocking | Existing | None |
 | GV-019 | Canonical source conflict routing and deduplication | Pol | Auto | `check_canonical_source_conflicts.py` | PR | Blocking | Existing | None |
 | GV-020 | Canonical Source Registry schema/path/ADR-status conformance | Pol | Auto | `check_canonical_source_registry.py` | PR | Blocking | Existing | None |
 | GV-021 | Canonical source registry schema wrapping (missing/invalid source, unknown claim type, Draft/Proposed normative source) | Pol | Auto | `check_canonical_source_conflicts.py` | PR | Blocking | Existing | None |
-| GV-022 | ADR Known Deviations stay in sync with the Known Issue inventory: no resolved-item bullets (Error), no top-level Known Deviations bullet without a Known Issue ID (Error), no Known Issue ID cited outside the ledger that lacks a ledger entry (Error; dangling ID in an ADR's Known Deviations: Warning), every Known Issue targeting an ADR is cited in that ADR's Known Deviations (Warning), no `UNK-`/`NC-` identifier cited in an ADR that fails to resolve to exactly one ledger heading (Error) | Iss | Auto | `check_known_deviation_sync.py` | PR | Blocking (Error) / Warning | Existing | None |
+| GV-022 | ADR Known Deviations stay in sync with the Known Issue inventory (section 11) | Iss | Auto | `check_known_deviation_sync.py` | PR | Blocking (Error) / Warning | Existing | None |
 | GV-023 | Agent command docs match `_COMMANDS` by name, subcommand, and argument | Chk | Auto | `check_docs_consistency.py --domain agent` | PR | Blocking | Existing | None |
 | GV-024 | ADR authority model: one primary ADR per governed decision target, resolvable ADR IDs, acyclic authority graph, intentional reference pairs flagged with ownership-split notes, `config-check` assumptions match live configuration | Adr | Auto | `check_adr_authority.py`, `check_adr_reference.py` | PR | Blocking | Existing | None |
 | GV-025 | ADR index graph sections match the generated output of `config/adr_authority.toml`; hand edits inside the guard comments are detected as drift | Adr | Auto | `generate_adr_authority.py --check` | PR | Blocking | Existing | None |
 | GV-026 | Tool-catalog `owned_tools`, documented configuration keys, and artifact writer and reader key sets stay in sync with the definitions they mirror; each drift reports the mismatched key and both source files | Chk | Auto | `check_contract_drift.py` | PR | Blocking | Existing | None |
 
-### Follow-up Work Needed
-
-No follow-up work is currently tracked: every rule in the matrix above is enforced by automation, or is manual or warning-only by design. Open Verification Gaps are listed below.
+Every rule above is enforced by automation, or is manual or warning-only by design; open gaps are listed under Verification Gaps.
 
 ## Accepted Limits
 
@@ -422,20 +393,11 @@ A passing checker means only that the checks it implements found no violation. I
 
 No Verification Gap is open. An open gap is listed here with the decision the owner makes: add the check, make it blocking, or accept it under Accepted Limits.
 
-## Change Impact Assessment
+## Delegated Rules
 
-See [Change Impact Rule and Change-Impact Matrix](governance_05_change-impact-and-dependency-graphs.md#change-impact-rule)
-for the full procedure and matrix determining which documents are
-affected by a change.
-
-## Review Gate Conditions
-
-See [Policy's Review Rule](governance_01_documentation-policy.md#review-rule)
-for the conditions that require review before merging.
-
-## Maintenance Rules
-
-See [Policy's Maintenance Rules](governance_01_documentation-policy.md#maintenance-rules).
+- Change impact: [Change Impact Rule and Change-Impact Matrix](governance_05_change-impact-and-dependency-graphs.md#change-impact-rule).
+- Review gate: [Policy's Review Rule](governance_01_documentation-policy.md#review-rule).
+- Maintenance: [Policy's Maintenance Rules](governance_01_documentation-policy.md#maintenance-rules).
 
 ## Non-Goals
 

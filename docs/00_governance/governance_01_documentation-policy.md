@@ -183,14 +183,10 @@ Review date, modification date, commit date, and document recency do not determi
 
 Recency must never be used to override an accepted ADR, a source registered in the Canonical Source Registry, an official API contract or schema, deployed configuration, or an Operations runbook, or to promote a Note or Reference to canonical status.
 
-## Area Canonical Maps (derived from Registry)
-
-No per-area mapping table is maintained here; see the registry below.
-
-### Canonical Source Registry
+## Canonical Source Registry
 
 `config/documentation_canonical_sources.toml` is the system of record for
-canonical-source ownership and the sole authoritative per-area mapping. Area guides (each area's own
+canonical-source ownership and the sole authoritative per-area mapping; no per-area table is maintained in this document. Area guides (each area's own
 "Canonical Sources" section) must not maintain an independent,
 hand-edited mapping; new or changed mappings are recorded in the registry.
 
@@ -244,11 +240,9 @@ When a canonical source conflict is detected, route it to exactly one destinatio
 7. **multiple normative sources** → blocking Canonical Source Conflict — Two or more normative sources disagree on the same decision target
 8. **stale non-canonical wording only** → documentation-correction task — Only non-canonical documentation is stale; no code/config change needed
 
-### Merge Conditions Extension
+### Canonical Source Conflict Severity
 
-Canonical Source Conflict severity and blocking behavior:
-
-- **Blocking**: Canonical Source Conflict severity is `High` when the conflicting source is a normative source; `Medium` when the conflicting source is a non-normative reference.
+A Canonical Source Conflict is `High` severity when the conflicting source is a normative source and `Medium` when it is a non-normative reference.
 
 ## Change Impact and Dependency Graphs
 
@@ -277,7 +271,7 @@ Whether a change also requires RACI approval, by change type, is defined in `gov
   present-tense decision wording that survives in it is tracked as a Canonical Source Conflict. A
   Withdrawn ADR keeps its file and its minimal reference in the ADR Index and holds no authority.
 
-No other Status value is allowed; `tools/check_adr_structure.py` rejects one.
+No other Status value is allowed; `tools/check_adr_structure.py` rejects one. Each ADR has a unique `ADR-NNN` identifier taken from its file name; `tools/check_docs_structure.py` rejects a duplicate (`GV-003`).
 
 ### ADR Acceptance Evidence Standard
 
@@ -296,8 +290,7 @@ A minimal record states the decision approved, the approver role, the approval d
 result, in the `Approved By`, `Approval Date`, and `Approval Reference` bullets that
 `tools/check_adr_structure.py` checks. The record is cross-referenced with the approval ledger in
 [Issue and Uncertainty Management](governance_03_issue-and-uncertainty-management.md) Part 5: a
-pending change cites its `AAL-NNN` entry (ADR Pending Amendment Form), and the entry is removed
-once the approval is recorded here.
+pending change cites its `AAL-NNN` entry (ADR Pending Amendment Form).
 
 Approval evidence is a record inside the ADR and nothing else. A commit, a merge, Git history, and
 a pull request are never approval evidence, and approval is never inferred from them or from the
@@ -321,8 +314,7 @@ states the changed text, and cites its entry of the ADR approval ledger (`AAL-NN
 [Issue and Uncertainty Management](governance_03_issue-and-uncertainty-management.md) Part 5).
 
 - The ADR `## Status` line MUST stay `Accepted`.
-- The bullet and its ledger entry are removed when the approval is recorded in the Approval Record or the
-  pending text is reverted.
+- Resolving the bullet (approval or revert) is defined in "Reading an Accepted ADR with Pending Amendments".
 - An implementer MUST NOT write approval text or a ledger entry for a past approval.
 - The form does not replace the approval record that a new decision change needs in the same change
   (ADR Change Protocol).
@@ -381,7 +373,7 @@ Decision items are addressed by stable identifiers, not by list position.
 - A citation names the ADR whose item it refers to: `ADR-008 DD-04`, also when the citation sits inside ADR-008 itself. A positional citation (`Decision Detail 4`, `Decision Details #23`) names a list position and resolves only against the document it sits in.
 - An edit that only adds identifiers, or rewrites a positional citation into identifier form, labels existing approved text: it is the edit class this section already defines as not reopening approval, and it needs no new approval record. Changing what a decision says still needs one in the same change.
 - `check_adr_structure.py` reports a violation of these rules as an error (see governance_04 §10 "ADR Structure Check"). The rules read the `DD-NN` form only: a decision list that carries no identifier produces no finding.
-- `INV-NN` identifiers follow the same append-only rule. The statements an ADR already makes for its own invariants stay as they are: the do-not-renumber rule at `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md:222` and the gap form at `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:174` (`INV-09 is not used.`) are not restated here.
+- `INV-NN` identifiers follow the same append-only rule. The statements an ADR already makes for its own invariants stay as they are: the do-not-renumber rule in the Invariants of ADR-001 and the gap form in ADR-009 (`INV-09 is not used.`) are not restated here.
 
 ## ADR Section Header Standardization
 
@@ -450,17 +442,13 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
 - Config drift detected but no behavioral impact
 
 ### Merge Workflow
-1. Check blocking conditions — if any fail, reject merge.
-2. If non-blocking conditions exist, add warning to PR description.
-3. Obtain RACI approval from the accountable party when the change requires it (see "Reading the Approval Required Column" in `governance_05`).
-4. Resolve canonical source conflicts before merging.
-5. Verify test suite passes before merging.
+1. Check the blocking conditions (they include RACI approval, canonical source conflicts, and the test suite) — if any fails, reject merge.
+2. If non-blocking conditions exist, add a warning to the PR description.
 
 ## Maintenance Rules
 
 - New ADRs must be created within one week of the decision being made
-- "Proposed" ADRs must be reviewed quarterly
-- "Needs confirmation" items must be reviewed quarterly
+- Known Issue entries, "Needs confirmation" items, and "Proposed" ADRs must be reviewed quarterly
 
 ## Non-Goals
 

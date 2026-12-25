@@ -85,7 +85,7 @@ Overview, Deployment, RAG, MCP, Agent, EventBus, Shared/DB, Governance
 
 ### Review Cadence
 
-Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly (`governance_01_documentation-policy.md`, Maintenance Rules).
+Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly ([Maintenance Rules](governance_01_documentation-policy.md#maintenance-rules)).
 
 ### Active Items
 
@@ -143,7 +143,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24)
 - **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. What this item keeps open is the memory-model scope of INV-21 recorded under `SHARED-004`.
 - **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model. Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion. Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record, and the memory cutover commit `34e285b12` implements the decision that record covers.
 - **Observed Implementation:** The four layers are historical record. `scripts/db/schema_sql.py` declares no memory table; its session group is the session, message, diagnostics, and Episodic tables. `scripts/agent/memory/` holds none of the JSONL, import, pin, rebuild, or count modules. `config/agent.toml` defines none of the historical memory keys. `/memory` is not in `_COMMANDS`, and `scripts/db/` defines no age-based memory delete, so age alone does not authorize deletion. The `session` `vec0` enablement switch is implemented by `DbConfig.session_vector_enabled` and pinned by `tests/db/test_session_vector_mode.py`.
@@ -163,7 +163,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24)
 - **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) is implemented and tested; the memory-model scope of the same invariant stays open.
 - **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title was rewritten to the surviving open sub-claim because the implementation and its contract test exist; only the memory-model scope of INV-21 remains open.
 - **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
@@ -183,7 +183,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` (approved 2026-11-24); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
 - **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value (NC-013) and the retention execution cadence (NC-014) remain undecided.
 - **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-013; whether a scheduled retention cadence is required is not decided and is tracked by NC-014.
 - **Observed Implementation:** The five keys exist in `config/agent.toml` and the Memory configuration dataclass, with registry entries and validators in `scripts/agent/services/config_field_registry.py` and `scripts/agent/services/config_validators.py`; `tests/agent/_config_test_defaults.py` pins the approved values and `tests/agent/test_config_dataclasses.py` asserts them.
@@ -299,7 +299,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-015
 - **Source File:** `governance_01_documentation-policy.md`
 - **Section:** ADR Acceptance Evidence Standard
-- **Line Number:** 282
+- **Line Number:** 276
 - **Question:** Which original instruction approved each of ADR-001, ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-013, and ADR-014?
 - **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, ADR-018, and ADR-019 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
 - **Impact:** All of these approvals stay valid by grandfathering (ADR Acceptance Evidence Standard), but their instruction and date cannot be audited.
@@ -431,12 +431,11 @@ The following resolution criteria apply across the parts of this document:
 ## Temporary Exception Process
 
 Applies to any automated check finding classified `Warning` (not `Blocking`) in
-`docs/00_governance/governance_04_documentation-checks.md`'s Governance Verification Matrix
+the Governance Verification Matrix of [Documentation Checks](governance_04_documentation-checks.md#governance-verification-matrix)
 and to `GV-017`'s removed-name reintroduction findings, which block a merge unless an
 approved exception covers them. A `Warning`
 finding does not block merge by itself, but leaving it neither fixed nor formally
-excepted is not a complete review (see `docs/00_governance/governance_04_documentation-checks.md`
-`### 22. Merge Condition Validation`).
+excepted is not a complete review (see [Merge Condition Validation](governance_04_documentation-checks.md#22-merge-condition-validation)).
 
 ### Exception Record Fields
 
@@ -448,9 +447,7 @@ Record the exception inline, next to the flagged line, as:
 
 `<!-- exception: {rule-id} — {reason} — {owner} — expires {YYYY-MM-DD} -->`
 
-An exception past its expiration date is treated as an unexplained finding (see
-`docs/00_governance/governance_04_documentation-checks.md`
-`### 22. Merge Condition Validation`) — not as still-covered.
+An exception past its expiration date is treated as an unexplained finding (same section) — not as still-covered.
 
 ## Non-Goals
 

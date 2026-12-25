@@ -22,7 +22,7 @@ This document consolidates metadata conventions for AI agents to select relevant
 
 ## Existing Metadata Fields
 
-The following four metadata fields are required in every document's front matter:
+The following four metadata fields are required in every document of the active documentation set (`status` and `class` follow "Recommended Additional Fields"):
 
 - **title** — Document title
 - **area** — Document area: one of `overview`, `deployment`, `rag`, `mcp`, `agent`, `eventbus`, `shared`, `governance`. ADR documents (`docs/10_adr/`) and security documents (`docs/91_security/security_*.md`) use `area: governance`, since both are cross-cutting governance/policy content rather than a distinct runtime area. `schemas/doc_front_matter.json` additionally permits `adr` and `security` as area values; the active documentation set does not use them.
@@ -92,11 +92,6 @@ status: stable
 class: Reference
 ---
 ```
-
-## Metadata Requirements for Active Documents
-
-Every document in the active documentation set must carry the four required
-fields; `status` and `class` follow the rules in "Recommended Additional Fields".
 
 ## Non-Goals
 
