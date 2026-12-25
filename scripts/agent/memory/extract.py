@@ -33,7 +33,7 @@ from shared.memory_defaults import (
 
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
-from agent.memory.snippet_filter import PII_PATTERNS, filter_pii, truncate_snippet
+from agent.memory.snippet_filter import filter_pii, truncate_snippet
 
 logger = logging.getLogger(__name__)
 
@@ -140,13 +140,6 @@ def _is_excluded_content(content: str) -> bool:
     lines = [line for line in content.splitlines() if line.strip()]
     log_lines = sum(1 for line in lines if _LOG_SHAPE_PATTERN.match(line))
     return len(lines) >= _MIN_LOG_LINES and log_lines >= _MIN_LOG_SHAPED_LINES
-
-
-def _redacted_entities(content: str) -> list[str]:
-    """Return the PII pattern names that matched *content*, the record of what was redacted."""
-    return sorted(
-        name for name, pattern in PII_PATTERNS.items() if re.search(pattern, content)
-    )
 
 
 def _classify_event_type(content: str) -> list[EventType]:
@@ -280,7 +273,7 @@ def _try_extract_from_message(
     if _is_excluded_content(content):
         return []
     filtered = filter_pii(content)
-    entities = _redacted_entities(content)
+    entities = list(filtered.kinds)
     events: list[EpisodicEvent] = []
     for event_type in _classify_event_type(filtered.text):
         importance = _importance_from_content(filtered.text, event_type)

@@ -71,7 +71,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
 | `scripts/agent/memory/snippet_filter.py` | `FilteredSnippet` | `class FilteredSnippet` | Result of PII filtering on a snippet. |
 |  | `TruncatedSnippet` | `class TruncatedSnippet` | Result of length enforcement on a snippet. |
-|  | `filter_pii` | `def filter_pii(text) -> FilteredSnippet` | Redact PII from *text* using regex-based patterns. |
+|  | `filter_pii` | `def filter_pii(text) -> FilteredSnippet` | Redact secrets and personal data from *text*. |
 |  | `truncate_snippet` | `def truncate_snippet(text, max_length) -> TruncatedSnippet` | Truncate *text* to *max_length* characters with an indicator suffix. |
 |  | `label_as_past_observation` | `def label_as_past_observation(text) -> str` | Return *text* with the past-observation label applied as its prefix. |
 |  | `neutralize_snippet_text` | `def neutralize_snippet_text(text) -> str` | Return *text* as a single line that cannot forge the memory block header. |

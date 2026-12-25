@@ -22,6 +22,7 @@ from agent.memory.snippet_filter import (
     label_as_past_observation,
     truncate_snippet,
 )
+from agent.secrets_masker import mask_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,8 @@ class MemoryInjectionService:
         # Primary task-specific restoration path. Performs query-based hybrid retrieval.
         if not query.strip():
             raise InjectionValidationError("on_user_prompt query must not be empty")
-        embed_result = await self._embed_client.fetch(query)
+        # The endpoint receives the masked query; the local text search keeps it as typed.
+        embed_result = await self._embed_client.fetch(mask_secrets(query))
         embedding = embed_result.embedding if embed_result.success else None
         hits = self._retriever.search(
             query,

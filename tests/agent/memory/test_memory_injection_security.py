@@ -56,7 +56,7 @@ class TestSensitiveDataFiltering:
         assert "123-45-6789" not in result.text
 
     def test_api_key_redacted(self) -> None:
-        long_key = "a" * 40
+        long_key = "g" * 40
         result = filter_pii(f"Key: {long_key}")
         assert result.was_filtered is True
         assert "[REDACTED_API_KEY]" in result.text
@@ -552,12 +552,11 @@ class TestRedactionLimitsAndMarkerForgery:
         [
             "admin [at] example [dot] com",
             "a d m i n @ e x a m p l e . c o m",
-            "AKIAIOSFODNN7EXAMPLE",
         ],
     )
     def test_filter_pii_does_not_redact_obfuscated_shapes(self, text: str) -> None:
-        """Characterization of a known limit, not a guarantee: obfuscated emails and a
-        short access key id are not matched by `PII_PATTERNS`, so redaction is partial."""
+        """Characterization of a known limit, not a guarantee: obfuscated emails are not
+        matched by `PII_PATTERNS`, so redaction is partial."""
         result = filter_pii(text)
         assert result.was_filtered is False
         assert result.text == text

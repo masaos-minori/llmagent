@@ -146,3 +146,20 @@ class TestStageAtTheCallSite:
         snippets = await service.on_user_prompt("question", 7)
 
         assert [snippet.text for snippet in snippets] == [_labelled("other")]
+
+
+async def test_embedding_endpoint_receives_the_masked_query() -> None:
+    retriever = MagicMock()
+    retriever.search.return_value = []
+    embed = MagicMock()
+    embed.fetch = AsyncMock(
+        return_value=EmbeddingResult(success=False, error_kind="disabled")
+    )
+    svc = MemoryInjectionService(
+        policy=InjectionPolicy(), retriever=retriever, embed_client=embed
+    )
+
+    await svc.on_user_prompt("why is password=hunter2 rejected", session_id=1)
+
+    embed.fetch.assert_awaited_once_with("why is password=***MASKED*** rejected")
+    assert retriever.search.call_args.args[0] == "why is password=hunter2 rejected"

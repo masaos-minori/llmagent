@@ -1,5 +1,5 @@
 ## Goal
-Modify the masked-shape list of the secret masking section.
+Modify the retrieval and injection notes: list what is redacted and what is not guaranteed, and the handling of stored rows.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -18,11 +18,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
+`docs/23_agent/agent_11_03_memory-module-reference.md`
 ### Procedure
-1. Modify the masked-shape list of the secret masking section.
+1. Modify the retrieval and injection notes: list what is redacted and what is not guaranteed, and the handling of stored rows.
 ### Method
-It enumerates the shapes of the shared set.
+The page only says PII filtering applies.
 ### Details
 - `REQ-005`: the documentation MUST state what is redacted, what is not guaranteed, and that already stored rows are not rewritten.
 
@@ -49,10 +49,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124907 | 20261225-124907 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124907 | 20261225-124907 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124907 | 20261225-124907 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124907 | 20261225-124907 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +72,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-095020_ltm009_memory-secret-redaction.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123258
-- **Related target files**: `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
+- **Related target files**: `docs/23_agent/agent_11_03_memory-module-reference.md`

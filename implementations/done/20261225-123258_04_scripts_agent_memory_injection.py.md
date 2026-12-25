@@ -54,10 +54,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124902 | 20261225-124902 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124902 | 20261225-124902 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124902 | 20261225-124902 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124902 | 20261225-124902 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

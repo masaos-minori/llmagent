@@ -429,3 +429,27 @@ class TestClassifyEventType:
         assert _classify_event_type("調査して判明した事実を記録する。") == [
             EventType.INVESTIGATION_RESULT
         ]
+
+
+def test_stored_events_hold_no_credentials_and_keep_hashes() -> None:
+    token = "ghp_" + "a1B2" * 9
+    commit = "0123456789abcdef" * 2 + "01234567"
+    text = (
+        f"the deploy failed with an error after commit {commit} because {token} "
+        "and password=hunter2 were rejected by AKIAABCD1234ABCD1234"
+    )
+    history = [
+        HistoryMessage(role="user", content=text),
+        HistoryMessage(role="assistant", content="ok"),
+    ]
+
+    events = extract_memories(history)
+
+    assert events
+    for event in events:
+        stored = event.content + event.summary
+        assert token not in stored
+        assert "hunter2" not in stored
+        assert "AKIAABCD1234ABCD1234" not in stored
+        assert commit in event.content
+        assert event.entities == ["SECRET"]

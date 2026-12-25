@@ -170,7 +170,7 @@ entries:
   kind: function
   name: filter_pii
   signature: def filter_pii(text) -> FilteredSnippet
-  summary: Redact PII from *text* using regex-based patterns.
+  summary: Redact secrets and personal data from *text*.
 - file: scripts/agent/memory/snippet_filter.py
   kind: function
   name: truncate_snippet

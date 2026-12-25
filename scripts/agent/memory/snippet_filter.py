@@ -13,6 +13,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from agent.secrets_masker import mask_secrets
+
 logger = logging.getLogger(__name__)
 
 # ── PII patterns ──────────────────────────────────────────────────────────────
@@ -33,6 +35,20 @@ class FilteredSnippet:
 
     text: str
     was_filtered: bool
+    # Sorted names of what was redacted: PII_PATTERNS keys and "SECRET".
+    kinds: tuple[str, ...] = ()
+
+
+# The generic long-token pattern exempts commit hashes and file paths.
+_HEX_RUN = re.compile(r"[0-9a-f]+|[0-9A-F]+")
+_PATH_SEGMENT = re.compile(r"[a-z0-9]*|(?:[A-Z][a-z0-9]+)+|[a-z]+(?:[A-Z][a-z0-9]+)+")
+
+
+def _is_hash_or_path(token: str) -> bool:
+    if _HEX_RUN.fullmatch(token):
+        return True
+    segments = token.split("/")
+    return len(segments) >= 3 and all(_PATH_SEGMENT.fullmatch(s) for s in segments)
 
 
 @dataclass(frozen=True)
@@ -45,20 +61,29 @@ class TruncatedSnippet:
 
 
 def filter_pii(text: str) -> FilteredSnippet:
-    """Redact PII from *text* using regex-based patterns.
+    """Redact secrets and personal data from *text*.
 
-    Returns ``FilteredSnippet`` with ``was_filtered=True`` when any pattern matched.
-    Redaction is partial, which preserves useful context while protecting sensitive
-    data.
+    The shared secret rules (`mask_secrets`) run first, then the personal-data
+    patterns. ``was_filtered`` is True only when the text changed, and ``kinds``
+    names what was redacted. Redaction is partial: a secret in an unknown format
+    passes.
     """
-    filtered_text = text
-    was_filtered = False
+    filtered_text = mask_secrets(text)
+    kinds: set[str] = {"SECRET"} if filtered_text != text else set()
     for pattern_name, pattern in PII_PATTERNS.items():
-        matches = re.findall(pattern, filtered_text)
-        if matches:
-            was_filtered = True
-            filtered_text = re.sub(pattern, f"[REDACTED_{pattern_name}]", filtered_text)
-    return FilteredSnippet(text=filtered_text, was_filtered=was_filtered)
+
+        def _replace(match: re.Match[str], name: str = pattern_name) -> str:
+            if name == "API_KEY" and _is_hash_or_path(match.group(0)):
+                return match.group(0)
+            kinds.add(name)
+            return f"[REDACTED_{name}]"
+
+        filtered_text = re.sub(pattern, _replace, filtered_text)
+    return FilteredSnippet(
+        text=filtered_text,
+        was_filtered=filtered_text != text,
+        kinds=tuple(sorted(kinds)),
+    )
 
 
 def truncate_snippet(text: str, max_length: int = 500) -> TruncatedSnippet:

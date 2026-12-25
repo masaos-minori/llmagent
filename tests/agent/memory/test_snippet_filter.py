@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from agent.memory.enums import EventType
 from agent.memory.models import EpisodicEvent
 from agent.memory.snippet_filter import (
@@ -109,15 +110,38 @@ class TestFilterPii:
         result = filter_pii(
             "Token: ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx=="
         )
-        assert "[REDACTED_API_KEY]" in result.text
+        assert "***MASKED***" in result.text
         assert result.was_filtered is True
 
     def test_api_key_without_equals_padding(self) -> None:
         result = filter_pii(
             "Token: ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy"
         )
-        assert "[REDACTED_API_KEY]" in result.text
+        assert "***MASKED***" in result.text
         assert result.was_filtered is True
+
+
+class TestHashesAndPaths:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "commit " + "0123456789abcdef" * 2 + "01234567 merged",
+            "sha256 " + "0123456789ABCDEF" * 4,
+            "see scripts/agent/memory/snippet/filter/module/path.py now",
+            "src/main/java/com/example/SessionMessageRepository",
+        ],
+    )
+    def test_is_preserved(self, text: str) -> None:
+        result = filter_pii(text)
+
+        assert result.text == text
+        assert result.was_filtered is False
+        assert result.kinds == ()
+
+    def test_slashed_secret_is_still_redacted(self) -> None:
+        result = filter_pii("wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEYab")
+
+        assert result.kinds == ("API_KEY",)
 
 
 class TestTruncateSnippet:

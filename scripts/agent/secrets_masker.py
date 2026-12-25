@@ -44,6 +44,22 @@ SECRET_PATTERNS: list[re.Pattern[str]] = [
         r"(?i)((?<![a-z0-9+.-])[0-9+.-]*[a-z][a-z0-9+.-]*://(?:[^/\s:@]+:)?)"
         r"([^/\s@]+)(?=@)"
     ),
+    # Prefix-anchored credential formats: GitHub, Anthropic/OpenAI style, AWS access
+    # key id, Slack and Google API keys. Each needs a long body, so words such as
+    # "task-123" do not match.
+    re.compile(
+        r"()(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+        r"|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}"
+        r"|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35})"
+    ),
+    # PEM private key blocks, including one cut off before its END line.
+    re.compile(
+        r"()-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
+    ),
+    re.compile(
+        r"(?i)((?:aws_)?(?:secret_access_key|secret_key|access_key_id|access_key)"
+        r"\s*[=:]\s*)(?![>*])['\"]?([^\s'\"]+)['\"]?"
+    ),
 ]
 
 

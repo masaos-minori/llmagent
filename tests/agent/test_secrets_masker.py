@@ -146,11 +146,12 @@ class TestJsonSecretMasking:
         assert mask_secrets(sample) == sample
 
     def test_pattern_count_matches_inventory(self) -> None:
-        """REQ-006: the pattern inventory is 14 (8 secmask001 patterns + six diagmask001
-        shapes); no stray bare-token pattern slipped in."""
+        """REQ-006: the pattern inventory is 17 (8 secmask001 patterns, six diagmask001
+        shapes, and the prefixed-token, private-key and access-key patterns); no stray
+        bare-token pattern slipped in."""
         from agent.secrets_masker import SECRET_PATTERNS
 
-        assert len(SECRET_PATTERNS) == 14
+        assert len(SECRET_PATTERNS) == 17
 
 
 class TestColonFormMasking:
@@ -500,3 +501,33 @@ class TestRedactBeforeTruncate:
         truncated = redact_path(raw)[:8]
         assert truncated == "token.tx"
         assert "/opt" not in truncated
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "ghp_" + "a1B2" * 9,
+        "github_pat_" + "a1_B" * 9,
+        "sk-ant-" + "a1B2" * 9,
+        "sk-proj-" + "a1B2" * 9,
+        "AKIA" + "ABCD1234" * 2,
+        "xoxb-1234567890-abcdefghij",
+        "AIza" + "a" * 35,
+        "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----",
+    ],
+)
+def test_prefixed_credentials_are_masked(secret: str) -> None:
+    from agent.secrets_masker import mask_secrets
+
+    masked = mask_secrets(f"value {secret} end")
+
+    assert secret not in masked
+    assert mask_secrets(masked) == masked
+
+
+def test_access_key_assignment_is_masked_and_prose_is_unchanged() -> None:
+    from agent.secrets_masker import mask_secrets
+
+    assert "abc/def" not in mask_secrets("aws_secret_access_key = abc/def+ghi")
+    prose = "see task-123, ask-the-user and the sk-test fixture"
+    assert mask_secrets(prose) == prose
