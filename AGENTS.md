@@ -103,6 +103,8 @@ infrastructure, sending messages to external services, and multi-file/recursive 
 commands per Policy above (`rm -rf`, `git clean -fdx`, deleting a directory tree).
 
 Exception to the push confirmation above: the `git-commit-and-sync` skill (Phase 8) pushes
-without a separate approval once its commit, sync, and validation all succeed with no
-conflicts, never with force. A live user instruction not to push, or to confirm first,
-overrides it. No other workflow gains this exemption.
+a work branch, opens a pull request, and merges its own pull request without a separate
+approval, once its commit, sync, and validation all succeeded with no conflicts and every
+check of the pull request passed; never with force or an admin override. A live user
+instruction not to push, or to confirm first, overrides it. No other workflow gains this
+exemption.

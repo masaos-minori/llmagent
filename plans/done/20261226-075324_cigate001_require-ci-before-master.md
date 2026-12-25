@@ -113,10 +113,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the pull request route section | In Progress | — | — |  |
-| 2 | Replace Phase 8 text | In Progress | — | — |  |
-| 3 | Update the skill overview and core rules | In Progress | — | — |  |
-| 4 | Extend the push exception | In Progress | — | — |  |
+| 1 | Add the pull request route section | Completed | — | 20261226-081534 |  |
+| 2 | Replace Phase 8 text | Completed | — | 20261226-081534 |  |
+| 3 | Update the skill overview and core rules | Completed | — | 20261226-081534 |  |
+| 4 | Extend the push exception | Completed | — | 20261226-081534 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,11 +126,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-080215_01_skills_git-commit-and-sync_workflow-edge.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-080215_02_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-080215_03_skills_git-commit-and-sync_SKILL.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-080215_04_AGENTS.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261226-080215_05_tools_check_skill_size_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-080215_01_skills_git-commit-and-sync_workflow-edge.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-080215_02_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-080215_03_skills_git-commit-and-sync_SKILL.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-080215_04_AGENTS.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261226-080215_05_tools_check_skill_size_baseline.txt.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

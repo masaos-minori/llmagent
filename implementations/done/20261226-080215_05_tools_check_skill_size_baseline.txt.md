@@ -1,9 +1,9 @@
 ## Goal
-State the pull request route in the skill overview and rules (REQ-001, REQ-002).
+Keep the size baseline consistent with the shortened workflow file (REQ-001).
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-- This document changes `skills/git-commit-and-sync/SKILL.md` only.
+**Release unit**: phase8-text
+- This document changes `tools/check_skill_size_baseline.txt` only.
 
 ## Assumptions
 
@@ -12,25 +12,21 @@ State the pull request route in the skill overview and rules (REQ-001, REQ-002).
 - Rebase merging is allowed by the repository (Needs confirmation; the route stops if it is not).
 
 ## Design decisions
-- The rules cite the edge section instead of repeating its commands.
+- The baseline only shrinks.
 
 ## Alternatives considered
 N/A: decided in the Plan.
 
 ## Implementation
 ### Target file
-`skills/git-commit-and-sync/SKILL.md`
+`tools/check_skill_size_baseline.txt`
 ### Procedure
-1. Front matter and `## When to use`: replace the automatic push wording with: open a pull request and merge it once its checks pass.
-2. Phase overview row 8: name the route and its finish condition.
-3. `## Fast path`: say that Phase 8 runs the route and that the run is not finished until the merge.
-4. `## Core rules`, bullet starting "Push automatically (Phase 8)": rewrite for the branch push, pull request, and merge after passed checks.
-5. In its sub-bullets, keep the no-force, recheck, and live-instruction rules; apply the rejection rule to the branch push.
+1. Run `wc -c skills/git-commit-and-sync/workflow.md` after the Phase 8 change.
+2. At or below 20480 B: delete the line of `skills/git-commit-and-sync/workflow.md`. Above it: lower the recorded size to the measured value.
 ### Method
-Edit in place; keep `## Core rules` command bans unchanged.
+Single-line edit.
 ### Details
-- Add one rule: a failed or unknown check result means not finished, and no `--admin` merge.
-- State that no approval prompt is needed for the session's own pull request, matching `AGENTS.md` Execution policy.
+- Change no other line, except the comment block that describes only the deleted row.
 
 ## Compatibility considerations
 N/A: instruction text only.
@@ -46,8 +42,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- Overview, fast path, and core rules describe the same route.
-- No text describes a direct push to master as the default.
+- `uv run python tools/check_skill_size.py` reports no violation and no stale entry.
 
 ## Out of Scope
 
@@ -58,8 +53,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation | Pending | — | — | |
-| 2 | Run the validation plan | Pending | — | — | |
+| 1 | Apply the change in Implementation | Completed | — | — |  |
+| 2 | Run the validation plan | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +68,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-002
+- **Requirement ID**: REQ-001
 - **Source issue**: issues/20261226-074449_cigate001_require-ci-before-master.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-075324_cigate001_require-ci-before-master.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-080215
-- **Related target files**: `skills/git-commit-and-sync/SKILL.md`
+- **Related target files**: `tools/check_skill_size_baseline.txt`

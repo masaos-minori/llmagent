@@ -30,7 +30,7 @@ N/A: decided in the Plan.
 Write the steps below as a numbered list with the commands in inline code.
 ### Details
 1. Prerequisite: `timeout 30 gh auth status` exits 0. Otherwise stop and report the run as not finished; the commit stays local. The token comes from the GH_TOKEN environment variable or from `gh auth login --insecure-storage` (plain file); a desktop keyring read hangs without a session bus. Never print the token.
-2. Branch: `work/{id}` of the work item, else `work/{short SHA}`. Push with `git push origin HEAD:refs/heads/{branch}`. A rejection stops the run; never force.
+2. Branch: `work/{id}-{short SHA}` with the id of the work item, else `work/{short SHA}`; a new name per push, because a rebase merge leaves the old remote branch behind with different commits. Push with `git push origin HEAD:refs/heads/{branch}`. A rejection stops the run; never force.
 3. Pull request: reuse an open one for the branch (`timeout 60 gh pr view {branch} --json state,url`), else `timeout 60 gh pr create --base master --head {branch} --fill`. It publishes every commit in `@{u}..HEAD`; list the ones this run did not create.
 4. Checks: `timeout 540 gh pr checks {branch} --watch --fail-fast` (tool timeout 600000 ms). Exit 0: passed. A "no checks reported" answer or exit 8 or 124: run again, at most 3 runs, waiting 30 s after "no checks reported". Any other non-zero exit: failed. After 3 runs without exit 0 or a failure: unknown.
 5. Merge only after exit 0: `timeout 60 gh pr merge {branch} --rebase --match-head-commit {pushed SHA}`. Never `--admin`, `--auto`, or `--delete-branch`. If rebase merging is refused, stop and report; do not choose another method.
@@ -64,8 +64,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation | Pending | — | — | |
-| 2 | Run the validation plan | Pending | — | — | |
+| 1 | Apply the change in Implementation | Completed | — | — |  |
+| 2 | Run the validation plan | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

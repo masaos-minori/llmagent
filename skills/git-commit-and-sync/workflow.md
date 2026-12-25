@@ -409,35 +409,10 @@ Push automatically once Phase 6 (Commit) and Phase 7 (Sync, including its Pre-pu
 recheck) have both succeeded with no conflicts and the recheck allowed proceeding — no
 approval prompt is required for this step by default.
 
-```bash
-git push
-```
-
-If upstream is missing, stop. Report:
-
-> Current branch has no upstream branch.
-> Suggested command: `git push --set-upstream origin <branch>`
-
-MUST NOT run the suggestion without user approval.
-
-If an upstream exists but `git push` fails because the push target cannot be resolved
-(for example `push.default=simple` with an upstream branch name that differs from the local
-name), stop and report the exact message and `git config --get push.default`; MUST NOT
-pass an explicit refspec or change the configuration on the user's behalf.
-
-If `git push` is rejected for any other reason — most commonly a non-fast-forward
-rejection because the remote advanced again after Phase 7's sync completed — apply
-`SKILL.md` Core rules' push-rejection handling and report the exact rejection message.
-
-### Transient non-fast-forward rejection (no retry)
-
-A non-fast-forward rejection right after a successful rebase usually means the remote
-advanced during the rebase-to-push window (a concurrent writer).
-
-MUST NOT retry the push and MUST NOT re-run Sync automatically (`SKILL.md` Core rules). Stop,
-report the exact rejection message, and never escalate to `force push`. Flag in the report
-that the remote appears to be under active concurrent writes; re-invoking this skill after
-the remote settles is then the likely remedy.
+Read the "Phase 8: pull request route" section of
+`skills/git-commit-and-sync/workflow-edge.md` and follow it. With no upstream, stop and
+report. A rejected push is reported with its message, never retried or forced. Below,
+"push" means the branch push of that route.
 
 MUST NOT proceed to `git push` at all if:
 - Phase 7 aborted a rebase due to a conflict (defense-in-depth reminder; Phase 7 already

@@ -1,9 +1,9 @@
 ## Goal
-Allow the session to create and merge its own pull request (REQ-004).
+State the pull request route in the skill overview and rules (REQ-001, REQ-002).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- This document changes `AGENTS.md` only.
+- This document changes `skills/git-commit-and-sync/SKILL.md` only.
 
 ## Assumptions
 
@@ -12,21 +12,25 @@ Allow the session to create and merge its own pull request (REQ-004).
 - Rebase merging is allowed by the repository (Needs confirmation; the route stops if it is not).
 
 ## Design decisions
-- The permission widens only for the session's own pull request with passed checks.
+- The rules cite the edge section instead of repeating its commands.
 
 ## Alternatives considered
 N/A: decided in the Plan.
 
 ## Implementation
 ### Target file
-`AGENTS.md`
+`skills/git-commit-and-sync/SKILL.md`
 ### Procedure
-1. In `### Execution policy`, replace the paragraph starting "Exception to the push confirmation above".
+1. Front matter and `## When to use`: replace the automatic push wording with: open a pull request and merge it once its checks pass.
+2. Phase overview row 8: name the route and its finish condition.
+3. `## Fast path`: say that Phase 8 runs the route and that the run is not finished until the merge.
+4. `## Core rules`, bullet starting "Push automatically (Phase 8)": rewrite for the branch push, pull request, and merge after passed checks.
+5. In its sub-bullets, keep the no-force, recheck, and live-instruction rules; apply the rejection rule to the branch push.
 ### Method
-Rewrite that paragraph only.
+Edit in place; keep `## Core rules` command bans unchanged.
 ### Details
-- New content: the `git-commit-and-sync` skill (Phase 8) pushes a work branch, opens a pull request, and merges its own pull request without a separate approval, once commit, sync, and validation succeeded and every check of the pull request passed; never with force or an admin override. A live user instruction not to push, or to confirm first, overrides it. No other workflow gains this exemption.
-- The list of confirmation exceptions above it stays unchanged.
+- Add one rule: a failed or unknown check result means not finished, and no `--admin` merge.
+- State that no approval prompt is needed for the session's own pull request, matching `AGENTS.md` Execution policy.
 
 ## Compatibility considerations
 N/A: instruction text only.
@@ -42,7 +46,8 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- The paragraph names the branch push, the pull request creation, and the merge.
+- Overview, fast path, and core rules describe the same route.
+- No text describes a direct push to master as the default.
 
 ## Out of Scope
 
@@ -53,8 +58,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation | Pending | — | — | |
-| 2 | Run the validation plan | Pending | — | — | |
+| 1 | Apply the change in Implementation | Completed | — | — |  |
+| 2 | Run the validation plan | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +73,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-004
+- **Requirement ID**: REQ-001, REQ-002
 - **Source issue**: issues/20261226-074449_cigate001_require-ci-before-master.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-075324_cigate001_require-ci-before-master.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-080215
-- **Related target files**: `AGENTS.md`
+- **Related target files**: `skills/git-commit-and-sync/SKILL.md`

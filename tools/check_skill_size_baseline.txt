@@ -32,10 +32,6 @@ skills/code-implementation/workflow.md	40657
 # compressed to pay part of it. The Plan's REQ-004 budget was infeasible: the shortest verified form still adds 299 B
 # over a ceiling with 0 B headroom. The passage cannot move to an edge-case file: every commit cycle reads Phase 6.
 # The ceiling equals the accepted size.
-# Re-recorded at 21167 (2026-12-25, taudit003): the Phase 6 filter quote gains ` and not benchmark` (18 B) to stay
-# verbatim-identical to the documented selection in rules/toolchain.md section 7. The quote is inline in the pipeline
-# block every commit cycle reads, so it cannot move to an edge-case file. The ceiling equals the accepted size.
-skills/git-commit-and-sync/workflow.md	21167
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.

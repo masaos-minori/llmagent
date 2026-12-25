@@ -1,6 +1,6 @@
 # Git Commit and Sync - Edge Cases
 
-Loaded only when `workflow.md` names a section here: the full Phase 9 report, or the rebase.
+Loaded only when `workflow.md` or `SKILL.md` names a section here: the full Phase 9 report, the push route, the worktree, or the rebase.
 
 ### Phase 9: full report
 
@@ -24,8 +24,20 @@ Use when Phase 1 shows uncommitted changes in the main tree that this session di
 1. `git fetch`; `git worktree add -b <branch> <dir> origin/master` with `<dir>` outside the repository.
 2. In `<dir>`: `uv sync --dev --system-certs` (a few seconds with a warm `uv` cache). `.testmondata` is absent there, so targeted test selection is wider.
 3. Read `memo*.md` by its absolute path in the main tree; do not copy it.
-4. Run Phases 1-6 in `<dir>`. Sync as Phase 7 (`git fetch`, then `git rebase origin/master`; abort and report on conflict); push with `git push origin HEAD:master`.
-5. `git worktree remove <dir>` without `--force`, then `git worktree list` to confirm none is left behind. If removal refuses, report it; do not force.
+4. Run Phases 1-6 in `<dir>`. Sync as Phase 7 (`git fetch`, then `git rebase origin/master`; abort and report on conflict); then publish with `### Phase 8: pull request route`.
+5. After that route ended (merged, or reported as not finished): `git worktree remove <dir>` without `--force`, then `git worktree list` to confirm none is left behind. If removal refuses, report it; do not force.
+
+### Phase 8: pull request route
+
+Changes reach `master` only through a pull request whose checks passed.
+
+1. Prerequisite: `timeout 30 gh auth status` exits 0. Otherwise stop and report the run as not finished; the commit stays local. The token comes from the `GH_TOKEN` environment variable or from `gh auth login --insecure-storage` (stored in a plain file); reading a desktop keyring hangs without a session bus. Never print the token.
+2. Branch: `work/{id}-{short SHA}` with the id of the work item, else `work/{short SHA}`; a new name per push, because a rebase merge leaves the old remote branch behind with different commits. Run `git push origin HEAD:refs/heads/{branch}`. A rejection stops the run; never force.
+3. Pull request: reuse an open one for the branch (`timeout 60 gh pr view {branch} --json state,url`), else `timeout 60 gh pr create --base master --head {branch} --fill`. It publishes every commit in `@{u}..HEAD`; list the ones this run did not create.
+4. Checks: `timeout 540 gh pr checks {branch} --watch --fail-fast` (tool timeout 600000 ms). Exit 0: passed. A "no checks reported" answer, exit 8, or exit 124: run again, at most 3 runs, waiting 30 s after "no checks reported". Any other non-zero exit: failed. After 3 runs with neither a pass nor a failure: unknown.
+5. Merge only after exit 0: `timeout 60 gh pr merge {branch} --rebase --match-head-commit {pushed SHA}`, where `{pushed SHA}` is the full `git rev-parse HEAD`. Never `--admin`, `--auto`, or `--delete-branch`. If rebase merging is refused, stop and report; do not choose another method.
+6. Confirm `gh pr view {branch} --json state` reports the merged state, then `git fetch`.
+7. Report: the run is finished only when merged. Otherwise report it as not finished, with the pull request URL and the failed or unknown checks. A direct push to `master` happens only on a live instruction of the user for this run, and is reported as bypassing the checks.
 
 ### Rebase (only when histories have diverged)
 
