@@ -2,7 +2,7 @@
 
 Unit tests for ShellService guard methods:
   - _filter_env: allowlist / denylist filtering
-  - _resolve_cwd: the required validated CWD, with no inheritance fallback
+  - resolve_plan_cwd: the required validated CWD, with no inheritance fallback
   - the normalized vector: one plan read by every stage; the record the audit stage writes is
     asserted in `tests/mcp_servers/shell/test_shell_audit_emission.py`, not here
   - the handler result, the audit outcome, and the code the mapping decided for the recorded
@@ -31,13 +31,19 @@ import pytest
 from mcp_servers import dispatch
 from mcp_servers.dispatch import HandlerExecutionResult
 from mcp_servers.shell import shell_error_codes
-from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
+from mcp_servers.shell.shell_execution_plan import (
+    PlanDenial,
+    build_execution_plan,
+    check_argument_shape,
+    resolve_plan_cwd,
+)
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellRunRequest,
     ShellRunResponse,
     ShellValidationError,
     build_shell_policy,
+    normalize_vector,
 )
 from mcp_servers.shell.shell_resource_limits import make_preexec as _make_preexec
 from mcp_servers.shell.shell_resource_limits import (
@@ -131,6 +137,13 @@ def _make_service(
             env_denylist=env_denylist,
         )
     )
+
+
+def _check_argv(svc: ShellService, req: ShellRunRequest) -> tuple[str, ...]:
+    """Run the plan's normalization and argument stages and return the vector."""
+    argv = normalize_vector(req.argv)
+    check_argument_shape(svc._policy, argv)
+    return argv
 
 
 def _make_executable(tmp_path: Path, name: str) -> str:
@@ -270,7 +283,7 @@ class TestFilterEnv:
         assert svc._filter_env(env) == {}
 
 
-# ── _resolve_cwd ──────────────────────────────────────────────────────────────
+# ── resolve_plan_cwd ──────────────────────────────────────────────────────────────
 
 
 class TestResolveCwd:
@@ -278,36 +291,36 @@ class TestResolveCwd:
         # Inheriting the server process cwd is not a fallback.
         svc = _make_service(tmp_path, default_cwd="")
         with pytest.raises(ShellAuthorizationError) as exc:
-            svc._resolve_cwd(None)
+            resolve_plan_cwd(svc._policy, None)
         assert exc.value.code == REASON_CWD_NOT_VALIDATED
 
     def test_none_with_default_returns_default(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        result = svc._resolve_cwd(None)
+        result = resolve_plan_cwd(svc._policy, None)
         assert result == str(tmp_path.resolve())
 
     def test_explicit_cwd_inside_allowed_dirs_passes(self, tmp_path: Path) -> None:
         sub = tmp_path / "sub"
         sub.mkdir()
         svc = _make_service(tmp_path)
-        result = svc._resolve_cwd(str(sub))
+        result = resolve_plan_cwd(svc._policy, str(sub))
         assert result == str(sub.resolve())
 
     def test_explicit_cwd_outside_allowed_dirs_raises(self, tmp_path: Path) -> None:
         outside = tmp_path.parent
         svc = _make_service(tmp_path)
         with pytest.raises(ShellAuthorizationError):
-            svc._resolve_cwd(str(outside))
+            resolve_plan_cwd(svc._policy, str(outside))
 
     def test_default_cwd_outside_allowed_dirs_raises(self, tmp_path: Path) -> None:
         # default_cwd points outside the allowed dirs list
         svc = _make_service(tmp_path, default_cwd=str(tmp_path.parent))
         with pytest.raises(ShellAuthorizationError):
-            svc._resolve_cwd(None)
+            resolve_plan_cwd(svc._policy, None)
 
     def test_explicit_cwd_at_root_of_allowed_dir_passes(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
-        result = svc._resolve_cwd(str(tmp_path))
+        result = resolve_plan_cwd(svc._policy, str(tmp_path))
         assert result == str(tmp_path.resolve())
 
 
@@ -364,14 +377,14 @@ class TestBuildArgv:
         assert "-la" in result
 
 
-# ── _check_command ────────────────────────────────────────────────────────────
+# ── argument check ────────────────────────────────────────────────────────────
 
 
 class TestCheckCommand:
     def test_normalized_vector_is_returned_unchanged(self, tmp_path: Path) -> None:
-        # Nothing is tokenized here, so the vector this method checks is the vector execution runs.
+        # Nothing is tokenized here, so the vector the check reads is the vector execution runs.
         svc = _make_service(tmp_path)
-        assert svc._check_command(ShellRunRequest(argv=("git", "log"))) == (
+        assert _check_argv(svc, ShellRunRequest(argv=("git", "log"))) == (
             "git",
             "log",
         )
@@ -379,19 +392,19 @@ class TestCheckCommand:
     def test_empty_vector_raises_400(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
         with pytest.raises(ShellValidationError) as exc:
-            svc._check_command(ShellRunRequest(argv=()))
+            _check_argv(svc, ShellRunRequest(argv=()))
         assert exc.value.code == REASON_VECTOR_INVALID
 
     def test_token_with_shell_control_syntax_raises_400(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
         with pytest.raises(ShellValidationError) as exc:
-            svc._check_command(ShellRunRequest(argv=("git", "log; rm")))
+            _check_argv(svc, ShellRunRequest(argv=("git", "log; rm")))
         assert exc.value.code == REASON_TOKEN_FORM_UNSUPPORTED
 
     def test_command_not_in_allowlist_raises_403(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
         with pytest.raises(ShellAuthorizationError):
-            svc._check_command(ShellRunRequest(argv=("rm", "-rf", "/")))
+            _check_argv(svc, ShellRunRequest(argv=("rm", "-rf", "/")))
 
     @pytest.mark.contract
     def test_the_denial_code_the_rule_reads_is_rejected(self, tmp_path: Path) -> None:
@@ -409,7 +422,7 @@ class TestCheckCommand:
             (ShellRunRequest(argv=("git", "log; rm")), REASON_TOKEN_FORM_UNSUPPORTED),
         ):
             with pytest.raises(ShellValidationError) as exc:
-                svc._check_command(request)
+                _check_argv(svc, request)
             code = shell_error_codes.code_for_exception(exc.value)
             assert code == shell_error_codes.ARGUMENT_SHAPE_NOT_ALLOWED
             assert (

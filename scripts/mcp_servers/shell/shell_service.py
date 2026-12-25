@@ -26,16 +26,13 @@ from mcp_servers.dispatch import HandlerExecutionResult, HandlerResult
 from mcp_servers.models import ToolArgs
 from mcp_servers.shell.shell_execution_plan import (
     PlanDenial,
-    _validate_arg_shape,
     build_execution_plan,
-    resolve_plan_cwd,
 )
 from mcp_servers.shell.shell_models import (
     NormalizedExecutionPlan,
     ShellProcessResult,
     ShellRunRequest,
     ShellRunResponse,
-    normalize_vector,
 )
 from mcp_servers.shell.shell_outcome_mapping import (
     MappedProcessResult,
@@ -82,19 +79,6 @@ class ShellService:
         """Return the resolved sandbox backend ('firejail' or 'none')."""
         return self._sandbox_backend
 
-    def _check_command(self, req: ShellRunRequest) -> tuple[str, ...]:
-        """Verify the normalized vector's executable against the allowlist and its contract.
-
-        `argv` is the only input form: nothing is tokenized here, so the vector this method
-        checks is the vector every later stage consumes. The allowlist and the contract
-        decision are `_validate_arg_shape()`'s, which delegates to `check_argument_shape()`, so this
-        call site holds no argument rule of its own. Raises domain exceptions if the
-        executable is not allowed or the shape does not match its contract.
-        """
-        argv = normalize_vector(req.argv)
-        _validate_arg_shape(self._policy, argv)
-        return argv
-
     def _build_execution_plan(self, req: ShellRunRequest) -> NormalizedExecutionPlan:
         """Run the plan builder and report its result as the exception this path reports.
 
@@ -139,22 +123,6 @@ class ShellService:
                 if not any(fnmatch.fnmatch(k, p) for p in self._env_denylist)
             }
         return req_env
-
-    def _resolve_cwd(self, raw_cwd: str | None) -> str:
-        """Validate the working directory the child runs in; deny when none can be validated.
-
-        The rule is `resolve_plan_cwd()`'s, which the plan builder runs, so this call site holds no
-        CWD rule of its own and the record it reads and the record this method returns are the same
-        decision for the same request. Inheritance from the server process cwd is
-        not a fallback: a request CWD or a validated `default_cwd` is required. The message names the
-        rule, never the path.
-
-        Raises:
-            ShellAuthorizationError: `REASON_CWD_NOT_VALIDATED` when no directory can be validated or
-                the validated one is outside the authorized roots, and `REASON_SYMLINK_ESCAPE` when
-                the declared CWD is a symlink.
-        """
-        return resolve_plan_cwd(self._policy, raw_cwd)
 
     async def _run_subprocess(
         self,

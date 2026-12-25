@@ -29,6 +29,7 @@ Test `build_execution_plan` or `check_argument_shape` and `resolve_plan_cwd` dir
 - Fix the docstring.
 
 ## Constraints
+Decision: tests call `normalize_vector()` plus `check_argument_shape()`, the two steps `_check_command` ran, so no assertion depends on a later plan stage.
 Every current accept and reject case stays covered with the same exception type and reason code. The plan's stage order is unchanged.
 
 ## Acceptance Criteria

@@ -7,8 +7,8 @@ effective clamped limits, the sandbox backend, and the execution identity, in th
 preview and applied execution read the same record instead of deriving the values separately
 (REQ-001, REQ-002, REQ-003). The plan record is `NormalizedExecutionPlan`, declared in
 `shell_models.py`; the refusal record is `PlanDenial`, declared here. The argument decision is
-`check_argument_shape()`, reached through `_validate_arg_shape()`, the entry point
-`shell_service.py` calls, so the service call site holds no argument rule of its own (REQ-003).
+`check_argument_shape()`, its one implementation; `shell_service.py` reaches it only through
+`build_execution_plan()`, so the service call site holds no argument rule of its own (REQ-003).
 
 Policy only: no configuration read, no process creation, no `setrlimit`, no audit append, and no
 dedup acquisition (REQ-001, REQ-005). The only reads are the ones the policy rules already perform
@@ -175,26 +175,6 @@ def check_argument_shape(policy: ShellPolicy, argv: tuple[str, ...]) -> str:
     return base
 
 
-def _validate_arg_shape(policy: ShellPolicy, argv: tuple[str, ...]) -> None:
-    """Validate the normalized vector against the allowlist and its contract entry, or raise.
-
-    The stage entry point both paths call: `ShellService._check_command()` and
-    `build_execution_plan()` reach the decision through this function, which decides nothing itself
-    and delegates to `check_argument_shape()`, so the argument decision has exactly one
-    implementation (REQ-003).
-
-    Raises:
-        ShellAuthorizationError: `REASON_CONTRACT_ENTRY_MISSING` when the executable basename has no
-            contract entry, and a policy denial with no recorded reason code when it is not
-            allowlisted or the shape does not match the entry it has. A missing entry is a denial, not
-            a pass-through (REQ-003).
-
-    Returns:
-        None. Every non-match raises, so the caller has no decision left to make.
-    """
-    check_argument_shape(policy, argv)
-
-
 def resolve_plan_cwd(policy: ShellPolicy, raw_cwd: str | None) -> str:
     """Return the effective working directory the child runs in, or raise.
 
@@ -295,7 +275,7 @@ def build_execution_plan(
         argv = normalize_vector(request.argv)
 
         stage = "argument_contract"
-        _validate_arg_shape(policy, argv)
+        check_argument_shape(policy, argv)
 
         stage = "executable_resolution"
         executable = resolve_executable(argv[0], policy.shell_path)
