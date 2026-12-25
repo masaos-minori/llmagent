@@ -30,6 +30,7 @@ from shared.execution_snapshot import (
 )
 from shared.mcp_dedup import (
     DedupStore,
+    DedupStoreConfig,
     resolve_store,
 )
 from shared.schema_fingerprint import normalize_ddl
@@ -378,7 +379,7 @@ class TestDedupComponent:
         base = _build(fx)
         assert base["dedup"].startswith("gen=1;schema=")
         store_path.unlink()  # lost: the installation marker remains
-        resolve_store(store_path)
+        resolve_store(DedupStoreConfig(db_path=str(store_path)))
         after = _build(fx)
         assert after["dedup"].startswith("gen=2;schema=")
         assert mismatching_components(base, after) == ["dedup"]

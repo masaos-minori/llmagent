@@ -151,9 +151,12 @@ version stamp it was created with no longer match the canonical shape, so it ref
 rather than being upgraded where it stands. There is no in-place migration for the added result-metadata
 columns.
 
-Resolution is `scripts/shared/mcp_dedup.py::resolve_store(db_path)`:
+Resolution is `scripts/shared/mcp_dedup.py::resolve_store(config)`, where `config` is the server's own
+validated `DedupStoreConfig`, loaded from its `[dedup]` table with
+`load_dedup_section(parsed.get("dedup"), filename)`. The new store is stamped with that config's fingerprint.
 
-1. It refuses a healthy store (resolution is only for lost, replaced, legacy, or drifted stores).
+1. It refuses a healthy store (resolution is only for lost, replaced, legacy, or schema-drifted stores),
+   and refuses with `identity_mismatch` when only the config disagrees with the store: correct the config.
 2. It records the previous generation (identity row first, installation marker as fallback).
 3. It archives the old file as `<path>.corrupt-<timestamp>` (wal/shm sidecars included) and
    removes the installation marker.

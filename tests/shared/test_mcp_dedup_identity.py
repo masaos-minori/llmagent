@@ -94,6 +94,10 @@ def _make_healthy(tmp_path: Path) -> tuple[str, DedupStore]:
     return path, store
 
 
+def _config(path: str | Path, **values: int) -> mcp_dedup.DedupStoreConfig:
+    return mcp_dedup.DedupStoreConfig(db_path=str(path), **values)
+
+
 def _build_legacy_db(path: str) -> None:
     """Pre-change fixture: single-table ledger, user_version = 0, no marker."""
     conn = sqlite3.connect(path)
@@ -259,7 +263,7 @@ class TestOperatorResolution:
         path, store = _make_healthy(tmp_path)
         store.close()
         Path(path).unlink()
-        mcp_dedup.resolve_store(path)
+        mcp_dedup.resolve_store(_config(path))
         reopened = DedupStore(path)
         try:
             assert reopened.start_state == "healthy"
@@ -274,7 +278,7 @@ class TestOperatorResolution:
     def test_resolution_archives_the_old_file(self, tmp_path):
         path = str(tmp_path / "dedup.sqlite")
         _build_legacy_db(path)
-        mcp_dedup.resolve_store(path)
+        mcp_dedup.resolve_store(_config(path))
         archives = list(Path(path).parent.glob("dedup.sqlite.corrupt-*"))
         assert archives, "operator resolution must archive the replaced file"
         reopened = DedupStore(path)
@@ -290,7 +294,7 @@ class TestOperatorResolution:
         store._stamp_generation(7)
         store.close()
         _marker(path).unlink()
-        mcp_dedup.resolve_store(path)
+        mcp_dedup.resolve_store(_config(path))
         assert list(tmp_path.glob("dedup.sqlite.corrupt-*"))
         assert int(_store_meta(path)["generation"]) == 8
 
@@ -309,7 +313,7 @@ class TestOperatorResolution:
             writer.commit()
             assert Path(path + "-wal").exists()
             assert Path(path + "-shm").exists()
-            mcp_dedup.resolve_store(path)
+            mcp_dedup.resolve_store(_config(path))
             archives = list(tmp_path.glob("dedup.sqlite.corrupt-*"))
             archive = [a for a in archives if not a.name.endswith(("-wal", "-shm"))]
             assert len(archive) == 1
@@ -322,7 +326,7 @@ class TestOperatorResolution:
         path, store = _make_healthy(tmp_path)
         store.close()
         with pytest.raises(_store_error()):
-            mcp_dedup.resolve_store(path)
+            mcp_dedup.resolve_store(_config(path))
         reopened = DedupStore(path)
         try:
             assert reopened.start_state == "healthy"
@@ -436,7 +440,7 @@ class TestCorruptStore:
     def test_resolution_archives_and_recreates(self, tmp_path):
         path = tmp_path / "dedup.sqlite"
         path.write_bytes(b"not a database" * 200)
-        mcp_dedup.resolve_store(path)
+        mcp_dedup.resolve_store(_config(path))
         assert list(tmp_path.glob("dedup.sqlite.corrupt-*"))
         reopened = DedupStore(str(path))
         try:
@@ -456,3 +460,40 @@ class TestCorruptStore:
         finally:
             holder.close()
         assert not list(tmp_path.glob("dedup.sqlite.corrupt-*"))
+
+
+class TestResolutionUsesDeployedConfig:
+    """The new store carries the fingerprint of the server's own `[dedup]` values."""
+
+    @pytest.mark.parametrize("seed", ["absent", "legacy"])
+    def test_resolve_then_open_with_non_default_values(
+        self, tmp_path: Path, seed: str
+    ) -> None:
+        path = str(tmp_path / "dedup.sqlite")
+        if seed == "legacy":
+            _build_legacy_db(path)
+        config = _config(path, lease_seconds=60, retention_days=3)
+
+        mcp_dedup.resolve_store(config)
+
+        store = mcp_dedup.open_dedup_store(config)
+        try:
+            assert store.start_state == "healthy"
+        finally:
+            store.close()
+
+    def test_drifted_config_is_refused_and_nothing_is_archived(
+        self, tmp_path: Path
+    ) -> None:
+        path, store = _make_healthy(tmp_path)
+        store.close()
+        drifted = _config(path, lease_seconds=60)
+
+        with pytest.raises(_store_error()) as exc:
+            mcp_dedup.resolve_store(drifted)
+
+        assert exc.value.state == "identity_mismatch"
+        assert "[dedup]" in str(exc.value)
+        assert "resolve_store" not in str(exc.value)
+        assert not list(tmp_path.glob("dedup.sqlite.corrupt-*"))
+        assert _marker(path).exists()

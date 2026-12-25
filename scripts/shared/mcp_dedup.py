@@ -308,8 +308,9 @@ class DedupStore(DedupLedger):
                     f"the store was initialized under a different validated "
                     f"parameter set (stored config fingerprint {stored_fp[:12]}..., "
                     f"injected {effective_fp[:12]}...); a shared store cannot be "
-                    f"reopened with drifted semantics. {REFUSAL_MESSAGE} For this "
-                    "store the resolution is archive-and-recreate via resolve_store.",
+                    "reopened with drifted semantics. Correct the server's [dedup] "
+                    "values to match the installed store; the store file is not to "
+                    "be changed.",
                 )
         try:
             assert_matches(conn, _CANONICAL_DDL, label="mcp_dedup.sqlite")
@@ -441,23 +442,27 @@ def open_dedup_store(
     )
 
 
-def resolve_store(db_path: str | Path) -> None:
-    """Operator resolution for a lost, replaced, legacy, or drifted store.
+def resolve_store(config: DedupStoreConfig) -> None:
+    """Operator resolution for a lost, replaced, legacy, or schema-drifted store.
 
-    Validates the current start state (a healthy store refuses resolution),
+    `config` is the server's validated `[dedup]` set: every store created here is
+    stamped with its fingerprint, and a store that only disagrees with it is
+    refused (`identity_mismatch`), never archived. Validates the current start state (a healthy store refuses resolution),
     archives the old file as `<path>.corrupt-<ts>` (ADR-020 DD-09),
     creates a new store generation, refreshes the installation marker, and logs
     the decision durably. An empty file alone never resolves anything: only this
     operation does.
     """
-    resolved = Path(db_path)
+    resolved = Path(config.db_path)
     marker_path = resolved.parent / _INSTALL_MARKER_NAME
 
     # 1. Validate the start state: only an unhealthy store is resolvable.
     try:
-        probe = DedupStore(str(resolved))
-    except DedupStoreError:
-        pass  # lost / replaced / legacy_or_unverified / schema_mismatch
+        probe = open_dedup_store(config)
+    except DedupStoreError as exc:
+        if exc.state == "identity_mismatch":
+            raise
+        # lost / replaced / legacy_or_unverified / schema_mismatch
     else:
         state = probe.start_state
         probe.close()
@@ -465,7 +470,7 @@ def resolve_store(db_path: str | Path) -> None:
             raise DedupStoreError(
                 "healthy",
                 f"resolve_store refused: {resolved} is a healthy store; resolution"
-                " is only for lost, replaced, legacy or drifted stores",
+                " is only for lost, replaced, legacy or schema-drifted stores",
             )
         # first_initialization: the probe created a fresh generation-1 store.
         logger.warning(
@@ -508,7 +513,7 @@ def resolve_store(db_path: str | Path) -> None:
 
     # 4. Create the new generation and stamp the rollover into its identity.
     new_generation = (old_generation + 1) if old_generation is not None else 1
-    store = DedupStore(str(resolved))  # marker removed -> first initialization
+    store = open_dedup_store(config)  # marker removed -> first initialization
     try:
         store._stamp_generation(new_generation)
     finally:
