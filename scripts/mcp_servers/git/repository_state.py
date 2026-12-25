@@ -372,20 +372,6 @@ class RepositoryState:
                 )
         return _postcondition_passed()
 
-    def audit(self) -> dict[str, object]:
-        """Stage 8: Audit record generation."""
-        return {
-            "path": self.path,
-            "is_dirty": self.is_dirty,
-            "head_type": self.head_type,
-            "active_branch": self.active_branch,
-            "untracked_file_count": self.untracked_file_count,
-            "protected_branch": self.protected_branch,
-            "ref_valid": self.ref_valid,
-        }
-
-        return Rejection(self.condition, self.message)
-
 
 __all__ = [
     "RepositoryState",

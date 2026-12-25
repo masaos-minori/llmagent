@@ -219,7 +219,6 @@ class TestAuditTargetResolution:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -304,7 +303,6 @@ class TestGitStatus:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -336,7 +334,6 @@ class TestGitAdd:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_add(
                 {"repo_path": "/opt/repos/proj", "paths": ["a.py"], "dry_run": True}
@@ -372,7 +369,6 @@ class TestGitCommit:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_commit(
                 {
@@ -409,7 +405,6 @@ class TestGitCheckout:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_checkout(
                 {"repo_path": "/opt/repos/proj", "branch": "feature/x", "dry_run": True}
@@ -430,7 +425,6 @@ class TestGitCheckout:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_checkout(
                 {
@@ -479,7 +473,6 @@ class TestGitPush:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_push(
                 {"repo_path": "/opt/repos/proj", "branch": "main", "dry_run": True}

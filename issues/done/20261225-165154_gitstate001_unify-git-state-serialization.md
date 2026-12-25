@@ -24,6 +24,8 @@ Keep `_serialize_state()` as the single serialization. Delete the unused one and
 - `scripts/mcp_servers/git/git_models.py`
 - `tests/mcp_servers/git/test_repository_state.py`
 - `tests/mcp_servers/git/test_mcp_git.py`
+- `tests/mcp_servers/git/test_git_service_dispatch.py` and `tests/mcp_servers/git/test_git_security_compliance.py` (they also stub `audit`)
+- `tests/mcp_servers/git/test_git_live_enforcement.py` (record tests)
 - `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md`
 
 ## Required Changes
@@ -56,7 +58,7 @@ Required: the ADR-012 verification table (test names only; no decision or invari
 N/A: none. `plans/done/20261224-152626_mcpsrv002_git-server-rejection-helper.md` (unimplemented) changes `git_server.py`, which this issue does not edit.
 
 ## Unresolved Questions
-Assumption: an ADR verification-row update is a permitted ADR edit under `rules/`; confirm while planning.
+Resolved in planning: only test paths in the verification row change; no decision or invariant text changes.
 
 ## AI Implementation Instruction
 Write the replacement tests before deleting the old ones. Do not change ADR decisions or invariants.

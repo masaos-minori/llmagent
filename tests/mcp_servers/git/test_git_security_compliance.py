@@ -471,7 +471,6 @@ class TestGitSecurityCompliance:
         snap.active_branch = "develop"
         _attach_captured_facts(snap, head_commit_hexsha="a" * 40)
         snap.verify_postcondition.side_effect = RepositoryState.verify_postcondition
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
                 "repo_path": "/tmp/repo",
@@ -497,7 +496,6 @@ class TestGitSecurityCompliance:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         snap._repo = MagicMock()
         snap._repo.index.unmerged_blobs.return_value = []
         snap._repo.git.pull.return_value = "Already up to date."
@@ -544,7 +542,6 @@ class TestGitSecurityCompliance:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
                 "repo_path": "/tmp/repo",
@@ -584,7 +581,6 @@ class TestGitSecurityCompliance:
                 )
             )
         )
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
                 "repo_path": "/tmp/repo",
@@ -711,7 +707,6 @@ class TestAuditTargetResolution:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -786,7 +781,6 @@ class TestEmittedAuditLogContent:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -1162,7 +1156,6 @@ class TestPostConditionBypassPrevention:
             return _passed_postcondition()
 
         snap.verify_postcondition.side_effect = checkout_verdict
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
@@ -1242,7 +1235,6 @@ class TestPostConditionBypassPrevention:
             return _passed_postcondition()
 
         snap.verify_postcondition.side_effect = pull_verdict
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
@@ -1320,7 +1312,6 @@ class TestPostConditionBypassPrevention:
             return _passed_postcondition()
 
         snap.verify_postcondition.side_effect = push_verdict
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
@@ -1416,7 +1407,6 @@ class TestCompletePipelineCoverage:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 6 must run for Stage 7 to be recorded, so the write itself is a no-op here.
@@ -1490,7 +1480,6 @@ class TestCompletePipelineCoverage:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 6 must run for Stage 7 to be recorded, so the fetch and merge are a no-op here.
@@ -1561,7 +1550,6 @@ class TestCompletePipelineCoverage:
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
         # Stage 6 must run for Stage 7 to be recorded, so the write itself is a no-op here.
@@ -3230,7 +3218,6 @@ class TestGitServiceErrorHandlerIdentity:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         snap.repo = MagicMock()
         snap.repo.active_branch.name = "develop"
         snap.repo.is_dirty.return_value = False
@@ -3293,7 +3280,6 @@ class TestGitServiceErrorHandlerIdentity:
         )
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         snap.repo = MagicMock()
         snap.repo.active_branch.name = "main"
         snap.repo.is_dirty.return_value = False
@@ -3386,7 +3372,6 @@ class TestGitServiceErrorHandlerIdentity:
             snap.verify_authorization.return_value = (True, "")
             snap.verify_preconditions.return_value = (True, "")
             snap.verify_postcondition.return_value = _passed_postcondition()
-            snap.audit.return_value = {}
             snap.repo = MagicMock()
             snap.repo.active_branch.name = "develop"
             snap.repo.is_dirty.return_value = False

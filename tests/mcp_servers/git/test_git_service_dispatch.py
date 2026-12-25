@@ -126,7 +126,6 @@ class TestGitLog:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_log({"repo_path": "/opt/repos/proj"})
         assert result == "(no commits)"
@@ -149,7 +148,6 @@ class TestGitLog:
             Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_log({"repo_path": "/opt/repos/proj"})
         assert result == "(no commits)"
@@ -181,7 +179,6 @@ class TestGitDiff:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_diff({"repo_path": "/opt/repos/proj"})
         assert result == "(no diff)"
@@ -204,7 +201,6 @@ class TestGitDiff:
             Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_diff({"repo_path": "/opt/repos/proj"})
         assert result == "(no diff)"
@@ -238,7 +234,6 @@ class TestGitBranch:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_branch({"repo_path": "/opt/repos/proj"})
         assert result == "(no branches)"
@@ -263,7 +258,6 @@ class TestGitBranch:
             Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_branch({"repo_path": "/opt/repos/proj"})
         assert result == "(no branches)"
@@ -295,7 +289,6 @@ class TestGitShow:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_show({"repo_path": "/opt/repos/proj", "ref": "HEAD"})
         assert "commit abc123" in result
@@ -318,7 +311,6 @@ class TestGitShow:
             Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_show({"repo_path": "/opt/repos/proj", "ref": "HEAD"})
         assert "commit abc123" in result
@@ -450,7 +442,6 @@ class TestNetworkWriteToolsRequireConfig:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         return snap
 
     @pytest.mark.asyncio
@@ -513,7 +504,6 @@ class TestGitStatus:
             Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -571,7 +561,6 @@ class TestSiblingPathRejection:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_log({"repo_path": "/opt/repos"})
         assert result == "(no commits)"
@@ -590,7 +579,6 @@ class TestSiblingPathRejection:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_log({"repo_path": "/opt/repos/proj"})
         assert result == "(no commits)"
@@ -712,7 +700,6 @@ class TestAuditRecordFields:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -732,7 +719,6 @@ class TestAuditRecordFields:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
@@ -871,7 +857,6 @@ def _pull_snap(mock_repo: MagicMock) -> MagicMock:
     # mock must report a clean worktree instead of a truthy default attribute.
     snap.merge_in_progress = False
     snap.rebase_in_progress = False
-    snap.audit.return_value = {}
     return snap
 
 
@@ -1428,7 +1413,6 @@ class TestGitPullPushBranchRequired:
             condition="postcondition_mismatch",
             outcome=CONFIRMED_NOT_APPLIED,
         )
-        snap.audit.return_value = {}
         snap.repo = MagicMock()
         snap.repo.active_branch.name = "HEAD"
         snap.repo.is_dirty.return_value = False

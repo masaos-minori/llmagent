@@ -21,7 +21,7 @@ from shared.config_field_types import (
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_typed
 
-from mcp_servers.git.repository_state import RepositoryState, normalize_path
+from mcp_servers.git.repository_state import normalize_path
 
 logger = logging.getLogger(__name__)
 
@@ -258,14 +258,6 @@ class RepoPathMixin(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo_path: str = Field(..., description=_REPO_PATH_DESC)
-
-
-class RepositoryStateMixin(BaseModel):
-    """Mixin providing the common repository_state field."""
-
-    repository_state: RepositoryState | None = Field(
-        default=None, description="Repository state snapshot for write operations"
-    )
 
 
 # ── Read-only tool request models ────────────────────────────────────────────

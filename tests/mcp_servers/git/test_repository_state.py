@@ -295,11 +295,6 @@ class TestGuardDelegation:
         assert verdict.condition == "postcondition_unverifiable"
         assert verdict.outcome == OUTCOME_UNKNOWN
 
-    def test_audit_delegates_to_state(self, working_repo: str) -> None:
-        state = RepositoryState.snapshot(working_repo)
-        result = state.audit()
-        assert isinstance(result, dict)
-
     def test_legacy_validate_repo_delegates(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
         assert state.path == working_repo
@@ -478,29 +473,6 @@ class TestGuardIntegration:
         ok, err = snap.verify_authorization()
         assert ok is False
         assert err.code == "protected_branch_denied"
-
-
-# ── Audit log verification tests ─────────────────────────────────────────────
-
-
-class TestAuditLogVerification:
-    def test_audit_record_has_pre_condition(self, working_repo: str) -> None:
-        """Verify audit record includes pre-condition snapshot."""
-        state = RepositoryState.snapshot(working_repo)
-        result = state.audit()
-        assert isinstance(result, dict)
-
-    def test_audit_record_has_post_condition(self, working_repo: str) -> None:
-        """Verify audit record includes post-condition snapshot."""
-        state = RepositoryState.snapshot(working_repo)
-        result = state.audit()
-        assert isinstance(result, dict)
-
-    def test_audit_record_includes_repo_identity(self, working_repo: str) -> None:
-        """Verify audit record includes correct repository identity."""
-        state = RepositoryState.snapshot(working_repo)
-        result = state.audit()
-        assert isinstance(result, dict)
 
 
 # ── Operation-specific postcondition check tests ──────────────────────────────
@@ -826,7 +798,6 @@ class TestStage3Authorization:
         )
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = (True, "")
-        snap.audit.return_value = {}
         snap.path = kwargs.get("path", "/tmp/repo")
         snap.is_dirty = kwargs.get("is_dirty", False)
         snap.head_type = kwargs.get("head_type", "branch")

@@ -87,7 +87,6 @@ class PipelineResult:
     output: str = ""
     repository_state: RepositoryState | None = None
     post_state: RepositoryState | None = None
-    audit_record: dict[str, object] | None = None
     outcome: WriteOutcome | None = None
     # The closed error-code name the rejection is attributed to, when a stage decided
     # one. Stage 7 fills it from the postcondition verdict; other stages leave it
@@ -115,7 +114,6 @@ class PipelineResult:
             rejection_message=message,
             repository_state=state,
             post_state=post_state,
-            audit_record=state.audit(),
             outcome=outcome,
             condition=condition,
             termination_result=termination_result,
@@ -134,7 +132,6 @@ class PipelineResult:
             output=output,
             repository_state=state,
             post_state=post_state,
-            audit_record=state.audit(),
             outcome=outcome,
         )
 

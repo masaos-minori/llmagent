@@ -1,6 +1,6 @@
 """tests/mcp_servers/git/test_git_live_enforcement.py
 
-Protected-branch enforcement on the running path: POST /v1/call_tool with the service built by
+Protected-branch enforcement and the written audit record on the running path: POST /v1/call_tool with the service built by
 build_service() from a GitConfig, a real repository, and no mocked snapshot or pipeline.
 """
 
@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import git
+import orjson
 import pytest
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
@@ -110,3 +111,57 @@ def test_protected_destination_is_denied(
     assert body["is_error"] is True
     assert "protected_branch_denied" in str(body["result"])
     assert repo.active_branch.name == "dev"
+
+
+class TestAuditLogVerification:
+    """ADR-012 INV-07 and INV-10, read from the record the call boundary appends."""
+
+    @staticmethod
+    def _record(
+        client: TestClient, repo: git.Repo, audit: AuditClientFixture
+    ) -> tuple[str, dict[str, object]]:
+        repo.heads["dev"].checkout()
+        body = _call(
+            client, "git_add", {"repo_path": repo.working_dir, "paths": ["new.txt"]}
+        )
+        assert body["is_error"] is False, body
+        (event,) = audit.events
+        return event.target_id, event.details_json
+
+    def test_audit_record_includes_repo_identity(
+        self, client: TestClient, repo: git.Repo, audit: AuditClientFixture
+    ) -> None:
+        target, details = self._record(client, repo, audit)
+
+        assert target == "repo"
+        assert details["canonical_target"] == "repo"
+
+    def test_audit_record_has_pre_condition(
+        self, client: TestClient, repo: git.Repo, audit: AuditClientFixture
+    ) -> None:
+        _, details = self._record(client, repo, audit)
+
+        assert orjson.loads(str(details["pre_condition"])) == {
+            "path": "repo",
+            "is_dirty": True,
+            "head_type": "branch",
+            "active_branch": "dev",
+            "untracked_file_count": 1,
+            "protected_branch": False,
+            "ref_valid": True,
+        }
+
+    def test_audit_record_has_post_condition(
+        self, client: TestClient, repo: git.Repo, audit: AuditClientFixture
+    ) -> None:
+        _, details = self._record(client, repo, audit)
+
+        assert orjson.loads(str(details["post_condition"])) == {
+            "path": "repo",
+            "is_dirty": True,
+            "head_type": "branch",
+            "active_branch": "dev",
+            "untracked_file_count": 0,
+            "protected_branch": False,
+            "ref_valid": True,
+        }
