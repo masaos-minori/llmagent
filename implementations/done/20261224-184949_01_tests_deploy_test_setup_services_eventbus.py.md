@@ -90,7 +90,7 @@ N/A: revert the commit.
 - **Requirement ID**: REQ-001, REQ-002, REQ-004
 - **Source issue**: issues/20261224-175013_deploytest001_setup-services-test-disk.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261224-182932_deploytest001_setup-services-test-disk.md
+- **Source plan**: plans/done/20261224-182932_deploytest001_setup-services-test-disk.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-184949
 - **Related target files**: `tests/deploy/test_setup_services_eventbus.py`

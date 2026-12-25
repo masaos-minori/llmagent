@@ -183,7 +183,7 @@
 - **Requirement ID**: REQ-002
 - **Source issue**: issues/20261224-141003_mcpsrv001_audit-skeleton-unification.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261224-144430_mcpsrv001_audit-skeleton-unification.md
+- **Source plan**: plans/done/20261224-144430_mcpsrv001_audit-skeleton-unification.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-184529
 - **Related target files**: `scripts/mcp_servers/mdq/mdq_server.py`

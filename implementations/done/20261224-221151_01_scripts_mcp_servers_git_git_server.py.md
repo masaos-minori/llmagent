@@ -212,7 +212,7 @@
 - **Requirement ID**: REQ-001, REQ-002
 - **Source issue**: issues/20261224-141510_mcpsrv002_git-server-rejection-helper.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261224-152626_mcpsrv002_git-server-rejection-helper.md
+- **Source plan**: plans/done/20261224-152626_mcpsrv002_git-server-rejection-helper.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-221151
 - **Related target files**: `scripts/mcp_servers/git/git_server.py`

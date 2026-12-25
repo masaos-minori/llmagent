@@ -256,7 +256,7 @@
 - **Requirement ID**: REQ-001, REQ-002
 - **Source issue**: issues/20261224-141633_mcpsrv003_health-response-builder-split.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261224-154037_mcpsrv003_health-response-builder-split.md
+- **Source plan**: plans/done/20261224-154037_mcpsrv003_health-response-builder-split.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261224-231236
 - **Related target files**: `scripts/mcp_servers/health_response.py`
