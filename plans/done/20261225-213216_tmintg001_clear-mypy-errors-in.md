@@ -168,9 +168,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 12 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 12 test files | Completed | — | 20261226-082237 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-082237 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-082237 | 20261226-082237 | 2026-12-26 end-of-batch: tests/integration mypy 48->0; pytest 200 passed 6 skipped; primary mypy Success (923 files); drift/skill-size/gates Pass; full suite 21164 passed, 12 skipped, 0 failed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -180,25 +180,25 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-235901_01_tests_integration_test_orchestrator_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_02_tests_integration_test_rag_turn_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_03_tests_integration_test_audit_emission_migration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_04_tests_integration_test_agent_mcp_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_05_tests_integration_test_session_recovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_06_tests_integration_test_replay_directive_across_restart.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_07_tests_integration_test_production_security_regression.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_08_tests_integration_test_agent_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_09_tests_integration_test_mcp_transport_crash.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_10_tests_integration_test_audit_recovery_drill.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_11_tests_integration_test_capacity_policy_invariant.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_12_tests_integration_test_rag_llm_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235901_13_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_14_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_15_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_16_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_17_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_18_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235901_19_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261225-235901_01_tests_integration_test_orchestrator_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_02_tests_integration_test_rag_turn_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_03_tests_integration_test_audit_emission_migration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_04_tests_integration_test_agent_mcp_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_05_tests_integration_test_session_recovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_06_tests_integration_test_replay_directive_across_restart.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_07_tests_integration_test_production_security_regression.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_08_tests_integration_test_agent_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_09_tests_integration_test_mcp_transport_crash.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_10_tests_integration_test_audit_recovery_drill.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_11_tests_integration_test_capacity_policy_invariant.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_12_tests_integration_test_rag_llm_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235901_13_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_14_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_15_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_16_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_17_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_18_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235901_19_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

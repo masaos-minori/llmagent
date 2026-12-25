@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from agent.memory.scoring import score
@@ -67,7 +68,7 @@ class TestMemoryScoringWithRealDB:
 
         event = EpisodicEvent(
             event_id="test-score-entry",
-            event_type="decision_history",
+            event_type=cast("Any", "decision_history"),
             content="test content",
             summary="test summary",
             repository="test-repo",
@@ -98,7 +99,7 @@ class TestMemoryScoringWithRealDB:
 
         event = EpisodicEvent(
             event_id="test-id",
-            event_type="investigation_result",
+            event_type=cast("Any", "investigation_result"),
             content="test content",
             summary="test summary",
             repository="test-repo",

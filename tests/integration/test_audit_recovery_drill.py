@@ -24,6 +24,7 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import orjson
 import pytest
@@ -201,7 +202,9 @@ def _start(workdir: Path, *, wait: bool = True) -> Writer:
         deadline = time.monotonic() + READY_TIMEOUT_SECONDS
         while time.monotonic() < deadline:
             if process.poll() is not None:
-                raise AssertionError(f"Writer exited early: {process.stderr.read()}")
+                raise AssertionError(
+                    f"Writer exited early: {process.stderr.read() if process.stderr is not None else ''}"
+                )
             if _check(writer) == 0:
                 return writer
             time.sleep(0.2)
@@ -255,9 +258,7 @@ def _ro_connection(store_path: str) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{store_path}?mode=ro", uri=True)
 
 
-def _read(
-    store_path: str, sql: str, params: tuple[str, int] = ()
-) -> list[tuple[str, ...]]:
+def _read(store_path: str, sql: str, params: Any = ()) -> list[tuple[str, ...]]:
     conn = _ro_connection(store_path)
     try:
         return [tuple(str(value) for value in row) for row in conn.execute(sql, params)]

@@ -27,7 +27,7 @@ tests actually drive, does no sanitization of its own.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -67,7 +67,7 @@ def _make_http_executor(
     cfg = McpServerConfig(
         transport=TransportType.HTTP,
         url=_TEST_URL,
-        startup_mode=None,
+        startup_mode=cast("Any", None),
         auth_token="test-token",
     )
     executor = ToolExecutor(
@@ -75,7 +75,7 @@ def _make_http_executor(
         server_configs={_HTTP_KEY: cfg},
         health_registry=health_registry or McpServerHealthRegistry(),
     )
-    executor._resolver.resolve = lambda _: _HTTP_KEY
+    setattr(executor._resolver, "resolve", lambda _: _HTTP_KEY)
     return executor
 
 
@@ -239,7 +239,10 @@ async def test_f01_rag_empty_result_turn_continues() -> None:
             guard = _make_guard()
             runner = LLMTurnRunner(ctx, guard)
 
-            tool_call = {"id": "c1", "function": {"name": _RAG_TOOL, "arguments": "{}"}}
+            tool_call: Any = {
+                "id": "c1",
+                "function": {"name": _RAG_TOOL, "arguments": "{}"},
+            }
             tool_response = LLMResponse(
                 message={"role": "assistant", "content": "", "tool_calls": [tool_call]},
                 finish_reason="tool_calls",
@@ -275,7 +278,10 @@ async def test_f02_rag_tool_error_increments_error_count() -> None:
             guard = _make_guard()
             runner = LLMTurnRunner(ctx, guard)
 
-            tool_call = {"id": "c1", "function": {"name": _RAG_TOOL, "arguments": "{}"}}
+            tool_call: Any = {
+                "id": "c1",
+                "function": {"name": _RAG_TOOL, "arguments": "{}"},
+            }
             tool_response = LLMResponse(
                 message={"role": "assistant", "content": "", "tool_calls": [tool_call]},
                 finish_reason="tool_calls",
@@ -311,13 +317,18 @@ async def test_f03_sse_disconnect_after_rag_result_not_persisted_as_assistant() 
             guard = _make_guard()
             runner = LLMTurnRunner(ctx, guard)
 
-            tool_call = {"id": "c1", "function": {"name": _RAG_TOOL, "arguments": "{}"}}
+            tool_call: Any = {
+                "id": "c1",
+                "function": {"name": _RAG_TOOL, "arguments": "{}"},
+            }
             tool_response = LLMResponse(
                 message={"role": "assistant", "content": "", "tool_calls": [tool_call]},
                 finish_reason="tool_calls",
             )
             transport_error = LLMTransportError(
-                "CONNECT_ERROR", "mid_stream", "http://llm"
+                "CONNECT_ERROR",
+                cast("Any", "mid_stream"),
+                "http://llm",
             )
             ctx.services_required.llm.stream = AsyncMock(
                 side_effect=[tool_response, transport_error]
@@ -359,7 +370,10 @@ async def test_f04_rag_injection_pattern_sanitization_boundary() -> None:
             guard = _make_guard()
             runner = LLMTurnRunner(ctx, guard)
 
-            tool_call = {"id": "c1", "function": {"name": _RAG_TOOL, "arguments": "{}"}}
+            tool_call: Any = {
+                "id": "c1",
+                "function": {"name": _RAG_TOOL, "arguments": "{}"},
+            }
             tool_response = LLMResponse(
                 message={"role": "assistant", "content": "", "tool_calls": [tool_call]},
                 finish_reason="tool_calls",
@@ -397,7 +411,7 @@ async def test_f05_mixed_success_and_timeout_in_same_round() -> None:
             guard = _make_guard()
             runner = LLMTurnRunner(ctx, guard)
 
-            tool_calls = [
+            tool_calls: Any = [
                 {"id": "c1", "function": {"name": ok_tool, "arguments": "{}"}},
                 {"id": "c2", "function": {"name": timeout_tool, "arguments": "{}"}},
             ]

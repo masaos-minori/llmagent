@@ -139,7 +139,7 @@ class _PrepContext:
     turn: TurnState
 
 
-def _context(directives: list[ReplayDirective]) -> _PrepContext:
+def _context(directives: list[ReplayDirective]) -> Any:
     registry = RuntimeToolRegistry(
         tools={
             _TOOL: build_fixture_runtime_tool(

@@ -20,6 +20,7 @@ import socket
 import subprocess
 import sys
 import types
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -180,7 +181,7 @@ async def test_required_mcp_failure_aborts_startup() -> None:
             services_required=types.SimpleNamespace(http=http),
         )
         result = await McpToolDiscoveryService(
-            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+            cast(Any, ctx), posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
         ).discover_all()
 
     fatal = [f for f in result.findings if f.status == StartupCheckStatus.FATAL]
@@ -222,7 +223,7 @@ async def test_optional_mcp_failure_disables_only_that_tool() -> None:
             services_required=types.SimpleNamespace(http=http),
         )
         result = await McpToolDiscoveryService(
-            ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+            cast(Any, ctx), posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
         ).discover_all()
 
     mcp_findings = [f for f in result.findings if f.source == "mcp_tool_discovery"]
@@ -281,7 +282,7 @@ _AUTH_PROBE_SCRIPT = (
 def _free_loopback_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+        return cast(int, s.getsockname()[1])
 
 
 @pytest.mark.asyncio

@@ -11,6 +11,7 @@ production tool names in tool_constants.py).
 from __future__ import annotations
 
 import asyncio
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -39,7 +40,7 @@ def _make_http_executor(
     cfg = McpServerConfig(
         transport=TransportType.HTTP,
         url=_TEST_URL,
-        startup_mode=None,
+        startup_mode=cast("Any", None),
         auth_token="test-token",
     )
     executor = ToolExecutor(
@@ -47,7 +48,7 @@ def _make_http_executor(
         server_configs={_HTTP_KEY: cfg},
         health_registry=health_registry or McpServerHealthRegistry(),
     )
-    executor._resolver.resolve = lambda _: _HTTP_KEY
+    setattr(executor._resolver, "resolve", lambda _: _HTTP_KEY)
     return executor
 
 

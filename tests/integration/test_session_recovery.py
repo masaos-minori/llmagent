@@ -189,7 +189,7 @@ def test_e06_recover_corruption_unknown_preserves_session_db(tmp_path: Path) -> 
     mock_restore.assert_not_called()
     assert result.success is False
     assert result.action == "preserved_operator_intervention_required"
-    assert "operator intervention required" in result.detail
+    assert "operator intervention required" in (result.detail or "")
     assert session_db.read_bytes() == original_bytes
 
 
@@ -273,7 +273,7 @@ CREATE TABLE IF NOT EXISTS sessions(
 
     assert result.success is False
     assert result.action == "backup_wrong_domain"
-    assert "episodic_events" in result.detail
+    assert "episodic_events" in (result.detail or "")
 
 
 # ── Canonical Episodic shape (amem003 REQ-012) ───────────────────────────────
@@ -371,7 +371,7 @@ def test_e09_backup_missing_canonical_event_table_is_refused(tmp_path: Path) -> 
 
     assert result.success is False
     assert result.action == "backup_wrong_domain"
-    assert "episodic_events" in result.detail
+    assert "episodic_events" in (result.detail or "")
 
 
 # ── Vector-disabled schema mode (ADR-008 INV-21 recovery half) ────────────────
@@ -457,3 +457,4 @@ def test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched(
     assert result.success is False
     assert result.action == "bad_backup"
     assert live.read_bytes() == before
+

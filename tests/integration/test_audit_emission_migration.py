@@ -108,7 +108,7 @@ class TestCrossLayerEmission:
     def test_one_run_records_both_consumers_and_the_store_agrees(
         self, store: AuditStore, tmp_path: Any
     ) -> None:
-        writer = _StoreWriter(store)
+        writer: Any = _StoreWriter(store)
         agent_client = AuditClient(
             writer, service="agent", service_instance_id="agent-instance"
         )
@@ -118,7 +118,7 @@ class TestCrossLayerEmission:
 
         # Agent consumer: the writer supplies the event-specific fields and appends through the
         # client resolved from the service slot (Plan row 8).
-        ctx = SimpleNamespace()
+        ctx: Any = SimpleNamespace()
         agent_fixture = AuditClientFixture(agent_client, writer.recorded, writer)
         attach_audit(ctx, agent_fixture)
         agent_event = agent_build_event(
@@ -218,11 +218,11 @@ class TestCrossLayerEmission:
         """
         assert isinstance(getattr(store, "_op_lock", None), type(threading.Lock()))
 
-        writer = _StoreWriter(store)
+        writer: Any = _StoreWriter(store)
         client = AuditClient(
             writer, service="agent", service_instance_id="agent-instance"
         )
-        ctx = SimpleNamespace()
+        ctx: Any = SimpleNamespace()
         attach_audit(ctx, AuditClientFixture(client, writer.recorded, writer))
 
         intervals: list[tuple[str, float, float, str]] = []

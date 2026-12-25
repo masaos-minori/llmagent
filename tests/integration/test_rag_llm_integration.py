@@ -88,7 +88,7 @@ async def test_c03_embedding_failure_increments_stat_embed_skip():
         return_value=EmbeddingResult(
             success=False,
             embedding=None,
-            error_kind="disabled",  # type: ignore[arg-type]
+            error_kind="disabled",
         )
     )
 

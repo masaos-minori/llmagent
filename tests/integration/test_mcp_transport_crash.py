@@ -195,7 +195,7 @@ async def test_d05_http_timeout_races_lifecycle_termination() -> None:
                 server_configs={"d05_server": cfg},
                 health_registry=McpServerHealthRegistry(),
             )
-            executor._resolver.resolve = lambda _: "d05_server"
+            setattr(executor._resolver, "resolve", lambda _: "d05_server")
 
             d05_ctx = ToolExecutionContext(
                 call_id="d05-call",

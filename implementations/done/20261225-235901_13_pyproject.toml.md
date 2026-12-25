@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-082231 | 20261226-082231 |  |
+| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Completed | 20261226-082231 | 20261226-082231 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 376.77s (0:06:16) (no new tests in this batch); tests/integration pytest 200 passed 6 skipped, equal to the HEAD worktree baseline 200 passed 6 skipped (type-only edits); tests/integration mypy 48 -> 0 errors across the 12 files; primary mypy Success (923 files, tests/integration now in the gate scope); drift, skill-size, taxonomy and docs gates Pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-082231 | 20261226-082231 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 376.77s (0:06:16) (no new tests in this batch); tests/integration pytest 200 passed 6 skipped, equal to the HEAD worktree baseline 200 passed 6 skipped (type-only edits); tests/integration mypy 48 -> 0 errors across the 12 files; primary mypy Success (923 files, tests/integration now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; gate-extension proof: an injected int/str assignment in tests/integration/test_session_recovery.py is reported by the bare CI mypy command (Found 1 error, 923 files); removed, Success |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

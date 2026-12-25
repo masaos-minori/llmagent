@@ -31,6 +31,7 @@ import sqlite3
 from collections.abc import Iterable
 from pathlib import Path
 from types import MappingProxyType, SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -373,7 +374,9 @@ class TestAgentMonitorEntryPoint:
         assert monitor.level(SESSION_STORE_KEY) is CapacityLevel.CRITICAL
         ctx = self._ctx()
         view = MagicMock()
-        persister = SessionPersister(ctx, MagicMock(), view, capacity=monitor.tracker)
+        persister = SessionPersister(
+            cast(Any, ctx), MagicMock(), view, capacity=monitor.tracker
+        )
 
         await persister.persist_session_memories()
 
@@ -391,7 +394,9 @@ class TestAgentMonitorEntryPoint:
         assert monitor.level(SESSION_STORE_KEY) is CapacityLevel.OK
         ctx = self._ctx()
         view = MagicMock()
-        persister = SessionPersister(ctx, MagicMock(), view, capacity=monitor.tracker)
+        persister = SessionPersister(
+            cast(Any, ctx), MagicMock(), view, capacity=monitor.tracker
+        )
 
         await persister.persist_session_memories()
 

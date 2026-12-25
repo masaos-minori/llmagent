@@ -140,6 +140,7 @@ files = [
     "tests/audit_store",
     "tests/tools",
     "tests/db",
+    "tests/integration",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

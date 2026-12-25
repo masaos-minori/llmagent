@@ -8,7 +8,7 @@ current behavior before refactoring.
 from __future__ import annotations
 
 import dataclasses
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -190,14 +190,14 @@ def _make_orchestrator(ctx: MagicMock, on_error: Any = None) -> Orchestrator:
 
 
 def _make_err(
-    kind: LLMErrorKind = "CONNECT_ERROR",
+    kind: str = "CONNECT_ERROR",
     partial_text: str = "",
     retryable: bool = False,
     phase: str = "in_stream",
 ) -> LLMTransportError:
     return LLMTransportError(
-        kind=kind,
-        phase=phase,
+        kind=cast("LLMErrorKind", kind),
+        phase=cast("Any", phase),
         url="http://llm-test",
         retryable=retryable,
         partial_text=partial_text,
@@ -328,8 +328,9 @@ class TestCompleteTurnExecution:
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("test")
 
-        orch._diagnostic_store.save.assert_called_once()
-        call_args = orch._diagnostic_store.save.call_args[0]
+        save_call = cast("MagicMock", orch._diagnostic_store.save)
+        save_call.assert_called_once()
+        call_args = save_call.call_args[0]
         assert call_args[1] == "mid_turn_error"
 
     @pytest.mark.asyncio
@@ -415,7 +416,7 @@ class TestToolCallFlow:
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
 
-        tool_calls = [
+        tool_calls: Any = [
             {"id": "tc1", "function": {"name": "test_tool", "arguments": "{}"}}
         ]
         first_response = LLMResponse(
@@ -499,7 +500,7 @@ class TestToolCallFlow:
         ctx.cfg.tool.tool_cycle_detect_window = 1
         ctx.cfg.tool.tool_error_retry_max = 0
         tool_calls = [{"function": {"name": "my_tool", "arguments": "{}"}}]
-        msg: dict = {"role": "assistant", "content": None, "tool_calls": tool_calls}
+        msg: Any = {"role": "assistant", "content": None, "tool_calls": tool_calls}
 
         fingerprints: list[str] = []
         result1 = ToolLoopGuard(ctx).check_all({}, fingerprints, [], set(), msg)
@@ -520,7 +521,7 @@ class TestToolCallFlow:
         import hashlib
 
         tool_calls = [{"function": {"name": "my_tool", "arguments": "{}"}}]
-        msg: dict = {"role": "assistant", "content": None, "tool_calls": tool_calls}
+        msg: Any = {"role": "assistant", "content": None, "tool_calls": tool_calls}
 
         key = hashlib.md5(b"my_tool:{}", usedforsecurity=False).hexdigest()
         seen: dict[str, int] = {key: 1}
@@ -757,7 +758,7 @@ class TestWorkflowResumeWithRealDB:
             append_spy = AsyncMock(
                 side_effect=orch._conversation_manager.append_user_message
             )
-            orch._conversation_manager.append_user_message = append_spy
+            setattr(orch._conversation_manager, "append_user_message", append_spy)
 
             async def _engine_run(task, plan_fn, execute_fn, verify_fn):
                 await plan_fn()
@@ -808,7 +809,7 @@ class TestWorkflowResumeWithRealDB:
             append_spy = AsyncMock(
                 side_effect=orch._conversation_manager.append_user_message
             )
-            orch._conversation_manager.append_user_message = append_spy
+            setattr(orch._conversation_manager, "append_user_message", append_spy)
 
             async def _retry_then_halt(task, plan_fn, execute_fn, verify_fn):
                 # Mirror the real engine: swallow each failed execute attempt and
