@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -23,12 +24,22 @@ import respx
 from shared.llm_client import LLMClient
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_reconnect import LlmReconnectHandler
+from shared.llm_sse_stream import LlmStreamSettings
 from shared.types import LLMResponse
 
 pytestmark = pytest.mark.contract
 
 _URL = "http://llm/v1/chat"
 _HISTORY: list[dict[str, str]] = [{"role": "user", "content": "hi"}]
+
+
+def _settings(**values: Any) -> LlmStreamSettings:
+    defaults: dict[str, Any] = {
+        "reconnect_max": 0,
+        "retry_base_delay": 0.0,
+        "retry_on_malformed_chunk": False,
+    }
+    return LlmStreamSettings(**(defaults | values))
 
 
 class _MockStream(httpx.AsyncByteStream):
@@ -90,14 +101,16 @@ async def _handler_stream(http: httpx.AsyncClient) -> tuple[LLMResponse, int, in
         _URL,
         _HISTORY,
         [],
-        0.5,
-        100,
-        malformed_retry=2,
-        heartbeat_timeout=0.0,
-        reconnect_max=3,
-        retry_base_delay=0.0,
-        llm_stream_retry_on_heartbeat_timeout=True,
-        llm_stream_retry_on_malformed_chunk=True,
+        _settings(
+            temperature=0.5,
+            max_tokens=100,
+            malformed_retry=2,
+            heartbeat_timeout=0.0,
+            reconnect_max=3,
+            retry_base_delay=0.0,
+            retry_on_heartbeat_timeout=True,
+            retry_on_malformed_chunk=True,
+        ),
     )
 
 

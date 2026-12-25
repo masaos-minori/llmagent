@@ -3,6 +3,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -10,7 +11,17 @@ import pytest
 import respx
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_reconnect import LlmReconnectHandler
+from shared.llm_sse_stream import LlmStreamSettings
 from shared.types import LLMResponse
+
+
+def _settings(**values: Any) -> LlmStreamSettings:
+    defaults: dict[str, Any] = {
+        "reconnect_max": 0,
+        "retry_base_delay": 0.0,
+        "retry_on_malformed_chunk": False,
+    }
+    return LlmStreamSettings(**(defaults | values))
 
 
 class _MockStream(httpx.AsyncByteStream):
@@ -179,14 +190,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
             )
         (
             response,
@@ -217,14 +230,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
             )
         response, reconnect_count, _, parse_errors = result
         assert isinstance(response, LLMResponse)
@@ -256,14 +271,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
                 on_token=on_token,
             )
         assert "h" in tokens_received
@@ -290,14 +307,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
                 on_usage=on_usage,
             )
         assert usage_received == [(10, 5)]
@@ -316,14 +335,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
             )
         response, _, _, _ = result
         assert response.finish_reason is None
@@ -343,14 +364,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
             )
         response, _, _, _ = result
         assert response.message.get("content") == ""
@@ -373,14 +396,16 @@ class TestStreamSuccess:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
             )
         response, _, _, _ = result
         assert response.message.get("content") == "foo"
@@ -410,14 +435,16 @@ class TestStreamReconnect:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    reconnect_max=3,
-                    retry_base_delay=0.001,
-                    llm_stream_retry_on_heartbeat_timeout=True,
-                    llm_stream_retry_on_malformed_chunk=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        retry_on_heartbeat_timeout=True,
+                        retry_on_malformed_chunk=True,
+                    ),
                 )
         (
             response,
@@ -448,14 +475,16 @@ class TestStreamReconnect:
                         "http://llm/v1/chat",
                         [{"role": "user", "content": "hi"}],
                         [],
-                        0.5,
-                        100,
-                        malformed_retry=2,
-                        heartbeat_timeout=0.0,
-                        reconnect_max=2,
-                        retry_base_delay=0.001,
-                        llm_stream_retry_on_heartbeat_timeout=True,
-                        llm_stream_retry_on_malformed_chunk=True,
+                        _settings(
+                            temperature=0.5,
+                            max_tokens=100,
+                            malformed_retry=2,
+                            heartbeat_timeout=0.0,
+                            reconnect_max=2,
+                            retry_base_delay=0.001,
+                            retry_on_heartbeat_timeout=True,
+                            retry_on_malformed_chunk=True,
+                        ),
                     )
         assert exc_info.value.kind == "CONNECT_ERROR"
         assert exc_info.value.retryable is True
@@ -477,14 +506,16 @@ class TestStreamReconnect:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    reconnect_max=3,
-                    retry_base_delay=0.001,
-                    llm_stream_retry_on_heartbeat_timeout=True,
-                    llm_stream_retry_on_malformed_chunk=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        retry_on_heartbeat_timeout=True,
+                        retry_on_malformed_chunk=True,
+                    ),
                 )
         assert exc_info.value.status_code == 500
         assert call_count[0] == 1
@@ -507,14 +538,16 @@ class TestStreamReconnect:
                         "http://llm/v1/chat",
                         [{"role": "user", "content": "hi"}],
                         [],
-                        0.5,
-                        100,
-                        malformed_retry=2,
-                        heartbeat_timeout=0.0,
-                        reconnect_max=3,
-                        retry_base_delay=0.001,
-                        llm_stream_retry_on_heartbeat_timeout=True,
-                        llm_stream_retry_on_malformed_chunk=True,
+                        _settings(
+                            temperature=0.5,
+                            max_tokens=100,
+                            malformed_retry=2,
+                            heartbeat_timeout=0.0,
+                            reconnect_max=3,
+                            retry_base_delay=0.001,
+                            retry_on_heartbeat_timeout=True,
+                            retry_on_malformed_chunk=True,
+                        ),
                     )
         assert exc_info.value.kind == "UNKNOWN_STREAM_ERROR"
         assert call_count[0] == 1
@@ -552,14 +585,16 @@ class TestStreamReconnect:
                         "http://llm/v1/chat",
                         [{"role": "user", "content": "hi"}],
                         [],
-                        0.5,
-                        100,
-                        malformed_retry=2,
-                        heartbeat_timeout=0.0,
-                        reconnect_max=3,
-                        retry_base_delay=0.001,
-                        llm_stream_retry_on_heartbeat_timeout=True,
-                        llm_stream_retry_on_malformed_chunk=True,
+                        _settings(
+                            temperature=0.5,
+                            max_tokens=100,
+                            malformed_retry=2,
+                            heartbeat_timeout=0.0,
+                            reconnect_max=3,
+                            retry_base_delay=0.001,
+                            retry_on_heartbeat_timeout=True,
+                            retry_on_malformed_chunk=True,
+                        ),
                     )
         assert exc_info.value.kind == "UNKNOWN_STREAM_ERROR"
         assert exc_info.value.retryable is False
@@ -594,14 +629,16 @@ class TestStreamReconnect:
                         "http://llm/v1/chat",
                         [{"role": "user", "content": "hi"}],
                         [],
-                        0.5,
-                        100,
-                        malformed_retry=2,
-                        heartbeat_timeout=0.0,
-                        reconnect_max=3,
-                        retry_base_delay=0.001,
-                        llm_stream_retry_on_heartbeat_timeout=True,
-                        llm_stream_retry_on_malformed_chunk=True,
+                        _settings(
+                            temperature=0.5,
+                            max_tokens=100,
+                            malformed_retry=2,
+                            heartbeat_timeout=0.0,
+                            reconnect_max=3,
+                            retry_base_delay=0.001,
+                            retry_on_heartbeat_timeout=True,
+                            retry_on_malformed_chunk=True,
+                        ),
                     )
         assert call_count[0] == 1
         assert exc_info.value.partial_text == "part"
@@ -629,14 +666,16 @@ class TestStreamReconnect:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    reconnect_max=3,
-                    retry_base_delay=0.001,
-                    llm_stream_retry_on_heartbeat_timeout=True,
-                    llm_stream_retry_on_malformed_chunk=False,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        retry_on_heartbeat_timeout=True,
+                        retry_on_malformed_chunk=False,
+                    ),
                 )
         response, reconnect_count, hb_timeout_count, _ = result
         assert isinstance(response, LLMResponse)
@@ -673,14 +712,16 @@ class TestStreamReconnect:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    reconnect_max=3,
-                    retry_base_delay=0.001,
-                    llm_stream_retry_on_heartbeat_timeout=True,
-                    llm_stream_retry_on_malformed_chunk=False,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        retry_on_heartbeat_timeout=True,
+                        retry_on_malformed_chunk=False,
+                    ),
                 )
         response, reconnect_count, hb_timeout_count, _ = result
         assert isinstance(response, LLMResponse)
@@ -706,14 +747,16 @@ class TestStreamReconnect:
                         "http://llm/v1/chat",
                         [{"role": "user", "content": "hi"}],
                         [],
-                        0.5,
-                        100,
-                        malformed_retry=2,
-                        heartbeat_timeout=0.0,
-                        reconnect_max=3,
-                        retry_base_delay=1.0,
-                        llm_stream_retry_on_heartbeat_timeout=True,
-                        llm_stream_retry_on_malformed_chunk=True,
+                        _settings(
+                            temperature=0.5,
+                            max_tokens=100,
+                            malformed_retry=2,
+                            heartbeat_timeout=0.0,
+                            reconnect_max=3,
+                            retry_base_delay=1.0,
+                            retry_on_heartbeat_timeout=True,
+                            retry_on_malformed_chunk=True,
+                        ),
                     )
         assert len(delays_recorded) == 3
         assert abs(delays_recorded[0] - 1.0) < 0.01
@@ -743,14 +786,16 @@ class TestStreamReconnect:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=5,
-                    heartbeat_timeout=0.0,
-                    reconnect_max=3,
-                    retry_base_delay=0.001,
-                    llm_stream_retry_on_heartbeat_timeout=True,
-                    llm_stream_retry_on_malformed_chunk=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=5,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        retry_on_heartbeat_timeout=True,
+                        retry_on_malformed_chunk=True,
+                    ),
                 )
         response, reconnect_count, _, parse_errors = result
         assert isinstance(response, LLMResponse)
@@ -778,14 +823,16 @@ class TestStreamReconnect:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                reconnect_max=3,
-                retry_base_delay=1.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    reconnect_max=3,
+                    retry_base_delay=1.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
                 on_token=on_token,
             )
         assert "\n" in tokens_received
@@ -835,14 +882,16 @@ async def _fail_stream(
                 "http://llm.test/v1",
                 [],
                 [],
-                temperature=0.0,
-                max_tokens=16,
-                malformed_retry=0,
-                heartbeat_timeout=0.05,
-                reconnect_max=1,
-                retry_base_delay=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                llm_stream_retry_on_malformed_chunk=True,
+                _settings(
+                    temperature=0.0,
+                    max_tokens=16,
+                    malformed_retry=0,
+                    heartbeat_timeout=0.05,
+                    reconnect_max=1,
+                    retry_base_delay=0.0,
+                    retry_on_heartbeat_timeout=True,
+                    retry_on_malformed_chunk=True,
+                ),
                 on_token=tokens.append,
             )
     return caught.value, tokens, attempts

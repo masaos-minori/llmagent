@@ -9,12 +9,22 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from typing import Any
 
 import httpx
 import pytest
 import respx
 from shared.llm_exceptions import LLMTransportError
-from shared.llm_sse_stream import LlmSseStreamHandler
+from shared.llm_sse_stream import LlmSseStreamHandler, LlmStreamSettings
+
+
+def _settings(**values: Any) -> LlmStreamSettings:
+    defaults: dict[str, Any] = {
+        "reconnect_max": 0,
+        "retry_base_delay": 0.0,
+        "retry_on_malformed_chunk": False,
+    }
+    return LlmStreamSettings(**(defaults | values))
 
 
 class _MockStream(httpx.AsyncByteStream):
@@ -246,11 +256,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
         finish_reason, content_parts, tool_calls_map, parse_errors = result
         assert finish_reason == "stop"
@@ -272,11 +284,13 @@ class TestStreamOnce:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    llm_stream_retry_on_heartbeat_timeout=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        retry_on_heartbeat_timeout=True,
+                    ),
                 )
         assert exc_info.value.kind == "PREMATURE_EOF"
         assert exc_info.value.partial_text == "partial"
@@ -293,11 +307,13 @@ class TestStreamOnce:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    llm_stream_retry_on_heartbeat_timeout=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        retry_on_heartbeat_timeout=True,
+                    ),
                 )
         assert exc_info.value.kind == "CONNECT_ERROR"
         assert exc_info.value.retryable is True
@@ -323,36 +339,38 @@ class TestStreamOnce:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    llm_stream_retry_on_heartbeat_timeout=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        retry_on_heartbeat_timeout=True,
+                    ),
                 )
         assert exc_info.value.kind == "READ_TIMEOUT"
         assert exc_info.value.retryable is True
 
     @pytest.mark.asyncio
-    async def test_parse_errors_accumulated_via_ref(self) -> None:
+    async def test_parse_errors_are_returned(self) -> None:
         bad_sse = b'data: {bad json}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
-        stat_errors = [0]
         with respx.mock:
             respx.post("http://llm/v1/chat").mock(
                 return_value=httpx.Response(200, content=bad_sse)
             )
-            await LlmSseStreamHandler.stream_once(
+            *_, parse_errors = await LlmSseStreamHandler.stream_once(
                 httpx.AsyncClient(),
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=5,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                stat_parse_errors_ref=stat_errors,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=5,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
-        assert stat_errors[0] >= 1
+        assert parse_errors >= 1
 
     @pytest.mark.asyncio
     async def test_partial_text_set_on_in_stream_error(self) -> None:
@@ -376,11 +394,13 @@ class TestStreamOnce:
                     "http://llm/v1/chat",
                     [{"role": "user", "content": "hi"}],
                     [],
-                    0.5,
-                    100,
-                    malformed_retry=2,
-                    heartbeat_timeout=0.0,
-                    llm_stream_retry_on_heartbeat_timeout=True,
+                    _settings(
+                        temperature=0.5,
+                        max_tokens=100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        retry_on_heartbeat_timeout=True,
+                    ),
                 )
         assert exc_info.value.partial_text == "partial"
 
@@ -400,11 +420,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
         assert len(tool_calls_map) == 1
         assert tool_calls_map[0]["id"] == "call_1"
@@ -428,11 +450,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
                 on_token=tokens.append,
             )
         assert tokens == ["a", "b"]
@@ -453,11 +477,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
                 on_usage=lambda pt, ct: usages.append((pt, ct)),
             )
         assert usages == [(10, 5)]
@@ -480,11 +506,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
         finish_reason, content_parts, _, _ = result
         assert finish_reason is None
@@ -508,11 +536,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
         finish_reason, content_parts, _, _ = result
         assert finish_reason == "stop"
@@ -540,11 +570,13 @@ class TestStreamOnce:
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=2,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=2,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
         finish_reason, content_parts, _, _ = result
         assert content_parts == ["a", "b", "c"]
@@ -552,7 +584,7 @@ class TestStreamOnce:
 
     @pytest.mark.asyncio
     async def test_parse_errors_accumulated_across_multiple_chunks(self) -> None:
-        """stat_parse_errors_ref sums malformed-frame counts across separate chunks, not just the last one."""
+        """The returned count sums malformed-frame counts across separate chunks, not just the last one."""
 
         async def _byte_gen() -> AsyncIterator[bytes]:
             yield b"data: {bad json 1}\n\n"
@@ -561,23 +593,23 @@ class TestStreamOnce:
             yield b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
             yield b"data: [DONE]\n\n"
 
-        stat_errors = [0]
         with respx.mock:
             respx.post("http://llm/v1/chat").mock(
                 return_value=httpx.Response(
                     200, stream=_MockStream(_byte_gen().__aiter__())
                 )
             )
-            await LlmSseStreamHandler.stream_once(
+            *_, parse_errors = await LlmSseStreamHandler.stream_once(
                 httpx.AsyncClient(),
                 "http://llm/v1/chat",
                 [{"role": "user", "content": "hi"}],
                 [],
-                0.5,
-                100,
-                malformed_retry=5,
-                heartbeat_timeout=0.0,
-                llm_stream_retry_on_heartbeat_timeout=True,
-                stat_parse_errors_ref=stat_errors,
+                _settings(
+                    temperature=0.5,
+                    max_tokens=100,
+                    malformed_retry=5,
+                    heartbeat_timeout=0.0,
+                    retry_on_heartbeat_timeout=True,
+                ),
             )
-        assert stat_errors[0] == 2
+        assert parse_errors == 2

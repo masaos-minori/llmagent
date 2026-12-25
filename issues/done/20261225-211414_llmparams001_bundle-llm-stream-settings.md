@@ -62,3 +62,8 @@ Do after llmpartial001.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-211414
 - **Related target files**: `scripts/shared/llm_client.py`, `scripts/shared/llm_reconnect.py`, `scripts/shared/llm_sse_stream.py`, `tests/shared/test_llm_*.py`
+
+## Verification (2026-12-25)
+- Confirmed: 14-argument call chain and positional settings; `stat_parse_errors_ref` is never passed in `scripts/`.
+- Correction: the issue says no caller passes it; two tests in `tests/shared/test_llm_sse_stream.py` do. They now assert the returned parse error count, the production path.
+- The llmpartial001 dependency is archived (implemented).

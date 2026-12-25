@@ -4,6 +4,7 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -19,6 +20,20 @@ logger = logging.getLogger(__name__)
 # HTTP status codes treated as transient (safe to retry): 429 Too Many Requests,
 # 503 Service Unavailable.
 _RETRYABLE_HTTP_STATUS_CODES = (429, 503)
+
+
+@dataclass(frozen=True, kw_only=True)
+class LlmStreamSettings:
+    """Request and retry settings of one streamed chat completion."""
+
+    temperature: float
+    max_tokens: int
+    malformed_retry: int
+    heartbeat_timeout: float
+    reconnect_max: int
+    retry_base_delay: float
+    retry_on_heartbeat_timeout: bool
+    retry_on_malformed_chunk: bool
 
 
 class LlmTransportErrorHandler:
@@ -74,6 +89,7 @@ class LlmSseStreamHandler:
     @staticmethod
     async def read_next_chunk(
         byte_iter: AsyncIterator[bytes],
+        *,
         heartbeat_timeout: float,
         url: str,
         llm_stream_retry_on_heartbeat_timeout: bool,
@@ -99,21 +115,16 @@ class LlmSseStreamHandler:
         url: str,
         history: list[LLMMessage],
         tool_defs: list[dict[str, Any]],
-        temperature: float,
-        max_tokens: int,
-        malformed_retry: int,
-        heartbeat_timeout: float,
-        llm_stream_retry_on_heartbeat_timeout: bool,
+        settings: LlmStreamSettings,
         on_token: Callable[[str], None] | None = None,
         on_usage: Callable[[int, int], None] | None = None,
-        stat_parse_errors_ref: list[int] | None = None,
     ) -> tuple[str | None, list[str], dict[int, AccumulatedToolCall], int]:
         """Execute one SSE connection attempt; returns (finish_reason, content_parts, tool_calls_map, parse_errors).
 
         Raises LLMTransportError on any failure, marked with the output received so far.
         """
         parser = RobustSSEParser(
-            malformed_retry=malformed_retry,
+            malformed_retry=settings.malformed_retry,
         )
         content_parts: list[str] = []
         tool_calls_map: dict[int, AccumulatedToolCall] = {}
@@ -124,7 +135,11 @@ class LlmSseStreamHandler:
                 "POST",
                 url,
                 json=LlmSseStreamHandler._build_payload(
-                    history, tool_defs, temperature, max_tokens, stream=True
+                    history,
+                    tool_defs,
+                    temperature=settings.temperature,
+                    max_tokens=settings.max_tokens,
+                    stream=True,
                 ),
             ) as resp:
                 await LlmSseStreamHandler._handle_status(resp, url)
@@ -139,12 +154,10 @@ class LlmSseStreamHandler:
                     ) = await LlmSseStreamHandler._process_next_chunk(
                         byte_iter,
                         url,
-                        heartbeat_timeout,
-                        llm_stream_retry_on_heartbeat_timeout,
+                        settings,
                         parser,
                         content_parts,
                         tool_calls_map,
-                        stat_parse_errors_ref,
                         on_token,
                         on_usage,
                         finish_reason,
@@ -161,20 +174,16 @@ class LlmSseStreamHandler:
             LlmSseStreamHandler._mark_partial_output(err, content_parts, tool_calls_map)
             raise err from e
 
-        parse_errors = parser.stat_parse_errors
-        parser.stat_parse_errors = 0
-        return finish_reason, content_parts, tool_calls_map, parse_errors
+        return finish_reason, content_parts, tool_calls_map, parser.stat_parse_errors
 
     @staticmethod
     async def _process_next_chunk(
         byte_iter: AsyncIterator[bytes],
         url: str,
-        heartbeat_timeout: float,
-        llm_stream_retry_on_heartbeat_timeout: bool,
+        settings: LlmStreamSettings,
         parser: RobustSSEParser,
         content_parts: list[str],
         tool_calls_map: dict[int, AccumulatedToolCall],
-        stat_parse_errors_ref: list[int] | None,
         on_token: Callable[[str], None] | None,
         on_usage: Callable[[int, int], None] | None,
         finish_reason: str | None,
@@ -186,11 +195,10 @@ class LlmSseStreamHandler:
         exception it does not itself catch is still translated by the enclosing
         `except` clauses there.
 
-        Inputs: `byte_iter`, `url`, `heartbeat_timeout`,
-        `llm_stream_retry_on_heartbeat_timeout`, `parser`, `content_parts`,
-        `tool_calls_map`, `stat_parse_errors_ref`, `on_token`, `on_usage`, the current
-        `finish_reason`, and the previous iteration's `is_done`. `content_parts`,
-        `tool_calls_map`, and `stat_parse_errors_ref` are mutated in place.
+        Inputs: `byte_iter`, `url`, `settings`, `parser`, `content_parts`,
+        `tool_calls_map`, `on_token`, `on_usage`, the current `finish_reason`, and the
+        previous iteration's `is_done`. `content_parts`, `tool_calls_map`, and
+        `parser` are mutated in place.
 
         Returns `(finish_reason, is_done, should_break)`: the (possibly updated)
         `finish_reason`, the (possibly updated) `is_done`, and whether the caller's
@@ -201,9 +209,9 @@ class LlmSseStreamHandler:
         """
         raw_chunk, exhausted = await LlmSseStreamHandler.read_next_chunk(
             byte_iter,
-            heartbeat_timeout,
-            url,
-            llm_stream_retry_on_heartbeat_timeout,
+            heartbeat_timeout=settings.heartbeat_timeout,
+            url=url,
+            llm_stream_retry_on_heartbeat_timeout=settings.retry_on_heartbeat_timeout,
         )
         if exhausted:
             if not is_done and finish_reason is None:
@@ -216,9 +224,6 @@ class LlmSseStreamHandler:
             return finish_reason, is_done, True
 
         payloads, is_done = parser.feed(raw_chunk)
-        if stat_parse_errors_ref is not None and parser.stat_parse_errors:
-            stat_parse_errors_ref[0] += parser.stat_parse_errors
-            parser.stat_parse_errors = 0
 
         reason = LlmSseHelpers.process_sse_payloads(
             payloads, content_parts, tool_calls_map, on_token, on_usage

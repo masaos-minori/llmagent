@@ -17,6 +17,7 @@ import httpx
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_hot_config import LlmHotConfigHandler
 from shared.llm_reconnect import LlmReconnectHandler
+from shared.llm_sse_stream import LlmStreamSettings
 from shared.types import LLMMessage, LLMResponse
 
 logger = logging.getLogger(__name__)
@@ -119,6 +120,17 @@ class LLMClient:
         diagnostic. stat_reconnects, stat_heartbeat_timeouts and
         stat_parse_errors are instance statistics, not part of the answer.
         """
+        # Built per call so hot-reloaded fields apply to the next stream.
+        settings = LlmStreamSettings(
+            temperature=self._temperature,
+            max_tokens=self._max_tokens,
+            malformed_retry=self._sse_malformed_retry,
+            heartbeat_timeout=self._sse_heartbeat_timeout,
+            reconnect_max=self._sse_reconnect_max,
+            retry_base_delay=self._retry_base_delay,
+            retry_on_heartbeat_timeout=self._llm_stream_retry_on_heartbeat_timeout,
+            retry_on_malformed_chunk=self._llm_stream_retry_on_malformed_chunk,
+        )
         try:
             (
                 llm_response,
@@ -130,14 +142,7 @@ class LLMClient:
                 url,
                 history,
                 tool_defs,
-                self._temperature,
-                self._max_tokens,
-                self._sse_malformed_retry,
-                self._sse_heartbeat_timeout,
-                self._sse_reconnect_max,
-                self._retry_base_delay,
-                self._llm_stream_retry_on_heartbeat_timeout,
-                self._llm_stream_retry_on_malformed_chunk,
+                settings,
                 self._on_token,
                 self._on_usage,
             )

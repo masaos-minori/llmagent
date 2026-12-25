@@ -21,7 +21,7 @@ import httpx
 
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_sse_helpers import LlmSseHelpers
-from shared.llm_sse_stream import LlmSseStreamHandler
+from shared.llm_sse_stream import LlmSseStreamHandler, LlmStreamSettings
 from shared.types import AccumulatedToolCall, LLMMessage, LLMResponse
 
 logger = logging.getLogger(__name__)
@@ -111,14 +111,7 @@ class LlmReconnectHandler:
         url: str,
         history: list[LLMMessage],
         tool_defs: list[dict[str, Any]],
-        temperature: float,
-        max_tokens: int,
-        malformed_retry: int,
-        heartbeat_timeout: float,
-        reconnect_max: int,
-        retry_base_delay: float,
-        llm_stream_retry_on_heartbeat_timeout: bool,
-        llm_stream_retry_on_malformed_chunk: bool,
+        settings: LlmStreamSettings,
         on_token: Callable[[str], None] | None = None,
         on_usage: Callable[[int, int], None] | None = None,
     ) -> tuple[_Received, int, int]:
@@ -129,6 +122,7 @@ class LlmReconnectHandler:
         reconnect_count = 0
         heartbeat_timeout_count = 0
         parse_errors = 0
+        reconnect_max = settings.reconnect_max
         for attempt in range(reconnect_max + 1):
             try:
                 (
@@ -141,11 +135,7 @@ class LlmReconnectHandler:
                     url,
                     history,
                     tool_defs,
-                    temperature,
-                    max_tokens,
-                    malformed_retry,
-                    heartbeat_timeout,
-                    llm_stream_retry_on_heartbeat_timeout,
+                    settings,
                     on_token=on_token,
                     on_usage=on_usage,
                 )
@@ -155,9 +145,9 @@ class LlmReconnectHandler:
                 should_retry, heartbeat_timeout_count = (
                     LlmReconnectHandler._evaluate_stream_error(
                         e,
-                        llm_stream_retry_on_heartbeat_timeout,
-                        llm_stream_retry_on_malformed_chunk,
-                        heartbeat_timeout_count,
+                        heartbeat_timeout_retry=settings.retry_on_heartbeat_timeout,
+                        malformed_chunk_retry=settings.retry_on_malformed_chunk,
+                        heartbeat_timeout_count=heartbeat_timeout_count,
                     )
                 )
                 if not should_retry:
@@ -165,7 +155,7 @@ class LlmReconnectHandler:
                 if attempt >= reconnect_max:
                     raise
                 reconnect_count += 1
-                delay = retry_base_delay * (2**attempt)
+                delay = settings.retry_base_delay * (2**attempt)
                 logger.warning(
                     "SSE error (attempt %d/%d): %s, reconnecting in %.1fs",
                     attempt + 1,
@@ -184,14 +174,7 @@ class LlmReconnectHandler:
         url: str,
         history: list[LLMMessage],
         tool_defs: list[dict[str, Any]],
-        temperature: float,
-        max_tokens: int,
-        malformed_retry: int,
-        heartbeat_timeout: float,
-        reconnect_max: int,
-        retry_base_delay: float,
-        llm_stream_retry_on_heartbeat_timeout: bool,
-        llm_stream_retry_on_malformed_chunk: bool,
+        settings: LlmStreamSettings,
         on_token: Callable[[str], None] | None = None,
         on_usage: Callable[[int, int], None] | None = None,
     ) -> tuple[LLMResponse, int, int, int]:
@@ -205,14 +188,7 @@ class LlmReconnectHandler:
             url,
             history,
             tool_defs,
-            temperature,
-            max_tokens,
-            malformed_retry,
-            heartbeat_timeout,
-            reconnect_max,
-            retry_base_delay,
-            llm_stream_retry_on_heartbeat_timeout,
-            llm_stream_retry_on_malformed_chunk,
+            settings,
             on_token=on_token,
             on_usage=on_usage,
         )
