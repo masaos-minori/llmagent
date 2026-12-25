@@ -819,20 +819,22 @@ class TestStaticFieldImmutability:
 
 
 class TestSaveGuardHintContainment:
-    """REQ-001/REQ-002: _save_guard_hint contains a save() refusal instead of
-    letting it escape the interactive LLM turn."""
+    """REQ-001/REQ-002: the guard-hint persist step contains a save() refusal instead
+    of letting it escape the interactive LLM turn."""
 
-    def test_save_guard_hint_does_not_propagate_on_sensitive_refusal(
+    def test_persist_guard_hint_does_not_propagate_on_sensitive_refusal(
         self, caplog
     ) -> None:
-        """A DiagnosticStore.save() sensitive-pattern refusal must not escape _save_guard_hint."""
+        """A DiagnosticStore.save() sensitive-pattern refusal must not escape the persist step."""
         ctx = _make_ctx()
         ctx.diagnostics.save.side_effect = RuntimeError(
             "Sensitive information detected in diagnostic content without encryption enabled."
         )
 
         with caplog.at_level(logging.WARNING, logger="agent.tool_loop_guard"):
-            ToolLoopGuard._save_guard_hint(ctx, "dedup", tool="write_file")
+            ToolLoopGuard._persist_guard_hint_payload(
+                ctx, {"guard_type": "dedup", "tool": "write_file"}
+            )
 
         # REQ-001: no exception propagated; REQ-002: a warning was logged.
         assert any(r.levelno >= logging.WARNING for r in caplog.records)

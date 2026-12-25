@@ -66,12 +66,6 @@ STAGNATION_HINT = (
     " Stop retrying and provide your best answer with the information already available."
 )
 
-GUARD_HINT = (
-    "You have made repeated tool calls that were not executed. Please provide your"
-    " best answer based on the information already available in this conversation."
-    " Do not make any more tool calls."
-)
-
 EMPTY_RESULT_REPEAT_HINT = (
     "[System] A tool returned an empty result repeatedly. Stop retrying and"
     " provide your best answer with the information already available."
@@ -97,7 +91,6 @@ class TurnLoopState:
     consecutive_errors: int = 0
     round_fingerprints: list[str] = field(default_factory=list)
     round_tool_names: list[frozenset[str]] = field(default_factory=list)
-    _round_tool_names: set[str] | None = field(default=None)
 
 
 class ToolLoopGuard:
@@ -152,20 +145,6 @@ class ToolLoopGuard:
         )
 
     # ── Diagnostic save helper ────────────────────────────────────────────────
-
-    @staticmethod
-    def _save_guard_hint(
-        ctx: AgentContext,
-        guard_type: str,
-        **fields: object,
-    ) -> None:
-        """Persist guard event to the diagnostic channel."""
-        payload = {
-            **fields,
-            "guard_type": guard_type,
-            "timestamp": now_iso_raw(),
-        }
-        ToolLoopGuard._persist_guard_hint_payload(ctx, payload)
 
     @staticmethod
     def _persist_guard_hint_payload(

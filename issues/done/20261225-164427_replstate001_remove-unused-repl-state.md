@@ -26,8 +26,8 @@ Remove each item and point the tests at the production path.
 - `tests/agent/test_repl.py`
 - `tests/agent/test_repl_error_handling.py`
 - `tests/agent/test_repl_shutdown_machine.py`
-- `tests/agent/test_repl_input_controller.py`
 - `tests/agent/test_tool_loop_guard.py`
+- `tests/agent/test_repl_input_controller.py`
 
 ## Required Changes
 - Remove the items listed under Problem and correct the controller module docstring.
@@ -55,7 +55,7 @@ Regenerate the generated reference tables; `uv run python tools/generate_referen
 N/A: none
 
 ## Unresolved Questions
-N/A: none
+N/A: none. Verified 2026-12-25: `tests/agent/test_repl_input_controller.py` uses `PromptKind.MEMORY_DELETE` for a destructive request and switches to `TOOL_APPROVAL`; `ToolLoopGuard` diagnostic-save containment stays in `_persist_guard_hint_payload`.
 
 ## AI Implementation Instruction
 Delete only. Keep every behavior currently asserted by tests.
@@ -67,4 +67,4 @@ Delete only. Keep every behavior currently asserted by tests.
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-164427
-- **Related target files**: scripts/agent/context.py, scripts/agent/repl_input_loop.py, scripts/agent/repl_input_controller.py, scripts/agent/tool_loop_guard.py, tests/agent/test_repl.py, tests/agent/test_repl_error_handling.py, tests/agent/test_repl_shutdown_machine.py, tests/agent/test_repl_input_controller.py, tests/agent/test_tool_loop_guard.py
+- **Related target files**: scripts/agent/context.py, scripts/agent/repl_input_loop.py, scripts/agent/repl_input_controller.py, scripts/agent/tool_loop_guard.py, tests/agent/test_repl.py, tests/agent/test_repl_error_handling.py, tests/agent/test_repl_shutdown_machine.py, tests/agent/test_tool_loop_guard.py, tests/agent/test_repl_input_controller.py

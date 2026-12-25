@@ -119,7 +119,6 @@ class ConversationState:
     # Avoids direct history[0] writes from command handlers.
     system_prompt_content: str = ""
     shutdown_requested: bool = False
-    is_processing: bool = False  # True while handle_turn() is executing
     # Set when a per-turn memory injection attempt failed; cleared by the next success.
     memory_disabled: bool = False
     # True once the one-shot memory-disabled warning was shown for this degraded period.

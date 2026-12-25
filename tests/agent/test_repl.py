@@ -322,7 +322,6 @@ class TestReplLoop:
             await repl._input_loop.run(mock_banner)
         # Verify KeyboardInterrupt routed through _abort_input, not an uncaught escape
         repl._view.write_turn_end.assert_called_once()
-        assert repl._input_loop._input_coro is None
 
     @pytest.mark.asyncio
     async def test_slash_command_dispatched_to_cmds(self) -> None:
@@ -647,17 +646,17 @@ class TestReplLoop:
         repl._shutdown_event = new_shutdown_event
         repl._input_loop._shutdown_event = new_shutdown_event
 
-        # Capture the input_coro reference before _abort_input clears it
-        captured_coro: list[asyncio.Task[str] | None] = []
-        original_abort = repl._input_loop._abort_input
+        # Capture the task that runs the controller's submit for this prompt
+        input_tasks: list[asyncio.Task[object]] = []
+        original_submit = repl._input_loop._input.submit
 
-        def capture_abort() -> None:
-            coro = repl._input_loop._input_coro
-            if coro is not None:
-                captured_coro.append(coro)
-            original_abort()
+        async def capture_submit(request):
+            task = asyncio.current_task()
+            assert task is not None
+            input_tasks.append(task)
+            return await original_submit(request)
 
-        repl._input_loop._abort_input = capture_abort
+        repl._input_loop._input.submit = capture_submit
 
         # Fire shutdown event while input is blocked
         async def fire_shutdown() -> None:
@@ -671,9 +670,9 @@ class TestReplLoop:
                 repl._input_loop.run(mock_banner), timeout=5.0
             )
 
-        # Assert input_coro was cancelled and read returned None
-        assert len(captured_coro) == 1
-        assert captured_coro[0].cancelled(), "input_coro should be cancelled"
+        # Assert the input task was cancelled and read returned None
+        assert len(input_tasks) == 1
+        assert input_tasks[0].cancelled(), "input task should be cancelled"
         assert result is None
 
 
@@ -859,16 +858,26 @@ class TestReadInputShutdownRace:
 
     @pytest.mark.asyncio
     async def test_input_coro_cancelled_directly_returns_none(self):
-        """Covers the M-7 race: _sigterm_handler() cancels _input_coro directly
+        """Covers the M-7 race: the input task is cancelled directly
         (independent of shutdown_event), so input_coro.result() raises
         asyncio.CancelledError rather than shutdown_coro winning the race."""
         repl = _make_repl_for_shutdown()
+        input_tasks: list[asyncio.Task[object]] = []
+        original_submit = repl._input_loop._input.submit
+
+        async def capture_submit(request):
+            task = asyncio.current_task()
+            assert task is not None
+            input_tasks.append(task)
+            return await original_submit(request)
+
+        repl._input_loop._input.submit = capture_submit
 
         with patch("builtins.input", side_effect=lambda p: (time.sleep(5), "never")[1]):
             read_task = asyncio.ensure_future(repl._input_loop._read_input())
             await asyncio.sleep(0.05)
-            assert repl._input_loop._input_coro is not None
-            repl._input_loop._input_coro.cancel()
+            assert len(input_tasks) == 1
+            input_tasks[0].cancel()
             result = await asyncio.wait_for(read_task, timeout=1.0)
         assert result is None
 
@@ -2252,7 +2261,6 @@ class TestInterruptByState:
         warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
         assert any("Turn cancelled" in w for w in warnings)
         assert repl._ctx.conv.shutdown_requested is False
-        assert repl._ctx.conv.is_processing is False
 
     @pytest.mark.asyncio
     async def test_eof_ends_the_loop_through_the_controller(self) -> None:

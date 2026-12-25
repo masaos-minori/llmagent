@@ -43,7 +43,6 @@ def _make_loop(
     ctx = MagicMock(spec=AgentContext)
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
-    ctx.conv.is_processing = False
     ctx.stats = MagicMock()
     ctx.stats.stat_partial_completions = 0
     # The turn-entry check reads the session's degraded state (cliplc010 AC-3);

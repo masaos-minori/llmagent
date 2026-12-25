@@ -83,7 +83,6 @@ class ReplInputLoop:
         self._view = view
         self._shutdown_event = shutdown_event
         self._budget = budget
-        self._input_coro: asyncio.Task[InputResult] | None = None
         self._input: ReplInputController = (
             controller if controller is not None else get_input_controller()
         )
@@ -133,9 +132,8 @@ class ReplInputLoop:
             raise
 
     def _abort_input(self) -> None:
-        """Signal end-of-turn display and clear the tracked input task."""
+        """Signal end-of-turn display."""
         self._view.write_turn_end()
-        self._input_coro = None
 
     def _accepts_work(self) -> bool:
         """True while the shutdown budget still accepts new commands and turns."""
@@ -246,7 +244,6 @@ class ReplInputLoop:
         shutdown_event = self._shutdown_event
         if shutdown_event is not None:
             input_coro = asyncio.ensure_future(self._input.submit(request))
-            self._input_coro = input_coro
             try:
                 shutdown_won = await self._race_with_shutdown(input_coro)
             except Exception:
@@ -396,7 +393,6 @@ class ReplInputLoop:
 
     async def _guarded_turn(self, line: str, ctx: AgentContext) -> _TurnFlow:
         """Run one turn, containing per-turn errors so the session stays usable."""
-        ctx.conv.is_processing = True
         try:
             dispatch_task = asyncio.ensure_future(self._dispatch_line(line, ctx))
             self._begin_turn_state(dispatch_task)
@@ -422,7 +418,6 @@ class ReplInputLoop:
         finally:
             self._input.end_turn()
             self._turn_cancel_requested = False
-            ctx.conv.is_processing = False
         return _TurnFlow.NEXT
 
     async def _repl_loop(self) -> None:

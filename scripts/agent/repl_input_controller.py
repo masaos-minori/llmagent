@@ -1,6 +1,6 @@
 """scripts/agent/repl_input_controller.py — the sole owner of REPL stdin reads.
 
-Every prompt (normal, multiline, tool approval, Memory delete, Memory prune) is one
+Every prompt (normal, multiline, tool approval, maintenance job approval) is one
 request submitted here. A request has an immutable identity; its result is delivered
 only to the caller that submitted it, and a timed-out or cancelled request is
 abandoned (a blocked ``input()`` cannot be interrupted, so its late line is dropped).
@@ -28,8 +28,6 @@ class PromptKind(StrEnum):
     NORMAL = "normal"
     MULTILINE = "multiline"
     TOOL_APPROVAL = "tool_approval"
-    MEMORY_DELETE = "memory_delete"
-    MEMORY_PRUNE = "memory_prune"
 
 
 class InputOutcome(StrEnum):
@@ -111,10 +109,6 @@ class ReplInputController:
     def state(self) -> InputState:
         """The current interrupt state."""
         return self._state
-
-    def set_state(self, state: InputState) -> None:
-        """Set the interrupt state directly, bypassing the turn and job transitions."""
-        self._state = state
 
     async def _read(self, prompt: str) -> str:
         try:

@@ -137,12 +137,12 @@ class TestSingleOwner:
         assert timed.outcome is InputOutcome.TIMED_OUT
         with pytest.raises(InputBusyError):
             await ctl.submit(
-                InputRequest(PromptKind.MEMORY_DELETE, "Delete? ", destructive=True)
+                InputRequest(PromptKind.TOOL_APPROVAL, "Delete? ", destructive=True)
             )
         script.release.set()
         await asyncio.sleep(0.1)
         answer = await ctl.submit(
-            InputRequest(PromptKind.MEMORY_DELETE, "Delete? ", destructive=True)
+            InputRequest(PromptKind.TOOL_APPROVAL, "Delete? ", destructive=True)
         )
         assert answer.text == "yes"
 
