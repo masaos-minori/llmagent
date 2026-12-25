@@ -153,6 +153,8 @@ memory_embed_dim = 1024
 # L2 distance; provisional until calibrated on real event pairs
 memory_dedup_threshold = 0.3
 memory_local_only = false
+# Also recall memories stored without a repository identity
+memory_recall_unscoped = true
 memory_embed_timeout_sec = 5.0
 memory_max_content_chars = 500
 memory_max_events_per_session = 20

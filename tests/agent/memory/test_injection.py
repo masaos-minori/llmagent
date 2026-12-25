@@ -179,3 +179,19 @@ def test_the_injected_text_comes_from_the_content() -> None:
     snippets = svc._build_snippets_from_hits([EpisodicHit(event=event, score=1.0)])
 
     assert "resumed sessions" in snippets[0].text
+
+
+async def test_the_repository_identities_reach_the_search() -> None:
+    retriever = _retriever([])
+    svc = MemoryInjectionService(
+        policy=InjectionPolicy(),
+        retriever=retriever,
+        embed_client=_embed_client(),
+        repo="remote:h/a",
+        extra_repos=("path:/a", ""),
+    )
+
+    await svc.on_user_prompt("query", session_id=1)
+
+    called = retriever.search.call_args.kwargs
+    assert (called["repo"], called["extra_repos"]) == ("remote:h/a", ("path:/a", ""))

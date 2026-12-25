@@ -1,5 +1,5 @@
 ## Goal
-Modify the registry: add the startup-only entry.
+Modify: add `resolve_repository_identity` (new) with URL normalization and credential removal.
 
 ## Scope
 **Release unit**: scoping
@@ -15,21 +15,19 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/services/config_field_registry.py`
+`scripts/shared/git_helper.py`
 ### Procedure
-1. Modify the registry: add the startup-only entry.
+1. Modify: add `resolve_repository_identity` (new) with URL normalization and credential removal.
 ### Method
-The registry lists every field.
+No function yields a repository identity.
 ### Details
-- `REQ-004`: rows with an empty repository MUST stay recallable in every repository while `memory_recall_unscoped` is true (the default) and MUST be excluded when it is false. No stored row is changed or deleted.
+- `REQ-001`: the identity MUST be resolved once: `remote:<host>/<path>` from the `origin` URL without credentials; otherwise `path:<directory of the common Git directory's repository>`; outside Git `path:<working directory>`. Stored values MUST never contain URL user information.
+- `REQ-002`: when an `origin` identity exists, the path identity MUST also be recalled, so rows stored before the remote was added stay visible. New rows use the primary identity.
 
 ### Companion test files
-- `tests/agent/services/test_config_reload.py`
-  - Procedure: Modify the memory field and startup-only sets.
-  - Validation: `uv run pytest tests/agent/services/test_config_reload.py -q`
-- `tests/agent/services/test_config_reload_parity.py`
-  - Procedure: Modify the field table.
-  - Validation: `uv run pytest tests/agent/services/test_config_reload_parity.py -q`
+- `tests/shared/test_git_helper.py`
+  - Procedure: Modify: add identity cases.
+  - Validation: `uv run pytest tests/shared/test_git_helper.py -q`
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -41,10 +39,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/services/test_config_reload.py tests/agent/services/test_config_reload_parity.py -q`.
+`uv run pytest tests/shared/test_git_helper.py -q`.
 
 ## Completion criteria
-- `REQ-004` / `AC-4` satisfied.
+- `REQ-001`, `REQ-002` / `AC-1` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -54,10 +52,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130436 | 20261225-130436 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130436 | 20261225-130436 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130436 | 20261225-130436 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130436 | 20261225-130436 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +69,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-004
+- **Requirement ID**: REQ-001, REQ-002
 - **Source issue**: issues/20261224-211820_ltm008_memory-repository-scoping.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `scripts/agent/services/config_field_registry.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/services/test_config_reload_parity.py`
+- **Related target files**: `scripts/shared/git_helper.py`, `tests/shared/test_git_helper.py`

@@ -52,9 +52,9 @@ None currently known.
 
 An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolution state, the `repository` and `branch` context, the provenance session, turn, and tool-call identifiers, `content` and `summary`, the extracted `entities`, a recurrence count, an importance value, and UTC timestamps. The event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history` (agent_11_01). The authoritative tables are `episodic_events` and `episodic_relations`; `episodic_events_fts` is a derived index present in both schema modes, and `episodic_events_vec` is a derived index only in the vector-enabled mode (Explicit in code — `scripts/db/schema_sql.py`; table inventory: [agent_09_01](agent_09_01_data-layer-session-db.md)). The `MemoryEntry` DTO and the `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired dual model: historical record tracked under SHARED-003, not declared in the current schema.
 
-> **Repository and branch filtering:** Retrieval applies two hard filters by exact comparison, `repository` and `branch`. An empty value matches only events that also carry an empty value, so an event of another repository or branch is excluded, not deprioritized. The current session's own events are excluded as well; an event with no session is kept.
+> **Repository scope and branch ranking:** Retrieval filters on the repository only: the current identity, its path identity, and, while `memory_recall_unscoped` is true, rows with an empty repository. Rows of another repository are never returned, whatever their branch. The branch never filters; in text search a same-branch row of the same repository ranks above an otherwise equal one. The current session's own events are excluded as well; an event with no session is kept.
 
-On write, exact dedup compares the normalized content hash and the event type of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is bounded by the configured `memory_dedup_threshold` L2 distance, described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
+On write, exact dedup compares the normalized content hash and the event type of the new event against every stored event of the same primary repository identity, across branches, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is bounded by the configured `memory_dedup_threshold` L2 distance, described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
 
 Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no JSONL) is defined in [agent_09_01](agent_09_01_data-layer-session-db.md).
 
@@ -69,7 +69,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Engine:** SQLite FTS5 with BM25 ranking
 - **Index:** `episodic_events_fts` indexes `content`, `summary`, and `entities`; `event_id` is unindexed
 - **Query terms:** A retrieval builds its terms scoped to `content` and `summary` only; a term matching only the `entities` column does not match
-- **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
+- **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors (the branch factor applies only inside the same repository)
 - **Fallback:** The FTS-only path (Key Constraints) needs no embedding API and no `vec0` load
 - **Japanese text:** the index and the query share one segmentation (`scripts/agent/memory/fts_text.py`): each Japanese run is replaced by Sudachi normalized forms (split mode C plus the differing mode A parts), and `episodic_events` keeps the original text. Queries keep only content words. A two-character term is found when Sudachi yields it as a word; a query with no content word returns no lexical hit. A segmentation failure falls back to the raw text with a warning. Segmentation was chosen over the `trigram` tokenizer, which changes the table definition and misses two-character words.
 - **Rebuild:** `/session memory-rebuild-fts` rebuilds the index from `episodic_events` in one transaction. Run it once for rows stored before segmentation; until then those rows match only non-Japanese words and exact whole runs.
@@ -79,7 +79,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Engine:** sqlite-vec extension using L2/Euclidean distance (explicit `distance_metric=L2` in the `vec0` DDL)
 - **Index:** Dense embedding vectors in `episodic_events_vec`, vector-enabled mode only
 - **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint; the hit score is the negated L2 distance and the embeddings are not normalized, so ranking is magnitude-sensitive
-- **Scope and bound:** the repository, branch, and current-session filters are applied before the neighbour search, as a pre-filter on the vector query, so nearer out-of-scope vectors do not reduce the result; the neighbour count `k` is capped at 4096, the `vec0` maximum, and a larger request is truncated with a warning
+- **Scope and bound:** the repository and current-session filters are applied before the neighbour search, as a pre-filter on the vector query, so nearer out-of-scope vectors do not reduce the result; the neighbour count `k` is capped at 4096, the `vec0` maximum, and a larger request is truncated with a warning
 
 ### Hybrid (RRF Merge)
 

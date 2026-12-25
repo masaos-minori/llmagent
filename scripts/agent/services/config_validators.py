@@ -598,6 +598,11 @@ def validate_memory_local_only(cfg: MemoryConfig) -> None:
     strict_bool(cfg.memory_local_only, "memory_local_only")
 
 
+def validate_memory_recall_unscoped(cfg: MemoryConfig) -> None:
+    """Validate that memory_recall_unscoped is a bool."""
+    strict_bool(cfg.memory_recall_unscoped, "memory_recall_unscoped")
+
+
 def validate_use_memory_layer(cfg: MemoryConfig) -> None:
     """Validate that use_memory_layer is a bool."""
     strict_bool(cfg.use_memory_layer, "use_memory_layer")

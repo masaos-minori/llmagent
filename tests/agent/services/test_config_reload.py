@@ -1094,6 +1094,7 @@ class TestRegistryFieldClassification:
             "memory_max_events_per_session",
             "memory_max_content_chars",
             "memory_local_only",
+            "memory_recall_unscoped",
             "use_memory_layer",
             "memory_embed_enabled",
             "memory_embed_dim",

@@ -23,12 +23,11 @@ import pytest
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import EpisodicEvent, EpisodicHit
 from agent.memory.retriever import (
-    _BRANCH_FILTER,
-    _REPO_FILTER,
     HybridRetriever,
     VectorRetriever,
     _build_exclusion,
     _build_query_params,
+    _repo_filter,
     build_fts_query,
     rrf_merge,
 )
@@ -272,11 +271,8 @@ class TestBuildFtsQuery:
 class TestQueryBuilder:
     """The hard filter clauses and the clause order the search SQL is assembled from."""
 
-    def test_filter_clauses_compare_values_exactly(self) -> None:
-        assert (_REPO_FILTER, _BRANCH_FILTER) == (
-            "AND m.repository = ?",
-            "AND m.branch = ?",
-        )
+    def test_the_repository_clause_has_one_placeholder_per_identity(self) -> None:
+        assert _repo_filter(("a", "b")) == "AND m.repository IN (?,?)"
 
     def test_no_exclusion_clause_without_a_session(self) -> None:
         assert _build_exclusion(None) == ""
@@ -285,20 +281,19 @@ class TestQueryBuilder:
         assert _build_exclusion(7) == "AND (m.session_id IS NULL OR m.session_id != ?)"
 
     def test_param_order_matches_clause_order(self) -> None:
-        params, repo_filter, branch_filter, exclusion = _build_query_params(
-            "q", 50, "llmagent", "master", 7
+        params, repo_filter, exclusion = _build_query_params(
+            "q", 50, "remote:h/a", 7, ("path:/a", "")
         )
-        assert (repo_filter, branch_filter, exclusion) == (
-            "AND m.repository = ?",
-            "AND m.branch = ?",
+        assert (repo_filter, exclusion) == (
+            "AND m.repository IN (?,?,?)",
             "AND (m.session_id IS NULL OR m.session_id != ?)",
         )
-        assert params == ["q", "llmagent", "master", 7, 50]
+        assert params == ["q", "remote:h/a", "path:/a", "", 7, 50]
 
     def test_session_param_is_omitted_when_there_is_no_session(self) -> None:
-        params, _, _, exclusion = _build_query_params("q", 50, "", "", None)
+        params, _, exclusion = _build_query_params("q", 50, "", None)
         assert exclusion == ""
-        assert params == ["q", "", "", 50]
+        assert params == ["q", "", 50]
 
 
 class TestRecencyBoost:
@@ -773,10 +768,10 @@ class TestHybridRetrieverFallbackCount:
 # ── Hard repository and branch filters ────────────────────────────────────────
 
 
-class TestHardFilters:
-    """AC-04: the canonical filters compare the caller's value with the row exactly."""
+class TestRepositoryScope:
+    """Recall is bounded by the repository identities; the branch only affects ranking."""
 
-    def test_excludes_another_repository(
+    def test_excludes_another_repository_on_any_branch(
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(
@@ -784,95 +779,46 @@ class TestHardFilters:
             event_id="other-repo",
             repository="other",
             branch="feat/a",
-            content="other repo keyword",
-        )
-        hits = retriever.search("other repo", repo="llmagent", branch="feat/a")
-        assert not any(h.event.event_id == "other-repo" for h in hits)
-
-    def test_excludes_another_branch(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert(
-            db_conn,
-            event_id="feat-b",
-            branch="feat/b",
-            content="feat-b specific keyword",
-        )
-        hits = retriever.search("feat-b specific", branch="feat/a")
-        assert not any(h.event.event_id == "feat-b" for h in hits)
-
-    def test_empty_caller_value_matches_only_empty_rows(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        """The pass-through behavior is no longer the contract, so a named row is not returned."""
-        _insert(
-            db_conn, event_id="named-branch", branch="feat/a", content="shared keyword"
-        )
-        _insert(db_conn, event_id="empty-branch", branch="", content="shared keyword")
-        hits = retriever.search("shared keyword", limit=10, branch="")
-        ids = [h.event.event_id for h in hits]
-        assert ids == ["empty-branch"]
-
-    def test_same_branch_and_repository_are_returned(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert(
-            db_conn,
-            event_id="feat-a",
-            repository="llmagent",
-            branch="feat/a",
-            content="feat-a specific keyword",
-        )
-        hits = retriever.search("feat-a specific", repo="llmagent", branch="feat/a")
-        assert [h.event.event_id for h in hits] == ["feat-a"]
-
-    def test_knn_path_applies_the_same_hard_clauses(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        """The KNN path builds its params in clause order, so the filters apply after the KNN bound."""
-        _insert(
-            db_conn,
-            event_id="feat-b-knn",
-            branch="feat/b",
-            content="feat-b knn keyword",
-        )
-        params, _, branch_filter, _ = _build_query_params(
-            "blob", 50, "", "feat/a", None
-        )
-        assert branch_filter == "AND m.branch = ?"
-        assert params[2] == "feat/a"
-        with patch.object(retriever._vec, "knn_search", return_value=[]):
-            hits = retriever.search(
-                "feat-b knn",
-                embedding=[0.1] * _EMBED_DIM,
-                branch="feat/a",
-            )
-        assert not any(h.event.event_id == "feat-b-knn" for h in hits)
-
-    def test_hybrid_search_excludes_another_branch(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert(
-            db_conn,
-            event_id="feat-b-hybrid",
-            branch="feat/b",
-            content="hybrid feat-b keyword",
-        )
-        _insert(
-            db_conn,
-            event_id="feat-a-hybrid",
-            branch="feat/a",
-            content="hybrid feat-a keyword",
+            content="scope keyword",
         )
         with patch.object(retriever._vec, "knn_search", return_value=[]):
             hits = retriever.search(
-                "hybrid",
+                "scope",
                 embedding=[0.1] * _EMBED_DIM,
+                repo="llmagent",
                 branch="feat/a",
             )
-        ids = [h.event.event_id for h in hits]
-        assert "feat-a-hybrid" in ids
-        assert "feat-b-hybrid" not in ids
+        assert hits == []
+
+    def test_returns_another_branch_below_the_same_branch(
+        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
+    ) -> None:
+        for event_id, branch, content in (
+            ("other", "feat/b", "scope keyword."),
+            ("same", "feat/a", "scope keyword!"),
+        ):
+            _insert(
+                db_conn,
+                event_id=event_id,
+                repository="llmagent",
+                branch=branch,
+                content=content,
+            )
+        hits = retriever.search("scope keyword", repo="llmagent", branch="feat/a")
+        assert [h.event.event_id for h in hits] == ["same", "other"]
+
+    def test_unscoped_rows_are_recalled_only_when_asked_for(
+        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
+    ) -> None:
+        _insert(db_conn, event_id="unscoped", content="scope keyword")
+
+        with_unscoped = retriever.search(
+            "scope", repo="llmagent", extra_repos=("path:/x", "")
+        )
+        without = retriever.search("scope", repo="llmagent", extra_repos=("path:/x",))
+
+        assert [h.event.event_id for h in with_unscoped] == ["unscoped"]
+        assert without == []
 
 
 class TestFixtureShape:

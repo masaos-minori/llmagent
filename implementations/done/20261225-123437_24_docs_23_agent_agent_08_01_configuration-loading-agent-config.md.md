@@ -1,5 +1,5 @@
 ## Goal
-Modify by regenerating.
+Modify the memory key list and table.
 
 ## Scope
 **Release unit**: scoping
@@ -15,11 +15,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+`docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
 ### Procedure
-1. Modify by regenerating.
+1. Modify the memory key list and table.
 ### Method
-The generated block lists validators.
+They enumerate the keys.
 ### Details
 - `REQ-006`: the documentation and generated manifests MUST describe the scoping and the new setting.
 
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130555 | 20261225-130555 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130555 | 20261225-130555 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130555 | 20261225-130555 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130555 | 20261225-130555 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +69,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+- **Related target files**: `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`

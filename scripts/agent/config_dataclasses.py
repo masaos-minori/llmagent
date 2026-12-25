@@ -107,6 +107,9 @@ from agent.services.config_validators import (
     validate_memory_max_inject_episodic as _v_mem_mie,
 )
 from agent.services.config_validators import (
+    validate_memory_recall_unscoped as _v_mem_unscoped,
+)
+from agent.services.config_validators import (
     validate_memory_recency_days as _v_mem_rec,
 )
 from agent.services.config_validators import (
@@ -288,6 +291,8 @@ class MemoryConfig:
     memory_recency_days: float = MEMORY_RECENCY_DAYS
     # When true, reject non-local embed_url — local-only safety mode
     memory_local_only: bool = False
+    # Recall memories stored without a repository identity
+    memory_recall_unscoped: bool = True
     # Canonical per-session event limit (amem003 REQ-004)
     memory_max_events_per_session: int = MEMORY_MAX_EVENTS_PER_SESSION
     # Retention period in days per event type; age alone never authorizes deletion,
@@ -323,6 +328,7 @@ class MemoryConfig:
         _v_mem_mcc(self)
         _v_mem_met(self)
         _v_mem_dim(self)
+        _v_mem_unscoped(self)
         if self.memory_embed_enabled and not self.memory_embed_url:
             raise ValueError(
                 "memory_embed_enabled=True requires memory_embed_url to be non-empty",

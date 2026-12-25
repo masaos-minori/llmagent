@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 import httpx
 from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
-from shared.git_helper import get_repo_info
+from shared.git_helper import get_repo_info, resolve_repository_identity
 from shared.llm_client import LLMClient, build_embed_url, build_llm_url
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import TracerProtocol, build_tracer
@@ -223,7 +223,7 @@ def _build_memory_services(
     The memory package is imported here so a disabled layer costs nothing at startup.
     The policy, retriever, and ingestion parameters come from ``MemoryConfig``. The embedding
     client receives the full connection settings because ``memory_local_only`` is a
-    safety setting. ``repository`` stays empty and the branch is resolved once.
+    safety setting. The repository identity and the branch are resolved once.
     """
     if not ctx.cfg.memory.use_memory_layer:
         return None
@@ -258,6 +258,10 @@ def _build_memory_services(
     )
     store = MemoryStore(embed_dim=get_embedding_dims(), db_config=ctx.cfg.db)
     branch = _resolve_branch_for_memory()
+    repo, *aliases = resolve_repository_identity()
+    if memory_cfg.memory_recall_unscoped:
+        aliases.append("")
+    logger.info("Memory repository identity: %s", repo)
     injection = MemoryInjectionService(
         InjectionPolicy(
             max_episodic=memory_cfg.memory_max_inject_episodic,
@@ -265,13 +269,16 @@ def _build_memory_services(
         ),
         retriever,
         embed_client,
+        repo=repo,
         branch=branch,
+        extra_repos=tuple(aliases),
     )
     ingestion = MemoryIngestionService(
         store,
         retriever,
         embed_client,
         dedup_policy=DedupPolicy(threshold=memory_cfg.memory_dedup_threshold),
+        repo=repo,
         branch=branch,
         max_content_chars=memory_cfg.memory_max_content_chars,
         db_config=ctx.cfg.db,

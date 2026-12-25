@@ -1,5 +1,5 @@
 ## Goal
-Modify `score`: give the branch boost only when the repository matches.
+Modify the construction note: identity resolution.
 
 ## Scope
 **Release unit**: scoping
@@ -15,13 +15,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/scoring.py`
+`docs/23_agent/agent_11_01_memory-overview-and-modes.md`
 ### Procedure
-1. Modify `score`: give the branch boost only when the repository matches.
+1. Modify the construction note: identity resolution.
 ### Method
-A same-named branch of an unscoped row would outrank a same-repository row.
+It says the repository scope stays empty.
 ### Details
-- `REQ-003`: recall MUST filter by the identities; the branch MUST NOT filter. The branch boost applies only to a row of the same repository.
+- `REQ-006`: the documentation and generated manifests MUST describe the scoping and the new setting.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -33,10 +33,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/memory/test_memory_retriever.py -q`.
+`uv run python tools/run_validation_gates.py --base HEAD`.
 
 ## Completion criteria
-- `REQ-003` / `AC-3` satisfied.
+- `REQ-006` / `AC-6` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130606 | 20261225-130606 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130606 | 20261225-130606 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130606 | 20261225-130606 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130606 | 20261225-130606 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +63,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-003
+- **Requirement ID**: REQ-006
 - **Source issue**: issues/20261224-211820_ltm008_memory-repository-scoping.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `scripts/agent/memory/scoring.py`
+- **Related target files**: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`

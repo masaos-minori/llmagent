@@ -50,7 +50,7 @@ def _config(tmp_path: Path, vec_so: str) -> DbConfig:
     )
 
 
-def _event(event_id: str, branch: str) -> EpisodicEvent:
+def _event(event_id: str, branch: str, repository: str = "") -> EpisodicEvent:
     """Build one canonical event for the Vector cases."""
     return EpisodicEvent(
         event_id=event_id,
@@ -58,6 +58,7 @@ def _event(event_id: str, branch: str) -> EpisodicEvent:
         content=f"alpha beta {event_id}",
         summary=f"summary {event_id}",
         branch=branch,
+        repository=repository,
     )
 
 
@@ -102,9 +103,7 @@ def test_upsert_replaces_vec_row(vec_session_db: DbConfig) -> None:
     write_ops.save_event(event, _vec(0.1), _DIMS, db_config=vec_session_db)
     write_ops.save_event(event, _vec(0.9), _DIMS, db_config=vec_session_db)
     assert _count_canonical_vec(vec_session_db) == 1
-    hits = VectorRetriever(db_config=vec_session_db).knn_search(
-        _vec(0.9), 5, branch="main"
-    )
+    hits = VectorRetriever(db_config=vec_session_db).knn_search(_vec(0.9), 5)
     assert [h.event.event_id for h in hits] == ["m1"]
     assert hits[0].score == pytest.approx(0.0, abs=1e-5)
 
@@ -113,11 +112,10 @@ def test_knn_search_returns_nearest_with_filters(vec_session_db: DbConfig) -> No
     _seed_canonical(vec_session_db)
     retriever = VectorRetriever(db_config=vec_session_db)
     query = _vec(0.1)
-    nearest = retriever.knn_search(query, 5, branch="main")
-    assert [h.event.event_id for h in nearest] == ["m1", "m3"]
-    # A hard branch filter returns only the row carrying the caller's branch.
-    by_branch = retriever.knn_search(query, 5, branch="dev")
-    assert [h.event.event_id for h in by_branch] == ["m2"]
+    # The branch never filters: rows of both branches are neighbours.
+    nearest = retriever.knn_search(query, 5)
+    assert [h.event.event_id for h in nearest] == ["m1", "m3", "m2"]
+    assert retriever.knn_search(query, 5, repo="other") == []
 
 
 def test_hybrid_search_reports_hybrid_mode(vec_session_db: DbConfig) -> None:
@@ -159,7 +157,7 @@ def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) ->
     """Rows that satisfy the hard filters are not lost behind nearer out-of-scope rows."""
     for i in range(55):
         write_ops.save_event(
-            _event(f"w{i}", "dev"),
+            _event(f"w{i}", "main", "other"),
             _vec(0.1 + 0.01 * i),
             _DIMS,
             db_config=vec_session_db,
@@ -171,9 +169,7 @@ def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) ->
             _DIMS,
             db_config=vec_session_db,
         )
-    hits = VectorRetriever(db_config=vec_session_db).knn_search(
-        _vec(0.1), 2, branch="main"
-    )
+    hits = VectorRetriever(db_config=vec_session_db).knn_search(_vec(0.1), 2)
     assert [h.event.event_id for h in hits] == ["w55", "w56"]
 
 
@@ -185,8 +181,8 @@ def test_knn_filters_the_scope_before_the_neighbour_search(
         blob = db.fetchall("SELECT vec_f32(?)", (str(_vec(0.1)),))[0][0]
         for i in range(4200):
             db.execute(
-                "INSERT INTO episodic_events (event_id, event_type, content, branch)"
-                " VALUES (?, 'failure', 'x', 'dev')",
+                "INSERT INTO episodic_events (event_id, event_type, content, repository)"
+                " VALUES (?, 'failure', 'x', 'other')",
                 (f"d{i}",),
             )
             db.execute(
@@ -200,10 +196,10 @@ def test_knn_filters_the_scope_before_the_neighbour_search(
         )
 
     retriever = VectorRetriever(db_config=vec_session_db)
-    hits = retriever.knn_search(_vec(0.1), 50, branch="main")
+    hits = retriever.knn_search(_vec(0.1), 50)
 
     assert [h.event.event_id for h in hits] == ["in1", "in2"]
-    assert retriever.knn_search(_vec(0.1), 5, branch="nowhere") == []
+    assert retriever.knn_search(_vec(0.1), 5, repo="nowhere") == []
 
 
 def test_saved_extracted_event_has_event_time(vec_session_db: DbConfig) -> None:

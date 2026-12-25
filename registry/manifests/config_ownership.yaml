@@ -167,6 +167,10 @@ entries:
   hot_reloadable: false
   section: memory
   validator: validate_memory_max_events_per_session
+- field: memory_recall_unscoped
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_recall_unscoped
 - field: plan_blocked_tools
   hot_reloadable: true
   section: tool

@@ -1,5 +1,5 @@
 ## Goal
-Modify the clause builder and both search paths: repository `IN` list, no branch clause.
+Modify the service: hold the extra recall identities and pass them to the search.
 
 ## Scope
 **Release unit**: scoping
@@ -15,22 +15,19 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/retriever.py`
+`scripts/agent/memory/injection.py`
 ### Procedure
-1. Modify the clause builder and both search paths: repository `IN` list, no branch clause.
+1. Modify the service: hold the extra recall identities and pass them to the search.
 ### Method
-Both are hard equality filters.
+Recall needs the alias and unscoped values.
 ### Details
-- `REQ-003`: recall MUST filter by the identities; the branch MUST NOT filter. The branch boost applies only to a row of the same repository.
+- `REQ-002`: when an `origin` identity exists, the path identity MUST also be recalled, so rows stored before the remote was added stay visible. New rows use the primary identity.
 - `REQ-004`: rows with an empty repository MUST stay recallable in every repository while `memory_recall_unscoped` is true (the default) and MUST be excluded when it is false. No stored row is changed or deleted.
 
 ### Companion test files
-- `tests/agent/memory/test_memory_vec_session.py`
-  - Procedure: Modify the two filtered KNN cases.
-  - Validation: `uv run pytest tests/agent/memory/test_memory_vec_session.py -q`
-- `tests/agent/memory/test_regression_memory_branch.py`
-  - Procedure: Modify the branch-filter cases into repository-filter and branch-ranking cases.
-  - Validation: `uv run pytest tests/agent/memory/test_regression_memory_branch.py -q`
+- `tests/agent/memory/test_injection.py`
+  - Procedure: Modify: add a case for the identities passed to the search.
+  - Validation: `uv run pytest tests/agent/memory/test_injection.py -q`
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -42,10 +39,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/memory/test_memory_retriever.py tests/agent/memory/test_memory_vec_session.py tests/agent/memory/test_regression_memory_branch.py -q`.
+`uv run pytest tests/agent/memory/test_injection.py -q`.
 
 ## Completion criteria
-- `REQ-003`, `REQ-004` / `AC-2`, `AC-3`, `AC-4` satisfied.
+- `REQ-002`, `REQ-004` / `AC-1`, `AC-4` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -55,10 +52,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130519 | 20261225-130519 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130519 | 20261225-130519 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130519 | 20261225-130519 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130519 | 20261225-130519 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +69,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-003, REQ-004
+- **Requirement ID**: REQ-002, REQ-004
 - **Source issue**: issues/20261224-211820_ltm008_memory-repository-scoping.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `scripts/agent/memory/retriever.py`, `tests/agent/memory/test_memory_vec_session.py`, `tests/agent/memory/test_regression_memory_branch.py`
+- **Related target files**: `scripts/agent/memory/injection.py`, `tests/agent/memory/test_injection.py`

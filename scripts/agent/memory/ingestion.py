@@ -116,7 +116,7 @@ class MemoryIngestionService:
         if not events:
             logger.debug("MemoryIngestionService.on_session_stop: no events extracted")
             return True
-        index = self._build_dedup_index(self._repo, self._branch)
+        index = self._build_dedup_index(self._repo)
         for processed, event in enumerate(events):
             if deadline_spent is not None and deadline_spent():
                 logger.warning(
@@ -187,7 +187,7 @@ class MemoryIngestionService:
         )
 
     def _build_dedup_index(
-        self, repository: str, branch: str
+        self, repository: str
     ) -> dict[tuple[EventType, str], EpisodicEvent]:
         """Walk the stored events of the scope once into a first-match dedup index.
 
@@ -196,7 +196,7 @@ class MemoryIngestionService:
         linear walk.
         """
         index: dict[tuple[EventType, str], EpisodicEvent] = {}
-        for candidate in self._store.iter_events(repository, branch):
+        for candidate in self._store.iter_events(repository):
             index.setdefault(
                 (candidate.event_type, _normalized_hash(candidate.content)), candidate
             )
@@ -212,8 +212,8 @@ class MemoryIngestionService:
         The match key is the pair (`event_type`, normalized content hash): a failure and a
         resolution with identical text are different statements and never match each other.
         The caller passes one shared index built from the store's batched full-scope accessor,
-        so the store is walked once and the candidate window is the whole repository and branch
-        scope, not an accessor's default limit.
+        so the store is walked once and the candidate window is the whole repository
+        scope (every branch of the repository), not an accessor's default limit.
         """
         return index.get((event.event_type, _normalized_hash(event.content)))
 
@@ -222,15 +222,14 @@ class MemoryIngestionService:
     ) -> list[str]:
         """Return the near-duplicate neighbor ids below the canonical threshold.
 
-        This is the place the canonical path reads the hit shape. The hard repository and branch filters apply
-        here as they do at retrieval, so the comparison stays inside the current repository and
-        branch; no session value is passed, so events from the current session remain candidates.
+        This is the place the canonical path reads the hit shape. The hard repository filter applies
+        here, so the comparison stays inside the primary repository identity, across its
+        branches; no session value is passed, so events from the current session remain candidates.
         """
         threshold = self._dedup_policy.threshold
         hits = self._retriever.knn_search(
             embedding,
             limit=5,
-            branch=self._branch,
             repo=self._repo,
         )
         return [

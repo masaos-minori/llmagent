@@ -110,6 +110,7 @@ _MEMORY_KEYS: Mapping[str, Callable[..., Any]] = {
     "memory_rrf_k": _get_int,
     "memory_recency_days": _get_float,
     "memory_local_only": _get_bool,
+    "memory_recall_unscoped": _get_bool,
     "memory_max_events_per_session": _get_int,
     "memory_episodic_retention_periods": _get_dict,
     "memory_episodic_retention_batch_size": _get_int,

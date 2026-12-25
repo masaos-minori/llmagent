@@ -1,5 +1,5 @@
 ## Goal
-Modify the memory key table: add the key.
+Modify the registry: add the startup-only entry.
 
 ## Scope
 **Release unit**: scoping
@@ -15,13 +15,21 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/config_section_builders.py`
+`scripts/agent/services/config_field_registry.py`
 ### Procedure
-1. Modify the memory key table: add the key.
+1. Modify the registry: add the startup-only entry.
 ### Method
-Unlisted keys are not read.
+The registry lists every field.
 ### Details
-- `REQ-004`: rows with an empty repository MUST stay recallable in every repository while `memory_recall_unscoped` (new) is true (the default) and MUST be excluded when it is false. No stored row is changed or deleted.
+- `REQ-004`: rows with an empty repository MUST stay recallable in every repository while `memory_recall_unscoped` is true (the default) and MUST be excluded when it is false. No stored row is changed or deleted.
+
+### Companion test files
+- `tests/agent/services/test_config_reload.py`
+  - Procedure: Modify the memory field and startup-only sets.
+  - Validation: `uv run pytest tests/agent/services/test_config_reload.py -q`
+- `tests/agent/services/test_config_reload_parity.py`
+  - Procedure: Modify the field table.
+  - Validation: `uv run pytest tests/agent/services/test_config_reload_parity.py -q`
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -33,7 +41,7 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/test_config_builders.py -q`.
+`uv run pytest tests/agent/services/test_config_reload.py tests/agent/services/test_config_reload_parity.py -q`.
 
 ## Completion criteria
 - `REQ-004` / `AC-4` satisfied.
@@ -46,10 +54,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130458 | 20261225-130458 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130458 | 20261225-130458 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130458 | 20261225-130458 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130458 | 20261225-130458 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +77,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `scripts/agent/config_section_builders.py`
+- **Related target files**: `scripts/agent/services/config_field_registry.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/services/test_config_reload_parity.py`

@@ -51,7 +51,7 @@ from db.config import CapacityThresholds
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 32
+RECORDED_EQUAL_COUNT = 33
 RECORDED_DIFFERING_COUNT = 21
 RECORDED_DIFFERING_FIELDS = frozenset(
     {

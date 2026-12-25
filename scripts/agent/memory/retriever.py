@@ -84,8 +84,6 @@ _FTS_CANDIDATE_LIMIT = MEMORY_FTS_LIMIT
 # Hard repository and branch filter clauses. Each compares the caller's value with the row
 # exactly, so an empty value matches only rows that also carry an empty value instead of
 # matching every row.
-_REPO_FILTER = "AND m.repository = ?"
-_BRANCH_FILTER = "AND m.branch = ?"
 
 
 def _build_exclusion(session_id: int | None) -> str:
@@ -98,25 +96,32 @@ def _build_exclusion(session_id: int | None) -> str:
     return "AND (m.session_id IS NULL OR m.session_id != ?)"
 
 
+def _repo_filter(repositories: tuple[str, ...]) -> str:
+    """Build the recall clause over the repository identities."""
+    return f"AND m.repository IN ({','.join('?' * len(repositories))})"
+
+
 def _build_query_params(
     primary_param: object,
     limit: int,
     repo: str,
-    branch: str,
     session_id: int | None = None,
-) -> tuple[list[object], str, str, str]:
-    """Build SQL query params, the repository filter, the branch filter, and the exclusion clause.
+    extra_repos: tuple[str, ...] = (),
+) -> tuple[list[object], str, str]:
+    """Build SQL query params, the repository filter, and the exclusion clause.
 
-    Returns (params, repo_filter_sql, branch_filter_sql, exclusion_sql).
-    Param order matches SQL clause order: primary, repo, branch, [session], limit.
+    Returns (params, repo_filter_sql, exclusion_sql). Rows of `repo` and of `extra_repos`
+    are recalled; the branch never filters.
+    Param order matches SQL clause order: primary, repositories, [session], limit.
     """
     exclusion = _build_exclusion(session_id)
+    repositories = (repo, *extra_repos)
 
-    params: list[object] = [primary_param, repo, branch]
+    params: list[object] = [primary_param, *repositories]
     if exclusion:
         params.append(session_id)
     params.append(limit)
-    return params, _REPO_FILTER, _BRANCH_FILTER, exclusion
+    return params, _repo_filter(repositories), exclusion
 
 
 def _missing_vector_capability(exc: sqlite3.OperationalError) -> bool:
@@ -172,23 +177,28 @@ class FtsRetriever:
         repo: str = "",
         branch: str = "",
         session_id: int | None = None,
+        extra_repos: tuple[str, ...] = (),
     ) -> list[EpisodicHit]:
         """FTS5 BM25 search; returns [] on error or empty query."""
         fts_query = build_fts_query(query)
         if not fts_query or fts_query == '""':
             return []
 
-        sql, params = self._build_search_query(fts_query, repo, branch, session_id)
+        sql, params = self._build_search_query(fts_query, repo, session_id, extra_repos)
         hits = self._fetch_hits(sql, tuple(params), query, repo, branch)
         hits.sort(key=lambda h: h.score, reverse=True)
         return _unique_content(hits)[:limit]
 
     def _build_search_query(
-        self, fts_query: str, repo: str, branch: str, session_id: int | None
+        self,
+        fts_query: str,
+        repo: str,
+        session_id: int | None,
+        extra_repos: tuple[str, ...],
     ) -> tuple[str, list[object]]:
         """Build FTS5 search SQL and parameter tuple for the canonical event table."""
-        params, repo_filter, branch_filter, exclusion = _build_query_params(
-            fts_query, self._fts_limit, repo, branch, session_id
+        params, repo_filter, exclusion = _build_query_params(
+            fts_query, self._fts_limit, repo, session_id, extra_repos
         )
 
         sql = f"""
@@ -197,7 +207,6 @@ class FtsRetriever:
             JOIN episodic_events m ON m.event_id = f.event_id
             WHERE episodic_events_fts MATCH ?
             {repo_filter}
-            {branch_filter}
             {exclusion}
             ORDER BY f.rank
             LIMIT ?
@@ -241,9 +250,9 @@ class VectorRetriever:
         self,
         embedding: list[float],
         limit: int,
-        branch: str = "",
         repo: str = "",
         session_id: int | None = None,
+        extra_repos: tuple[str, ...] = (),
     ) -> list[EpisodicHit]:
         """KNN search on episodic_events_vec.
 
@@ -251,7 +260,7 @@ class VectorRetriever:
         the vec0 module is missing; the retrieval row classifies that cause and degrades
         to FTS-only, while any other `OperationalError` reaches the caller.
 
-        The scope (repository, branch, current-session exclusion) is applied as an
+        The scope (repository identities, current-session exclusion) is applied as an
         `event_id IN` constraint of the vec0 query, so it filters before the neighbour
         search and out-of-scope vectors never use up the bound. The bound is capped at
         `_VEC_MAX_K`; a larger `limit` is truncated with a warning.
@@ -262,8 +271,8 @@ class VectorRetriever:
                 "Memory KNN limit %s exceeds %s; truncated", limit, _VEC_MAX_K
             )
         bound = min(limit, _VEC_MAX_K)
-        params, repo_filter, branch_filter, exclusion = _build_query_params(
-            blob, bound, repo, branch, session_id
+        params, repo_filter, exclusion = _build_query_params(
+            blob, bound, repo, session_id, extra_repos
         )
         sql = f"""
             SELECT m.*, mv.distance
@@ -274,14 +283,13 @@ class VectorRetriever:
                     SELECT m.event_id FROM episodic_events m
                     WHERE 1 = 1
                     {repo_filter}
-                    {branch_filter}
                     {exclusion}
                 )
             ) mv
             JOIN episodic_events m ON m.event_id = mv.event_id
             ORDER BY mv.distance
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
-        # params is (blob, repo, branch[, session], limit): k follows the blob.
+        # params is (blob, repositories..., [session], limit): k follows the blob.
         query_params = (params[0], bound, *params[1:-1])
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
@@ -331,6 +339,7 @@ class HybridRetriever:
         repo: str = "",
         branch: str = "",
         session_id: int | None = None,
+        extra_repos: tuple[str, ...] = (),
     ) -> list[EpisodicHit]:
         """Run FTS5 search (and optionally KNN) and return ranked EpisodicHit list.
 
@@ -343,7 +352,7 @@ class HybridRetriever:
         owner of the current-session exclusion: callers pass the id and do not post-filter.
         """
 
-        fts_hits = self._fts.search(query, limit, repo, branch, session_id)
+        fts_hits = self._fts.search(query, limit, repo, branch, session_id, extra_repos)
         if embedding is None:
             logger.info("retrieval: fts_only (reason=embedding_disabled_or_none)")
             self.last_retrieval_mode = "fts_only"
@@ -360,9 +369,9 @@ class HybridRetriever:
             vec_hits = self._vec.knn_search(
                 embedding,
                 self._fts.candidate_limit,
-                branch,
                 repo,
                 session_id,
+                extra_repos,
             )
         except sqlite3.OperationalError as e:
             if not _missing_vector_capability(e):
@@ -387,7 +396,6 @@ class HybridRetriever:
         self,
         embedding: list[float],
         limit: int,
-        branch: str = "",
         repo: str = "",
     ) -> list[EpisodicHit]:
         """KNN search used by the canonical ingestion path.
@@ -398,7 +406,7 @@ class HybridRetriever:
         if not self._db_config.session_vector_enabled:
             return []
         try:
-            return self._vec.knn_search(embedding, limit, branch, repo)
+            return self._vec.knn_search(embedding, limit, repo)
         except sqlite3.OperationalError as e:
             if not _missing_vector_capability(e):
                 raise

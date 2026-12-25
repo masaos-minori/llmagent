@@ -734,6 +734,10 @@ class TestMemoryServicesWiring:
             "agent.factory.get_repo_info",
             lambda: RepoInfoResult(success=True, data={"branch": "feat-x"}),
         )
+        monkeypatch.setattr(
+            "agent.factory.resolve_repository_identity",
+            lambda: ("remote:h/a", "path:/a"),
+        )
         ctx = _make_ctx()
         self._enable_memory(ctx)
 
@@ -742,7 +746,9 @@ class TestMemoryServicesWiring:
         assert isinstance(ctx.services.memory, MemoryServices)
         assert ctx.services.memory.injection._branch == "feat-x"
         assert ctx.services.memory.ingestion._branch == "feat-x"
-        assert ctx.services.memory.ingestion._repo == ""
+        assert ctx.services.memory.ingestion._repo == "remote:h/a"
+        assert ctx.services.memory.injection._repo == "remote:h/a"
+        assert ctx.services.memory.injection._extra_repos == ("path:/a", "")
 
     def test_embedding_client_receives_the_memory_configuration(
         self, monkeypatch: Any

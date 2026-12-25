@@ -1,5 +1,5 @@
 ## Goal
-Modify the memory keys: add `memory_recall_unscoped = true` with a comment.
+Modify the memory notes: the switch.
 
 ## Scope
 **Release unit**: scoping
@@ -15,13 +15,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`config/agent.toml`
+`docs/23_agent/agent_08_03_configuration-tools-memory.md`
 ### Procedure
-1. Modify the memory keys: add `memory_recall_unscoped = true` with a comment.
+1. Modify the memory notes: the switch.
 ### Method
-Operators see the switch there.
+Key behaviour is described there.
 ### Details
-- `REQ-004`: rows with an empty repository MUST stay recallable in every repository while `memory_recall_unscoped` is true (the default) and MUST be excluded when it is false. No stored row is changed or deleted.
+- `REQ-006`: the documentation and generated manifests MUST describe the scoping and the new setting.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -33,10 +33,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/agent/test_config_builders.py -q`.
+`uv run python tools/run_validation_gates.py --base HEAD`.
 
 ## Completion criteria
-- `REQ-004` / `AC-4` satisfied.
+- `REQ-006` / `AC-6` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -46,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130601 | 20261225-130601 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130601 | 20261225-130601 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130601 | 20261225-130601 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130601 | 20261225-130601 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +63,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-004
+- **Requirement ID**: REQ-006
 - **Source issue**: issues/20261224-211820_ltm008_memory-repository-scoping.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `config/agent.toml`
+- **Related target files**: `docs/23_agent/agent_08_03_configuration-tools-memory.md`

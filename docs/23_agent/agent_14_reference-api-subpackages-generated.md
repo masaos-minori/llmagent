@@ -143,6 +143,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_gitops_push_blocked` | `def validate_gitops_push_blocked(cfg) -> None` | Validate that gitops_push_blocked is a bool. |
 |  | `validate_approval_medium_preview_fallback` | `def validate_approval_medium_preview_fallback(cfg) -> None` | Validate that approval_medium_preview_fallback is a bool. |
 |  | `validate_memory_local_only` | `def validate_memory_local_only(cfg) -> None` | Validate that memory_local_only is a bool. |
+|  | `validate_memory_recall_unscoped` | `def validate_memory_recall_unscoped(cfg) -> None` | Validate that memory_recall_unscoped is a bool. |
 |  | `validate_use_memory_layer` | `def validate_use_memory_layer(cfg) -> None` | Validate that use_memory_layer is a bool. |
 |  | `validate_memory_embed_enabled` | `def validate_memory_embed_enabled(cfg) -> None` | Validate that memory_embed_enabled is a bool. |
 |  | `validate_memory_embed_url` | `def validate_memory_embed_url(cfg) -> None` | Validate that memory_embed_url is a string. |

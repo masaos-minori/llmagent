@@ -55,6 +55,7 @@ from agent.services.config_validators import (
     validate_memory_local_only,
     validate_memory_max_content_chars,
     validate_memory_max_events_per_session,
+    validate_memory_recall_unscoped,
     validate_plan_blocked_tools,
     validate_repository_context_enabled,
     validate_repository_context_max_files,
@@ -299,6 +300,13 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
     ),
     ConfigFieldRegistry(
         "memory_local_only", "memory", True, validate_memory_local_only, RULE_BOOL
+    ),
+    ConfigFieldRegistry(
+        "memory_recall_unscoped",
+        "memory",
+        True,
+        validate_memory_recall_unscoped,
+        RULE_BOOL,
     ),
     ConfigFieldRegistry(
         "use_memory_layer", "memory", False, validate_use_memory_layer, RULE_BOOL

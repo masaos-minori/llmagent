@@ -63,7 +63,7 @@ def score(
                                     # is relevant to the query
             + recurrence_factor     # 0.05 per occurrence, capped at 0.2
             + recency_factor        # 0.0–0.2 based on event_time age (newer = higher)
-            + context_factor        # 0.1 for repository match, 0.15 for branch match
+            + context_factor        # 0.1 for repository match, 0.15 when the branch also matches
 
     The canonical context factor reads repository and branch. An empty event_time contributes
     no recency factor rather than raising, because the recency helper keeps its unchanged contract.
@@ -84,10 +84,11 @@ def score(
     recurrence = min(event.recurrence * _RECURRENCE_BOOST, _RECURRENCE_MAX_BOOST)
 
     context = 0.0
-    if branch and event.branch == branch:
-        context = _BRANCH_MATCH_BOOST
-    elif repo and event.repository == repo:
-        context = _CONTEXT_MATCH_BOOST
+    if event.repository == repo:
+        if branch and event.branch == branch:
+            context = _BRANCH_MATCH_BOOST
+        elif repo:
+            context = _CONTEXT_MATCH_BOOST
 
     recency = recency_boost(event.event_time, recency_days) if event.event_time else 0.0
 

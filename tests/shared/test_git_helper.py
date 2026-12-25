@@ -6,8 +6,16 @@ Unit tests for shared/git_helper.py: get_repo_info function.
 from __future__ import annotations
 
 import os
+import subprocess
+from pathlib import Path
 
-from shared.git_helper import FailureReason, RepoInfoResult, get_repo_info
+import pytest
+from shared.git_helper import (
+    FailureReason,
+    RepoInfoResult,
+    get_repo_info,
+    resolve_repository_identity,
+)
 
 
 class TestGetRepoInfo:
@@ -148,3 +156,50 @@ class TestGetRepoInfo:
         assert result.success is True
         assert result.data is not None
         assert len(result.data["commit"]) == 8
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/org/repo.git",
+        "https://user:secret-token@example.com:443/org/repo",
+        "ssh://git@example.com:22/org/repo.git",
+        "git@example.com:org/repo.git",
+    ],
+)
+def test_one_remote_has_one_identity_without_credentials(
+    tmp_path: Path, url: str
+) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "remote", "add", "origin", url)
+
+    primary, alias = resolve_repository_identity(str(tmp_path))
+
+    assert primary == "remote:example.com/org/repo"
+    assert alias == f"path:{tmp_path.resolve()}"
+
+
+def test_worktree_shares_the_main_checkout_identity(tmp_path: Path) -> None:
+    main = tmp_path / "main"
+    main.mkdir()
+    _git(main, "init", "-q")
+    assert resolve_repository_identity(str(main)) == (f"path:{main.resolve()}",)
+    _git(main, "commit", "-q", "--allow-empty", "-m", "c")
+    _git(main, "worktree", "add", "-q", str(tmp_path / "linked"))
+
+    linked = resolve_repository_identity(str(tmp_path / "linked"))
+
+    assert linked == (f"path:{main.resolve()}",)
+
+
+def test_outside_git_the_working_directory_is_the_identity(tmp_path: Path) -> None:
+    assert resolve_repository_identity(str(tmp_path)) == (f"path:{tmp_path.resolve()}",)

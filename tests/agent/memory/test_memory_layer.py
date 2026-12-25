@@ -94,7 +94,7 @@ async def _persist_with_index(
     svc: MemoryIngestionService, event: EpisodicEvent
 ) -> None:
     """Persist one event the way `on_session_stop` does: with the scope's dedup index."""
-    await svc._persist_event_with_dedup(event, svc._build_dedup_index("repo", "main"))
+    await svc._persist_event_with_dedup(event, svc._build_dedup_index("repo"))
 
 
 def _make_ingestion_svc(
@@ -294,7 +294,7 @@ class TestOnSessionStopSingleScan:
         ]
         with patch("agent.memory.ingestion.save_event") as mock_save:
             assert await self._run(svc, events) is True
-        mock_store.iter_events.assert_called_once_with(svc._repo, svc._branch)
+        mock_store.iter_events.assert_called_once_with(svc._repo)
         assert mock_save.call_count == 3
 
     @pytest.mark.asyncio
@@ -666,7 +666,7 @@ class TestCanonicalPipeline:
             patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
         ):
             await _persist_with_index(svc, _make_event(content="the run failed again"))
-        mock_store.iter_events.assert_called_once_with("repo", "main")
+        mock_store.iter_events.assert_called_once_with("repo")
         mock_increment.assert_called_once_with(
             "deep-duplicate", db_config=MIN_DB_CONFIG
         )
@@ -685,9 +685,7 @@ class TestCanonicalPipeline:
             ),
             _make_event(event_id="match-two", content="THE RUN FAILED AGAIN!"),
         ]
-        found = svc._find_exact_hash_duplicate(
-            event, svc._build_dedup_index("repo", "main")
-        )
+        found = svc._find_exact_hash_duplicate(event, svc._build_dedup_index("repo"))
         assert found is not None
         assert found.event_id == "match-two"
 

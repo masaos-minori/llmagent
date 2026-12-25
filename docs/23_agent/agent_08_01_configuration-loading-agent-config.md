@@ -59,7 +59,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_tokens`
 - Approval: `approval_github_allowed_repos`, `approval_high_risk_branches`,
   `approval_protected_paths`, `approval_shell_safe_prefixes`
-- Memory: `memory_embed_url`, `memory_local_only`,
+- Memory: `memory_embed_url`, `memory_local_only`, `memory_recall_unscoped`,
   `memory_episodic_retention_periods`, `memory_episodic_retention_batch_size`,
   `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
   `memory_episodic_retention_recurrence_step`
@@ -225,6 +225,7 @@ the policy means comparing each key the file states with the Code default column
 | `memory_embed_url` | embedding client | string | URL | `''` | [OK] |
 | `memory_embed_enabled` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
+| `memory_recall_unscoped` | memory service factory | boolean | n/a | `True` | [RESTART] |
 | `memory_embed_timeout_sec` | embedding client built by `_build_memory_services` | float | seconds | `5.0` | [RESTART] |
 | `memory_embed_dim` | startup validation (`agent/startup_validation.py`) | integer | dimensions | `1024` | [STARTUP-ONLY] |
 | `memory_max_content_chars` | `InjectionPolicy.max_snippet_length` and the ingestion service, set by `_build_memory_services`; validated 1 to 500 (the stored event content limit) | integer | characters | `500` | [STARTUP-ONLY] |

@@ -45,13 +45,18 @@ class MemoryInjectionService:
         embed_client: EmbeddingClient,
         repo: str = "",
         branch: str = "",
+        extra_repos: tuple[str, ...] = (),
     ) -> None:
-        """Initialize the memory injection service with its dependencies."""
+        """Initialize the memory injection service with its dependencies.
+
+        ``extra_repos`` are further repository identities to recall besides ``repo``.
+        """
         self._policy = policy
         self._retriever = retriever
         self._embed_client = embed_client
         self._repo = repo
         self._branch = branch
+        self._extra_repos = extra_repos
 
     def _snippet_text(self, text: str) -> str:
         """Apply the redaction and size rules to one snippet text.
@@ -117,6 +122,7 @@ class MemoryInjectionService:
             repo=self._repo,
             branch=self._branch,
             session_id=session_id,
+            extra_repos=self._extra_repos,
         )
         snippets = self._build_snippets_from_hits(hits)
         if snippets:

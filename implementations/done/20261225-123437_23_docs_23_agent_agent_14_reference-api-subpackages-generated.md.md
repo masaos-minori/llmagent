@@ -1,5 +1,5 @@
 ## Goal
-Modify: add `resolve_repository_identity` (new) with URL normalization and credential removal.
+Modify by regenerating.
 
 ## Scope
 **Release unit**: scoping
@@ -15,19 +15,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`scripts/shared/git_helper.py`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 ### Procedure
-1. Modify: add `resolve_repository_identity` (new) with URL normalization and credential removal.
+1. Modify by regenerating.
 ### Method
-No function yields a repository identity.
+The generated block lists validators.
 ### Details
-- `REQ-001`: the identity MUST be resolved once: `remote:<host>/<path>` from the `origin` URL without credentials; otherwise `path:<directory of the common Git directory's repository>`; outside Git `path:<working directory>`. Stored values MUST never contain URL user information.
-- `REQ-002`: when an `origin` identity exists, the path identity MUST also be recalled, so rows stored before the remote was added stay visible. New rows use the primary identity.
-
-### Companion test files
-- `tests/shared/test_git_helper.py`
-  - Procedure: Modify: add identity cases.
-  - Validation: `uv run pytest tests/shared/test_git_helper.py -q`
+- `REQ-006`: the documentation and generated manifests MUST describe the scoping and the new setting.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -39,10 +33,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/shared/test_git_helper.py -q`.
+`uv run python tools/run_validation_gates.py --base HEAD`.
 
 ## Completion criteria
-- `REQ-001`, `REQ-002` / `AC-1` satisfied.
+- `REQ-006` / `AC-6` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -52,10 +46,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-130550 | 20261225-130550 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-130550 | 20261225-130550 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-130550 | 20261225-130550 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-130550 | 20261225-130550 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +63,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-002
+- **Requirement ID**: REQ-006
 - **Source issue**: issues/20261224-211820_ltm008_memory-repository-scoping.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-100148_ltm008_memory-repository-scoping.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123437
-- **Related target files**: `scripts/shared/git_helper.py`, `tests/shared/test_git_helper.py`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

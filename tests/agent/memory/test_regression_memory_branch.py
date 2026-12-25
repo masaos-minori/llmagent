@@ -1,11 +1,8 @@
 """
 tests/test_regression_memory_branch.py
-Regression tests: branch-aware retrieval on the canonical path.
+Regression tests: repository-scoped retrieval on the canonical path.
 
-The canonical retrieval path applies repository and branch as hard filters, so every case here
-reads the canonical event table: a row that carries a different value, including an untagged row,
-is not returned. The legacy "untagged always matches" policy was asserted through the retired
-semantic path, which has no canonical owner.
+The repository is a hard filter. The branch never filters; it only affects ranking.
 """
 
 from __future__ import annotations
@@ -151,7 +148,7 @@ def retriever(db_conn: sqlite3.Connection) -> Generator[HybridRetriever]:
         yield HybridRetriever(db_config=MIN_DB_CONFIG)
 
 
-class TestSearchBranchFilter:
+class TestSearchScope:
     def test_fts_search_includes_same_branch(
         self, retriever: HybridRetriever, db_conn: sqlite3.Connection
     ) -> None:
@@ -167,39 +164,27 @@ class TestSearchBranchFilter:
 
         assert any(h.event.event_id == "feat-x-hit" for h in hits)
 
-    def test_fts_search_excludes_other_branch(
+    def test_fts_search_includes_other_branch(
         self, retriever: HybridRetriever, db_conn: sqlite3.Connection
     ) -> None:
-        """search(branch='feat-x') via FTS excludes an event from 'feat-y'."""
+        """search(branch='feat-x') via FTS returns an event from 'feat-y'."""
         _insert_event(
-            db_conn,
-            event_id="feat-y-hit",
-            branch="feat-y",
-            content="other branch content",
+            db_conn, event_id="hit", branch="feat-y", content="scoped content"
         )
 
-        hits = retriever.search("other branch", limit=10, branch="feat-x")
+        hits = retriever.search("scoped content", limit=10, branch="feat-x")
 
-        assert not any(h.event.event_id == "feat-y-hit" for h in hits)
+        assert [h.event.event_id for h in hits] == ["hit"]
 
-    def test_fts_search_excludes_untagged(
+    def test_fts_search_includes_untagged_branch(
         self, retriever: HybridRetriever, db_conn: sqlite3.Connection
     ) -> None:
-        """search(branch='feat-x') via FTS excludes an untagged event.
+        """search(branch='feat-x') via FTS returns an event stored without a branch."""
+        _insert_event(db_conn, event_id="hit", branch="", content="scoped content")
 
-        The hard filter compares the caller's branch with the row exactly, so the untagged
-        pass-through the legacy path allowed no longer applies on the canonical path.
-        """
-        _insert_event(
-            db_conn,
-            event_id="global-hit",
-            branch="",
-            content="global shared content",
-        )
+        hits = retriever.search("scoped content", limit=10, branch="feat-x")
 
-        hits = retriever.search("global shared", limit=10, branch="feat-x")
-
-        assert not any(h.event.event_id == "global-hit" for h in hits)
+        assert [h.event.event_id for h in hits] == ["hit"]
 
     def test_fts_search_hard_repository_filter(
         self, retriever: HybridRetriever, db_conn: sqlite3.Connection
