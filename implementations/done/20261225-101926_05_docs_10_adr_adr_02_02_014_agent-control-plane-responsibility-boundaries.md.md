@@ -56,8 +56,8 @@ N/A: revert the commit; withdrawal of pending text follows governance_01 "Readin
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the adapter sentence and the pending bullet | Pending | — | — | |
-| 2 | Run the ADR checkers and the documentation gates | Pending | — | — | |
+| 1 | Insert the adapter sentence and the pending bullet | Completed | 20261225-103612 | 20261225-103612 | Files: docs/10_adr/adr_02_02_014_agent-control-plane-responsibility-boundaries.md. |
+| 2 | Run the ADR checkers and the documentation gates | Completed | 20261225-103612 | 20261225-103612 | documentation-only: ADR checkers, run_validation_gates and 353 cited tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

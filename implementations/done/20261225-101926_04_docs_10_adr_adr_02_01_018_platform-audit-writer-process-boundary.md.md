@@ -58,8 +58,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit Decision Detail 7, INV-04 and the Automated Tests list | Pending | — | — | |
-| 2 | Run the cited tests, the ADR checkers and the documentation gates | Pending | — | — | |
+| 1 | Edit Decision Detail 7, INV-04 and the Automated Tests list | Completed | 20261225-103612 | 20261225-103612 | Files: docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md. |
+| 2 | Run the cited tests, the ADR checkers and the documentation gates | Completed | 20261225-103612 | 20261225-103612 | documentation-only: ADR checkers, run_validation_gates and 353 cited tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

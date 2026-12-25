@@ -397,6 +397,42 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 5, INV-04, and the Implementation Notes sentence
 
+#### AAL-055
+
+- **ID:** AAL-055
+- **ADR:** ADR-014
+- **Decision:** Decision Detail 1 states that WorkflowEngineAdapter is the Engine-side wiring of a turn: it creates the Task through StateStore and writes a task status only for an exit the Workflow Engine did not record, and never decides stage transitions or retries.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 1 (Workflow Engine bullet)
+
+#### AAL-056
+
+- **ID:** AAL-056
+- **ADR:** ADR-003
+- **Decision:** Decision Detail 9 names RuntimeToolRegistry.restore_policy() as the only mutation besides apply_policy(); Decision Detail 13 states that Approval is decided per call before dispatch, independent of Routing resolution; Decision Detail 15 and INV-04 permit the static ToolRegistry to be read for configured Tool-name validation before Discovery.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Details 9, 13, 15 and INV-04
+
+#### AAL-057
+
+- **ID:** AAL-057
+- **ADR:** ADR-004
+- **Decision:** The Group 10 manual audit classification lists the MDQ-to-RAG hint downgrade in mode_classification.py as not a Destination substitution.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** the Classification of known paths list of the manual audit
+
+#### AAL-058
+
+- **ID:** AAL-058
+- **ADR:** ADR-013
+- **Decision:** Decision Detail 20 states that a grant is evaluated when a Subscribe is opened and that removal or expiry of the grant does not close an established SSE stream.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 20
+
 #### AAL-059
 
 - **ID:** AAL-059

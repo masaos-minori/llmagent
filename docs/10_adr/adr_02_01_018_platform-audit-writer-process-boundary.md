@@ -102,7 +102,9 @@ invent them.
    audit-required operation as denied. An audit-required operation is a side-effecting operation as
    `classify_operation_type` (`scripts/agent/tool_policy.py`) classifies it, so a read-only operation is
    not audit-required: its record is best-effort, counted, and reported, never a denial (owner approval
-   of 2026-12-04). Health reporting uses the closed capability-state vocabulary
+   of 2026-12-04). The lifecycle and telemetry records (`turn_start`, `turn_end`, `workflow_start`,
+   `stage_completed`, `round_exec`) and the approval record of a read-only or denied call are likewise
+   best-effort, counted, and reported (owner approval of 2026-12-24). Health reporting uses the closed capability-state vocabulary
    (`ok`, `degraded`, `unavailable`) owned by the shared health contract.
 8. Refusal conditions are stated individually: a missing database file, a refused identity stamp,
    schema drift, a corrupt file, and a Writer outage each refuse rather than degrade silently.
@@ -234,7 +236,8 @@ so that the Writer stays up until the Agent and its MCP servers have exited.
 - INV-03: Caller identity is taken from kernel-supplied socket peer credentials and checked against
   the configured allow-list; caller-supplied identity is not trusted.
 - INV-04: An audit-required request that cannot be authenticated, accepted, or committed is refused
-  with a typed error, and the caller treats the operation as denied; no event is dropped silently.
+  with a typed error, and the caller treats the operation as denied; no event is dropped silently. Audit-required is defined in
+  Decision Detail 7.
 - INV-05: A refused store is never automatically migrated, recreated empty, or replaced by a JSON
   Lines fallback.
 - INV-06: Application logging carries no audit evidence.
@@ -280,6 +283,10 @@ The ADR index carries no invariant-matrix row for this decision set yet.
 - `tests/audit_store/test_ipc_protocol.py` and `tests/audit_store/test_socket_writer.py`: the frame
   protocol and size limit, the closed request set (no delete, update or query), and INV-04 (every refusal,
   timeout and transport failure reaches the caller as the typed `AuditUnavailableError`).
+- `tests/agent/test_lifecycle_audit_best_effort.py`: a refused lifecycle, telemetry or read-only approval
+  append is counted and reported, never raised, while a side-effecting operation stays audit-required.
+- `tests/agent/test_tool_runner.py`: a refused intent or completion append denies the side-effecting call
+  (error row, no dispatch), and the best-effort `round_exec` refusal does not propagate out of the round.
 - `tests/integration/test_audit_writer_roundtrip.py`: a real Writer process serves the Agent and MCP
   bindings, refuses a corrupt store and a missing store whose marker exists without recreating it
   (INV-05), replaces only a stale socket, and drains on SIGTERM.

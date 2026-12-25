@@ -60,8 +60,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the INV-08, INV-22 and INV-21 rows of the Automated Tests table | Pending | — | — | |
-| 2 | Run the ADR checkers, the cited tests and the documentation gates | Pending | — | — | |
+| 1 | Edit the INV-08, INV-22 and INV-21 rows of the Automated Tests table | Completed | 20261225-103612 | 20261225-103612 | Files: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md. |
+| 2 | Run the ADR checkers, the cited tests and the documentation gates | Completed | 20261225-103612 | 20261225-103612 | documentation-only: ADR checkers, run_validation_gates and 353 cited tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

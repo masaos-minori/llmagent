@@ -106,6 +106,9 @@ builds a complete replacement mapping and installs it in a single assignment, so
 observe a partially updated Registry.
 `apply_policy()` applies allowlist policy only: it never applies a configuration-derived tier, and
 the tier each entry carries remains the value its producer declared.
+`RuntimeToolRegistry.restore_policy()` is the only other mutation: it reattaches, in one assignment, the
+mapping captured by the paired snapshot before `apply_policy()` ran, so a failed configuration reload
+leaves the previous mapping in force. It applies no policy and creates no entry.
 (Explicit in code — `scripts/shared/runtime_tool_registry.py`)
 10. Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable,
 Approved, and Executable are distinct concepts and are not merged, without distinction, into a
@@ -121,7 +124,9 @@ fails only at runtime.
 12. Dynamic Health state must not automatically change LLM visibility (such as `enabled_for_llm`).
 13. An Approval requirement is not a kind of disabled Tool state.
 Approval is owned by `agent/tool_policy.py`/`tool_approval.py` and is a per-call policy decision
-applied after Routing is resolved (risk can vary with arguments); it must not be represented as, or
+applied once per call before dispatch (`agent/tool_approval.py`), from the call arguments and the
+`RuntimeToolRegistry` classification of the Tool (risk can vary with arguments); it is independent of
+Routing resolution, which `ToolExecutor` performs later; it must not be represented as, or
 confused with, a disabled Tool.
 14. Reflecting Discovery-derived Tool definitions (`raw_definition`, the static `status`, and so on)
 requires a full restart of the Agent process.
@@ -137,6 +142,10 @@ This use is not a Routing decision itself; it is a diagnostic verification of th
 `RuntimeToolRegistry`-based Routing result whose drift finding aborts startup (ADR-004 INV-02), and
 it does not change the principle that `ToolRouteResolver.resolve()` references only
 `RuntimeToolRegistry` (Decision Detail #3, INV-02).
+The static `ToolRegistry` may also be read to check that configured Tool names (for example
+`disabled_tools`) are registered, in `agent/production_config_validator.py`,
+`agent/services/config_validators.py` and `agent/config_builders.py`, which run before Discovery; this
+makes no Routing decision.
 16. A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is
 constructed, so its Tools are neither exposed to the LLM nor routable.
 The exclusion is a Static Availability decision (Decision Detail #11): it is computed once at
@@ -309,7 +318,7 @@ implementations and Agent-side Routing implementations
 - INV-01: When multiple MCP servers expose the same Tool name, Agent startup is aborted.
 - INV-02: `ToolRouteResolver.resolve()` references only `RuntimeToolRegistry` and immediately raises `ValueError` for an unknown Tool name.
 - INV-03: Safety Tier and Write attributes reference the same `RuntimeTool` in Routing, approval, and auditing, as declared values carried by that entry.
-- INV-04: The static `ToolRegistry` is not used for runtime Routing and is limited to input data for tests, documentation generation, and startup Drift validation (`shared/tool_routing_validation.py`) (Decision Detail #15).
+- INV-04: The static `ToolRegistry` is not used for runtime Routing and is limited to input data for tests, documentation generation, startup Drift validation (`shared/tool_routing_validation.py`), and configured Tool-name validation (Decision Detail #15).
 - INV-05: Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable, Approved, and Executable are treated as distinct concepts and are not merged into a single "enabled/disabled".
 - INV-06: A statically disabled Tool must not be exposed to the LLM as executable.
 - INV-07: Dynamic Health state must not change LLM visibility such as `enabled_for_llm`.
@@ -461,6 +470,7 @@ Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
 - **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: a server whose Security Posture is not accepted is excluded from `RuntimeToolRegistry`, with the startup consequence owned by ADR-004. Was AAL-022.
 - **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #17: dynamic health hints are advisory error metadata. Was AAL-023.
 - **Current Decision Approval (amendment, 2026-12-24)**: Decision Detail #16: an unreachable or not-ready server is also excluded from `RuntimeToolRegistry`, and ADR-004's availability rules decide the startup consequence. Was AAL-051.
+- **Current Decision Approval (pending)**: ADR-003 Decision Details 9, 13, 15 and INV-04 name `RuntimeToolRegistry.restore_policy()` as the only mutation besides `apply_policy()`, state that Approval is decided per call before dispatch and independent of Routing resolution, and permit the static `ToolRegistry` to be read for configured Tool-name validation, as the code already behaves; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-056.
 
 ## Related ADRs
 

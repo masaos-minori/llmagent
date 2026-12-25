@@ -388,6 +388,8 @@ entries:
   - tests/db/test_episodic_retention.py::TestPostRunConsistency::test_completed_run_leaves_no_orphan_rows
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_importance_at_the_threshold_is_protected
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_unresolved_state_is_protected_before_age
+  - tests/db/test_session_vector_mode.py::TestEpisodicMemoryModel::test_episodic_memory_has_no_user_facing_slash_command
+  - tests/db/test_session_vector_mode.py::TestEpisodicMemoryModel::test_no_store_declares_a_long_term_memory_table_besides_episodic
   - tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_no_other_store_declares_an_episodic_table
   - tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_session_ddl_declares_the_episodic_tables
   - tests/db/test_session_vector_mode.py::TestVectorDisabledLifecycle::test_create_open_read_write_without_the_extension

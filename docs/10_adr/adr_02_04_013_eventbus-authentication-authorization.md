@@ -117,6 +117,7 @@ The EventBus is kept in service without defined producers or consumers (ADR-006 
 ### Expiry sweep failure
 
 19. **Sweep failure leaves the previous generation in force.** The expiry sweep (Decision Detail #14) is the only removal mechanism for expired grants. A failed sweep cycle or an aborted compare-and-swap race leaves the previous generation in force: an expired grant remains effective only until the next successful sweep cycle or a restart. Grant lifetime stays bounded by `authz_max_ttl_seconds` plus the failure window, and the retry bound is `authz_sweep_interval_seconds` (both defined in `config/eventbus.toml` and `scripts/eventbus/config.py`). A failed cycle adds `authz_sweep_failing` to the `/health` degraded reasons (HTTP 503) and does not change `liveness` or `readiness`; a stopped sweep task fails `liveness` and the deployment gate. Sustained `authz_sweep_failing` is an actionable monitoring condition.
+20. **Established streams.** A grant is evaluated when a Subscribe is opened. Removal or expiry of the grant does not close an established SSE stream; it takes effect at the next Subscribe, so the exposure is bounded by the stream's lifetime in addition to the window in Decision Detail 19.
 
 ### Scope
 
@@ -303,6 +304,7 @@ An amendment entry that names no approver was approved by the maintainer (reposi
 - **Current Decision Approval (amendment, 2026-12-06)**: Decision Details 9 to 15 (the one-generation invariant, the runtime-only admin update with optimistic concurrency, the privileged-action audit record, empty-body and no-op handling, authorization TTL, the expiry sweep, and the restart baseline) and Decision Details 16 to 18 (ownership of runtime authorization state, audit records as evidence rather than state, and TTL expiry as not a decommission) are approved as written.
 - **Current Decision Approval (addition, 2026-12-11)**: Decision Detail 19 (sweep failure leaves the previous generation in force, with bounded fail-open visibility through `authz_sweep_failing`) is approved as written. Approved by the repository owner (individual reviewer names are not recorded); reference: task-level batch instruction for the EventBus review issue set (session of 2026-12-11), `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard.
 - **Current Decision Approval (amendment, 2026-12-24)**: the per-consumer credential rule added to Decision Details 1 and 6 (`consumer_tokens`, and `consumer_token` limited to a single consumer) is approved.
+- **Current Decision Approval (pending)**: ADR-013 Decision Detail 20 states that a grant is evaluated when a Subscribe is opened and that removal or expiry of the grant does not close an established SSE stream, as the Subscribe route already behaves; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-058.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

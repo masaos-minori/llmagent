@@ -59,8 +59,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add AAL-055 to AAL-058 under Part 5 Active Items | Pending | — | — | |
-| 2 | Run `uv run python tools/check_adr_structure.py` and the documentation gates (`rules/tool-gates.md` "When to run which tool") | Pending | — | — | |
+| 1 | Add AAL-055 to AAL-058 under Part 5 Active Items | Completed | 20261225-103612 | 20261225-103612 | Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md. |
+| 2 | Run `uv run python tools/check_adr_structure.py` and the documentation gates (`rules/tool-gates.md` "When to run which tool") | Completed | 20261225-103612 | 20261225-103612 | documentation-only: ADR checkers, run_validation_gates and 353 cited tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

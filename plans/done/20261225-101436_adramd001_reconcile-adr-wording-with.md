@@ -163,10 +163,10 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Ledger entries AAL-055 to AAL-058 | In Progress | — | — |  |
-| 2 | Evidence and wording edits (ADR-008, index, ADR-018) | In Progress | — | — |  |
-| 3 | Pending amendments (ADR-014, ADR-003, ADR-004, ADR-013) | In Progress | — | — |  |
-| 4 | Checkers and validation gates | Pending | — | — | |
+| 1 | Ledger entries AAL-055 to AAL-058 | Completed | — | 20261225-103621 |  |
+| 2 | Evidence and wording edits (ADR-008, index, ADR-018) | Completed | — | 20261225-103621 |  |
+| 3 | Pending amendments (ADR-014, ADR-003, ADR-004, ADR-013) | Completed | — | 20261225-103621 |  |
+| 4 | Checkers and validation gates | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -176,14 +176,14 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-101926_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-101926_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-101926_03_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-101926_04_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-101926_05_docs_10_adr_adr_02_02_014_agent-control-plane-responsibility-boundaries.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-101926_06_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-101926_07_docs_10_adr_adr_02_01_004_platform-environment-failure-handling-policy.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-101926_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-101926_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-101926_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-101926_03_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-101926_04_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-101926_05_docs_10_adr_adr_02_02_014_agent-control-plane-responsibility-boundaries.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-101926_06_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-101926_07_docs_10_adr_adr_02_01_004_platform-environment-failure-handling-policy.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-101926_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
