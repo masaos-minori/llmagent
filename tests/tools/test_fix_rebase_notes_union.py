@@ -17,8 +17,8 @@ TOOL = (
 )
 
 
-def _row(status: str, started: str, completed: str, notes: str) -> str:
-    return f"| 1 | step | {status} | {started} | {completed} | {notes} |"
+def _row(status: str, started: str, completed: str, notes: str, step: int = 1) -> str:
+    return f"| {step} | step | {status} | {started} | {completed} | {notes} |"
 
 
 def _conflict(tmp_path: Path, remote: str, incoming: str) -> Path:
@@ -52,11 +52,8 @@ class TestRowUnion:
         assert f"resolved {path}" in result.stdout
         text = path.read_text(encoding="utf-8")
         assert "<<<<<<<" not in text
-        # The assertion starts at the description cell on purpose: the tool does not
-        # write the leading Step cell back (reported separately), and this pin must
-        # not freeze that behavior.
         assert (
-            "| step | Completed | 2026-12-24 | 2026-12-26 | remote note | incoming note |"
+            "| 1 | step | Completed | 2026-12-24 | 2026-12-26 | remote note | incoming note |"
             in text
         )
 
@@ -85,6 +82,18 @@ class TestRefusals:
         result = _run(path)
         assert result.returncode == 1
         assert f"refused {path}: status differs" in result.stdout
+        assert path.read_text(encoding="utf-8") == before
+
+    def test_step_mismatch_is_refused_and_file_unchanged(self, tmp_path: Path) -> None:
+        path = _conflict(
+            tmp_path,
+            _row("Completed", "—", "—", "a", step=1),
+            _row("Completed", "—", "—", "b", step=2),
+        )
+        before = path.read_text(encoding="utf-8")
+        result = _run(path)
+        assert result.returncode == 1
+        assert f"refused {path}: step differs (1 vs 2)" in result.stdout
         assert path.read_text(encoding="utf-8") == before
 
     def test_multi_line_block_is_refused(self, tmp_path: Path) -> None:

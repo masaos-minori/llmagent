@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 ROW = re.compile(
-    r"^\| (?:[1-9]\d*|—) \| (?P<desc>[^|]*) \| (?P<status>[^|]*) \| (?P<started>[^|]*) \| (?P<completed>[^|]*) \|(?P<notes>.*)\|$"
+    r"^\| (?P<step>[1-9]\d*|—) \| (?P<desc>[^|]*) \| (?P<status>[^|]*) \| (?P<started>[^|]*) \| (?P<completed>[^|]*) \|(?P<notes>.*)\|$"
 )
 
 
@@ -73,6 +73,11 @@ def resolve_file(path: Path) -> bool:
                 ROW.match(side_b[0].rstrip("\n")),
             )
             if ma and mb:
+                if ma.group("step") != mb.group("step"):
+                    print(
+                        f"refused {path}: step differs ({ma.group('step')} vs {mb.group('step')})"
+                    )
+                    return False
                 if ma.group("status") != mb.group("status"):
                     print(
                         f"refused {path}: status differs ({ma.group('status')!r} vs {mb.group('status')!r})"
@@ -80,7 +85,8 @@ def resolve_file(path: Path) -> bool:
                     return False
                 na, nb = ma.group("notes").strip(), mb.group("notes").strip()
                 notes = " | ".join(x for x in (na, nb) if x)
-                row = "| {d} | {s} | {st} | {c} |{n} |\n".format(
+                row = "| {sp} | {d} | {s} | {st} | {c} |{n} |\n".format(
+                    sp=ma.group("step"),
                     d=ma.group("desc"),
                     s=ma.group("status"),
                     st=pick(ma.group("started"), mb.group("started")),

@@ -111,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Capture and re-emit the Step cell, add the step refusal (`tools/fix_rebase_notes_union.py`) | Pending | — | — | |
-| 2 | Update the pins and run the mutations (`tests/tools/test_fix_rebase_notes_union.py`) | Pending | — | — | |
-| 3 | Run the suites, the `AC-2` check, and the gates (both target files) | Pending | — | — | |
+| 1 | Capture and re-emit the Step cell, add the step refusal (`tools/fix_rebase_notes_union.py`) | Completed | — | — |  |
+| 2 | Update the pins and run the mutations (`tests/tools/test_fix_rebase_notes_union.py`) | Completed | — | — |  |
+| 3 | Run the suites, the `AC-2` check, and the gates (both target files) | Completed | — | — | tests/tools 3943 passed; both mutations fail the pins |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
