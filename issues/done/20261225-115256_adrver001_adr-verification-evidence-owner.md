@@ -67,9 +67,11 @@ Option 1: none. Option 2 or 3: update the matrix ownership statement in `docs/10
 N/A: none. The sibling check (`uv run python tools/view_workitem.py list --dir all --since 20261101 --grep "check_adr_invariant_matrix|Verification Matrix|evidence record"`) found only archived implementation procedures that use or list the checker; the archived issue `issues/done/20261225-110911_adrcmp001_revise-adr-compression-target.md` and its Plan record the pilot and do not overlap.
 
 ## Unresolved Questions
-- 不明: which option the owner chooses (recommended: Option 1).
-- 不明: whether a size reduction is still wanted if Option 1 is chosen, since the remaining literal duplication in ADRs is about 0.3% of the total.
-- 不明: whether Option 3 would need a new governance approval class for checker rule changes.
+Resolved (20261225, issue-to-plan Step 2): Option 1 was adopted. The owner was shown the default (Option 1, ADR body stays the canonical evidence record) and instructed to start; no objection was raised. Work 05 of the owner prompt is not applied.
+
+- Evidence (Explicit in code): `tools/check_adr_invariant_matrix.py` line 26 and `docs/10_adr/adr_01_index.md` line 185 already state that the ADR body Verification section is the canonical record and the matrix mirrors it; `tools/check_adr_preservation.py` keeps `path.py::test` citations as ERROR (`_TEST_REF_RE`, line 87; `_ERROR_SECTIONS`, line 106).
+- Acceptance Criteria for Option 1 hold without a repository change, so no Plan or implementation is created.
+- 不明 (open, not blocking): whether the remaining literal duplication (about 0.3% of all ADR bytes, an estimate from the pilot) should still be reduced. Option 2 or 3 can be reopened as a new issue if the owner accepts the checker and governance change.
 
 ## AI Implementation Instruction
 Do not edit any checker, ADR Verification section, or matrix row until the owner's choice is recorded. For Option 2 or 3, produce a Plan first, change one rule or one ADR per step, keep each step revertable, and stop on any `Not verified` or `Partial` state change.
