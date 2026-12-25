@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from typing import cast
 
+import pytest
 from agent.context import ConversationState
 from shared.types import LLMMessage
 
@@ -171,3 +172,67 @@ class TestReplaceHistory:
         await conv.replace_history(restored)
 
         assert conv.history == restored
+
+
+class TestRestoreSourceMarker:
+    """The validation-only source marker is silent on valid messages.
+
+    Requirement source:
+    `issues/done/20261224-211812_sess007_restore-source-key-warnings.md`.
+    """
+
+    async def test_clean_restore_logs_nothing(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        conv = ConversationState()
+        restored: list[LLMMessage] = [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "hello"},
+        ]
+
+        await conv.replace_history(restored)
+
+        assert conv.history == restored
+        assert "Sanitizing" not in caplog.text
+
+    async def test_sourced_append_without_ephemeral_key_logs_nothing(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        conv = ConversationState()
+
+        await conv.append_message(
+            {"role": "user", "content": "hi"}, source="cmd_handler"
+        )
+
+        assert "Sanitizing" not in caplog.text
+
+    async def test_row_with_embedded_source_only_is_stripped_and_logged(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        conv = ConversationState()
+
+        await conv.replace_history(
+            [{"role": "user", "content": "x", "source": "cmd_handler"}]
+        )
+
+        assert conv.history == [{"role": "user", "content": "x"}]
+        assert caplog.text.count("Sanitizing invalid message") == 1
+
+    async def test_ephemeral_row_with_embedded_source_is_logged(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        conv = ConversationState()
+
+        await conv.replace_history(
+            [
+                {
+                    "role": "user",
+                    "content": "x",
+                    "source": "cmd_handler",
+                    "_ephemeral": True,
+                }
+            ]
+        )
+
+        assert conv.history == [{"role": "user", "content": "x"}]
+        assert caplog.text.count("Sanitizing invalid message") == 1

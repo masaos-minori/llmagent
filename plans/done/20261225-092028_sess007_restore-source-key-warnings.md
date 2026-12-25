@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Fix | Pending | — | — | |
-| 2 | Tests and verification | Pending | — | — | |
+| 1 | Fix | In Progress | — | — |  |
+| 2 | Tests and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,7 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-115017_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-115017_03_tests_agent_test_session_restore.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +145,5 @@ N/A: no release unit
 | REQ-002 | Constraints | `tests/agent/test_context_append_message.py` | 2 | AC-1, AC-2, AC-3 | `tests/agent/test_context_append_message.py` | Explicit in issue |
 | REQ-003 | AI Implementation Instruction | `tests/agent/test_context_append_message.py` | 2 | AC-1, AC-2, AC-3 | `tests/agent/test_context_append_message.py` | Derived from confirmed evidence |
 | REQ-001 | Problem; Acceptance Criteria | `tests/agent/test_session_restore.py` | 2 | AC-1 | `tests/agent/test_session_restore.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-115017 -->

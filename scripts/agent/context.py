@@ -37,7 +37,12 @@ from shared.types import LLMMessage
 from agent.capacity_monitor import CapacityMonitor
 from agent.config_builders import build_agent_config
 from agent.context_assembly import AssemblyReport
-from agent.message_schema import ROLE_KEY_WHITELIST, TRUSTED_SOURCES, validate_message
+from agent.message_schema import (
+    ROLE_KEY_WHITELIST,
+    TRUSTED_SOURCES,
+    is_ephemeral_message,
+    validate_message,
+)
 from agent.reduction_state import ReductionState
 from agent.services.config_pending_state import PendingConfigState
 from agent.session import AgentSession
@@ -149,7 +154,13 @@ class ConversationState:
         self, msg: LLMMessage, *, source: str = ""
     ) -> None:
         """Append a validated message. Caller MUST hold the lock."""
-        check_view: dict[str, Any] = dict(msg, source=source) if source else dict(msg)
+        # ``source`` is read only for ephemeral keys; adding it to any other message
+        # would itself be reported as an unexpected key.
+        check_view: dict[str, Any] = (
+            dict(msg, source=source)
+            if source and is_ephemeral_message(msg)
+            else dict(msg)
+        )
         result = validate_message(check_view)
         if result.success:
             self.history.append(msg)

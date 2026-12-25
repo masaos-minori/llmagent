@@ -46,6 +46,39 @@ def _summary_row(content: str) -> dict:
     return {"role": "system", "content": f"[Conversation summary]\n{content}"}
 
 
+class TestRestoreFromDatabase:
+    async def test_clean_stored_session_restores_without_warnings(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        _FakeSQLiteHelper._initialized_conns.clear()
+        conn = sqlite3.connect(":memory:")
+        conn.executescript(session_ddl())
+
+        def _make(*_args: object, **_kwargs: object) -> _FakeSQLiteHelper:
+            return _FakeSQLiteHelper(conn)
+
+        with (
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
+            patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
+        ):
+            session = AgentSession(db_config=MIN_DB_CONFIG)
+            session.start()
+            session.save("user", "hello")
+            session.save("assistant", "hi")
+            ctx = MagicMock()
+            ctx.session = session
+            ctx.conv = ConversationState()
+
+            state = await restore_session(ctx, session_id=session.session_id)
+
+        assert [(m["role"], m["content"]) for m in state.history] == [
+            ("user", "hello"),
+            ("assistant", "hi"),
+        ]
+        assert "Sanitizing" not in caplog.text
+        conn.close()
+
+
 class TestRestoreSession:
     async def test_successful_restore(self) -> None:
         msgs = [{"role": "user", "content": "hello"}]
