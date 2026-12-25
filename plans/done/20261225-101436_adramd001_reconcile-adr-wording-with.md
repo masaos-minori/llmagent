@@ -19,7 +19,7 @@ Each item below was verified against current source (commands in parentheses).
 
 Wording or evidence only (no decision changes):
 - **E1 ADR-008 INV-08 row** (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`, Automated Tests table): says the `session` enablement condition "is Not verified", but `tests/db/test_sqlite_helper.py::TestSessionVectorMode::test_session_default_skips_vec_when_disabled` and `::test_session_default_loads_vec_when_enabled` assert it (`rg -n "class TestSessionVectorMode" tests/db/test_sqlite_helper.py`).
-- **E2 ADR-008 INV-21 / INV-22 rows and `docs/10_adr/adr_01_index.md` INV-21 row**: say the memory-model scope is Not verified (SHARED-003), but `tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership` and `::TestEpisodicMemoryModel` now assert that Episodic tables exist only in `session.sqlite`, that no store declares another long-term memory table, and that no memory or episodic slash command exists (`rg -n "class TestEpisodic" tests/db/test_session_vector_mode.py`). The verified-backup recovery half is covered by `tests/db/test_db_recovery.py` and `tests/db/test_recovery_drill.py`; whether that is sufficient is the owner's call.
+- **E2 ADR-008 INV-21 / INV-22 rows and `docs/10_adr/adr_01_index.md` INV-21 row**: say the memory-model scope is Not verified (SHARED-003), but `tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership` and `::TestEpisodicMemoryModel` now assert that Episodic tables exist only in `session.sqlite`, that no store declares another long-term memory table, and that no memory or episodic slash command exists (`rg -n "class TestEpisodic" tests/db/test_session_vector_mode.py`). The verified-backup recovery half is covered by `tests/integration/test_session_recovery.py` (e06, e07); whether that is sufficient is the owner's call.
 - **E3 ADR-018**: the 2026-12-24 approval bullet makes lifecycle and telemetry records best-effort, but Decision Detail 7 and the Automated Tests list still describe only the 2026-12-04 read-only case, and `tests/agent/test_lifecycle_audit_best_effort.py` is not listed (`rg -n "lifecycle_audit_best_effort" docs/` returns nothing).
 
 Decision-text changes (need owner approval, so Pending Amendment form):
@@ -68,7 +68,7 @@ Follow the ADR Change Protocol (`docs/00_governance/governance_01_documentation-
 | `docs/00_governance/governance_01_documentation-policy.md` | ADR Change Protocol, Pending Amendment Form, Acceptance Evidence Standard. | `REQ-004` to `REQ-008` |
 | `tests/db/test_sqlite_helper.py` | Evidence for the INV-08 row. | `REQ-001` |
 | `tests/db/test_session_vector_mode.py` | Evidence for INV-21. | `REQ-002` |
-| `tests/db/test_db_recovery.py` | Recovery half of INV-21 (sufficiency is the owner's call). | `REQ-002` |
+| `tests/integration/test_session_recovery.py` | Recovery half of INV-21: `test_e06_vector_disabled_session_is_restored_from_a_verified_backup` and `test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched`, already cited by the `adr_01_index.md` INV-21 row (sufficiency is the owner's call). | `REQ-002` |
 | `scripts/agent/workflow_engine_adapter.py` | Behavior described by the ADR-014 sentence. | `REQ-004` |
 | `scripts/agent/mode_classification.py` | Behavior classified in ADR-004. | `REQ-006` |
 | `scripts/eventbus/subscribe_route.py` | Behavior described by ADR-013 Decision Detail 20. | `REQ-007` |
@@ -99,7 +99,7 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | U4: document connect-time grant evaluation, or re-check the grant in the SSE live loop. | The owner's choice; ADR-013 is silent on established streams. | Owner statement on this Plan entry; if live re-check, withdraw `REQ-007` and file a code issue. | False |
-| UNK-02 | Whether `tests/db/test_db_recovery.py` and `tests/db/test_recovery_drill.py` satisfy the "recovered only from a verified SQLite backup" half of ADR-008 INV-21. | No review of those tests against INV-21 wording. | Phase 1 states only what the cited tests assert; the owner decides closure of SHARED-003. | False |
+| UNK-02 | Whether `tests/integration/test_session_recovery.py` (e06, e07) satisfies the "recovered only from a verified SQLite backup" half of ADR-008 INV-21. | No owner review of those tests against INV-21 wording (the index row already cites them). | Phase 1 states only what the cited tests assert; the owner decides closure of SHARED-003. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -163,9 +163,9 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Ledger entries AAL-055 to AAL-058 | Pending | — | — | |
-| 2 | Evidence and wording edits (ADR-008, index, ADR-018) | Pending | — | — | |
-| 3 | Pending amendments (ADR-014, ADR-003, ADR-004, ADR-013) | Pending | — | — | |
+| 1 | Ledger entries AAL-055 to AAL-058 | In Progress | — | — |  |
+| 2 | Evidence and wording edits (ADR-008, index, ADR-018) | In Progress | — | — |  |
+| 3 | Pending amendments (ADR-014, ADR-003, ADR-004, ADR-013) | In Progress | — | — |  |
 | 4 | Checkers and validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -176,7 +176,14 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-101926_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-101926_02_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-101926_03_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-101926_04_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-101926_05_docs_10_adr_adr_02_02_014_agent-control-plane-responsibility-boundaries.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-101926_06_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-101926_07_docs_10_adr_adr_02_01_004_platform-environment-failure-handling-policy.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-101926_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -201,3 +208,5 @@ The seven ADRs and the governance_03 ledger are the change itself (`REQ-001` to 
 | REQ-005 | Problem D3, D4, D5; Required Changes | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 3 | AC-5 | `tests/shared/test_route_resolver.py`, `tests/agent/test_tool_runner.py` | Confirmed by repository evidence |
 | REQ-006 | Problem U1; Required Changes | `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` | 3 | AC-5 | `tests/agent/test_mode_classification.py` | Derived from confirmed evidence |
 | REQ-007 | Problem U4; Unresolved Questions | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | 3 | AC-5 | `tests/eventbus/test_eventbus_consumer_authorization.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-101926 -->
