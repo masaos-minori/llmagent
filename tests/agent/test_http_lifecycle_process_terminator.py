@@ -297,15 +297,6 @@ class TestProcessTerminatorPgidResolution:
         assert group.signals[:2] == [signal.SIGTERM, signal.SIGKILL]
 
     @pytest.mark.asyncio
-    async def test_wait_exited_uses_resolved_group(self, monkeypatch):
-        group = _FakeGroup(monkeypatch, pgid=777, probe=ProcessLookupError())
-
-        exited = await ProcessTerminator().wait_exited(_proc(), "srv", timeout=1.0)
-
-        assert exited is True
-        assert group.calls[-1] == (777, 0)
-
-    @pytest.mark.asyncio
     async def test_poll_error_is_treated_as_still_running(self, monkeypatch):
         group = _FakeGroup(monkeypatch)
         proc = _proc()
@@ -439,38 +430,6 @@ class TestTerminationBudgetClamping:
         assert group.signals == [signal.SIGTERM, signal.SIGKILL, 0]
         assert elapsed < 0.5
 
-    @pytest.mark.asyncio
-    async def test_wait_exited_gives_up_at_the_deadline(self, monkeypatch):
-        """A 5 s wait handed a 0.02 s budget returns False at the deadline."""
-        _FakeGroup(monkeypatch)
-        start = time.monotonic()
-
-        exited = await ProcessTerminator().wait_exited(
-            _proc(),
-            "srv",
-            poll_interval=0.001,
-            timeout=5.0,
-            budget=_budget(remaining=0.02),
-        )
-
-        assert exited is False
-        assert time.monotonic() - start < 1.0
-
-    @pytest.mark.asyncio
-    async def test_wait_exited_gives_up_on_the_interrupt(self, monkeypatch):
-        """REQ-011: a requested interrupt ends the wait at its next poll."""
-        _FakeGroup(monkeypatch)
-        budget = _budget(remaining=10.0)
-        budget.request_interrupt()
-        start = time.monotonic()
-
-        exited = await ProcessTerminator().wait_exited(
-            _proc(), "srv", poll_interval=0.001, timeout=5.0, budget=budget
-        )
-
-        assert exited is False
-        assert time.monotonic() - start < 0.5
-
 
 class TestProcessTerminatorRealChild:
     """REQ-005: real-subprocess coverage of REQ-001 and REQ-004."""
@@ -489,20 +448,6 @@ class TestProcessTerminatorRealChild:
             assert result is TerminationOutcome.EXITED
             assert proc.poll() is not None
             assert elapsed < 5.0
-        finally:
-            _cleanup(proc)
-
-    @pytest.mark.asyncio
-    async def test_wait_exited_detects_an_exited_unreaped_child(self):
-        """REQ-001: wait_exited shares the same liveness probe and the same flaw."""
-        proc = _spawn(_EXIT_ON_SIGTERM)
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-            exited = await ProcessTerminator().wait_exited(
-                proc, "test-server", timeout=5.0
-            )
-
-            assert exited is True
         finally:
             _cleanup(proc)
 

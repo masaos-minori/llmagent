@@ -417,9 +417,7 @@ class HttpServerLifecycleManager:
             server_key,
             cfg.cmd,
         )
-        proc, stderr_fh = await self._subprocess_launcher.create_and_validate_proc(
-            server_key, cfg
-        )
+        proc = await self._subprocess_launcher.create_and_validate_proc(server_key, cfg)
 
         if cfg.startup_timeout_sec > 0:
             deadline = time.monotonic() + cfg.startup_timeout_sec

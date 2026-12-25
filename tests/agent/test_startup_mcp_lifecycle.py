@@ -350,7 +350,7 @@ class TestStartupOrchestratorStartServers:
 
         async def _fake_create(
             server_key: str, server_cfg: McpServerConfig
-        ) -> tuple[subprocess.Popen[bytes], object]:
+        ) -> subprocess.Popen[bytes]:
             # Mirror SubprocessLauncher registration (row 5): the launcher is
             # the registration point, so the fake installs the record.
             mgr._records[server_key] = ManagedProcessRecord(
@@ -359,7 +359,7 @@ class TestStartupOrchestratorStartServers:
                 pgid=99001,
                 state=LifecycleState.RUNNING,
             )
-            return fake_proc, MagicMock()
+            return fake_proc
 
         async def _fake_health(
             server_key: str,

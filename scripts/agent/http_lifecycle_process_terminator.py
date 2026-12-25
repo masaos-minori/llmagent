@@ -30,8 +30,8 @@ TERMINATE_TIMEOUT_SEC: float = 5.0
 if TYPE_CHECKING:
     from agent.shutdown_budget import ShutdownBudget
 
-# Poll interval for wait_exited(), which probes process-group liveness via
-# os.killpg(); a different waiting mechanism would need a different default.
+# Poll interval of the process-group liveness probe, os.killpg(); a different
+# waiting mechanism would need a different default.
 # Never clamped: a short window must not turn a wait into a busy loop.
 _DEFAULT_TERMINATE_POLL_INTERVAL_SEC: float = 0.1
 
@@ -132,51 +132,6 @@ class ProcessTerminator:
             if kill_confirm_timeout_sec is not None
             else _DEFAULT_KILL_CONFIRM_TIMEOUT_SEC
         )
-
-    async def wait_exited(
-        self,
-        proc: object,
-        server_key: str,
-        poll_interval: float = 0.1,
-        timeout: float = TERMINATE_TIMEOUT_SEC,
-        *,
-        budget: ShutdownBudget | None = None,
-    ) -> bool:
-        """Wait for a process to exit, up to `timeout` seconds.
-
-        Args:
-            proc: subprocess.Popen instance representing the process.
-            server_key: Unique identifier for the server.
-            poll_interval: Time between polls.
-            timeout: Maximum time to wait before giving up.
-            budget: When supplied, the wait ends at the shutdown deadline instead,
-                and an interrupt request for the step in progress ends it at the next
-                poll.
-
-        Returns:
-            True if process has exited, False if `timeout`, the deadline, or the
-            interrupt came first.
-        """
-        pgid = _resolve_pgid(proc)
-        if pgid is None:
-            return False
-
-        deadline = _clamped_deadline(timeout, budget)
-        while time.monotonic() < deadline:
-            if _interrupt_requested(budget):
-                logger.warning(
-                    "Lifecycle: interrupt requested while waiting for %r pid=%s to exit",
-                    server_key,
-                    getattr(proc, "pid", None),
-                )
-                return False
-            _reap(proc)
-            try:
-                os.killpg(pgid, 0)  # Check if process exists
-                await asyncio.sleep(poll_interval)
-            except ProcessLookupError:
-                return True
-        return False
 
     def _confirm_window(self, budget: ShutdownBudget | None) -> float:
         """Return the post-SIGKILL confirm window, clamped to what the budget has left."""

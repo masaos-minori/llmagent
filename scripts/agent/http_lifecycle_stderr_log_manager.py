@@ -48,12 +48,11 @@ class StderrLogManager:
         # Rotation runs in worker threads; one rotation at a time per manager.
         self._rotate_lock = threading.Lock()
 
-    def open_log(self, server_key: str, cfg: object) -> IO[bytes]:
+    def open_log(self, server_key: str) -> IO[bytes]:
         """Open a stderr log file for the given server key.
 
         Args:
             server_key: Unique identifier for the server.
-            cfg: Server configuration object (must have 'server_key', 'cmd', etc.)
 
         Returns:
             Open file handle in append mode.
@@ -222,7 +221,3 @@ class StderrLogManager:
     def forget(self, server_key: str) -> None:
         """Remove the tracked stderr log path for a server key, if present."""
         self._log_paths.pop(server_key, None)
-
-    def clear(self) -> None:
-        """Remove all tracked stderr log paths."""
-        self._log_paths.clear()

@@ -146,8 +146,6 @@ class ShutdownCoordinator:
     async def shutdown_all(
         self,
         manager: HttpServerLifecycleManager,
-        terminator: ProcessTerminator | None = None,
-        fields: dict[str, Any] | None = None,
         *,
         budget: ShutdownBudget | None = None,
     ) -> list[tuple[str, TerminationOutcome]]:
@@ -161,11 +159,7 @@ class ShutdownCoordinator:
         within the same budget and interrupt semantics (REQ-010).
 
         Args:
-            manager: The lifecycle manager owning the processes.
-            terminator: Optional terminator instance; falls back to manager's.
-            fields: Additional keyword arguments to pass to each
-                ``terminate_with_timeout()`` call. If None, defaults to
-                an empty dict.
+            manager: The lifecycle manager owning the processes and the terminator.
             budget: The shutdown sequence's budget. When supplied, every wait in this
                 shutdown is clamped to ``budget.remaining()`` and a SIGINT delivered
                 during cleanup is forwarded to the budget as an interrupt request.
@@ -196,13 +190,11 @@ class ShutdownCoordinator:
                 logger.debug("Lifecycle: could not set SIGINT guard handler")
 
         try:
-            terminator = terminator or manager.process_terminator
+            terminator = manager.process_terminator
             terminate_kwargs: dict[str, Any] = {
                 "timeout": _termination_window(budget),
                 "budget": budget,
             }
-            if fields:
-                terminate_kwargs.update(fields)
             running: list[tuple[str, ManagedProcessRecord]] = []
             for server_key, record in list(manager.iter_records()):
                 if record.process.poll() is not None:

@@ -137,11 +137,7 @@ def _make_test_cfg(
 
 
 def _patch_open_to_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    def patched_open_log(
-        self: StderrLogManager,
-        server_key: str,
-        cfg: McpServerConfig | None = None,
-    ) -> object:
+    def patched_open_log(self: StderrLogManager, server_key: str) -> object:
         log_path = tmp_path / f"{server_key}.stderr.log"
         fh = log_path.open("ab")
         self._log_paths[server_key] = str(log_path)

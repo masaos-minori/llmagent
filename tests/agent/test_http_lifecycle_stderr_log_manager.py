@@ -90,7 +90,6 @@ class TestStderrLogManagerInit:
 class TestOpenLog:
     def test_open_log_creates_directory_and_returns_handle(self):
         mgr = StderrLogManager()
-        cfg = MagicMock()
         with tempfile.TemporaryDirectory():
             # Patch the log dir creation to use temp directory
             with (
@@ -98,7 +97,7 @@ class TestOpenLog:
                 patch("os.open", return_value=3) as mock_open,
                 patch("os.fdopen", return_value=MagicMock(spec=BytesIO)) as mock_fdopen,
             ):
-                result = mgr.open_log("server1", cfg)
+                result = mgr.open_log("server1")
                 assert result is not None
                 mock_makedirs.assert_called_once()
                 mock_open.assert_called_once()
@@ -106,42 +105,38 @@ class TestOpenLog:
 
     def test_open_log_retains_no_handle(self):
         mgr = StderrLogManager()
-        cfg = MagicMock()
         mock_fh = MagicMock(spec=BytesIO)
         with (
             patch("os.makedirs"),
             patch("os.open", return_value=3),
             patch("os.fdopen", return_value=mock_fh),
         ):
-            result = mgr.open_log("server1", cfg)
+            result = mgr.open_log("server1")
             assert result is mock_fh
             assert not hasattr(mgr, "_log_files")
 
     def test_open_log_stores_path(self):
         mgr = StderrLogManager()
-        cfg = MagicMock()
         with (
             patch("os.makedirs"),
             patch("os.open", return_value=3),
             patch("os.fdopen", return_value=MagicMock(spec=BytesIO)),
         ):
-            mgr.open_log("server1", cfg)
+            mgr.open_log("server1")
             assert "server1" in mgr._log_paths
 
     def test_open_log_raises_on_os_error(self):
         mgr = StderrLogManager()
-        cfg = MagicMock()
         with patch("os.makedirs", side_effect=OSError("Permission denied")):
             with pytest.raises(Exception):
-                mgr.open_log("server1", cfg)
+                mgr.open_log("server1")
 
     def test_open_log_creates_file_with_mode_0600(self):
         """REQ-006 (AC-3): the log file is created 0o600, not the umask default."""
         mgr = StderrLogManager()
-        cfg = MagicMock()
         with tempfile.TemporaryDirectory() as tmp:
             with patch("tempfile.gettempdir", return_value=tmp):
-                handle = mgr.open_log("server1", cfg)
+                handle = mgr.open_log("server1")
                 try:
                     mode = os.stat(handle.name).st_mode & 0o777
                     assert mode == 0o600
@@ -363,23 +358,10 @@ class TestForget:
         assert mgr._log_paths == {"server2": "/tmp/server2.stderr.log"}
 
 
-class TestClear:
-    def test_clear_empty_is_noop(self):
-        mgr = StderrLogManager()
-        mgr.clear()  # must not raise
-        assert mgr._log_paths == {}
-
-    def test_clear_removes_all_entries(self):
-        mgr = StderrLogManager()
-        mgr._log_paths["server1"] = "/tmp/server1.stderr.log"
-        mgr._log_paths["server2"] = "/tmp/server2.stderr.log"
-        mgr.clear()
-        assert mgr._log_paths == {}
-
+class TestCleanupWithoutLogFiles:
     def test_cleanup_methods_do_not_raise_without_log_files(self):
         mgr = StderrLogManager()
         mgr.forget("server1")
-        mgr.clear()
         assert mgr.rotate_log("server1", 1024) is False
 
 
@@ -412,7 +394,7 @@ class TestOpenLogServerKeyValidity:
         mgr = StderrLogManager()
 
         with pytest.raises(HttpStartupError):
-            mgr.open_log(bad_key, MagicMock())
+            mgr.open_log(bad_key)
 
         assert not (root / "mcp_server_logs").exists()
         assert sorted(path.name for path in root.iterdir()) == []
@@ -422,7 +404,7 @@ class TestOpenLogServerKeyValidity:
         root = self._tmp_root(monkeypatch, tmp_path)
         mgr = StderrLogManager()
 
-        handle = mgr.open_log("github", MagicMock())
+        handle = mgr.open_log("github")
         try:
             expected = str(root / "mcp_server_logs" / "github" / "stderr.log")
             assert mgr.get_log_path("github") == expected

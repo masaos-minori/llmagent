@@ -1564,10 +1564,10 @@ class TestStartupFailureTerminateOrTrack:
         )
         launcher_mock = AsyncMock()
 
-        async def launch(server_key: str, cfg: object) -> tuple[object, io.BytesIO]:
+        async def launch(server_key: str, cfg: object) -> object:
             # Mirror SubprocessLauncher registration so the fresh process is tracked.
             mgr._records[server_key] = _make_record(fresh_proc, pgid=fresh_proc.pid)
-            return fresh_proc, io.BytesIO()
+            return fresh_proc
 
         launcher_mock.side_effect = launch
         mgr._records["test"] = _make_record(stale_proc, pgid=7777, failed_start=True)
@@ -1647,10 +1647,10 @@ class TestStartupFailureTerminateOrTrack:
         mgr._records["test"] = _make_record(old_proc, pgid=1)
         terminator_mock = AsyncMock(return_value=TerminationOutcome.EXITED)
 
-        async def launch(server_key: str, cfg: object) -> tuple[object, io.BytesIO]:
+        async def launch(server_key: str, cfg: object) -> object:
             # Mirror SubprocessLauncher registration so the fresh process is tracked.
             mgr._records[server_key] = _make_record(fresh_proc, pgid=8888)
-            return fresh_proc, io.BytesIO()
+            return fresh_proc
 
         launcher_mock = AsyncMock(side_effect=launch)
         with (
@@ -1734,8 +1734,8 @@ class TestStartupFailureTerminateOrTrack:
         mgr._records["test"] = _make_record(stale_proc, pgid=7777)
         launcher_mock = AsyncMock()
 
-        async def launch(server_key: str, cfg: object) -> tuple[object, io.BytesIO]:
-            return Mock(pid=9999), io.BytesIO()
+        async def launch(server_key: str, cfg: object) -> object:
+            return Mock(pid=9999)
 
         launcher_mock.side_effect = launch
         with (

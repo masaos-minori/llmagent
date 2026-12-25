@@ -58,7 +58,7 @@ class SubprocessLauncher:
         self,
         server_key: str,
         cfg: McpServerConfig,
-    ) -> tuple[subprocess.Popen[bytes], IO[bytes]]:
+    ) -> subprocess.Popen[bytes]:
         """Create and validate subprocess for the given server configuration.
 
         Validates the command, builds the immutable launch specification from the
@@ -66,13 +66,13 @@ class SubprocessLauncher:
         specification only, and handles getpgid failure with resource cleanup.
 
         Returns:
-            A tuple of (proc, stderr_fh) on success.
+            The spawned process on success. Its stderr handle stays in ``stderr_files``.
 
         Raises:
             HttpStartupError: If command validation fails, the launch target changed
                 between validation and spawn, or getpgid fails.
         """
-        stderr_fh = self._stderr_log_manager.open_log(server_key, cfg)
+        stderr_fh = self._stderr_log_manager.open_log(server_key)
         self._stderr_files[server_key] = stderr_fh
         # A log left over the limit by an earlier run is rotated before the new child
         # writes to it; a failed rotation returns False and never fails the start.
@@ -145,7 +145,7 @@ class SubprocessLauncher:
             pgid=pgid,
             state=LifecycleState.RUNNING,
         )
-        return proc, stderr_fh
+        return proc
 
     def close_stderr_log(self, server_key: str, stderr_fh: IO[bytes]) -> None:
         """Close a startup-attempt stderr handle and drop its log tracking entries."""
