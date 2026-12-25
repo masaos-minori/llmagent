@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import struct
+from typing import cast
 
 import pytest
 from agent.memory.enums import EventType, RelationType, ResolutionState
@@ -65,7 +66,7 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
 
 def _fallback_from_canonical(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return cast(str, plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES))
 
 
 _SESSION_SCHEMA = _fallback_from_canonical(build_session_schema_sql(EMBED_DIMS))

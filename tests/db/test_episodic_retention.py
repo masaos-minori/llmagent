@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from agent.memory.enums import ResolutionState
@@ -27,6 +27,7 @@ from db.episodic_retention import (
     run_retention,
     select_deletable_events,
 )
+from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql
 from db.session_consistency import check_session_consistency, is_consistent
 from shared.episodic_values import (
@@ -83,7 +84,7 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
 
 def _fallback_from_canonical(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return cast(str, plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES))
 
 
 _SESSION_SCHEMA = _fallback_from_canonical(build_session_schema_sql(EMBED_DIMS))
@@ -119,19 +120,19 @@ def _policy(**overrides: Any) -> EpisodicRetentionPolicy:
         "recurrence_step": POLICY.recurrence_step,
     }
     values.update(overrides)
-    return EpisodicRetentionPolicy(**values)
+    return EpisodicRetentionPolicy(**cast("dict[str, Any]", values))
 
 
-def _make_session_db() -> _FakeSQLiteHelper:
+def _make_session_db() -> SQLiteHelper:
     """Create an in-memory SQLite database with the session schema."""
     conn = sqlite3.connect(":memory:")
     conn.executescript(_SESSION_SCHEMA)
     conn.commit()
-    return _FakeSQLiteHelper(conn)
+    return cast(SQLiteHelper, _FakeSQLiteHelper(conn))
 
 
 def _insert_event(
-    db: _FakeSQLiteHelper,
+    db: SQLiteHelper,
     event_id: str,
     *,
     event_type: str = "work_result",
@@ -168,7 +169,7 @@ def _insert_event(
 
 
 def _insert_relation(
-    db: _FakeSQLiteHelper,
+    db: SQLiteHelper,
     source_id: str,
     target_id: str,
     relation_type: str = "evidence_of",
@@ -182,7 +183,7 @@ def _insert_relation(
     db.commit()
 
 
-def _surviving_ids(db: _FakeSQLiteHelper) -> set[str]:
+def _surviving_ids(db: SQLiteHelper) -> set[str]:
     """Return the canonical event ids still present after a run."""
     return {row[0] for row in db.fetchall("SELECT event_id FROM episodic_events")}
 
@@ -435,7 +436,9 @@ class TestBatchAndCycleBounds:
         db = _make_session_db()
         for index in range(4):
             _insert_event(db, f"row-{index}", age_days=400)
-        result = run_retention(db, _policy(batch_size=2), stop=_StopAfterFirstBatch())
+        result = run_retention(
+            db, _policy(batch_size=2), stop=cast(Any, _StopAfterFirstBatch())
+        )
         assert result.interrupted is True
         assert result.deleted == 2
         assert len(_surviving_ids(db)) == 2
@@ -460,7 +463,9 @@ class TestPostRunConsistency:
         db = _make_session_db()
         _insert_event(db, "gone", age_days=400)
         _insert_event(db, "later", age_days=400)
-        result = run_retention(db, _policy(batch_size=1), stop=_StopAfterFirstBatch())
+        result = run_retention(
+            db, _policy(batch_size=1), stop=cast(Any, _StopAfterFirstBatch())
+        )
         assert result.interrupted is True
         assert not hasattr(result, "verified")
         # The rows the run left behind keep their derived state, so no orphan is left.
@@ -471,17 +476,15 @@ class TestPostRunConsistency:
 # ── Vector-disabled schema mode (ADR-008 DD-09, DD-24) ────────────────────────
 
 
-def _make_disabled_session_db() -> _FakeSQLiteHelper:
+def _make_disabled_session_db() -> SQLiteHelper:
     """In-memory session database built from the vector-disabled DDL (no vec table)."""
     conn = sqlite3.connect(":memory:")
     conn.executescript(build_session_schema_sql(EMBED_DIMS, vector_enabled=False))
     conn.commit()
-    return _FakeSQLiteHelper(conn)
+    return cast(SQLiteHelper, _FakeSQLiteHelper(conn))
 
 
-def _insert_event_without_vector(
-    db: _FakeSQLiteHelper, event_id: str, **kw: Any
-) -> None:
+def _insert_event_without_vector(db: SQLiteHelper, event_id: str, **kw: Any) -> None:
     """Insert a canonical event and its FTS entry only (the disabled mode has no Vector)."""
     age_days = kw.get("age_days", 400)
     db.execute(

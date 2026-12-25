@@ -1,5 +1,5 @@
 ## Goal
-- Make `tests/db/test_rag_consistency.py` mypy-clean with type-only edits so `tests/db` can move from the measured backlog into the mypy gate.
+- Make `tests/db/test_schema_validation_per_database.py` mypy-clean with type-only edits so `tests/db` can move from the measured backlog into the mypy gate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -13,9 +13,9 @@
 
 ## Implementation
 ### Target file
-`tests/db/test_rag_consistency.py`
+`tests/db/test_schema_validation_per_database.py`
 ### Procedure
-- Run `uv run mypy --no-namespace-packages tests/db/test_rag_consistency.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
+- Run `uv run mypy --no-namespace-packages tests/db/test_schema_validation_per_database.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
 ### Method
 - Type-only edits: annotations, narrowing, casts; no assertion or runtime-behavior change.
 ### Details
@@ -34,8 +34,8 @@ N/A: test-only change.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run mypy --no-namespace-packages tests/db/test_rag_consistency.py`: no error.
-- `uv run pytest tests/db/test_rag_consistency.py -q`: same pass count as before the change.
+- `uv run mypy --no-namespace-packages tests/db/test_schema_validation_per_database.py`: no error.
+- `uv run pytest tests/db/test_schema_validation_per_database.py -q`: same pass count as before the change.
 
 ## Completion criteria
 - The file is mypy-clean with no malformed suppression comments and its pytest results are unchanged.
@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test behavior unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-080410 | 20261226-080410 |  |
+| 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-080410 | 20261226-080410 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-080410 | 20261226-080410 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 345.54s (0:05:45) (no new tests in this batch); tests/db pytest 772 passed, equal to the HEAD worktree baseline 772 (type-only edits); tests/db mypy 104 -> 0 errors across the 8 files; primary mypy Success (897 files, tests/db now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; mutation proof: removing the cast(str, ...) on strip_vec0 raises a no-any-return error; reverted, mypy-clean |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261225-212710_tmdb001_clear-mypy-errors-in.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-235820
-- **Related target files**: `tests/db/test_rag_consistency.py`
+- **Related target files**: `tests/db/test_schema_validation_per_database.py`

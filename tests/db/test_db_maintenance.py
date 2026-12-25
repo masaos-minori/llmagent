@@ -10,6 +10,7 @@ import time
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -150,7 +151,7 @@ class _FakeDB:
 
 def _make_session_db(
     sessions: list[tuple[str, str]], *, with_messages: bool = True
-) -> _FakeDB:
+) -> SQLiteHelper:
     """Create an in-memory DB with given (title, created_at) session rows.
 
     ``with_messages`` gives each session one message at its creation time, so it
@@ -170,7 +171,7 @@ def _make_session_db(
             " SELECT session_id, 'user', title, created_at FROM sessions"
         )
     conn.commit()
-    return _FakeDB(conn)
+    return cast(SQLiteHelper, _FakeDB(conn))
 
 
 # ── RetentionConfig ────────────────────────────────────────────────────────────
@@ -217,7 +218,7 @@ class TestPurgeOldSessions:
             [("s1", "2099-01-01T00:00:00Z"), ("s2", "2099-01-02T00:00:00Z")]
         )
         cfg = RetentionConfig(max_sessions=10, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 0
@@ -232,7 +233,7 @@ class TestPurgeOldSessions:
             ]
         )
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 1
@@ -250,7 +251,7 @@ class TestPurgeOldSessions:
             ]
         )
         cfg = RetentionConfig(max_sessions=2, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 3
@@ -262,7 +263,7 @@ class TestPurgeOldSessions:
     def test_boundary_below_max_sessions(self) -> None:
         db = _make_session_db([(f"s{i}", "2099-01-01T00:00:00Z") for i in range(9)])
         cfg = RetentionConfig(max_sessions=10, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 0
@@ -270,7 +271,7 @@ class TestPurgeOldSessions:
     def test_boundary_at_max_sessions(self) -> None:
         db = _make_session_db([(f"s{i}", "2099-01-01T00:00:00Z") for i in range(10)])
         cfg = RetentionConfig(max_sessions=10, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 0
@@ -278,7 +279,7 @@ class TestPurgeOldSessions:
     def test_boundary_above_max_sessions(self) -> None:
         db = _make_session_db([(f"s{i}", "2099-01-01T00:00:00Z") for i in range(11)])
         cfg = RetentionConfig(max_sessions=10, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 1
@@ -286,7 +287,7 @@ class TestPurgeOldSessions:
     def test_age_zero_skips_age_check(self) -> None:
         db = _make_session_db([("old", "2000-01-01T00:00:00Z")])
         cfg = RetentionConfig(max_sessions=100, max_age_days=0)
-        result = purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg)
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 0
@@ -300,7 +301,7 @@ class TestPurgeOldSessions:
         )
         assert db.conn is not None
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
-        purge_old_sessions(db, cfg)  # type: ignore[arg-type]
+        purge_old_sessions(db, cfg)
         count = db.conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         assert count == 1  # only the surviving session's message
 
@@ -322,7 +323,7 @@ class TestPurgeOldSessions:
         )
         db.conn.commit()
 
-        result = purge_old_sessions(db, RetentionConfig(100, 1))  # type: ignore[arg-type]
+        result = purge_old_sessions(db, RetentionConfig(100, 1))
 
         assert result.data is not None
         assert result.data["age_deleted"] == 2
@@ -340,7 +341,7 @@ class TestPurgeOldSessions:
             )
         db.conn.commit()
 
-        result = purge_old_sessions(db, RetentionConfig(2, 0))  # type: ignore[arg-type]
+        result = purge_old_sessions(db, RetentionConfig(2, 0))
 
         assert result.data is not None
         assert result.data["count_deleted"] == 0
@@ -360,7 +361,7 @@ class TestPurgeOldSessions:
         )
         db.conn.commit()
 
-        purge_old_sessions(db, RetentionConfig(2, 0))  # type: ignore[arg-type]
+        purge_old_sessions(db, RetentionConfig(2, 0))
 
         survived = {r[0] for r in db.conn.execute("SELECT session_id FROM sessions")}
         assert survived == {1, 3}
@@ -368,7 +369,7 @@ class TestPurgeOldSessions:
     def test_age_rule_keeps_active_empty_session(self) -> None:
         db = _make_session_db([("active", "2000-01-01T00:00:00Z")], with_messages=False)
 
-        result = purge_old_sessions(db, RetentionConfig(1, 1), keep_session_id=1)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, RetentionConfig(1, 1), keep_session_id=1)
 
         assert result.data is not None
         assert result.data["age_deleted"] == 0
@@ -384,7 +385,7 @@ class TestPurgeOldSessions:
         )
         assert db.conn is not None
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
-        result = purge_old_sessions(db, cfg, keep_session_id=1)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg, keep_session_id=1)
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 1
@@ -405,7 +406,7 @@ class TestPurgeOldSessions:
         )
         assert db.conn is not None
         cfg = RetentionConfig(max_sessions=2, max_age_days=0)
-        result = purge_old_sessions(db, cfg, keep_session_id=2)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg, keep_session_id=2)
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 1  # only s1 removed
@@ -437,7 +438,7 @@ class TestPurgeOldSessions:
             ]
         )
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
-        result = purge_old_sessions(db, cfg, keep_session_id=999)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, cfg, keep_session_id=999)
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 2  # identical counts to the unguarded run
@@ -580,7 +581,7 @@ class TestRecoverCorruption:
 
         assert result.success is False
         assert result.dry_run is True
-        assert "Integrity failure" in result.detail
+        assert "Integrity failure" in (result.detail or "")
 
     def test_vacuum_path(self) -> None:
         """Integrity ok, not dry_run -> vacuum."""
@@ -649,7 +650,7 @@ class TestRecoverCorruption:
             )
         assert result.success is False
         assert result.action == "no_backup"
-        assert "backup not found" in result.detail
+        assert "backup not found" in (result.detail or "")
 
     def test_restore_from_backup(self, tmp_path: Path) -> None:
         """Integrity fail, valid backup -> restored."""
@@ -813,7 +814,7 @@ class TestRecoverCorruption:
         mock_restore.assert_not_called()
         assert result.success is False
         assert result.action == "preserved_operator_intervention_required"
-        assert "operator intervention required" in result.detail
+        assert "operator intervention required" in (result.detail or "")
 
 
 # ── purge_corrupt_archives ──────────────────────────────────────────────────────
@@ -1071,7 +1072,7 @@ class TestMaintenanceMode:
         mock_db.execute.side_effect = sqlite3.OperationalError("lock timeout")
         # max_age_days=1 triggers the age-based DELETE (execute), which raises
         result = purge_old_sessions(
-            mock_db,  # type: ignore[arg-type]
+            mock_db,
             RetentionConfig(max_sessions=100, max_age_days=1),
             mode=MaintenanceMode.BEST_EFFORT,
         )
@@ -1088,7 +1089,7 @@ class TestMaintenanceMode:
         # max_age_days=1 triggers the age-based DELETE (execute), which raises
         with pytest.raises(sqlite3.OperationalError, match="lock timeout"):
             purge_old_sessions(
-                mock_db,  # type: ignore[arg-type]
+                mock_db,
                 RetentionConfig(max_sessions=100, max_age_days=1),
                 mode=MaintenanceMode.STRICT,
             )
@@ -1242,7 +1243,7 @@ class TestArchiveVerification:
         """An integrity failure aborts the rotation with an integrity detail."""
         import db.rotation as rotation
 
-        def _fake_integrity(db_path: object, target: str = "rag") -> tuple:
+        def _fake_integrity(db_path: Path, target: str = "rag") -> tuple:
             return (DbCondition.CORRUPTION, "injected malformed")
 
         monkeypatch.setattr(rotation, "run_integrity_check", _fake_integrity)
@@ -1264,7 +1265,7 @@ class TestArchiveVerification:
 
         real_integrity = rotation.run_integrity_check
 
-        def _fake_integrity(db_path: object, target: str = "rag") -> tuple:
+        def _fake_integrity(db_path: Path, target: str = "rag") -> tuple:
             if target == "session":
                 return (DbCondition.CORRUPTION, "injected malformed")
             return real_integrity(db_path, target)
@@ -1533,7 +1534,7 @@ class TestRetentionConfigBoundary:
         db = _make_session_db([(f"s{i}", "2099-01-01T00:00:00Z") for i in range(11)])
         result = purge_old_sessions(
             db, RetentionConfig(max_sessions=0, max_age_days=90)
-        )  # type: ignore[arg-type]
+        )
         assert result.success is True
         assert result.data is not None
         assert result.data["count_deleted"] == 0
@@ -1562,11 +1563,11 @@ class TestRetentionHelperGuards:
         db = _make_session_db([("old", "2000-01-01T00:00:00Z")])
         for mode in (MaintenanceMode.STRICT, MaintenanceMode.BEST_EFFORT):
             with pytest.raises(ValueError, match="sqlite_retention_max_sessions"):
-                purge_old_sessions(  # type: ignore[arg-type]
+                purge_old_sessions(
                     db, RetentionConfig(max_sessions=-1, max_age_days=0), mode
                 )
             with pytest.raises(ValueError, match="sqlite_retention_max_age_days"):
-                purge_old_sessions(  # type: ignore[arg-type]
+                purge_old_sessions(
                     db, RetentionConfig(max_sessions=100, max_age_days=-1), mode
                 )
         assert db.conn is not None
@@ -1603,7 +1604,7 @@ class TestRetentionCutoffDay:
         db = _make_session_db([("past", past), ("inside", inside)])
         result = purge_old_sessions(
             db, RetentionConfig(max_sessions=100, max_age_days=1)
-        )  # type: ignore[arg-type]
+        )
         assert result.success is True
         assert result.data is not None
         assert result.data["age_deleted"] == 1
@@ -1623,7 +1624,7 @@ class TestRetentionTieOrder:
             )
             result = purge_old_sessions(
                 db, RetentionConfig(max_sessions=2, max_age_days=0)
-            )  # type: ignore[arg-type]
+            )
             assert result.success is True
             assert result.data is not None
             assert result.data["count_deleted"] == 3
@@ -2100,7 +2101,7 @@ class TestCancellationIsHonored:
     def test_purge_installs_the_event_and_reports_stopped(self) -> None:
         stop = self._stopped_event()
         db = self._refusing_db()
-        result = purge_old_sessions(db, RetentionConfig(max_sessions=1), stop=stop)  # type: ignore[arg-type]
+        result = purge_old_sessions(db, RetentionConfig(max_sessions=1), stop=stop)
         assert result.success is False
         assert result.interrupted is True
         assert result.data == {

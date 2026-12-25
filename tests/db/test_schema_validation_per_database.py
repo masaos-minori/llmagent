@@ -23,6 +23,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -52,7 +53,7 @@ def _without_vec0(sql: str) -> str:
     Mirrors tests/db/test_create_schema.py: the fingerprint gate is exercised
     without loading sqlite-vec. fts5 statements stay; fts5 ships with SQLite.
     """
-    return strip_vec0(sql)
+    return cast(str, strip_vec0(sql))
 
 
 def _executescript(path: Path, sql: str) -> None:
@@ -116,7 +117,8 @@ def _refusal(entry: Callable[[], object]) -> str | None:
         return str(exc)
     if isinstance(result, tuple) and hasattr(result, "valid"):
         # SchemaCheckResult: preflight entries report refusals, not raises.
-        return None if result.valid else result.error
+        checked = cast(Any, result)
+        return None if checked.valid else checked.error
     return None
 
 

@@ -139,6 +139,7 @@ files = [
     "tests/rag/test_rag_stages.py",
     "tests/audit_store",
     "tests/tools",
+    "tests/db",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

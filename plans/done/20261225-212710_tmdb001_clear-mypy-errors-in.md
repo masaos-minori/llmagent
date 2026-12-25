@@ -159,9 +159,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 8 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 8 test files | Completed | — | 20261226-080410 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-080410 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-080410 | 20261226-080410 | 2026-12-26 end-of-batch: tests/db mypy 104->0; pytest 772 passed; primary mypy Success (897 files); drift/skill-size/gates Pass; full suite 21164 passed, 12 skipped, 0 failed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -171,21 +171,21 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-235820_01_tests_db_test_episodic_retention.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_02_tests_db_test_rag_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_03_tests_db_test_db_maintenance.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_04_tests_db_test_recovery_drill.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_05_tests_db_test_sqlite_helper.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_06_tests_db_test_schema_validation_per_database.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_07_tests_db_test_session_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_08_tests_db_test_db_recovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-235820_09_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_10_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_11_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_12_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_13_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_14_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-235820_15_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261225-235820_01_tests_db_test_episodic_retention.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_02_tests_db_test_rag_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_03_tests_db_test_db_maintenance.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_04_tests_db_test_recovery_drill.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_05_tests_db_test_sqlite_helper.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_06_tests_db_test_schema_validation_per_database.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_07_tests_db_test_session_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_08_tests_db_test_db_recovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-235820_09_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_10_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_11_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_12_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_13_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_14_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-235820_15_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

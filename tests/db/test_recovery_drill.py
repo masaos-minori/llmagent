@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -61,7 +62,7 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
 
 def _fallback_from_canonical(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return cast(str, plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES))
 
 
 _RAG_DDL = _fallback_from_canonical(build_rag_schema_sql(EMBED_DIMS))
@@ -476,7 +477,7 @@ def test_rag_unverified_probe_fails_drill(
         fts_gap=0,
         fts_orphan_count=0,
         read_smoke_test_ok=True,
-        **unverified_fields,  # type: ignore[arg-type] — kwargs are RagConsistencyReport fields
+        **cast("dict[str, Any]", unverified_fields),
     )
     with (
         patch(

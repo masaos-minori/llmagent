@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from db.helper import SQLiteHelper
 from db.models import ConsistencyFinding, FindingSeverity, RagConsistencyReport
 from db.rag_consistency import (
     _CHECKS,
@@ -75,7 +76,7 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
 
 def _fallback_from_canonical(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return cast(str, plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES))
 
 
 _RAG_SCHEMA = _fallback_from_canonical(build_rag_schema_sql(EMBED_DIMS))
@@ -149,7 +150,7 @@ class TestCollectUrlCountsAndMismatchesErrorHandling:
         _insert_vec(db, chunk_id)
         db.commit()
 
-        assert _collect_url_counts_and_mismatches(db) == ({}, ())
+        assert _collect_url_counts_and_mismatches(cast(SQLiteHelper, db)) == ({}, ())
 
     def test_a_mismatch_is_reported_with_every_verified_count(self) -> None:
         from db.rag_consistency_queries import _collect_url_counts_and_mismatches
@@ -159,7 +160,9 @@ class TestCollectUrlCountsAndMismatchesErrorHandling:
         _insert_chunk(db, doc_id, "no vector for me")
         db.commit()
 
-        mismatches, unverified = _collect_url_counts_and_mismatches(db)
+        mismatches, unverified = _collect_url_counts_and_mismatches(
+            cast(SQLiteHelper, db)
+        )
 
         assert unverified == ()
         assert mismatches["https://example.com/doc"]["chunk_count"] == 1
@@ -175,7 +178,9 @@ class TestCollectUrlCountsAndMismatchesErrorHandling:
         db.execute("DROP TABLE chunks_fts")
         db.commit()
 
-        mismatches, unverified = _collect_url_counts_and_mismatches(db)
+        mismatches, unverified = _collect_url_counts_and_mismatches(
+            cast(SQLiteHelper, db)
+        )
 
         assert unverified == ("fts_url_counts",)
         assert mismatches == {}
@@ -187,7 +192,9 @@ class TestCollectUrlCountsAndMismatchesErrorHandling:
         db.execute("DROP TABLE documents")
         db.commit()
 
-        mismatches, unverified = _collect_url_counts_and_mismatches(db)
+        mismatches, unverified = _collect_url_counts_and_mismatches(
+            cast(SQLiteHelper, db)
+        )
 
         assert mismatches == {}
         assert unverified == ("chunk_url_counts", "vec_url_counts", "fts_url_counts")
@@ -566,7 +573,7 @@ class TestNewConsistencyChecks:
             "INSERT INTO chunks (doc_id, content, chunk_index) VALUES"
             " (1, 'first chunk', 1), (1, 'second chunk', 1)"
         )
-        legacy = _FakeSQLiteHelper(conn)
+        legacy = cast(SQLiteHelper, _FakeSQLiteHelper(conn))
         _docs_without_chunks, _chunks_without_vec, duplicate_count = (
             _collect_document_checks(legacy)
         )
@@ -1042,7 +1049,7 @@ class TestCollectionFailureDiagnostics:
 
         report = check_rag_consistency(db)  # type: ignore[arg-type]
 
-        prefixes = {error.split(":")[0] for error in report.diagnostic_errors}
+        prefixes = {error.split(":")[0] for error in report.diagnostic_errors or ()}
         assert prefixes == {
             "Document checks collection failed",
             "Affected identifiers collection failed",
@@ -1110,7 +1117,7 @@ class TestFailClosedProbeErrors:
         assert report.schema_unverified is False
         assert any(
             error.startswith("FK consistency probe failed")
-            for error in report.diagnostic_errors
+            for error in report.diagnostic_errors or ()
         )
         assert is_consistent(report) is False
 
@@ -1126,7 +1133,7 @@ class TestFailClosedProbeErrors:
         assert report.schema_unverified is False
         assert any(
             error.startswith("Embedding dimension probe failed")
-            for error in report.diagnostic_errors
+            for error in report.diagnostic_errors or ()
         )
         assert is_consistent(report) is False
 
@@ -1142,7 +1149,7 @@ class TestFailClosedProbeErrors:
         assert report.embedding_unverified is False
         assert any(
             error.startswith("Schema recognition probe failed")
-            for error in report.diagnostic_errors
+            for error in report.diagnostic_errors or ()
         )
         assert is_consistent(report) is False
 
@@ -1179,7 +1186,7 @@ class TestVerificationStatusContract:
             fts_gap=0,
             fts_orphan_count=0,
             read_smoke_test_ok=True,
-            **flags,
+            **cast("dict[str, Any]", flags),
         )
 
     def test_flags_exist_and_default_false(self) -> None:
@@ -1361,12 +1368,15 @@ class TestAllRowDimensionCheck:
         _insert_vec_with(db, bad, 10)
         db.commit()
 
-        assert _check_embedding_dimension(db, 1024) == (1, (bad,))
+        assert _check_embedding_dimension(cast(SQLiteHelper, db), 1024) == (1, (bad,))
 
     def test_an_empty_vector_table_is_clean(self) -> None:
         from db.rag_consistency_queries import _check_embedding_dimension
 
-        assert _check_embedding_dimension(_make_rag_db(), 1024) == (0, ())
+        assert _check_embedding_dimension(cast(SQLiteHelper, _make_rag_db()), 1024) == (
+            0,
+            (),
+        )
 
     def test_the_sample_is_bounded_and_the_count_is_total(self) -> None:
         from db.rag_consistency_queries import _check_embedding_dimension
@@ -1377,7 +1387,7 @@ class TestAllRowDimensionCheck:
             _insert_vec_with(db, _insert_chunk(db, doc_id, f"c{index}"), 8)
         db.commit()
 
-        count, sample = _check_embedding_dimension(db, 1024)
+        count, sample = _check_embedding_dimension(cast(SQLiteHelper, db), 1024)
 
         assert count == 15
         assert len(sample) == 10
@@ -1537,7 +1547,7 @@ class TestSchemaOutcomes:
         db.execute("DROP TABLE documents")
         db.commit()
 
-        assert _check_schema_recognition(db) == SCHEMA_UNKNOWN
+        assert _check_schema_recognition(cast(SQLiteHelper, db)) == SCHEMA_UNKNOWN
 
 
 class TestOverallState:
@@ -1594,7 +1604,7 @@ def test_counts_and_identifiers_for_a_database_with_several_anomalies() -> None:
     ).lastrowid
     db.commit()
 
-    report = check_rag_consistency(db)
+    report = check_rag_consistency(cast(SQLiteHelper, db))
 
     assert (report.chunks, report.fts, report.vec) == (2, 2, 2)
     assert (report.orphan_vec_count, report.fts_gap, report.fts_orphan_count) == (

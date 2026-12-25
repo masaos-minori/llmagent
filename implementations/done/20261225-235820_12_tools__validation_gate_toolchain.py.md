@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-080410 | 20261226-080410 |  |
+| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Completed | 20261226-080410 | 20261226-080410 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 345.54s (0:05:45) (no new tests in this batch); tests/db pytest 772 passed, equal to the HEAD worktree baseline 772 (type-only edits); tests/db mypy 104 -> 0 errors across the 8 files; primary mypy Success (897 files, tests/db now in the gate scope); drift, skill-size, taxonomy and docs gates Pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-080410 | 20261226-080410 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 345.54s (0:05:45) (no new tests in this batch); tests/db pytest 772 passed, equal to the HEAD worktree baseline 772 (type-only edits); tests/db mypy 104 -> 0 errors across the 8 files; primary mypy Success (897 files, tests/db now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; gate-extension proof: an injected int/str assignment in tests/db/test_sqlite_helper.py is reported by the bare CI mypy command (Found 1 error, 897 files); removed, Success |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

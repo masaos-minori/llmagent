@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -45,7 +46,7 @@ def _mock_db_cfg(**paths: Path) -> DbConfig:
 
 
 @pytest.fixture
-def mock_db_cfg() -> DbConfig:
+def mock_db_cfg() -> Iterator[DbConfig]:
     yield _mock_db_cfg()
 
 

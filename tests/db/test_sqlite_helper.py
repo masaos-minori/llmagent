@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.write_gate import WriteGate, WriteGateClosed, get_write_gate
 
@@ -278,7 +279,7 @@ class TestSQLiteHelperVecExtensionLoading:
     """Real-connection behavior of the sqlite-vec load policy (docs/41_db, 4b)."""
 
     @staticmethod
-    def _config(tmp_path: Path, vec_so: str) -> object:
+    def _config(tmp_path: Path, vec_so: str) -> DbConfig:
         from db.config import DbConfig
 
         return DbConfig(
@@ -496,7 +497,7 @@ class TestOpenLeakSafety:
     """
 
     @staticmethod
-    def _config(tmp_path: Path, vec_so: str) -> object:
+    def _config(tmp_path: Path, vec_so: str) -> DbConfig:
         from db.config import DbConfig
 
         return DbConfig(
@@ -624,6 +625,7 @@ class TestOpenLeakSafety:
         assert not db_file.exists()
         # The instance-default path is unchanged: it opens without the extension.
         with helper.open(write_mode=True) as db:
+            assert db.conn is not None
             loaded = db.conn.execute(
                 "SELECT count(*) FROM pragma_module_list WHERE name = 'vec0'"
             ).fetchone()[0]
@@ -898,7 +900,7 @@ class TestCloseFailureContainment:
     """
 
     @staticmethod
-    def _config(tmp_path: Path) -> object:
+    def _config(tmp_path: Path) -> DbConfig:
         from db.config import DbConfig
 
         return DbConfig(
@@ -977,3 +979,4 @@ class TestCloseFailureContainment:
         outcomes.append("checkpoint")
         assert outcomes == ["snapshot", "checkpoint"]
         helper.close()
+
