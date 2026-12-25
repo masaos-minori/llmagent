@@ -11,6 +11,7 @@ from typing import cast
 
 import pytest
 from agent.memory.enums import EventType, ResolutionState
+from agent.memory.exceptions import MemorySchemaError
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicEvent
 from shared.vector_validation import get_embedding_dims
@@ -137,6 +138,22 @@ class TestRowToEvent:
         assert event.entities == ["db"]
         assert event.recurrence == 3
         assert event.importance == 0.9
+
+
+class TestMalformedEntities:
+    """A corrupted `entities` column is reported as a schema error naming it."""
+
+    @pytest.mark.parametrize("raw", ["not json", '{"a": 1}', 5])
+    def test_bad_entities_raise_schema_error(self, raw: object) -> None:
+        row = {
+            "event_id": "e1",
+            "event_type": next(iter(EventType)).value,
+            "content": "c",
+            "entities": raw,
+        }
+
+        with pytest.raises(MemorySchemaError, match="entities"):
+            row_to_event(row)
 
 
 class TestFloatsToBlob:

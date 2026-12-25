@@ -48,7 +48,7 @@ def _floats_to_blob(values: list[float], expected_dim: int | None = None) -> byt
 
 
 def _opt_str_default(
-    d: Mapping[str, object], key: str, default: str | None
+    d: Mapping[str, object], key: str, default: str | None = None
 ) -> str | None:
     """Return string value for key, or `default` if absent or None; raises MemorySchemaError on wrong type."""
     v = d.get(key)
@@ -87,24 +87,22 @@ def _opt_int(d: Mapping[str, object], key: str) -> int | None:
     return v
 
 
-def _opt_str_or_none(d: Mapping[str, object], key: str) -> str | None:
-    """Return string value for key, or None if absent; raises MemorySchemaError on wrong type."""
-    return _opt_str_default(d, key, None)
-
-
-def _parse_tags(raw: object) -> list[str]:
-    """Parse tags from a JSON string or list value."""
+def _parse_entities(raw: object) -> list[str]:
+    """Parse entities from a JSON string or list value."""
     if isinstance(raw, str):
-        parsed = orjson.loads(raw)
+        try:
+            parsed = orjson.loads(raw)
+        except orjson.JSONDecodeError as e:
+            raise MemorySchemaError(f"entities is not valid JSON: {e}") from e
         if not isinstance(parsed, list):
             raise MemorySchemaError(
-                f"tags must be a JSON string of list, got {type(parsed).__name__}"
+                f"entities must be a JSON string of list, got {type(parsed).__name__}"
             )
         return [str(v) for v in parsed]
     if isinstance(raw, list):
         return [str(v) for v in raw]
     raise MemorySchemaError(
-        f"tags must be a JSON string or list, got {type(raw).__name__}"
+        f"entities must be a JSON string or list, got {type(raw).__name__}"
     )
 
 
@@ -113,14 +111,9 @@ def _parse_importance(d: Mapping[str, object]) -> float:
     val = d.get("importance")
     if val is None:
         return 0.5
-    try:
-        if isinstance(val, (int, float)):
-            return float(val)
-        raise TypeError(f"importance must be int or float, got {type(val).__name__}")
-    except (TypeError, ValueError) as e:
-        raise MemorySchemaError(
-            f"Invalid importance value: {d.get('importance')!r}"
-        ) from e
+    if not isinstance(val, (int, float)):
+        raise MemorySchemaError(f"Invalid importance value: {val!r}")
+    return float(val)
 
 
 def _parse_event_type(d: Mapping[str, object]) -> EventType:
@@ -176,10 +169,10 @@ def row_to_event(row: sqlite3.Row | Mapping[str, object]) -> EpisodicEvent:
         repository=_opt_str(d, "repository"),
         branch=_opt_str(d, "branch"),
         session_id=_opt_int(d, "session_id"),
-        turn_id=_opt_str_or_none(d, "turn_id"),
-        tool_call_id=_opt_str_or_none(d, "tool_call_id"),
+        turn_id=_opt_str_default(d, "turn_id"),
+        tool_call_id=_opt_str_default(d, "tool_call_id"),
         summary=_opt_str(d, "summary"),
-        entities=_parse_tags(d.get("entities", "[]")),
+        entities=_parse_entities(d.get("entities", "[]")),
         recurrence=_parse_recurrence(d),
         importance=_parse_importance(d),
         event_time=_opt_str(d, "event_time"),
