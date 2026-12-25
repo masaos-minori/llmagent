@@ -4,8 +4,8 @@
 Neutralizes one selected section and assembles it between fixed boundary markers
 (REQ-003, Decision D4). The escape step is a boundary, not a filter applied after
 framing: content is neutralized before the boundary text is assembled, so a consumer
-cannot skip it. Neutralized content cannot form a role marker, a control character, or
-a fence that ends the boundary.
+cannot skip it. Neutralized text cannot form a role marker, a control character, a fence
+that ends the boundary, or either boundary marker.
 
 The output carries no role marker of its own, and this module decides no role; the role
 boundary is `scripts/agent/message_schema.py`, which is not imported here. No selection,
@@ -37,7 +37,13 @@ _ROLE_NAMES = "system|user|assistant|tool|developer"
 
 # A role tag or ChatML-style control tag becomes [tag]; content can no longer form a
 # role marker from it.
-_ROLE_TAG_RE = re.compile(rf"<\|?(?:{_ROLE_NAMES})\|?>")
+_ROLE_TAG_RE = re.compile(rf"<\|?(?:{_ROLE_NAMES})\|?>", re.IGNORECASE)
+
+# Either boundary marker inside untrusted text, in any case and with optional whitespace
+# inside the brackets. Derived from the two literals, so one definition drives both.
+_BOUNDARY_RE = re.compile(
+    rf"\[\s*(/?)\s*({re.escape(BLOCK_START[1:-1])})\s*\]", re.IGNORECASE
+)
 
 # A fence run of three or more backticks or tildes collapses to `~~~`, so a fence inside
 # content can never read as the boundary end.
@@ -53,14 +59,16 @@ def _neutralize(text: str) -> str:
     """Apply the neutralization convention to one piece of content.
 
     Order within the step: control characters are dropped, fence runs collapse, role tags
-    become brackets, and role-like headings get their hash run bracketed. Only newline
-    survives as a control character.
+    become brackets, boundary markers become parentheses, and role-like headings get
+    their hash run bracketed. Only newline survives as a control character, and the
+    marker step runs after control characters are dropped.
     """
     cleaned = "".join(
         ch for ch in text if ch == "\n" or unicodedata.category(ch) not in ("Cc", "C1")
     )
     cleaned = _FENCE_RE.sub("~~~", cleaned)
     cleaned = _ROLE_TAG_RE.sub(lambda m: f"[{m.group(0)[1:-1].strip('|')}]", cleaned)
+    cleaned = _BOUNDARY_RE.sub(r"(\1\2)", cleaned)
     cleaned = _ROLE_HEADING_RE.sub(lambda m: f"[{m.group(1)}] {m.group(2)}", cleaned)
     return cleaned
 
@@ -68,14 +76,16 @@ def _neutralize(text: str) -> str:
 def frame(section: SnapshotSection) -> str:
     """Return the framed reference block for one selected section.
 
-    The header retains path, heading, and authority; the heading is neutralized the same
+    The header retains path, heading, and authority; all three are neutralized the same
     way content is, and an empty heading (a plain-text paragraph) is left out of the
     header. The block is the only value this package returns to the turn payload.
     """
     content = _neutralize(section.content)
     heading = _neutralize(section.heading)
+    path = _neutralize(section.path)
+    authority = _neutralize(section.authority)
     if heading:
-        header = f"{section.path} | {heading} | {section.authority}"
+        header = f"{path} | {heading} | {authority}"
     else:
-        header = f"{section.path} | {section.authority}"
+        header = f"{path} | {authority}"
     return f"{BLOCK_START}\n{header}\n{content}\n{BLOCK_END}"
