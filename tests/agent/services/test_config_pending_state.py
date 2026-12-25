@@ -18,7 +18,6 @@ from agent.services.config_field_registry import startup_only_for
 from agent.services.config_pending_state import PendingConfigState, PendingMcpRecord
 from agent.services.config_reload import ConfigReloadService
 from agent.services.exceptions import ConfigReloadRollbackError
-from agent.services.models import ConfigReloadRequest
 from shared.config_undo import UndoToken
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
@@ -397,9 +396,3 @@ class TestPendingStateIsNotConfiguration:
 
         assert state.pending_startup_only() == ("context_protected_tokens",)
         assert "1234" not in repr(state)
-
-    def test_the_reload_request_shape_is_still_validated_at_construction(self) -> None:
-        from agent.services.exceptions import ConfigReloadValidationError
-
-        with pytest.raises(ConfigReloadValidationError):
-            ConfigReloadRequest(mcp_servers="fixture_server")

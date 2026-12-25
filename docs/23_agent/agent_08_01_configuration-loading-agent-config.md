@@ -73,7 +73,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `CapacityMonitor` reads the current thresholds on each refresh and re-measures when they changed.
 
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
-`ConfigReloadRequest.masked_fields`, so it is reported as applied.
+the typed candidate built from the payload, so it is reported as applied.
 
 - Startup-only: the entries `startup_only_for` returns — `context_high_watermark`,
   `context_low_watermark`, `context_protected_tokens`, `llm_context_window_tokens`,

@@ -51,7 +51,6 @@ from agent.services.exceptions import (
     ConfigReloadRollbackError,
     ConfigReloadValidationError,
 )
-from agent.services.models import ConfigReloadRequest
 
 if TYPE_CHECKING:
     from agent.config_dataclasses import AgentConfig
@@ -223,18 +222,6 @@ class ConfigReloadService:
         self._degraded_services: tuple[str, ...] = ()
 
     # ── Public entry point ────────────────────────────────────────────────────
-
-    def apply_config(self, req: ConfigReloadRequest) -> ConfigReloadOutcome:
-        """Convert a typed ConfigReloadRequest to a dict and delegate to apply_config_dict().
-
-        Raises ConfigReloadValidationError on type-level field violations.
-        """
-        if req.masked_fields is not None and not isinstance(req.masked_fields, list):
-            raise ConfigReloadValidationError(
-                f"masked_fields must be a list, got {type(req.masked_fields).__name__}"
-            )
-        new_cfg = self._req_to_dict(req)
-        return self.apply_config_dict(new_cfg)
 
     def _add_prompt_step(self, txn: ReloadTransaction) -> None:
         """Register a prompt step when the source content differs from the live one.
@@ -419,26 +406,6 @@ class ConfigReloadService:
             return
         pending.set_mcp_records(mcp_records)
         pending.set_startup_only([record.field_path for record in startup_only_records])
-
-    @staticmethod
-    def _req_to_dict(req: ConfigReloadRequest) -> dict[str, Any]:
-        """Convert ConfigReloadRequest to the raw dict format expected by _apply_* helpers."""
-        d: dict[str, Any] = {}
-        if req.mcp_servers is not None:
-            d["mcp_servers"] = req.mcp_servers
-        if req.approval is not None:
-            d["approval"] = req.approval
-        if req.llm is not None:
-            d.update(req.llm)
-        if req.masked_fields is not None:
-            d["masked_fields"] = req.masked_fields
-        if req.rag_tool is not None:
-            d.update(req.rag_tool)
-        if req.sse is not None:
-            d.update(req.sse)
-        return d
-
-    # ── cfg-field update helpers (moved from _ConfigMixin) ────────────────────
 
 
 def _mcp_record_display(record: PendingMcpRecord) -> list[str]:

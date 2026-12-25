@@ -1,5 +1,5 @@
 """tests/test_config_reload.py
-Error-path tests for ConfigReloadService.apply_config().
+Error-path tests for ConfigReloadService.apply_config_dict().
 """
 
 from __future__ import annotations
@@ -52,11 +52,7 @@ def _make_ctx(**overrides: Any) -> MagicMock:
 
 @pytest.fixture()
 def svc() -> object:
-    """Provide the service for the `apply_config()` entry-point error-path tests.
-
-    `apply_config_dict` is the path that builds and commits a candidate; these tests
-    only exercise the typed-request conversion in front of it.
-    """
+    """Provide the service for the `apply_config_dict()` error-path tests."""
     from agent.services.config_reload import ConfigReloadService
 
     return ConfigReloadService(_make_ctx())
@@ -71,54 +67,16 @@ def svc_with_ctx() -> tuple[object, MagicMock]:
 
 
 class TestApplyConfig:
-    def test_invalid_masked_fields_type_raises(self, svc: object) -> None:
+    def test_non_list_masked_fields_is_rejected(
+        self, svc_with_ctx: tuple[object, MagicMock]
+    ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        # A request rejects a payload of the wrong shape at construction, so a
-        # bare scalar never reaches apply_config (REQ-005).
-        with pytest.raises(ConfigReloadValidationError):
-            ConfigReloadRequest(masked_fields="not-a-list")  # type: ignore[arg-type]
-
-    def test_valid_masked_fields_does_not_raise(self, svc: object) -> None:
-        from unittest.mock import patch
-
-        from agent.services.config_reload import ConfigReloadOutcome
-        from agent.services.models import ConfigReloadRequest
-
-        req = ConfigReloadRequest(masked_fields=["api_key", "token"])
-        outcome = ConfigReloadOutcome()
-        with patch.object(
-            type(svc), "apply_config_dict", return_value=outcome
-        ) as mock_dict:
-            result = svc.apply_config(req)  # type: ignore[attr-defined]
-        mock_dict.assert_called_once_with({"masked_fields": ["api_key", "token"]})
-        assert result is outcome
-
-    def test_empty_request_does_not_raise(self, svc: object) -> None:
-        from unittest.mock import patch
-
-        from agent.services.config_reload import ConfigReloadOutcome
-        from agent.services.models import ConfigReloadRequest
-
-        req = ConfigReloadRequest()
-        outcome = ConfigReloadOutcome()
-        with patch.object(
-            type(svc), "apply_config_dict", return_value=outcome
-        ) as mock_dict:
-            result = svc.apply_config(req)  # type: ignore[attr-defined]
-        mock_dict.assert_called_once_with({})
-        assert result is outcome
-
-    def test_req_to_dict_skips_none_fields(self) -> None:
-        from agent.services.config_reload import ConfigReloadService
-        from agent.services.models import ConfigReloadRequest
-
-        req = ConfigReloadRequest(masked_fields=["key"])
-        d = ConfigReloadService._req_to_dict(req)
-        assert "masked_fields" in d
-        assert "mcp_servers" not in d
-        assert "approval" not in d
+        svc, ctx = svc_with_ctx
+        before = list(ctx.cfg.tool.masked_fields)
+        with pytest.raises(ConfigReloadValidationError, match="masked_fields"):
+            svc.apply_config_dict({"masked_fields": "not-a-list"})  # type: ignore[attr-defined]
+        assert list(ctx.cfg.tool.masked_fields) == before
 
     def test_out_of_range_llm_temperature_rejected(
         self, svc_with_ctx: tuple[object, MagicMock]
@@ -946,35 +904,31 @@ class TestApprovalGitopsPushBlocked:
 
     def test_invalid_llm_temperature_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(llm={"llm_temperature": -3.0})
+        payload = {"llm_temperature": -3.0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_invalid_llm_max_tokens_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(llm={"llm_max_tokens": 0})
+        payload = {"llm_max_tokens": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_invalid_http_timeout_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(llm={"http_timeout": 0})
+        payload = {"http_timeout": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_empty_llm_url_does_not_raise(self, svc: object) -> None:
         from agent.services.config_reload import ConfigReloadOutcome
         from agent.services.config_reload_transaction import ReloadStage
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(llm={"llm_url": ""})
-        result = svc.apply_config(req)  # type: ignore[attr-defined]
+        payload = {"llm_url": ""}
+        result = svc.apply_config_dict(payload)  # type: ignore[attr-defined]
         assert isinstance(result, ConfigReloadOutcome)
         assert result.stage is ReloadStage.COMMITTED
 
@@ -982,37 +936,32 @@ class TestApprovalGitopsPushBlocked:
         self, svc: object
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(rag_tool={"memory_embed_url": ""})
+        payload = {"memory_embed_url": ""}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_invalid_max_tool_turns_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(rag_tool={"max_tool_turns": 0})
+        payload = {"max_tool_turns": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_invalid_tool_result_max_llm_tokens_raises(self, svc: object) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
-        from agent.services.models import ConfigReloadRequest
 
-        req = ConfigReloadRequest(rag_tool={"tool_result_max_llm_tokens": 0})
+        payload = {"tool_result_max_llm_tokens": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config(req)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
 
     def test_startup_only_context_protected_tokens_is_not_applied(
         self, svc: object
     ) -> None:
         """A startup-only field is validated by the candidate build but never applied:
         reload reports it as pending and leaves the live value alone (REQ-003)."""
-        from agent.services.models import ConfigReloadRequest
-
-        req = ConfigReloadRequest(llm={"context_protected_tokens": 5000})
-        result = svc.apply_config(req)  # type: ignore[attr-defined]
+        payload = {"context_protected_tokens": 5000}
+        result = svc.apply_config_dict(payload)  # type: ignore[attr-defined]
         assert "context_protected_tokens" in result.startup_only
         assert "llm" not in result.applied
         assert svc._ctx.cfg.llm.context_protected_tokens != 5000  # type: ignore[attr-defined]

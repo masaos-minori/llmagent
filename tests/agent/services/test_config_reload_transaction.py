@@ -21,9 +21,7 @@ from agent.services.config_reload_transaction import (
 from agent.services.exceptions import (
     ConfigReloadCommitError,
     ConfigReloadRollbackError,
-    ConfigReloadValidationError,
 )
-from agent.services.models import ConfigReloadRequest
 from shared.config_field_types import ConfigFieldTypeError
 from shared.config_undo import ServiceSnapshot, UndoToken
 from shared.llm_hot_config import LlmHotConfigHandler
@@ -568,23 +566,3 @@ class TestMcpPathIsNotACommitStep:
         assert outcome.stage is ReloadStage.PREPARED
         assert outcome.applied == []
         assert "context_protected_tokens" in outcome.startup_only
-
-
-class TestConfigReloadRequestShape:
-    """REQ-005: a request cannot carry a payload of the wrong shape."""
-
-    @pytest.mark.parametrize(
-        "section", ["mcp_servers", "approval", "llm", "rag_tool", "sse"]
-    )
-    def test_a_scalar_payload_is_rejected_by_the_request(self, section: str) -> None:
-        with pytest.raises(ConfigReloadValidationError):
-            ConfigReloadRequest(**{section: 5})
-
-    def test_a_non_list_masked_fields_is_rejected_by_the_request(self) -> None:
-        with pytest.raises(ConfigReloadValidationError):
-            ConfigReloadRequest(masked_fields="api_key")
-
-    def test_a_valid_section_payload_is_accepted(self) -> None:
-        req = ConfigReloadRequest(llm={"llm_temperature": 0.4})
-
-        assert req.llm == {"llm_temperature": 0.4}

@@ -1670,12 +1670,6 @@ entries:
   summary: Result of exporting session data in a specific format.
 - file: scripts/agent/services/models.py
   kind: class
-  name: ConfigReloadRequest
-  signature: class ConfigReloadRequest
-  summary: Typed request for apply_config. All fields optional; missing fields are
-    skipped.
-- file: scripts/agent/services/models.py
-  kind: class
   name: SessionRow
   signature: class SessionRow
   summary: 'One row from session.list_sessions(): session_id, title, created_at, is_current,

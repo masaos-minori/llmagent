@@ -224,7 +224,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `RagFtsRebuildResult` | `class RagFtsRebuildResult` | Result of an FTS index rebuild, with the counts the postcondition measured. |
 |  | `RagVecPruneResult` | `class RagVecPruneResult` | Result of the orphan-vector prune, with the counts the run measured. |
 |  | `ExportResult` | `class ExportResult` | Result of exporting session data in a specific format. |
-|  | `ConfigReloadRequest` | `class ConfigReloadRequest` | Typed request for apply_config. All fields optional; missing fields are skipped. |
 |  | `SessionRow` | `class SessionRow` | One row from session.list_sessions(): session_id, title, created_at, is_current, message_count. |
 |  | `ContextBudget` | `class ContextBudget` | Per-category character and token counts for /context budget breakdown. |
 | `scripts/agent/services/posture_validator.py` | `PostureValidationResult` | `class PostureValidationResult` | One contract verdict the classification layer (row `18`) consumes. |
