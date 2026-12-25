@@ -266,7 +266,7 @@ Required: the agent documents listed in Implementation Target Files (`REQ-008`).
    - [x] Add the report display and the token difference warning (REQ-007; `scripts/agent/factory.py`, `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_display.py`, `scripts/agent/commands/cmd_config_stats.py`, `tests/agent/test_agent_factory.py`, `tests/agent/commands/test_agent_cmd_config.py`, `tests/agent/commands/test_cmd_config_char.py`)
 5. **Phase 5: Verification, documents, deployment**
    - [x] Update manifests and documents, cite tests in ADR-021, close AGENT-014 (REQ-008, REQ-009; `registry/manifests/agent_api.yaml`, `registry/manifests/config_ownership.yaml`, `docs/23_agent/agent_02_runtime-architecture.md`, `docs/23_agent/agent_04_01_state-and-persistence-state-model.md`, `docs/23_agent/agent_04_02_state-and-persistence-history-compression.md`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`, `docs/23_agent/agent_08_02_configuration-llm-rag.md`, `docs/23_agent/agent_08_03_configuration-tools-memory.md`, `docs/23_agent/agent_10_04_operations-and-observability-validation-and-troubleshooting.md`, `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md`, `docs/23_agent/agent_12_reference-api.md`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`, `docs/10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`)
-   - [ ] Run the Validation plan, then hand off deployment to `skills/deploy/SKILL.md` after commit and push, on the user's decision (REQ-009)
+   - [x] Run the Validation plan, then hand off deployment to `skills/deploy/SKILL.md` after commit and push, on the user's decision (REQ-009). Validation ran at HEAD on 2026-12-25: `tests/agent tests/integration tests/db/test_create_schema.py` 6128 passed and 10 skipped; mypy over `scripts/ tests/eventbus tools` clean; `lint-imports` 10 kept, 0 broken; `run_validation_gates.py --full --only pytest,diff-cover` passed (no `scripts/` change against `master`, so diff-cover is N/A). Deployment was not run: it is the user's decision, reported as a next step.
 
 ### Release units
 **Unit**: context-assembly | **Phases**: 1, 2 | **Reason**: the assembly function has no caller until compression stops rewriting history, and the rewritten callers need it.
@@ -298,7 +298,7 @@ Required: the agent documents listed in Implementation Target Files (`REQ-008`).
 | 2 | Append-only compression | Completed | — | 2026-12-25 | |
 | 3 | Stages, token limits, summary | Completed | — | 2026-12-25 | |
 | 4 | Report and diagnostics | Completed | — | 2026-12-25 | `cmd_config_stats.py` needed no change |
-| 5 | Verification, documents, deployment | In Progress | — | — | Verification and documents done; not committed; deployment not run (user decision) |
+| 5 | Verification, documents, deployment | Completed | — | 2026-12-25 | Verification and documents done and committed; deployment not run (user decision, handed off) |
 
 Amendments found during implementation:
 
