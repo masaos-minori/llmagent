@@ -35,4 +35,6 @@ def is_public_address(address: str) -> bool:
         and not parsed.is_reserved
         and not parsed.is_multicast
         and not parsed.is_unspecified
+        # `is_global` accepts the deprecated site-local range fec0::/10 (RFC 3879).
+        and not (isinstance(parsed, ipaddress.IPv6Address) and parsed.is_site_local)
     )
