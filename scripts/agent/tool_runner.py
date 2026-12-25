@@ -579,10 +579,11 @@ async def _run_approval_gate(
 
     This is the sole per-tool-call approval gate for the batch: every prepared
     tool call in `prepared` is checked here, exactly once, before any of it
-    reaches execution. Calls that pass (`approved_calls`) proceed straight
-    to execution — including through `RepositoryGateway` for write/delete/
-    API-write tools — without any further approval check performed anywhere
-    downstream.
+    reaches execution. Calls that pass (`approved_calls`) are not asked for
+    approval again downstream. `RepositoryGateway` still re-verifies the grant
+    and re-runs `check_preflight` for write/delete/API-write tools, so it can
+    deny a call this gate approved; that is enforcement of the same policy,
+    not a second approval.
     """
     from agent.tool_approval import run_approval_checks
 

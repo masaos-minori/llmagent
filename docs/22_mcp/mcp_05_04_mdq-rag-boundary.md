@@ -97,17 +97,19 @@ Queries containing Markdown structural terms (e.g., "heading", "outline", "hiera
 
 The classifier injects a single-line system prompt hint (~20-40 tokens) before each LLM turn. Since LLMs may not always follow this, use override mode if deterministic routing is required.
 
-#### 2. Availability Fallback
+#### 2. Hint Selection When a Tool Set Is Unavailable
+
+The classifier only chooses which routing hint to inject; it never retries or replaces a failed tool call, so none of the rows below is a Destination substitution under ADR-004 Decision 26.
 
 | Condition | Behavior |
 |---|---|
-| MDQ selected, but `mdq-mcp` unavailable | Log WARNING; fallback to RAG hint. Availability is the live registry membership of `search_docs`, not a health call (`scripts/agent/mode_classification.py::classify_and_inject_mode()`) |
+| MDQ selected, but `mdq-mcp` unavailable | Log WARNING; inject the RAG hint instead of the MDQ hint (a pre-call hint choice, not a replacement of a failed call). Availability is the live registry membership of `search_docs`, not a health call (`scripts/agent/mode_classification.py::classify_and_inject_mode()`) |
 | RAG selected, but `rag-pipeline-mcp` unavailable | Return error; no fallback. The classifier performs no RAG availability check, so the failure surfaces from the tool call itself through `scripts/shared/tool_transport_invoker.py` |
 | Override mode (`config_mode` = `mdq` or `rag`) | System prompt routing hint (`mode_classification.py::resolve_mode()`, `mode_classification.py::classify_and_inject_mode()`); an unknown `config_mode` value falls through to the classifier; tool call failure returns error via `scripts/shared/tool_transport_invoker.py` |
 
-A heuristic validation pass (`_validate_classification()` in `scripts/agent/mode_classification.py`) falls back to the RAG hint only for a classifier-derived result with no matching keyword; an explicit override (`config_mode` = `mdq` or `rag`) is not validated, and classification and validation read the same keyword set. The fallback is proven by `tests/agent/test_mode_classification.py`.
+A heuristic validation pass (`_validate_classification()` in `scripts/agent/mode_classification.py`) falls back to the RAG hint only for a classifier-derived result with no matching keyword; an explicit override (`config_mode` = `mdq` or `rag`) is not validated, and classification and validation read the same keyword set. The RAG-hint downgrade is proven by `tests/agent/test_mode_classification.py`.
 
-RAG is always the preferred fallback in production environments.
+RAG is the classifier default: `resolve_mode()` returns RAG when the query has no Markdown-structural term.
 
 ---
 
