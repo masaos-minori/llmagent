@@ -196,9 +196,9 @@ class TestCommands:
         self, stub: Callable[[Behavior], _StubServer]
     ) -> None:
         server = stub(_answers("purge", deleted=1, blocked=0, batches=1))
-        reply = mod.run_command(
-            mod.parse_command(["purge"]), socket_path=str(server.path)
-        )
+        request = mod.parse_command(["purge"])
+        assert isinstance(request, mp.MaintenanceRequest)
+        reply = mod.run_command(request, socket_path=str(server.path))
         assert reply == {
             "ok": True,
             "kind": "purge",
@@ -213,7 +213,7 @@ class TestCommands:
         stub: Callable[[Behavior], _StubServer],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        row = {name: "x" for name in mp.QUERY_ROW_FIELDS}
+        row: dict[str, object] = {name: "x" for name in mp.QUERY_ROW_FIELDS}
         row["event_seq"] = 1
         server = stub(_answers("query", rows=[row], truncated=True))
         assert (
@@ -462,9 +462,9 @@ class TestUnreachableSocket:
         # A hung Writer must not hold an operator command open past its timeout.
         hang = stub(lambda frame: time.sleep(2))
         with pytest.raises(mod.MaintenanceOutcomeUnknownError):
-            mod.run_command(
-                mod.parse_command(["verify"]), socket_path=str(hang.path), timeout=0.1
-            )
+            request = mod.parse_command(["verify"])
+            assert isinstance(request, mp.MaintenanceRequest)
+            mod.run_command(request, socket_path=str(hang.path), timeout=0.1)
 
     def test_the_default_wait_exceeds_the_configured_server_wait(
         self,
@@ -483,14 +483,16 @@ class TestUnreachableSocket:
                 super().settimeout(value)
 
         monkeypatch.setattr(mod.socket, "socket", _Recording)
-        mod.run_command(mod.parse_command(["verify"]), socket_path=str(server.path))
+        request = mod.parse_command(["verify"])
+        assert isinstance(request, mp.MaintenanceRequest)
+        mod.run_command(request, socket_path=str(server.path))
         assert max(w for w in waits if w is not None) > 30.0
 
     def test_an_unreachable_socket_says_so(self, workdir: Path) -> None:
         with pytest.raises(mod.MaintenanceUnreachableError, match="cannot be reached"):
-            mod.run_command(
-                mod.parse_command(["verify"]), socket_path=str(workdir / "no.sock")
-            )
+            request = mod.parse_command(["verify"])
+            assert isinstance(request, mp.MaintenanceRequest)
+            mod.run_command(request, socket_path=str(workdir / "no.sock"))
 
     def test_an_unknown_reply_is_not_printed_as_refused(
         self,

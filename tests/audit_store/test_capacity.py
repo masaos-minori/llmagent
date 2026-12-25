@@ -31,7 +31,7 @@ HEALTHY = {"store_size_mb": 1.0, "wal_size_mb": 1.0, "free_disk_mb": 100000.0}
 
 def _reading(**overrides: float | None) -> mod.Reading:
     """A reading with the reported fields at their neutral values."""
-    values = dict(HEALTHY)
+    values: dict[str, float | None] = dict(HEALTHY)
     values.update(overrides)
     return mod.Reading(
         store_size_mb=values["store_size_mb"],

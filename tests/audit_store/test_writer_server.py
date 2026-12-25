@@ -33,7 +33,7 @@ import time
 from collections.abc import AsyncIterator, Iterator
 from concurrent.futures import Future
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from audit_store import capacity, integrity
@@ -61,7 +61,7 @@ def _event(n: int = 1, **overrides: object) -> AuditEvent:
         "stream_id": STREAM,
     }
     base.update(overrides)
-    return AuditEvent(**base)  # type: ignore[arg-type]  # — dict unpacking
+    return AuditEvent(**cast("dict[str, Any]", base))
 
 
 @pytest.fixture()
@@ -405,6 +405,7 @@ class TestQueueAndThreading:
             assert reply == {"ok": False, "error": proto.ERR_STORE_REFUSED}
             # UNK-03: the timed-out job was still unstarted, so its future is cancelled.
             abandoned = instance._queue.get_nowait()
+            assert isinstance(abandoned, mod._Request)
             assert abandoned.future.cancelled() is True
             first_gate_store.gate.set()
             assert blocking.future.result(timeout=5) is not None
@@ -425,7 +426,7 @@ class TestQueueAndThreading:
             gate.wait(timeout=10)
             return proto.ok_reply()
 
-        instance._execute = slow  # type: ignore[method-assign]  # — the test replaces the method to delay it
+        setattr(instance, "_execute", slow)  # the test replaces the method to delay it
         await instance.start()
         try:
             reply = await _call(
@@ -453,7 +454,8 @@ class TestQueueAndThreading:
                 {"kind": mp.KIND_VERIFY, "arguments": {}},
             )
             assert reply == {"ok": False, "error": proto.ERR_STORE_REFUSED}
-            assert instance._queue.get_nowait().future.cancelled() is True
+            queued = cast("mod._Request", instance._queue.get_nowait())
+            assert queued.future.cancelled() is True
         finally:
             first_gate_store.gate.set()
             await instance.stop()
@@ -971,7 +973,9 @@ class TestMaintenanceKindSelection:
             future=Future(),
         )
         with pytest.raises(KeyError):
-            instance._execute(None, None, job)  # type: ignore[arg-type]  # — never reached
+            instance._execute(
+                cast(AuditStore, None), cast(MaintenanceStore, None), job
+            )  # the stores are never reached
 
 
 class TestMaintenanceSocket:

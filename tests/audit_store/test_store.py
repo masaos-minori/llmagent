@@ -17,6 +17,7 @@ import dataclasses
 import sqlite3
 import threading
 import time
+from typing import Any, cast
 
 import pytest
 from audit_store import events as events_mod
@@ -38,7 +39,7 @@ def _event(**overrides: object) -> events_mod.AuditEvent:
         "stream_id": STREAM,
     }
     base.update(overrides)
-    return events_mod.AuditEvent(**base)  # type: ignore[arg-type] — dict unpacking
+    return events_mod.AuditEvent(**cast("dict[str, Any]", base))
 
 
 def _stored_row(conn: sqlite3.Connection, event_id: str) -> dict[str, object]:
@@ -300,12 +301,12 @@ class TestAppend:
                     raise RuntimeError("forced failure after insert")
                 return original_execute(sql, params)
 
-            store._execute = boom  # type: ignore[method-assign] — failure stub
+            setattr(store, "_execute", boom)  # failure stub
             try:
                 with pytest.raises(RuntimeError, match="forced failure"):
                     store.append(_event(event_id="e1"))
             finally:
-                store._execute = original_execute  # type: ignore[method-assign] — restore
+                setattr(store, "_execute", original_execute)  # restore
             assert (
                 store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
                 == 0

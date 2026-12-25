@@ -12,7 +12,7 @@ from __future__ import annotations
 import dataclasses
 import time
 import uuid
-from typing import get_args
+from typing import Any, cast, get_args
 
 import orjson
 import pytest
@@ -31,7 +31,7 @@ def _event(**overrides: object) -> mod.AuditEvent:
         "error_code": "",
     }
     base.update(overrides)
-    return mod.AuditEvent(**base)  # type: ignore[arg-type] — fixture dict unpacking
+    return mod.AuditEvent(**cast("dict[str, Any]", base))
 
 
 def _canonical_size(event: mod.AuditEvent) -> int:

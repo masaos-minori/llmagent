@@ -50,7 +50,7 @@ N/A: revert the commit.
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-071714 | 20261226-071714 |  |
 | 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-071714 | 20261226-071714 |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-071714 | 20261226-071714 | ; mutation proof: dropping the isinstance(mod._Request) narrowing raises a union-attr error on abandoned.future; reverted, file mypy-clean |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-071714 | 20261226-071714 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 0 failed (no new tests in this batch); tests/audit_store pytest 606 passed = 606 HEAD baseline; tests/audit_store mypy 27 -> 0 errors; primary mypy Success (725 files, tests/audit_store now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; mutation proof: dropping the isinstance(mod._Request) narrowing raises a union-attr error on abandoned.future; reverted, file mypy-clean |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log

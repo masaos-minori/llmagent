@@ -137,6 +137,7 @@ files = [
     "tests/conftest.py",
     "tests/rag/ingestion/test_chunk_splitter.py",
     "tests/rag/test_rag_stages.py",
+    "tests/audit_store",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true
