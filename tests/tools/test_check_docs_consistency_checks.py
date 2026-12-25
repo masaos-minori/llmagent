@@ -233,7 +233,8 @@ _PROTECTED_DOCS_LINES: list[tuple[str, int]] = [
     # Line numbers track the live documents; removing the AGENT-001 entry (overview002)
     # shifted every line after it up by 20, so the recorded line moved from 171 to 151.
     # Adding the AGENT-014 entry (ADR-021) moved it back to 171.
-    ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 171),
+    # Removing the MCP-003 and MCP-004 entries moved it up to 131.
+    ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 131),
     ("docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md", 64),
     ("docs/23_agent/agent_08_03_configuration-tools-memory.md", 71),
     ("docs/23_agent/agent_11_02_memory-gate-data-model-search.md", 53),
