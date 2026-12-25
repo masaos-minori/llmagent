@@ -62,7 +62,7 @@ from mcp_servers.server import (
 SERVER_NAME = "github-mcp"
 logger = Logger(__name__, server_log_path(SERVER_NAME))
 
-_cfg = GitHubConfig.load()  # noqa: F821
+_cfg = GitHubConfig.load()
 _GITHUB_TOKEN = resolve_github_token()
 _service: GitHubService = build_service(_cfg, _GITHUB_TOKEN)
 

@@ -8,11 +8,12 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 from weakref import WeakKeyDictionary
 
+import orjson
 from fastapi import FastAPI, Request
 from prometheus_client import Counter, Histogram
 
 if TYPE_CHECKING:
-    from eventbus.broker import EventBroker  # noqa: F401
+    from eventbus.broker import EventBroker
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,7 @@ class EventBusDrainingError(RuntimeError):
 
 async def run_with_db_lock[T](func: Callable[[], T]) -> T:
     """Execute a function inside get_db_lock() via asyncio.to_thread."""
-    from eventbus.db_conn import (  # noqa: PLC0415
+    from eventbus.db_conn import (  # noqa: PLC0415 — resolved at call time so tests can replace eventbus.db_conn.get_db_lock
         get_db_lock,
         is_shutting_down,
     )
@@ -214,8 +215,6 @@ async def run_with_db_lock[T](func: Callable[[], T]) -> T:
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     """Convert a SQLite row proxy to a dictionary mapping column names to values."""
-    import orjson  # noqa: PLC0415
-
     return {
         "seq": row["seq"],
         "event_id": row["event_id"],

@@ -16,7 +16,9 @@ from eventbus.auth import (
     require_role,
 )
 from eventbus.config import EventBusConfig
+from eventbus.delivery_repo import ack_event_for_consumer
 from eventbus.delivery_repo import nack_event as _nack_event
+from eventbus.dlq import is_promotable, promote_single
 from eventbus.event_repo import get_event_topic
 from eventbus.json_utils import now_iso
 from eventbus.route_helpers import (
@@ -85,8 +87,6 @@ async def _do_ack(
         a per-consumer offset). The consumer-less ack_event() path has been
         removed — all consumer-scoped operations must be attributable.
         """
-        from eventbus.delivery_repo import ack_event_for_consumer  # noqa: PLC0415
-
         now = now_iso()
         found, newly_acked, seq = ack_event_for_consumer(db, event_id, consumer_id, now)
         return (found, newly_acked, seq)
@@ -188,8 +188,6 @@ def _nack_and_promote(
     # none has ACKed, so one consumer's NACKs never promote a shared event.
     consumer_failure_count = nack_result.consumer_failure_count
     if consumer_failure_count is not None and consumer_failure_count >= max_retry:
-        from eventbus.dlq import is_promotable, promote_single  # noqa: PLC0415
-
         promoted = is_promotable(db, event_id, max_retry) and promote_single(
             db, event_id, consumer_failure_count
         )

@@ -13,7 +13,7 @@ Low
 `plans/done/20261224-223904_taudit005_suppression-allowlist-pruning.md` justified the six verifiable sites and kept three entries whose markers had no verifiable reason (its Design item 8). The allowlist skips a file entirely, so these entries also hide new violations in these files. At HEAD `eadadb91c` the empty-allowlist run reports six findings in the three files, and the held-class sentence exists in `tools/check_suppression_justification.py:43-48` and `rules/coding.md:42` (checked in Step 2).
 
 ## Problem
-Measured in Step 2: (a) `route_helpers.py:15` `# noqa: F401` and `github_server.py:65` `# noqa: F821` suppress nothing: `uv run ruff check --select F401,F821` reports nothing on either file with the marker removed, and `uv run mypy --no-namespace-packages` passes on both. (b) `PLC0415` is not an enabled rule (`pyproject.toml` selects `E,W,F,I,UP,BLE001`), so the four `# noqa: PLC0415` markers suppress nothing; the Issue's claim that no test patches the imports is wrong for one of them. (c) A probe moved the imports to module level (applied and reverted): `ack_route.py:88` (`delivery_repo.ack_event_for_consumer`) is redundant to defer because the module already imports `eventbus.delivery_repo` at the top (`:19`), `ack_route.py:191` (`eventbus.dlq`) and `route_helpers.py:217` (`orjson`, a declared dependency, `pyproject.toml:13`) import cleanly with no cycle, and `lint-imports` kept all 10 contracts; but moving `route_helpers.py:171` (`eventbus.db_conn.get_db_lock`, `is_shutting_down`) broke 2 tests of `tests/eventbus/test_eventbus_route_helpers_metrics.py` because they replace `eventbus.db_conn.get_db_lock` (`:224`) and a top-level import binds the name before the replacement.
+Measured in Step 2: (a) `scripts/eventbus/route_helpers.py:15` `# noqa: F401` and `scripts/mcp_servers/github/github_server.py:65` `# noqa: F821` suppress nothing: `uv run ruff check --select F401,F821` reports nothing on either file with the marker removed, and `uv run mypy --no-namespace-packages` passes on both. (b) `PLC0415` is not an enabled rule (`pyproject.toml` selects `E,W,F,I,UP,BLE001`), so the four `# noqa: PLC0415` markers suppress nothing; the Issue's claim that no test patches the imports is wrong for one of them. (c) A probe moved the imports to module level (applied and reverted): `scripts/eventbus/ack_route.py:88` (`delivery_repo.ack_event_for_consumer`) is redundant to defer because the module already imports `eventbus.delivery_repo` at the top (`:19`), `scripts/eventbus/ack_route.py:191` (`eventbus.dlq`) and `scripts/eventbus/route_helpers.py:217` (`orjson`, a declared dependency, `pyproject.toml:13`) import cleanly with no cycle, and `lint-imports` kept all 10 contracts; but moving `scripts/eventbus/route_helpers.py:171` (`eventbus.db_conn.get_db_lock`, `is_shutting_down`) broke 2 tests of `tests/eventbus/test_eventbus_route_helpers_metrics.py` because they replace `eventbus.db_conn.get_db_lock` (`:224`) and a top-level import binds the name before the replacement.
 
 ## Reason for Change
 The allowlist is meant to shrink, and the three entries mask any new unjustified suppression in files that are changed often (`github_server.py` 16 commits in 30 days).
@@ -51,7 +51,7 @@ Delete the two obsolete markers, move the three safe imports to module level and
 
 ## Acceptance Criteria
 - `AC-1` (REQ-001, REQ-002, REQ-003): `uv run python tools/check_suppression_justification.py --allowlist <empty file>` reports no finding for the three `scripts/` files (baseline: 6 findings in them), and `rg -n 'PLC0415|F401|F821' <the three files>` shows only the justified `db_conn` marker.
-- `AC-2` (REQ-004): the parsed `DEFAULT_ALLOWLIST` has 33 entries (baseline 36); the empty-allowlist run totals 298 findings (baseline 304, measured with the plan's counting method: 304 minus the 6 findings above); `uv run python tools/check_suppression_justification.py` reports no new finding.
+- `AC-2` (REQ-004): the parsed `DEFAULT_ALLOWLIST` has 33 entries (baseline 36); the empty-allowlist run totals 296 findings (304 at plan time, minus the 2 removed by the suppr006 fix that landed before this implementation, minus the 6 findings above); `uv run python tools/check_suppression_justification.py` reports no new finding.
 - `AC-3` (REQ-005): `rg -n 'held until a verifiable reason' rules/coding.md` reports no match (baseline: 1 match).
 - `AC-4` (REQ-006): `uv run pytest tests/eventbus -q -n logical` (baseline 765 passed), `uv run pytest tests/mcp_servers/github -q -n logical` (baseline 647 passed), `PYTHONPATH=scripts uv run lint-imports` (10 kept), `uv run ruff check` and `uv run mypy --no-namespace-packages` on the three files all pass.
 
@@ -82,9 +82,9 @@ No new test: the change removes comments and moves imports without changing beha
 ## Design
 1. Split by evidence, not by file: each of the six sites gets the outcome its measurement supports (delete 2, move 3, justify 1).
 2. `db_conn` stays deferred because tests replace `eventbus.db_conn.get_db_lock`; the justification states that true reason.
-3. The empty-allowlist expected total follows the earlier plan's counting (304 before): removing 5 markers and 1 justification leaves the db_conn marker justified, so 304 − 6 = 298.
+3. The empty-allowlist expected total follows the earlier plan's counting (304 before): removing 5 markers and 1 justification leaves the db_conn marker justified, so 304 − 2 (suppr006 fix landed first) − 6 = 296.
 4. Order: the three `scripts/` rows first (each re-verified with the empty-allowlist run), then the allowlist, then the rule text, so no entry is removed before its file is clean.
-5. Step 2 corrections to the Issue: the claim "no test patches them" is false for `route_helpers.py:171`, and the expected count of three imports to decide is four (one stays).
+5. Step 2 corrections to the Issue: the claim "no test patches them" is false for `scripts/eventbus/route_helpers.py:171`, and the expected count of three imports to decide is four (one stays).
 6. Deploy: the three `scripts/` rows change the eventbus and GitHub server binaries, so the last step is a hand-off to `skills/deploy/SKILL.md` after the change is committed and pushed; deploying is the user's decision.
 7. Overlap: no other open Plan targets these files (`check_plan_target_overlaps.py` reports none).
 
@@ -107,7 +107,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
-| three `scripts/` files | Detector | `uv run python tools/check_suppression_justification.py --allowlist <empty file>` | no finding in the three files; total 298 | 6 findings in them; total 304 |
+| three `scripts/` files | Detector | `uv run python tools/check_suppression_justification.py --allowlist <empty file>` | no finding in the three files; total 296 | 6 findings in them; total 304 at plan time (302 after the suppr006 fix) |
 | `tools/check_suppression_justification.py` | Content | parse `DEFAULT_ALLOWLIST`; `uv run pytest tests/tools/test_check_suppression_justification.py -q` | 33 entries; 14 passed | 36 entries; 14 passed |
 | `scripts/eventbus` | Unit | `uv run pytest tests/eventbus -q -n logical` | all pass | 765 passed (2026-12-25; a probe that also moved the `db_conn` import failed 2 of them) |
 | GitHub server | Unit | `uv run pytest tests/mcp_servers/github -q -n logical` | all pass | 647 passed (2026-12-25) |
@@ -126,13 +126,13 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-run the detector baseline (`tools/check_suppression_justification.py`) | Pending | — | — | |
-| 2 | Edit `scripts/eventbus/route_helpers.py` | Pending | — | — | |
-| 3 | Edit `scripts/eventbus/ack_route.py` | Pending | — | — | |
-| 4 | Edit `scripts/mcp_servers/github/github_server.py` | Pending | — | — | |
-| 5 | Remove the allowlist entries (`tools/check_suppression_justification.py`) | Pending | — | — | |
-| 6 | Edit `rules/coding.md` | Pending | — | — | |
-| 7 | Run the verification and gates (all five target files) | Pending | — | — | |
+| 1 | Re-run the detector baseline (`tools/check_suppression_justification.py`) | Completed | 20261225-200723 | 20261225-200723 |  |
+| 2 | Edit `scripts/eventbus/route_helpers.py` | Completed | — | 20261225-200705 |  |
+| 3 | Edit `scripts/eventbus/ack_route.py` | Completed | 20261225-200723 | 20261225-200723 |  |
+| 4 | Edit `scripts/mcp_servers/github/github_server.py` | Completed | 20261225-200723 | 20261225-200723 |  |
+| 5 | Remove the allowlist entries (`tools/check_suppression_justification.py`) | Completed | 20261225-200723 | 20261225-200723 |  |
+| 6 | Edit `rules/coding.md` | Completed | 20261225-200723 | 20261225-200723 |  |
+| 7 | Run the verification and gates (all five target files) | Completed | 20261225-200723 | 20261225-200723 |  |
 | 8 | Deploy hand-off (user decision) | Pending | — | — | |
 
 ### Blocker Log
@@ -143,7 +143,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-194051_01_scripts_eventbus_route_helpers.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261225-194051_02_scripts_eventbus_ack_route.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261225-194051_03_scripts_mcp_servers_github_github_server.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261225-194051_04_tools_check_suppression_justification.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-194051_05_rules_coding.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,9 +164,11 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Problem (a)(c); `route_helpers.py:15,171,217` | `scripts/eventbus/route_helpers.py` | Phase 2 step 1 | AC-1, AC-4 | Validation plan rows 1, 3, 5 | Confirmed by repository evidence |
-| REQ-002 | Problem (c); `ack_route.py:19,88,191` | `scripts/eventbus/ack_route.py` | Phase 2 step 2 | AC-1, AC-4 | Validation plan rows 1, 3, 5 | Confirmed by repository evidence |
-| REQ-003 | Problem (a); `github_server.py:65` | `scripts/mcp_servers/github/github_server.py` | Phase 2 step 3 | AC-1, AC-4 | Validation plan rows 1, 4, 5 | Explicit in issue |
+| REQ-001 | Problem (a)(c); `scripts/eventbus/route_helpers.py:15,171,217` | `scripts/eventbus/route_helpers.py` | Phase 2 step 1 | AC-1, AC-4 | Validation plan rows 1, 3, 5 | Confirmed by repository evidence |
+| REQ-002 | Problem (c); `scripts/eventbus/ack_route.py:19,88,191` | `scripts/eventbus/ack_route.py` | Phase 2 step 2 | AC-1, AC-4 | Validation plan rows 1, 3, 5 | Confirmed by repository evidence |
+| REQ-003 | Problem (a); `scripts/mcp_servers/github/github_server.py:65` | `scripts/mcp_servers/github/github_server.py` | Phase 2 step 3 | AC-1, AC-4 | Validation plan rows 1, 4, 5 | Explicit in issue |
 | REQ-004 | Issue Required Changes bullet 3 | `tools/check_suppression_justification.py` | Phase 2 step 4 | AC-1, AC-2 | Validation plan rows 1, 2 | Explicit in issue |
 | REQ-005 | Issue Documentation Impact | `rules/coding.md` | Phase 2 step 5 | AC-3 | Validation plan row 6 | Explicit in issue |
 | REQ-006 | Issue Constraints and Acceptance Criteria | all five target files | Phase 3 | AC-4 | Validation plan rows 3, 4, 5, 7 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-194051 -->

@@ -39,7 +39,7 @@ file — not the sole enforcement mechanism.
 
 The hook checks only the commit's changed `scripts/` and `tests/` Python files; the validation gate and CI scan the whole repository.
 
-`DEFAULT_ALLOWLIST` in `tools/check_suppression_justification.py` skips a listed file entirely, so it also hides new violations in that file; a new entry needs the same justification as a new suppression and is never added to hide a new finding. Accepted entries are test-double private-attribute `type: ignore` suppressions in `tests/` files, the detector-input fixture literals in `tests/tools/test_check_suppression_justification.py`, and `scripts/` entries held until a verifiable reason exists for their markers. An entry is removed once its suppressions carry justifications or are gone. After `# type: ignore[code]` put the justification behind a second `#` (`# type: ignore[code]  # — reason`): mypy rejects text directly after the bracket.
+`DEFAULT_ALLOWLIST` in `tools/check_suppression_justification.py` skips a listed file entirely, so it also hides new violations in that file; a new entry needs the same justification as a new suppression and is never added to hide a new finding. Accepted entries are test-double private-attribute `type: ignore` suppressions in `tests/` files and the detector-input fixture literals in `tests/tools/test_check_suppression_justification.py`. An entry is removed once its suppressions carry justifications or are gone. After `# type: ignore[code]` put the justification behind a second `#` (`# type: ignore[code]  # — reason`): mypy rejects text directly after the bracket.
 
 ```bash
 rg '# noqa' scripts/ | grep -v '# noqa:.*—'      # noqa without rule code or justification
