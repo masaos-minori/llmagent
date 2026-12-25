@@ -17,6 +17,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -1019,12 +1020,12 @@ def test_identical_content_takes_one_slot_across_both_lists() -> None:
     assert neighbours == vector
 
 
-def _scored(event_id: str, score: float, **kwargs: object) -> EpisodicHit:
+def _scored(event_id: str, score: float, **kwargs: Any) -> EpisodicHit:
     event = EpisodicEvent(
         event_id=event_id,
         event_type=EventType.WORK_RESULT,
         content=f"content of {event_id}",
-        **kwargs,  # type: ignore[arg-type]
+        **kwargs,
     )
     return EpisodicHit(event=event, score=score)
 

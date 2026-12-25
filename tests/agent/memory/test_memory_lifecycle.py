@@ -7,6 +7,7 @@ Requirement source:
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -142,8 +143,8 @@ async def test_a_near_duplicate_of_the_same_type_hides_the_older_one(
     await _persist(svc, _event("d2", decision, "use pool size 10"))
     retriever = svc._retriever
 
-    def found(**kwargs: object) -> set[str]:
-        hits = retriever.search("pool size", limit=10, **kwargs)  # type: ignore[arg-type]
+    def found(**kwargs: Any) -> set[str]:
+        hits = retriever.search("pool size", limit=10, **kwargs)
         return {h.event.event_id for h in hits}
 
     assert found() <= {"d2", "w1"}

@@ -6,7 +6,7 @@ Medium
 
 ## Scope
 - **In-Scope**: change the annotation of the two keyword-argument forwarders and delete the two ignore comments; add the `typing.Any` import to each file.
-- **Out-of-Scope**: every other suppression and mypy error in these files (1 and 8 remain, measured in Step 2, outside the CI mypy scope); the allowlist; any test logic.
+- **Out-of-Scope**: every other suppression and mypy error in these files (1 and 10 remain, measured in Step 2, outside the CI mypy scope); the allowlist; any test logic.
 - **Dependencies**: N/A: none
 
 ## Background
@@ -24,7 +24,7 @@ Annotate both forwarders `**kwargs: Any`, delete the ignore comments and add `fr
 ## Requirements
 - `REQ-001`: `found` in `test_memory_lifecycle.py` and `_scored` in `test_memory_retriever.py` annotate `**kwargs: Any` and carry no `type: ignore`.
 - `REQ-002`: `uv run python tools/check_suppression_justification.py` reports no finding, and neither file is added to `DEFAULT_ALLOWLIST`.
-- `REQ-003`: The memory tests keep passing and the two files report no mypy error beyond the 1 and 8 recorded at plan time.
+- `REQ-003`: The memory tests keep passing and the two files report no mypy error beyond the 1 and 10 recorded at plan time.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -48,7 +48,7 @@ Annotate both forwarders `**kwargs: Any`, delete the ignore comments and add `fr
 ## Acceptance Criteria
 - `AC-1` (REQ-001, REQ-002): `uv run python tools/check_suppression_justification.py` reports no finding (baseline `2 issue(s) found`); `rg -n 'type: ignore' tests/agent/memory/test_memory_lifecycle.py tests/agent/memory/test_memory_retriever.py` shows no `arg-type` ignore on the two lines.
 - `AC-2` (REQ-003): `uv run pytest tests/agent/memory -q` passes (79 passed for the two files at plan time) and `uv run ruff check` is clean on both files.
-- `AC-3` (REQ-003): `uv run mypy <file>` reports at most 1 error for the lifecycle file and 8 for the retriever file (the pre-existing ones), none on the two edited lines; the diff touches only the two target files.
+- `AC-3` (REQ-003): `uv run mypy <file>` reports at most 1 error for the lifecycle file and 10 for the retriever file (the pre-existing ones), none on the two edited lines; the diff touches only the two target files.
 
 ## Tests
 No new test: the change removes a suppression without changing behavior; the two files' existing tests (`REQ-003`) and the suppression gate (`REQ-002`) are the verification.
@@ -74,7 +74,7 @@ N/A: no `docs/` change.
 ## Design
 1. Removing the cause beats justifying the symptom: the ignore existed only because `object` cannot be forwarded to typed parameters.
 2. The probe in Step 2 was applied and reverted; the working tree had no change afterwards.
-3. The remaining mypy errors in these files (1 and 8) stay: they are tracked by the test-files mypy scope Issue and not part of this fix.
+3. The remaining mypy errors in these files (1 and 10) stay: they are tracked by the test-files mypy scope Issue and not part of this fix.
 4. No other open Plan or Issue targets these two files (`check_plan_target_overlaps.py` reports none).
 
 ## Implementation steps
@@ -93,7 +93,7 @@ N/A: no release unit
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
 |---|---|---|---|---|
 | both files | Detector | `uv run python tools/check_suppression_justification.py` | no finding | `2 issue(s) found` (2026-12-25) |
-| both files | Lint and types | `uv run ruff check <file>` and `uv run mypy <file>` | ruff clean; mypy no new error | mypy 1 and 8 errors; ruff clean |
+| both files | Lint and types | `uv run ruff check <file>` and `uv run mypy <file>` | ruff clean; mypy no new error | mypy 1 and 10 errors (HEAD, re-measured at implementation; the plan-time figure 8 was a miscount); ruff clean |
 | `tests/agent/memory` | Unit | `uv run pytest tests/agent/memory/test_memory_lifecycle.py tests/agent/memory/test_memory_retriever.py -q` | 79 passed | 79 passed |
 | diff-cover baseline (Step 5 record) | N/A: no `scripts/` Python target | `rules/toolchain.md` section 7 applies to `scripts/` rows | N/A | N/A: no scripts/ Python target |
 
@@ -106,9 +106,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `tests/agent/memory/test_memory_lifecycle.py` | Pending | — | — | |
-| 2 | Edit `tests/agent/memory/test_memory_retriever.py` | Pending | — | — | |
-| 3 | Run the checks and the gates (both target files) | Pending | — | — | |
+| 1 | Edit `tests/agent/memory/test_memory_lifecycle.py` | Completed | — | — |  |
+| 2 | Edit `tests/agent/memory/test_memory_retriever.py` | Completed | — | — |  |
+| 3 | Run the checks and the gates (both target files) | Completed | — | — | suppression gate clean; memory tests 404 passed; mypy 1 and 10 errors, same set as HEAD |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
