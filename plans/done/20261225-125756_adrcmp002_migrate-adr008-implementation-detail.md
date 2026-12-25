@@ -111,8 +111,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Classify Decision Details items and matrix rows (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Pending | — | — | |
-| 2 | Reference-ize class B items, verify, and report sizes (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Pending | — | — | |
+| 1 | Classify Decision Details items and matrix rows (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Completed | — | 20261225-141320 |  |
+| 2 | Reference-ize class B items, verify, and report sizes (`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`) | Completed | — | 20261225-141320 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-141028_1_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +142,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (classify) and Acceptance Criteria | `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_check_adr_preservation.py` |Explicit in issue |
 | REQ-002 | Issue Implementation Intent and Constraints; ADR-008 Decision Details (checked in Step 3) | `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_check_adr_preservation.py` |Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes (size report) and Acceptance Criteria | `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_check_adr_preservation.py` |Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-141028 -->
