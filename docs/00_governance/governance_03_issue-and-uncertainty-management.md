@@ -397,6 +397,42 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 5, INV-04, and the Implementation Notes sentence
 
+#### AAL-059
+
+- **ID:** AAL-059
+- **ADR:** ADR-021
+- **Decision:** INV-07 states that injected memory and the other ephemeral system rows of a turn are never persisted to the stored messages and are not restored by a session load.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** INV-07
+
+#### AAL-060
+
+- **ID:** AAL-060
+- **ADR:** ADR-021
+- **Decision:** INV-08 states that a session restore changes no stored row and writes nothing to the database, that a row synthesized to pair an interrupted tool call exists only in memory, and that the same stored rows always rebuild the same history.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** INV-08
+
+#### AAL-061
+
+- **ID:** AAL-061
+- **ADR:** ADR-021
+- **Decision:** INV-09 states that injected memory, repository content, and the conversation summary are treated as data and never as instruction, and are sent framed so that they can be told apart from system instructions.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** INV-09
+
+#### AAL-062
+
+- **ID:** AAL-062
+- **ADR:** ADR-008
+- **Decision:** Decision Detail 23 states that deleting or purging a session or its messages does not delete Episodic Memory, and that the Episodic provenance session_id is source metadata with no foreign key to sessions.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 23
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:

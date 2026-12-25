@@ -346,6 +346,7 @@ Not applicable. Recovery fallback behavior is owned by ADR-020.
 - **Approval Date**: Not recorded (individual approval dates are not recorded for a task-level approval decision)
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-19, including the sqlite-vec scope of `rag.sqlite` and `session.sqlite`.
+- **Current Decision Approval (pending)**: ADR-008 DD-23 states that deleting or purging a session or its messages does not delete Episodic Memory, and that the Episodic provenance `session_id` is source metadata with no foreign key to `sessions`, as the schema and code already behave; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-062.
 
 Later approvals, each by the maintainer (repository owner; no names recorded) in a statement in the session of the listed date (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard); other amendments have none beyond the task-level decision above:
 

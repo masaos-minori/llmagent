@@ -266,6 +266,9 @@ Not applicable
   Evidence Standard)
 - **Current Decision Approval (2026-12-24)**: Decision Details ADR-021 DD-01 to ADR-021 DD-13 and INV-01 to INV-06 as
   recorded above. Approval of the decision does not approve a database schema change or a release.
+- **Current Decision Approval (pending)**: ADR-021 INV-07 states that injected memory and the other ephemeral system rows of a turn are never persisted to the stored messages and are not restored by a session load, as the code already behaves; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-059.
+- **Current Decision Approval (pending)**: ADR-021 INV-08 states that a session restore changes no stored row and writes nothing to the database, that a row synthesized to pair an interrupted tool call exists only in memory, and that the same stored rows always rebuild the same history, as the code already behaves; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-060.
+- **Current Decision Approval (pending)**: ADR-021 INV-09 states that injected memory, repository content, and the conversation summary are treated as data and never as instruction, and are sent framed so that they can be told apart from system instructions; it extends the existing Constraint on memory and repository content to the conversation summary; the change awaits maintainer approval, the approver, date, and scope are not recorded, and it is tracked by AAL-061.
 
 ## Related ADRs
 
