@@ -10,9 +10,16 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp_servers.mdq.db_grep import find_grep_match, grep_docs
+from mcp_servers.mdq.mdq_models import ParseMarkdownRequest
+from mcp_servers.mdq.parser import parse_markdown
+
+if TYPE_CHECKING:
+    from mcp_servers.mdq.mdq_service import MdqService
 
 pytestmark = pytest.mark.characterization
 
@@ -406,3 +413,106 @@ class TestGrepDocs:
         )
         assert metadata["pattern_preview"] == long_pattern[:80]
         assert len(metadata["pattern_preview"]) == 80
+
+
+_SOURCE = """preamble one
+preamble two
+
+## A
+
+alpha text
+
+```
+fenced
+```
+
+after fence
+
+## B
+
+
+beta text
+"""
+
+
+async def _index(connection: sqlite3.Connection, path: Path, max_chars: int) -> list:
+    """Parse `path` and store its sections as the indexer does."""
+    sections, _, _ = await parse_markdown(
+        cast("MdqService", None), ParseMarkdownRequest(path=str(path))
+    )
+    for n, section in enumerate(sections):
+        _insert_chunk(
+            connection,
+            f"c{n}",
+            str(path),
+            section["heading_path"],
+            section["heading"],
+            section["content"][:max_chars],
+            section["start_line"],
+        )
+    return sections
+
+
+def _reported_line(connection: sqlite3.Connection, path: Path, pattern: str) -> int:
+    text, _ = grep_docs(connection, re.compile(pattern), [str(path)], 10, 200, 0, 0)
+    return int(re.findall(r"^Line: (\d+)$", text, re.MULTILINE)[0])
+
+
+class TestSourceLineNumbers:
+    """Parser-to-grep: the reported line is the source line of the match."""
+
+    @pytest.mark.parametrize(
+        ("pattern", "expected"),
+        [
+            ("preamble one", 1),
+            ("preamble two", 2),
+            ("alpha text", 6),
+            ("after fence", 12),
+            ("beta text", 17),
+        ],
+    )
+    async def test_reports_the_source_line(
+        self,
+        conn: sqlite3.Connection,
+        tmp_path: Path,
+        pattern: str,
+        expected: int,
+    ) -> None:
+        path = tmp_path / "doc.md"
+        path.write_text(_SOURCE, encoding="utf-8")
+        await _index(conn, path, 1000)
+        assert _reported_line(conn, path, pattern) == expected
+
+    async def test_end_line_is_the_last_line_of_the_section(
+        self, conn: sqlite3.Connection, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "doc.md"
+        path.write_text(_SOURCE, encoding="utf-8")
+        sections = await _index(conn, path, 1000)
+        assert [s["end_line"] for s in sections] == [3, 13, 17]
+
+    async def test_a_truncated_chunk_is_still_located(
+        self, conn: sqlite3.Connection, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "doc.md"
+        path.write_text(_SOURCE, encoding="utf-8")
+        await _index(conn, path, len("alpha text\n\n\nafter"))
+        assert _reported_line(conn, path, "after") == 12
+
+    async def test_a_section_moved_after_indexing_reports_its_current_line(
+        self, conn: sqlite3.Connection, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "doc.md"
+        path.write_text(_SOURCE, encoding="utf-8")
+        await _index(conn, path, 1000)
+        path.write_text("## New\n\nnew\n\n" + _SOURCE, encoding="utf-8")
+        assert _reported_line(conn, path, "beta text") == 21
+
+    async def test_a_missing_source_falls_back_to_the_stored_position(
+        self, conn: sqlite3.Connection, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "doc.md"
+        path.write_text(_SOURCE, encoding="utf-8")
+        await _index(conn, path, 1000)
+        path.unlink()
+        assert _reported_line(conn, path, "alpha text") == 5

@@ -600,6 +600,7 @@ class MdqService:
                 max_chars,
                 ctx_before,
                 ctx_after,
+                max_file_bytes=self.max_file_bytes,
             )
             return text, self._with_consistency(metadata)
         finally:

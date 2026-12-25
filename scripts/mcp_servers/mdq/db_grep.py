@@ -3,12 +3,14 @@
 
 Grep operations for MdqService.
 
-Dependency direction: db_grep → models
+Dependency direction: db_grep → models, parser
 Import from here:  from mcp_servers.mdq.db_grep import find_grep_match, grep_docs
 
-Reported line semantics (REQ-006, UNK-03): `line_number` is the source-file line of
-the first stored content line, computed as `start_line + 1 + k` where k is the match's
-line index within the stored content; the synthetic heading line stands at `start_line`.
+Reported line semantics: `line_number` is the source-file line where the match starts.
+The stored content drops fence blocks and leading blank lines, so the source file is
+parsed again and the chunk's section located by heading and content; no line map is
+persisted. When the file cannot be read or the section's text has changed, the line is
+the estimate `start_line + k`, with k the line index in the heading plus stored content.
 Regex semantics are stated, not changed: `re.compile` is called with no flags, so `.`
 does not cross lines, `^` and `$` anchor only at the ends of the chunk text, and every
 match is reported at the line where it starts.
@@ -18,9 +20,53 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections.abc import Callable
+from pathlib import Path
 
-from mcp_servers.mdq.mdq_models import GrepDocMatch
+from mcp_servers.mdq.mdq_models import GrepDocMatch, ParsedSection
 from mcp_servers.mdq.mdq_models_audit import GrepDocsMetadata
+from mcp_servers.mdq.parser import parse_sections
+
+LineLocator = Callable[[sqlite3.Row], list[int] | None]
+
+
+def _source_line_locator(max_file_bytes: int | None) -> LineLocator:
+    """Return a lookup of a row's source line numbers, parsing each file once.
+
+    The caller has already authorized every `source_path` it passes. The result is the
+    section's heading line followed by the line of each stored content line, or None.
+    """
+    parsed: dict[str, list[ParsedSection]] = {}
+
+    def sections_of(source_path: str) -> list[ParsedSection]:
+        if source_path not in parsed:
+            parsed[source_path] = []
+            path = Path(source_path)
+            try:
+                if max_file_bytes is None or path.stat().st_size <= max_file_bytes:
+                    text = path.read_text(encoding="utf-8")
+                    parsed[source_path] = parse_sections(text)[0]
+            except OSError, UnicodeDecodeError:
+                pass  # the estimate is reported instead
+        return parsed[source_path]
+
+    def locate(row: sqlite3.Row) -> list[int] | None:
+        candidates = [
+            section
+            for section in sections_of(row["source_path"])
+            if section["heading"] == row["heading"]
+            and section["heading_path"] == row["heading_path"]
+            # A stored chunk may be a truncated prefix of its section.
+            and section["content"].startswith(row["content"])
+        ]
+        if not candidates:
+            return None
+        nearest = min(
+            candidates, key=lambda s: abs(s["start_line"] - row["start_line"])
+        )
+        return [nearest["start_line"], *nearest["content_line_numbers"]]
+
+    return locate
 
 
 def find_grep_match(
@@ -29,13 +75,14 @@ def find_grep_match(
     max_chars: int,
     ctx_before: int,
     ctx_after: int,
+    locate: LineLocator | None = None,
 ) -> list[GrepDocMatch]:
     """Produce every pattern hit in one chunk row, with context and reported line.
 
     A chunk contributes all of its hits (REQ-006); the collector's cap is applied on
-    the collected list. `line_number` is `start_line + 1 + k` (UNK-03): k is the
-    match's line index within the stored content, so a match on the synthetic heading
-    line reports the row's `start_line`. `max_chars` bounds the context-inclusive text
+    the collected list. `locate` supplies the source line numbers (see the module
+    docstring); a match on the synthetic heading line reports the heading line.
+    `max_chars` bounds the context-inclusive text
     — the match text plus the returned context lines, counted as their joined length —
     so context is what shrinks when the limit is tight: the match text is exact within
     `max_chars` itself, and each returned line is a whole line, taken nearest the match
@@ -44,7 +91,10 @@ def find_grep_match(
     full_text = f"{row['heading']}\n{row['content']}"
     lines = full_text.split("\n")
     matches: list[GrepDocMatch] = []
+    numbers: list[int] | None = None
     for re_match in compiled.finditer(full_text):
+        if locate is not None and numbers is None:
+            numbers = locate(row) or []
         match_start = re_match.start()
         match_line = 0
         line_offset = 0
@@ -82,7 +132,9 @@ def find_grep_match(
                 source_path=row["source_path"],
                 heading_path=row["heading_path"],
                 match_text=match_text,
-                line_number=row["start_line"] + match_line,
+                line_number=numbers[match_line]
+                if numbers and match_line < len(numbers)
+                else row["start_line"] + match_line,
                 context_before_lines=context_before,
                 context_after_lines=context_after,
             )
@@ -122,6 +174,7 @@ def _collect_grep_matches(
     ctx_before: int,
     ctx_after: int,
     max_matches: int,
+    locate: LineLocator,
 ) -> tuple[list[GrepDocMatch], bool]:
     """Scan `rows` for matches, stopping once `max_matches` is reached.
 
@@ -130,7 +183,9 @@ def _collect_grep_matches(
     """
     matches: list[GrepDocMatch] = []
     for row in rows:
-        matches.extend(find_grep_match(row, compiled, max_chars, ctx_before, ctx_after))
+        matches.extend(
+            find_grep_match(row, compiled, max_chars, ctx_before, ctx_after, locate)
+        )
         if len(matches) >= max_matches:
             matches = matches[:max_matches]
             break
@@ -188,12 +243,19 @@ def grep_docs(
     max_chars: int,
     ctx_before: int,
     ctx_after: int,
+    max_file_bytes: int | None = None,
 ) -> tuple[str, GrepDocsMetadata]:
-    """Execute a grep search across chunks."""
+    """Execute a grep search across chunks of the authorized `req_paths`."""
     where_clause, params = _build_path_where_clause(req_paths)
     rows = _fetch_chunk_rows(conn, where_clause, params)
     matches, truncated = _collect_grep_matches(
-        rows, compiled, max_chars, ctx_before, ctx_after, max_matches
+        rows,
+        compiled,
+        max_chars,
+        ctx_before,
+        ctx_after,
+        max_matches,
+        _source_line_locator(max_file_bytes),
     )
 
     if not matches:

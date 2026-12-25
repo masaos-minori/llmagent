@@ -55,6 +55,7 @@ class ParsedSection(TypedDict):
     end_line: int
     ordinal: int
     parent_heading: str | None
+    content_line_numbers: list[int]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -440,8 +441,8 @@ class OutlineHeading(BaseModel):
 class GrepDocMatch(BaseModel):
     """A single grep match result with source location, matched text, and context.
 
-    `line_number` is the source-file line of the first stored content line, computed as
-    `start_line + 1 + k` (UNK-03, decided 20261127), not a chunk-relative offset.
+    `line_number` is the source-file line where the match starts, not a chunk-relative
+    offset; see `db_grep` for the estimate used when the source cannot be located.
     """
 
     chunk_id: str

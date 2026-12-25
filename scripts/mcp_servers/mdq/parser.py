@@ -80,6 +80,27 @@ async def parse_markdown(
         raise FileNotFoundError(f"Markdown file not found: {req.path}")
 
     content = path.read_text(encoding="utf-8")
+    sections, frontmatter_tags, frontmatter_warning_codes = parse_sections(content)
+    if frontmatter_warning_codes:
+        logger.warning(
+            "Invalid frontmatter in Markdown file: %s (%s)",
+            req.path,
+            ", ".join(frontmatter_warning_codes),
+        )
+    frontmatter_warning: dict[str, Any] = {
+        "warning_codes": frontmatter_warning_codes,
+        "warning_count": len(frontmatter_warning_codes),
+        "char_count": len(content),
+    }
+    return sections, frontmatter_tags, frontmatter_warning
+
+
+def parse_sections(content: str) -> tuple[list[ParsedSection], list[str], list[str]]:
+    """Split Markdown text into `(sections, tags, frontmatter_warning_codes)`.
+
+    Each section also carries `content_line_numbers`, the source line of every line of
+    its `content`; `end_line` is the last source line before the next heading.
+    """
     lines = content.splitlines()
 
     sections: list[ParsedSection] = []
@@ -119,12 +140,6 @@ async def parse_markdown(
             frontmatter_result = _try_parse_frontmatter(lines, i)
             if frontmatter_result is not None:
                 frontmatter_tags, i, frontmatter_warning_codes = frontmatter_result
-                if frontmatter_warning_codes:
-                    logger.warning(
-                        "Invalid frontmatter in Markdown file: %s (%s)",
-                        req.path,
-                        ", ".join(frontmatter_warning_codes),
-                    )
                 continue
 
         # Check for ATX heading inside fenced code blocks are already skipped above
@@ -146,16 +161,18 @@ async def parse_markdown(
                     "heading_level": 0,
                     "heading_path": "",
                     "content_lines": [],
+                    "line_numbers": [],
                     "start_line": i + 1,
                     "parent_heading": None,
                 }
             current_section["content_lines"].append(line)
+            current_section["line_numbers"].append(i + 1)
             i += 1
             continue
 
         # Save previous section before starting a new one.
         if current_section is not None and current_section["content_lines"]:
-            _save_section_if_has_content(current_section, sections)
+            _save_section_if_has_content(current_section, sections, i)
 
         # Update heading stack (pop ancestors of this level)
         while heading_stack and heading_stack[-1][0] >= heading_level_val:
@@ -175,6 +192,7 @@ async def parse_markdown(
             "heading_level": heading_level_val,
             "heading_path": heading_path,
             "content_lines": [],
+            "line_numbers": [],
             "start_line": i + 1,
             "parent_heading": parent_heading,
             "ordinal": ordinal_counter[ordinal_key],
@@ -187,14 +205,9 @@ async def parse_markdown(
 
     # Save the last section
     if current_section is not None and current_section["content_lines"]:
-        _save_section_if_has_content(current_section, sections)
+        _save_section_if_has_content(current_section, sections, len(lines))
 
-    frontmatter_warning: dict[str, Any] = {
-        "warning_codes": frontmatter_warning_codes,
-        "warning_count": len(frontmatter_warning_codes),
-        "char_count": len(content),
-    }
-    return sections, frontmatter_tags, frontmatter_warning
+    return sections, frontmatter_tags, frontmatter_warning_codes
 
 
 def _try_parse_frontmatter(
@@ -243,33 +256,37 @@ def _try_parse_frontmatter(
     return tags, j + 1, warning_codes
 
 
-def _finalize_section(section: dict) -> ParsedSection:
+def _finalize_section(section: dict, end_line: int) -> ParsedSection:
     """Convert a raw section dict to a finalized ParsedSection."""
-    content = "\n".join(section["content_lines"]).strip()
+    raw = "\n".join(section["content_lines"])
+    content = raw.strip()
+    # Lines removed by the leading strip shift the first stored line down.
+    skipped = raw[: len(raw) - len(raw.lstrip())].count("\n")
+    count = content.count("\n") + 1 if content else 0
     return {
         "heading": section["heading"],
         "heading_level": section["heading_level"],
         "heading_path": section["heading_path"],
         "content": content,
         "start_line": section["start_line"],
-        "end_line": section["start_line"] + len(section["content_lines"]),
+        "end_line": end_line,
         "ordinal": section.get("ordinal", 0),
         "parent_heading": section["parent_heading"],
+        "content_line_numbers": section["line_numbers"][skipped : skipped + count],
     }
 
 
-def _save_section_if_has_content(section: dict, sections: list[ParsedSection]) -> None:
+def _save_section_if_has_content(
+    section: dict, sections: list[ParsedSection], end_line: int
+) -> None:
     """Append a finalized section if it has non-empty content.
 
     For <root> sections, verifies the finalized content is non-empty because
     a lone blank line yields a non-empty content_lines list but empty content.
     """
-    if section["heading"] == "<root>":
-        finalized = _finalize_section(section)
-        if finalized["content"]:
-            sections.append(finalized)
-    else:
-        sections.append(_finalize_section(section))
+    finalized = _finalize_section(section, end_line)
+    if section["heading"] != "<root>" or finalized["content"]:
+        sections.append(finalized)
 
 
 def _parse_atx_heading(line: str) -> tuple[int, str] | None:

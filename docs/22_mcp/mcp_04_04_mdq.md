@@ -102,7 +102,9 @@ The read paths report their consistency state as structured metadata, and the di
 
 `grep_docs` searches the stored section chunks and reports each match with its location and its context:
 
-- The reported line number is defined against the stored chunk: the synthesized heading line stands at the section's stored start line, and the first stored content line at the next line, so a match on content line k is reported as `start_line + 1 + k`. This is the source-file line whenever the stored content begins at the section's first content line; leading blank lines removed at index time are not reconstructed, so the definition — not a claim about the original file — is what the number carries.
+- The reported line number is the source-file line where the match starts. The stored content drops fenced blocks and leading blank lines, so `grep_docs` parses each matching source file again (only after authorization, and only up to `max_file_bytes`) and locates the chunk's section by heading and content. No line map is persisted. A match on the synthesized heading line reports the heading line.
+- When the file cannot be read, exceeds `max_file_bytes`, or the section's text changed after indexing, the line is an estimate: the section's stored start line plus the match's line index within the heading plus stored content.
+- A section's `end_line` is the last source line before the next heading. A file indexed before this definition keeps its old value until it is indexed again.
 - Regex semantics are the plain defaults: no matching flags are added, `.` does not cross a line, and `^` / `$` anchor at the ends of the chunk text rather than at line boundaries.
 - Each chunk contributes every pattern hit up to the match cap, so one chunk can fill the cap and a truncated response is reported as truncated.
 - The requested context is returned with the match. An explicit zero context means no context lines; only an absent value selects the configured default.
