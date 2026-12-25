@@ -284,6 +284,40 @@ class TestOperatorResolution:
         finally:
             reopened.close()
 
+    def test_resolution_reads_generation_from_store_meta(self, tmp_path):
+        """The previous generation comes from the identity row, not the marker."""
+        path, store = _make_healthy(tmp_path)
+        store._stamp_generation(7)
+        store.close()
+        _marker(path).unlink()
+        mcp_dedup.resolve_store(path)
+        assert list(tmp_path.glob("dedup.sqlite.corrupt-*"))
+        assert int(_store_meta(path)["generation"]) == 8
+
+    def test_resolution_moves_wal_and_shm_sidecars(self, tmp_path):
+        """Hot -wal/-shm sidecars follow the archive, not the new store."""
+        path, store = _make_healthy(tmp_path)
+        store.close()
+        _marker(path).unlink()
+        writer = sqlite3.connect(path)
+        try:
+            writer.execute("PRAGMA journal_mode = WAL")
+            writer.execute(
+                "INSERT INTO call_attempt_history (key, attempt_number, owner_id,"
+                " outcome, detail, recorded_epoch) VALUES ('k', 1, 'o', 'x', 'd', 1.0)"
+            )
+            writer.commit()
+            assert Path(path + "-wal").exists()
+            assert Path(path + "-shm").exists()
+            mcp_dedup.resolve_store(path)
+            archives = list(tmp_path.glob("dedup.sqlite.corrupt-*"))
+            archive = [a for a in archives if not a.name.endswith(("-wal", "-shm"))]
+            assert len(archive) == 1
+            assert Path(str(archive[0]) + "-wal").exists()
+            assert Path(str(archive[0]) + "-shm").exists()
+        finally:
+            writer.close()
+
     def test_resolution_refused_for_healthy_store(self, tmp_path):
         path, store = _make_healthy(tmp_path)
         store.close()

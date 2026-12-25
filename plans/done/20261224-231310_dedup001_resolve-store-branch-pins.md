@@ -33,6 +33,8 @@ lost-store fixture leaves hot `-wal`/`-shm` files that the move carries along wi
 them. The same coverage run lists `460-464` (the no-store early return) as a third never-executed
 branch, out of scope for this issue.
 
+Verification update (20261225): at HEAD `f35b38f89` the two pins did not exist; both were added and mutation-checked (identity read replaced by `rec = None` fails the generation pin; empty sidecar loop fails the sidecar pin). The branch lines moved to about 482-485 after other edits; coverage of the target branches is complete, and the remaining missing `471-475` is the unrelated first_initialization branch. `tests/shared`: 2097 passed.
+
 ## Problem
 Two branches inside the pinned function are never pinned by a test: the identity-row read is never
 executed anywhere in `tests/shared`, and the sidecar move executes only as an unasserted side effect
@@ -180,12 +182,12 @@ already state.
    - [x] No preparation needed: helpers `_make_healthy`, `_marker`, `_store_meta` already exist and the
      fixture shape was probe-verified (REQ-003; `tests/shared/test_mcp_dedup_identity.py`)
 2. **Phase 2: Core Logic Implementation**
-   - [ ] Add `test_resolution_reads_generation_from_store_meta` to `TestOperatorResolution` per the
+   - [x] Add `test_resolution_reads_generation_from_store_meta` to `TestOperatorResolution` per the
      Direct route details and run the `AC-2` mutation (REQ-001; `tests/shared/test_mcp_dedup_identity.py`)
-   - [ ] Add `test_resolution_moves_wal_and_shm_sidecars` per the Direct route details and run the
+   - [x] Add `test_resolution_moves_wal_and_shm_sidecars` per the Direct route details and run the
      `AC-3` mutation (REQ-002; `tests/shared/test_mcp_dedup_identity.py`)
 3. **Phase 3: Deployment & Verification**
-   - [ ] Run `uv run pytest tests/shared -q`, the coverage check in `AC-4`, and the standard validation
+   - [x] Run `uv run pytest tests/shared -q`, the coverage check in `AC-4`, and the standard validation
        gates (`run_validation_gates.py`); no deploy.sh or script changes exist to validate (REQ-001 to
        REQ-003; `tests/shared/test_mcp_dedup_identity.py`)
 
@@ -216,7 +218,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Add the identity-row and sidecar pins to `TestOperatorResolution` and run the mutations | Completed | 2026-12-25 | 2026-12-25 | two pins added; mutations fail as required |
+| 2 | Run `tests/shared`, coverage, and gates | Completed | 2026-12-25 | 2026-12-25 | tests/shared 2097 passed; target branches covered |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
