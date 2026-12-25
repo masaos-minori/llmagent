@@ -30,7 +30,6 @@ from mcp_servers.git.format_output import (
     format_add,
     format_checkout,
     format_commit,
-    format_pull,
 )
 from mcp_servers.git.git_models import (
     GitAddRequest,
@@ -40,6 +39,9 @@ from mcp_servers.git.git_models import (
     GitPullRequest,
 )
 from mcp_servers.git.git_service import GitService, WriteOutcomeError
+from mcp_servers.git.remote_write import (
+    format_pull,
+)
 from mcp_servers.git.repository_state import RepositoryState
 from mcp_servers.git.write_protection_pipeline import (
     PipelineResult,
@@ -527,8 +529,8 @@ class TestHandleReleaseOnEveryPath:
         # through the authorized branch of the gate.
         with (
             spy,
-            patch("mcp_servers.git.format_output.subprocess.Popen", return_value=proc),
-            patch("mcp_servers.git.format_output.os.killpg") as killpg,
+            patch("mcp_servers.git.remote_write.subprocess.Popen", return_value=proc),
+            patch("mcp_servers.git.remote_write.os.killpg") as killpg,
         ):
             with pytest.raises(WriteOutcomeError) as exc_info:
                 await svc.git_pull(
@@ -593,7 +595,7 @@ class TestRemoteAuthorizationComposedWithRealRepositories:
         proc.returncode = 0
         proc.wait.return_value = 0
         with patch(
-            "mcp_servers.git.format_output.subprocess.Popen", return_value=proc
+            "mcp_servers.git.remote_write.subprocess.Popen", return_value=proc
         ) as popen:
             # The authorized pull leg: the gate admits the exact allowlist entry and
             # Stage 7 passes on the fresh post snapshot's local facts.

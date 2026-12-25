@@ -3,7 +3,7 @@
 
 Stage 7 verdict shape, the evidence helpers that build it, and the bounded remote
 query they run. Leaf module, split out of `repository_state.py` for the size gate
-(REQ-004). Its consumers, `repository_state.py`, `format_output.py`, and
+(REQ-004). Its consumers, `repository_state.py`, `remote_write.py`, and
 `write_protection_pipeline.py`, import from here, and this module imports none of
 them at runtime: `RepositoryState` is read only under `if TYPE_CHECKING:`, so every
 import inside `mcp_servers.git` points one way (REQ-003). The query runs against the
@@ -226,7 +226,7 @@ def _reconcile_push(
     # The remote URL is repository configuration, read live the way the git_commit branch reads
     # the configured author; the name is the one the caller was authorized for, so the query
     # cannot widen the authorized set. The canonical identity comparison lives in
-    # `format_output.py`, above this module in the import layer, so the component reads the
+    # `remote_write.py`, above this module in the import layer, so the component reads the
     # configured name rather than re-checking the form.
     url = _resolve_remote_url(post_state.repo, remote_name)
     if url is None:

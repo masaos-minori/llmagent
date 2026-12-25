@@ -34,11 +34,8 @@ from mcp_servers.git.format_output import (
     format_commit,
     format_diff,
     format_log,
-    format_pull,
-    format_push,
     format_show,
     format_status,
-    remote_identity,
 )
 from mcp_servers.git.git_models import (
     GitAddRequest,
@@ -50,6 +47,11 @@ from mcp_servers.git.git_models import (
     GitPullRequest,
     GitPushRequest,
     GitShowRequest,
+)
+from mcp_servers.git.remote_write import (
+    format_pull,
+    format_push,
+    remote_identity,
 )
 from mcp_servers.git.repository_state import RepositoryState
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN

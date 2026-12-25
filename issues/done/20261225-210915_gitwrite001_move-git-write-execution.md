@@ -27,7 +27,9 @@ Create one module for network writes (pull, push, their helpers and `remote_iden
 - `docs/22_mcp/mcp_05_01_access-control-and-allowlists.md`
 
 ## Required Changes
+- First add tests pinning that authorization refuses before any subprocess starts, with its check order; the existing `mock_repo.git.push.assert_not_called()` assertions are vacuous because the write uses `subprocess.Popen`.
 - Add the new module and move the listed functions unchanged.
+- Update the `write_reconciliation.py` docstring and comment that name `format_output.py` as the caller of the moved functions.
 - Update imports and patch targets in tests.
 - Ensure every test that scans or patches `format_output` for security properties also covers the new module.
 - Update ADR-012 and the MCP git docs where they name `format_output.py` for moved functions.
@@ -53,7 +55,7 @@ Merging the duplicated reconcile blocks or changing `format_checkout`.
 Implement after `gitdead001`; overlaps test files with `issues/20261225-203646_tmmcp003_clear-mypy-errors-in.md`.
 
 ## Unresolved Questions
-New module name.
+Resolved: the new module is `remote_write.py`.
 
 ## AI Implementation Instruction
 Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Pure move; review the diff with `git diff --color-moved`.

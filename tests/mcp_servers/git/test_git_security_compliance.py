@@ -787,7 +787,7 @@ class TestEmittedAuditLogContent:
         The landed write is read through the condition fields, because this module's autouse fixture
         disables the side-effecting classification, so no outcome is attributed to the call.
         """
-        from mcp_servers.git import format_output, git_server
+        from mcp_servers.git import git_server, remote_write
 
         repo_segment = "audit-repo"
         branch_argument = "audit-arg-branch"
@@ -813,7 +813,7 @@ class TestEmittedAuditLogContent:
             )
 
             monkeypatch.setattr(
-                format_output,
+                remote_write,
                 "_run_git_write",
                 lambda state, tool, argv, timeout, cfg: "Already up to date.\n",
             )
@@ -2916,10 +2916,10 @@ class TestRemoteAuthorizationViaHTTP:
         # the authorization decision, not a fetch over the network.
         remote_identity = f"ssh://localhost{remote_dir}"
         repo.create_remote("origin", remote_identity)
-        from mcp_servers.git import format_output, git_server
+        from mcp_servers.git import git_server, remote_write
 
         monkeypatch.setattr(
-            format_output,
+            remote_write,
             "_run_git_write",
             lambda state, tool, argv, timeout: "(no-op, no connection)",
         )
@@ -2989,7 +2989,7 @@ class TestRemoteAuthorizationViaHTTP:
     ) -> None:
         """REQ-006: the reconciliation query reads the authorized remote, not the second
         remote that is configured in the repository but outside the authorized set."""
-        from mcp_servers.git import format_output, git_server, write_reconciliation
+        from mcp_servers.git import git_server, remote_write, write_reconciliation
 
         authorized, unauthorized, facts, _ = self._two_real_remotes(repo_dir, tmp_path)
         repo = git.Repo(str(repo_dir))
@@ -3000,7 +3000,7 @@ class TestRemoteAuthorizationViaHTTP:
         # connection, so it is neutralized; the query stays real-fact-backed and answers only
         # a remote it knows, so it cannot widen the authorized set.
         monkeypatch.setattr(
-            format_output,
+            remote_write,
             "_run_git_write",
             lambda state, tool, argv, timeout, cfg: "(no-op, no connection)",
             raising=False,
@@ -3043,7 +3043,7 @@ class TestRemoteAuthorizationViaHTTP:
     ) -> None:
         """AC-6: the unauthorized remote reports the SHA the push expected, so a verdict
         that read it would pass; the authorized remote's answer is the evidence instead."""
-        from mcp_servers.git import format_output, git_server, write_reconciliation
+        from mcp_servers.git import git_server, remote_write, write_reconciliation
 
         authorized, unauthorized, facts, expected = self._two_real_remotes(
             repo_dir, tmp_path
@@ -3055,7 +3055,7 @@ class TestRemoteAuthorizationViaHTTP:
         repo.create_remote("origin", authorized)
         repo.create_remote("evil", unauthorized)
         monkeypatch.setattr(
-            format_output,
+            remote_write,
             "_run_git_write",
             lambda state, tool, argv, timeout, cfg: "(no-op, no connection)",
             raising=False,

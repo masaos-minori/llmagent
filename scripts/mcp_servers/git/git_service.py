@@ -57,11 +57,10 @@ from .format_output import (
     format_commit,
     format_diff,
     format_log,
-    format_pull,
-    format_push,
     format_show,
     format_status,
 )
+from .remote_write import format_pull, format_push
 
 # All git tool handlers catch this union; git.exc.GitError is the base for all
 # GitPython exceptions; OSError covers filesystem errors; ValueError covers

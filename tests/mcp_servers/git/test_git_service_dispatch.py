@@ -1421,7 +1421,7 @@ class TestGitPullPushBranchRequired:
         service-level config object, so this shape is already isolated per test (REQ-004,
         AC-4) and is kept rather than converted.
         """
-        from mcp_servers.git.format_output import format_pull
+        from mcp_servers.git.remote_write import format_pull
 
         mock_cfg = MagicMock()
         mock_cfg.allowed_remote_urls = ["https://example.com/repo.git"]
@@ -1463,7 +1463,7 @@ class TestGitPullPushBranchRequired:
         service-level config object, so this shape is already isolated per test (REQ-004,
         AC-4) and is kept rather than converted.
         """
-        from mcp_servers.git.format_output import format_push
+        from mcp_servers.git.remote_write import format_push
 
         mock_cfg = MagicMock()
         mock_cfg.allowed_remote_urls = ["https://example.com/repo.git"]
