@@ -95,19 +95,13 @@ class Orchestrator:
 
         # ── Component initialization (new constructor signatures) ────────────
         self._bg_task_monitor = BgTaskMonitor(
-            ctx,
             tasks=ctx.turn.background_tasks,
-            on_discard=self._on_discard,
             on_error=self._on_error,
         )
         self._audit_emitter = AuditEventEmitter(
             ctx,
-            diagnostic_store=self._diagnostic_store,
-            tracer=tracer,
             on_turn_start=on_turn_start,
             on_turn_end=on_turn_end,
-            on_error=on_error,
-            on_first_turn=on_first_turn,
         )
         self._conversation_manager = ConversationStateManager(
             ctx,

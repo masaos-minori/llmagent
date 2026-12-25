@@ -13,7 +13,7 @@ import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from shared.logger import Logger
 
@@ -23,9 +23,6 @@ logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
 # Threshold for background task consecutive failures
 BG_FAILURE_THRESHOLD: int = 10
-
-if TYPE_CHECKING:
-    from agent.context import AgentContext
 
 _instance_ids = itertools.count(1)
 
@@ -90,8 +87,8 @@ class BgTaskMonitor:
     """Monitors background task failures and enforces threshold-based policies.
 
     Responsibilities:
-      - Track consecutive failures per task type (tasks registered with an identity)
-        or per task name (tasks without one)
+      - Track consecutive failures per task type (tasks created under
+        ``bind_task_identity``) or per task name (tasks without one)
       - Notify user at threshold breach (first hit + every 5 thereafter)
 
     Note: `on_task_done` clears the failure streak automatically on clean completion.
@@ -100,44 +97,14 @@ class BgTaskMonitor:
 
     def __init__(
         self,
-        ctx: AgentContext,
         *,
         tasks: set[asyncio.Task[Any]],
-        on_discard: Callable[[asyncio.Task[Any]], None],
         on_error: Callable[[Exception], None] | None = None,
     ) -> None:
         """Initialize the background task monitor."""
-        self._ctx = ctx
         self._tasks = tasks
-        self._on_discard = on_discard
         self._on_error = on_error
         self._consecutive_failures: dict[str, int] = {}
-        self._identities: dict[asyncio.Task[Any], TaskIdentity] = {}
-
-    def register(
-        self,
-        task: asyncio.Task[Any],
-        task_type: str,
-        session_id: int | None,
-        generation: int,
-        instance_id: str | None = None,
-    ) -> TaskIdentity:
-        """Register ``task`` with its type, instance id, session id and generation."""
-        identity = TaskIdentity(
-            task_type,
-            instance_id or f"{task_type}-{next(_instance_ids)}",
-            session_id,
-            generation,
-        )
-        self._identities[task] = identity
-        return identity
-
-    def _identity_of(self, task: asyncio.Task[Any]) -> TaskIdentity | None:
-        """Return the explicit registration, else the identity bound at creation."""
-        registered = self._identities.pop(task, None)
-        if registered is not None:
-            return registered
-        return task.get_context().get(_TASK_IDENTITY)
 
     def on_task_done(self, task: asyncio.Task[Any]) -> None:
         """Handle a completed background task across all terminal states.
@@ -149,7 +116,7 @@ class BgTaskMonitor:
         called on a cancelled task (``CancelledError`` derives from ``BaseException``
         and would raise).
         """
-        identity = self._identity_of(task)
+        identity = task.get_context().get(_TASK_IDENTITY)
         task_name = task.get_name() if identity is None else identity.task_type
         count = self._consecutive_failures.get(task_name, 0)
 

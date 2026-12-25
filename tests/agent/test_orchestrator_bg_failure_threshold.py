@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from agent.bg_task_monitor import (
@@ -17,35 +16,6 @@ from agent.bg_task_monitor import (
     new_task_identity,
 )
 from agent.services.models import SessionTarget
-
-
-def _make_ctx() -> MagicMock:
-    ctx = MagicMock()
-    ctx.cfg.tool.max_tool_turns = 3
-    ctx.cfg.llm.context_protected_tokens = 0
-    ctx.cfg.llm.context_token_limit = 0
-    ctx.cfg.llm.budget_warn_ratio = 0.8
-    ctx.cfg.tool.tool_definitions = []
-    ctx.cfg.tool.tool_dedup_max_repeats = 3
-    ctx.cfg.tool.tool_error_retry_max = 0
-    ctx.cfg.tool.tool_cycle_detect_window = 0
-    ctx.cfg.tool.tool_error_max_consecutive = 3
-    ctx.conv.llm_url = "http://llm-test"
-    ctx.conv.history = []
-    ctx.stats.stat_turns = 1
-    ctx.stats.stat_input_tokens = None
-    ctx.stats.stat_output_tokens = None
-    ctx.stats.stat_tool_errors = 0
-    ctx.stats.stat_tool_calls = 0
-    ctx.turn.current_turn_id = None
-    ctx.session.session_id = "test-session"
-    ctx.workflow.workflow_id = None
-    ctx.services_required.hist_mgr = AsyncMock()
-    ctx.services_required.llm = MagicMock()
-    ctx.services_required.audit_client = None
-    ctx.services_required.memory = None
-    ctx.services_required.tools = None
-    return ctx
 
 
 async def _raising_task(message: str) -> None:
@@ -99,9 +69,8 @@ async def _make_cancelled(name: str) -> asyncio.Task[object]:
 class TestConsecutiveFailuresIncrement:
     @pytest.mark.asyncio
     async def test_increment_on_single_failure(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         task = await _await_raising("connection refused", "first_turn")
         monitor.on_task_done(task)
@@ -110,9 +79,8 @@ class TestConsecutiveFailuresIncrement:
 
     @pytest.mark.asyncio
     async def test_increment_continues_after_multiple_failures(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         for i in range(BG_FAILURE_THRESHOLD + 2):
             task = await _await_raising(f"error {i}", "bg_task_0")
@@ -122,9 +90,8 @@ class TestConsecutiveFailuresIncrement:
 
     @pytest.mark.asyncio
     async def test_reset_on_cancelled_task(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         for i in range(5):
             task = await _await_raising(f"fail {i}", "bg_task_0")
@@ -141,9 +108,8 @@ class TestConsecutiveFailuresIncrement:
 class TestThresholdReachedBehavior:
     @pytest.mark.asyncio
     async def test_logs_error_at_threshold(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         captured_log: list[str] = []
 
@@ -172,9 +138,8 @@ class TestThresholdReachedBehavior:
 
     @pytest.mark.asyncio
     async def test_agent_continues_running_at_threshold(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         for i in range(BG_FAILURE_THRESHOLD + 1):
             task = await _await_raising(f"error {i}", "bg_task_0")
@@ -184,9 +149,8 @@ class TestThresholdReachedBehavior:
 
     @pytest.mark.asyncio
     async def test_logs_warning_below_threshold(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         captured_levels: list[int] = []
 
@@ -217,15 +181,12 @@ class TestThresholdReachedBehavior:
 class TestOnErrorCallbackExceptionHandling:
     @pytest.mark.asyncio
     async def test_exception_in_on_error_logged_not_propagated(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
 
         def _flaky_on_error(exc: Exception) -> None:
             raise RuntimeError("callback failed")
 
-        monitor = BgTaskMonitor(
-            ctx, tasks=tasks, on_discard=lambda t: None, on_error=_flaky_on_error
-        )
+        monitor = BgTaskMonitor(tasks=tasks, on_error=_flaky_on_error)
 
         captured_records: list[logging.LogRecord] = []
 
@@ -256,7 +217,6 @@ class TestOnErrorCallbackExceptionHandling:
 
     @pytest.mark.asyncio
     async def test_on_error_called_with_original_exception(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
         captured_exc: list[Exception | None] = [None]
 
@@ -264,9 +224,7 @@ class TestOnErrorCallbackExceptionHandling:
             captured_exc[0] = exc
             raise RuntimeError("callback failed")
 
-        monitor = BgTaskMonitor(
-            ctx, tasks=tasks, on_discard=lambda t: None, on_error=_record_then_raise
-        )
+        monitor = BgTaskMonitor(tasks=tasks, on_error=_record_then_raise)
 
         original_err = RuntimeError("connection timeout")
 
@@ -283,9 +241,8 @@ class TestOnErrorCallbackExceptionHandling:
 class TestCancelledTaskCounterReset:
     @pytest.mark.asyncio
     async def test_cancelled_task_does_not_increment_counter(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         for i in range(3):
             task = await _await_raising(f"fail {i}", "bg_task_0")
@@ -299,9 +256,8 @@ class TestCancelledTaskCounterReset:
 
     @pytest.mark.asyncio
     async def test_cancelled_task_resets_counter_to_zero(self) -> None:
-        ctx = _make_ctx()
         tasks: set[asyncio.Task[object]] = set()
-        monitor = BgTaskMonitor(ctx, tasks=tasks, on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=tasks)
 
         for i in range(5):
             task = await _await_raising(f"fail {i}", "bg_task_0")
@@ -324,32 +280,33 @@ async def _await_raising_with_identity(
     return task
 
 
-class TestTypedRegistration:
-    @pytest.mark.asyncio
-    async def test_register_records_type_instance_session_and_generation(self) -> None:
-        monitor = BgTaskMonitor(_make_ctx(), tasks=set(), on_discard=lambda t: None)
-        task = asyncio.create_task(_ok_task(), name="whatever")
+class TestTypedIdentity:
+    def test_new_identity_records_type_session_generation_and_fresh_instance(
+        self,
+    ) -> None:
+        first = new_task_identity("session_title", 7, 3)
+        second = new_task_identity("session_title", 7, 3)
 
-        identity = monitor.register(task, "session_title", 7, 3, instance_id="inst-1")
-        await task
-
-        assert identity == TaskIdentity("session_title", "inst-1", 7, 3)
+        assert first == TaskIdentity("session_title", first.instance_id, 7, 3)
+        assert first.instance_id.startswith("session_title-")
+        assert first.instance_id != second.instance_id
 
     @pytest.mark.asyncio
     async def test_failures_group_by_type_across_task_names(self) -> None:
-        monitor = BgTaskMonitor(_make_ctx(), tasks=set(), on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=set())
 
         for i, name in enumerate(["alpha", "beta", "gamma"]):
-            task = await _await_raising(f"boom {i}", name)
-            monitor.register(task, "session_title", 1, 1)
-            monitor.on_task_done(task)
+            identity = new_task_identity("session_title", 1, 1)
+            monitor.on_task_done(
+                await _await_raising_with_identity(f"boom {i}", identity, name)
+            )
 
         assert monitor.get_consecutive_failures("session_title") == 3
         assert monitor.get_consecutive_failures("alpha") == 0
 
     @pytest.mark.asyncio
     async def test_untyped_tasks_keep_name_based_keys(self) -> None:
-        monitor = BgTaskMonitor(_make_ctx(), tasks=set(), on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=set())
         for i in range(2):
             monitor.on_task_done(await _await_raising(f"e{i}", "legacy_name"))
 
@@ -359,7 +316,7 @@ class TestTypedRegistration:
     async def test_identity_bound_at_creation_is_found_through_the_task_context(
         self,
     ) -> None:
-        monitor = BgTaskMonitor(_make_ctx(), tasks=set(), on_discard=lambda t: None)
+        monitor = BgTaskMonitor(tasks=set())
         identity = new_task_identity("session_title", 9, 4)
 
         task = await _await_raising_with_identity("boom", identity)
@@ -415,9 +372,7 @@ class TestFailureRedaction:
 
     @pytest.mark.asyncio
     async def test_no_log_line_carries_the_raw_reason(self) -> None:
-        monitor = BgTaskMonitor(
-            _make_ctx(), tasks=set(), on_discard=lambda t: None, on_error=lambda e: None
-        )
+        monitor = BgTaskMonitor(tasks=set(), on_error=lambda e: None)
         identity = new_task_identity("session_title", 11, 6)
 
         with _CaptureMonitorLog() as logged:
@@ -438,9 +393,7 @@ class TestFailureRedaction:
         def _flaky(exc: Exception) -> None:
             raise ValueError(self.SECRET)
 
-        monitor = BgTaskMonitor(
-            _make_ctx(), tasks=set(), on_discard=lambda t: None, on_error=_flaky
-        )
+        monitor = BgTaskMonitor(tasks=set(), on_error=_flaky)
 
         with _CaptureMonitorLog() as logged:
             monitor.on_task_done(await _await_raising("boom", "first_turn"))

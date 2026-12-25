@@ -14,16 +14,14 @@ import asyncio
 import time
 import uuid
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from audit_store.events import AuditEvent
-from shared.otel_tracer import TracerProtocol
 
 from agent.tool_audit import append_event_async, build_event
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
-    from agent.diagnostic_store import DiagnosticStore
 
 # ── Public helpers ──────────────────────────────────────────────────────────────
 
@@ -52,26 +50,13 @@ class AuditEventEmitter:
         self,
         ctx: AgentContext,
         *,
-        diagnostic_store: DiagnosticStore | None = None,
-        tracer: TracerProtocol | None = None,
         on_turn_start: Callable[[], None] | None = None,
         on_turn_end: Callable[[], None] | None = None,
-        on_error: Callable[[Exception], None] | None = None,
-        on_first_turn: Callable[[str], Any] | None = None,
     ) -> None:
         """Initialize the audit event emitter."""
         self._ctx = ctx
-        self._diagnostic_store = diagnostic_store
-        self._tracer = tracer
         self._on_turn_start = on_turn_start
         self._on_turn_end = on_turn_end
-        self._on_error = on_error
-        self._on_first_turn = on_first_turn
-
-    @staticmethod
-    def format_session_id(session_id: int | None) -> str:
-        """Format session_id for audit events, returning empty string when None."""
-        return str(session_id) if session_id is not None else ""
 
     async def emit_turn_start(self) -> None:
         """Append a turn_start event through the client (best-effort, counted on refusal)."""
@@ -85,7 +70,7 @@ class AuditEventEmitter:
                 ctx,
                 "turn_start",
                 "ok",
-                {"worker_id": self.format_session_id(ctx.session.session_id) or "none"},
+                {"worker_id": format_session_id(ctx.session.session_id) or "none"},
             ),
             mandatory=False,
         )
@@ -95,7 +80,7 @@ class AuditEventEmitter:
         return {
             "task_id": ctx.workflow.current_task_id or "",
             "workflow_id": ctx.workflow.workflow_id or "",
-            "session_id": self.format_session_id(ctx.session.session_id),
+            "session_id": format_session_id(ctx.session.session_id),
         }
 
     def build_turn_end_llm_stats(self, llm: object) -> dict[str, int]:
