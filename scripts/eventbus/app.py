@@ -265,9 +265,9 @@ app.include_router(admin_router)
 
 def _main() -> None:
     """Start the Event Bus with config-based host binding."""
-    import sys  # noqa: PLC0415
+    import sys  # noqa: PLC0415 — used only by the _main() launcher, not when eventbus.app is imported as the ASGI app
 
-    import uvicorn  # noqa: PLC0415
+    import uvicorn  # noqa: PLC0415 — uvicorn is used only by the _main() launcher; importing eventbus.app as the ASGI app does not load it
 
     # uvicorn.Config configures only the uvicorn loggers; without a root handler
     # the INFO audit records would be dropped.

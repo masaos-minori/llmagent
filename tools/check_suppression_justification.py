@@ -39,19 +39,24 @@ SUPPRESSION_PATTERNS: dict[str, re.Pattern[str]] = {
 # Every entry must name an existing file that still has at least one unjustified
 # suppression: an entry whose file was renamed, deleted, or fully justified is dead
 # weight that hides regressions in that path, so it is removed.
+#
+# Accepted entries (rules/coding.md, Suppression governance):
+# - test-double private-attribute `type: ignore` suppressions in `tests/` files;
+# - detector-input fixture literals in tests/tools/test_check_suppression_justification.py,
+#   which are the checker's own test inputs, not suppressions in that file's logic;
+# - `scripts/` entries held because no reason for their markers is verifiable yet: the
+#   deferred imports in ack_route.py and route_helpers.py, and the obsolete `F401` and
+#   `F821` markers in route_helpers.py and github_server.py. Justify or delete the marker,
+#   then remove the entry.
 DEFAULT_ALLOWLIST = {
-    ROOT_DIR / "scripts" / "db" / "helper.py",
     ROOT_DIR / "scripts" / "eventbus" / "ack_route.py",
-    ROOT_DIR / "scripts" / "eventbus" / "app.py",
     ROOT_DIR / "scripts" / "eventbus" / "route_helpers.py",
     ROOT_DIR / "scripts" / "mcp_servers" / "github" / "github_server.py",
-    ROOT_DIR / "scripts" / "rag" / "repository.py",
     ROOT_DIR / "tests" / "agent" / "commands" / "test_agent_cmd_session.py",
     ROOT_DIR / "tests" / "agent" / "commands" / "test_agent_rag.py",
     ROOT_DIR / "tests" / "agent" / "commands" / "test_cmd_context_refactor.py",
     ROOT_DIR / "tests" / "agent" / "memory" / "test_memory_layer.py",
     ROOT_DIR / "tests" / "agent" / "services" / "test_config_reload.py",
-    ROOT_DIR / "tests" / "agent" / "shared" / "test_mcp_health_interpretation.py",
     ROOT_DIR / "tests" / "agent" / "test_agent_session.py",
     ROOT_DIR / "tests" / "test_cli_view.py",
     ROOT_DIR / "tests" / "agent" / "test_diagnostic_store.py",

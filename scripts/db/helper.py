@@ -42,11 +42,11 @@ def apply_connection_pragmas(
     the journal_mode/synchronous/foreign_keys statements; those are write-path policy.
     """
     if read_only:
-        conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")  # nosec B608
+        conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")  # nosec B608 — busy_timeout_ms is an int-typed parameter; a PRAGMA value cannot be bound with a ? placeholder
         return
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
-    conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")  # nosec B608
+    conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")  # nosec B608 — busy_timeout_ms is an int-typed parameter; a PRAGMA value cannot be bound with a ? placeholder
     if write_mode:
         conn.execute("PRAGMA foreign_keys=ON")
 
@@ -546,7 +546,7 @@ class SQLiteHelper:
             )
         self._ensure_write_allowed("checkpoint")
         conn = self._require_conn()
-        row = conn.execute(f"PRAGMA wal_checkpoint({mode})").fetchone()  # nosec B608
+        row = conn.execute(f"PRAGMA wal_checkpoint({mode})").fetchone()  # nosec B608 — mode is checked against _CHECKPOINT_MODES above; a PRAGMA argument cannot be bound with a ? placeholder
         result = WalCheckpointCounts(
             busy=int(row[0]),
             log_size=int(row[1]),
