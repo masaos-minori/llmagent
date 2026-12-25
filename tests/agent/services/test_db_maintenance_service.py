@@ -614,7 +614,8 @@ def test_purge_max_sessions_override_keeps_only_that_many_sessions(
         tmp_path, retention_max_age_days=90, retention_max_sessions=100
     )
     try:
-        handle.insert_sessions([10, 10, 10])
+        for session_id in handle.insert_sessions([10, 10, 10]):
+            handle.insert_messages(session_id, 1)
 
         result = handle.service().purge(1, None)
 

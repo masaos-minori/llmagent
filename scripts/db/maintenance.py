@@ -297,7 +297,10 @@ class DbMaintenanceConfig:
 
 @dataclass(frozen=True)
 class RetentionConfig:
-    """Session retention policy: max_sessions keeps most-recent N sessions; max_age_days deletes sessions older than N days.
+    """Session retention policy, by last activity (the newest message, else the creation time).
+
+    max_sessions keeps the N most recently active sessions that hold a message;
+    max_age_days deletes sessions inactive for more than N days.
 
     Semantics: 0 disables the corresponding rule (deletes nothing); negative
     values are rejected with ValueError when the typed configuration is built and
@@ -398,10 +401,20 @@ def vacuum_db(
         return _stopped_or_error("vacuum", mode, e)
 
 
+# Session ids whose last activity is older than the cutoff. Activity is the newest
+# message, or the creation time for a session without one.
+_EXPIRED_SESSION_IDS_SQL = (
+    "SELECT s.session_id FROM sessions s LEFT JOIN ("
+    "SELECT session_id, MAX(created_at) AS last_at FROM messages GROUP BY session_id"
+    ") a ON a.session_id = s.session_id "
+    "WHERE COALESCE(a.last_at, s.created_at) < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)"
+)
+
+
 def _delete_sessions_by_age(
     db: SQLiteHelper, max_age_days: int, keep_session_id: int | None = None
 ) -> tuple[int, bool]:
-    """Delete sessions older than max_age_days; returns (rows deleted, exempted).
+    """Delete sessions inactive for more than max_age_days; returns (rows deleted, exempted).
 
     When `keep_session_id` is given and that session is itself an age-rule delete
     candidate, it is exempted from deletion and `exempted` is True (0 if disabled).
@@ -410,31 +423,21 @@ def _delete_sessions_by_age(
     """
     if retention_guard(max_age_days, "sqlite_retention_max_age_days"):
         return 0, False
-    if keep_session_id is None:
-        cur = db.execute(
-            "DELETE FROM sessions WHERE created_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)",
-            (f"-{max_age_days} days",),
+    cutoff = f"-{max_age_days} days"
+    sql = f"DELETE FROM sessions WHERE session_id IN ({_EXPIRED_SESSION_IDS_SQL})"  # nosec B608 — constant SQL
+    params: tuple[object, ...] = (cutoff,)
+    expired: list = []
+    if keep_session_id is not None:
+        expired = db.fetchall(
+            f"SELECT 1 FROM ({_EXPIRED_SESSION_IDS_SQL}) WHERE session_id = ?",  # nosec B608 — constant SQL
+            (cutoff, keep_session_id),
         )
-        deleted = cur.rowcount
-        if deleted:
-            logger.info(
-                "Retention: removed %s sessions older than %s days",
-                deleted,
-                max_age_days,
-            )
-        return deleted, False
-    expired = db.fetchall(
-        "SELECT 1 FROM sessions WHERE session_id = ? AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)",
-        (keep_session_id, f"-{max_age_days} days"),
-    )
-    cur = db.execute(
-        "DELETE FROM sessions WHERE created_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?) AND session_id != ?",
-        (f"-{max_age_days} days", keep_session_id),
-    )
-    deleted = cur.rowcount
+        sql += " AND session_id != ?"
+        params = (cutoff, keep_session_id)
+    deleted = db.execute(sql, params).rowcount
     if deleted:
         logger.info(
-            "Retention: removed %s sessions older than %s days",
+            "Retention: removed %s sessions inactive for over %s days",
             deleted,
             max_age_days,
         )
@@ -444,18 +447,20 @@ def _delete_sessions_by_age(
 def _delete_sessions_beyond_limit(
     db: SQLiteHelper, max_sessions: int, keep_session_id: int | None = None
 ) -> tuple[int, bool]:
-    """Delete sessions beyond the max_sessions most-recent limit; returns (rows deleted, exempted).
+    """Delete sessions beyond the max_sessions most-recently-active limit; returns (rows deleted, exempted).
 
-    The exempted `keep_session_id` does not consume a keep slot (kept count may
-    exceed max_sessions by one).  Equal `created_at` ties resolve deterministically:
-    the lowest `session_id` is deleted first.
+    Only sessions that hold a message are ranked, so empty sessions neither take a
+    keep slot nor are deleted by this rule. The exempted `keep_session_id` does not
+    consume a keep slot (kept count may exceed max_sessions by one). Equal activity
+    resolves deterministically: the lowest `session_id` is deleted first.
 
     `max_sessions == 0` disables the rule; a negative value raises ValueError.
     """
     if retention_guard(max_sessions, "sqlite_retention_max_sessions"):
         return 0, False
     rows = db.fetchall(
-        "SELECT session_id FROM sessions ORDER BY created_at DESC, session_id DESC"
+        "SELECT session_id FROM messages GROUP BY session_id"
+        " ORDER BY MAX(created_at) DESC, session_id DESC"
     )
     if len(rows) <= max_sessions:
         return 0, False

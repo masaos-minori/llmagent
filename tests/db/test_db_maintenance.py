@@ -148,8 +148,14 @@ class _FakeDB:
             raise
 
 
-def _make_session_db(sessions: list[tuple[str, str]]) -> _FakeDB:
-    """Create an in-memory DB with given (title, created_at) session rows."""
+def _make_session_db(
+    sessions: list[tuple[str, str]], *, with_messages: bool = True
+) -> _FakeDB:
+    """Create an in-memory DB with given (title, created_at) session rows.
+
+    ``with_messages`` gives each session one message at its creation time, so it
+    is ranked by the count rule.
+    """
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SESSION_SCHEMA)
@@ -157,6 +163,11 @@ def _make_session_db(sessions: list[tuple[str, str]]) -> _FakeDB:
         conn.execute(
             "INSERT INTO sessions (title, created_at) VALUES (?, ?)",
             (title, created_at),
+        )
+    if with_messages:
+        conn.execute(
+            "INSERT INTO messages (session_id, role, content, created_at)"
+            " SELECT session_id, 'user', title, created_at FROM sessions"
         )
     conn.commit()
     return _FakeDB(conn)
@@ -288,19 +299,80 @@ class TestPurgeOldSessions:
             ]
         )
         assert db.conn is not None
-        # Insert a message for the old session
-        sid = db.conn.execute(
-            "SELECT session_id FROM sessions WHERE title='s1'"
-        ).fetchone()[0]
-        db.conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (?, 'user', 'hi')",
-            (sid,),
-        )
-        db.conn.commit()
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
         purge_old_sessions(db, cfg)  # type: ignore[arg-type]
         count = db.conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
-        assert count == 0
+        assert count == 1  # only the surviving session's message
+
+    def test_age_rule_uses_the_newest_message_not_the_creation_time(self) -> None:
+        db = _make_session_db(
+            [
+                ("resumed", "2000-01-01T00:00:00Z"),  # 1: old, recent message
+                ("stale", "2000-01-01T00:00:00Z"),  # 2: old messages only
+            ]
+        )
+        assert db.conn is not None
+        db.conn.execute(
+            "INSERT INTO messages (session_id, role, content, created_at)"
+            " VALUES (1, 'user', 'again', '2099-01-01T00:00:00Z')"
+        )
+        db.conn.execute(
+            "INSERT INTO sessions (title, created_at)"
+            " VALUES ('old-empty', '2000-01-01T00:00:00Z')"
+        )
+        db.conn.commit()
+
+        result = purge_old_sessions(db, RetentionConfig(100, 1))  # type: ignore[arg-type]
+
+        assert result.data is not None
+        assert result.data["age_deleted"] == 2
+        survived = {r[0] for r in db.conn.execute("SELECT session_id FROM sessions")}
+        assert survived == {1}
+
+    def test_count_rule_ignores_empty_sessions(self) -> None:
+        db = _make_session_db(
+            [("a", "2099-01-01T00:00:00Z"), ("b", "2099-01-02T00:00:00Z")]
+        )
+        assert db.conn is not None
+        for _ in range(3):
+            db.conn.execute(
+                "INSERT INTO sessions (created_at) VALUES ('2099-02-01T00:00:00Z')"
+            )
+        db.conn.commit()
+
+        result = purge_old_sessions(db, RetentionConfig(2, 0))  # type: ignore[arg-type]
+
+        assert result.data is not None
+        assert result.data["count_deleted"] == 0
+
+    def test_count_rule_removes_the_least_recently_active(self) -> None:
+        db = _make_session_db(
+            [
+                ("resumed", "2099-01-01T00:00:00Z"),  # 1: oldest creation
+                ("tie-low", "2099-01-02T00:00:00Z"),  # 2
+                ("tie-high", "2099-01-02T00:00:00Z"),  # 3
+            ]
+        )
+        assert db.conn is not None
+        db.conn.execute(
+            "INSERT INTO messages (session_id, role, content, created_at)"
+            " VALUES (1, 'user', 'again', '2099-03-01T00:00:00Z')"
+        )
+        db.conn.commit()
+
+        purge_old_sessions(db, RetentionConfig(2, 0))  # type: ignore[arg-type]
+
+        survived = {r[0] for r in db.conn.execute("SELECT session_id FROM sessions")}
+        assert survived == {1, 3}
+
+    def test_age_rule_keeps_active_empty_session(self) -> None:
+        db = _make_session_db([("active", "2000-01-01T00:00:00Z")], with_messages=False)
+
+        result = purge_old_sessions(db, RetentionConfig(1, 1), keep_session_id=1)  # type: ignore[arg-type]
+
+        assert result.data is not None
+        assert result.data["age_deleted"] == 0
+        assert result.data["kept_active_session"] == 1
 
     def test_age_rule_keeps_active_session(self) -> None:
         db = _make_session_db(
@@ -311,13 +383,6 @@ class TestPurgeOldSessions:
             ]
         )
         assert db.conn is not None
-        db.conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, 'u', 'live')"
-        )
-        db.conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (2, 'u', 'gone')"
-        )
-        db.conn.commit()
         cfg = RetentionConfig(max_sessions=100, max_age_days=1)
         result = purge_old_sessions(db, cfg, keep_session_id=1)  # type: ignore[arg-type]
         assert result.success is True
@@ -327,7 +392,7 @@ class TestPurgeOldSessions:
         survived = {r[0] for r in db.conn.execute("SELECT session_id FROM sessions")}
         assert survived == {1, 3}
         msgs = {r[0] for r in db.conn.execute("SELECT session_id FROM messages")}
-        assert msgs == {1}  # session 2's messages cascade-deleted
+        assert msgs == {1, 3}  # session 2's messages cascade-deleted
 
     def test_count_rule_keeps_active_session(self) -> None:
         db = _make_session_db(

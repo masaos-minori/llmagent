@@ -384,6 +384,11 @@ def test_database_maintenance_applies_the_real_retention_policy(tmp_path: Path) 
         conn.execute(
             "INSERT INTO sessions (created_at) VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-40 days'))"
         )
+        # The count rule ranks only sessions that hold a message.
+        conn.execute(
+            "INSERT INTO messages (session_id, role, content, created_at)"
+            " SELECT session_id, 'user', 'hi', created_at FROM sessions"
+        )
         conn.commit()
 
     with SQLiteHelper("session", db_config=runtime.db).open(write_mode=True) as db:
