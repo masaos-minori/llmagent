@@ -21,6 +21,7 @@ from agent.services.models import ConversationActionResult
 from agent.services.session_transition import SessionTransitionService
 from agent.session_lifecycle import reset_session_stats
 from agent.session_persister import WarningSink
+from agent.session_store_repo import UNTITLED_SESSION_PLACEHOLDER
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -40,7 +41,7 @@ async def clear_conversation(
     """
     if new_session:
         await SessionTransitionService.for_context(ctx, view=out).clear_new()
-        ctx.session.set_title("(New Session)")
+        ctx.session.set_title(UNTITLED_SESSION_PLACEHOLDER)
         logger.info("History cleared; new session started")
         return ConversationActionResult(
             action=ConversationActionType.CLEAR,

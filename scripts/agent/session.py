@@ -258,6 +258,27 @@ class AgentSession:
         self._store_repo.set_title(self._session_id, title)
         return True
 
+    def needs_title(self, session_id: int) -> bool:
+        """Return True when the session has no title of its own.
+
+        Raises sqlite3.Error on DB failure.
+        """
+        return self._store_repo.needs_title(session_id)
+
+    def set_generated_title(self, title: str, *, target: SessionTarget) -> bool:
+        """Set an automatically generated title, never replacing an existing one.
+
+        Returns False without a write when the target is stale or the session
+        already has a title. Raises sqlite3.Error on DB failure.
+        """
+        if not self.is_current_target(target):
+            self.set_title_pending(False, target.session_id)
+            return False
+        self.set_title_pending(False)
+        if self._session_id is None:
+            return False
+        return self._store_repo.set_title_if_untitled(self._session_id, title)
+
     def list_sessions(self, limit: int = 20) -> list[SessionRow]:
         """Return the most recent sessions as typed SessionRow values.
 

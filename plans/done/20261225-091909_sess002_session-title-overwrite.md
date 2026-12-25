@@ -38,7 +38,7 @@ Decide from the persisted title: skip the LLM call when the session already has 
 | `scripts/agent/commands/session_title.py` | Modify `SessionTitleGen`: return early when no title is needed; write the fallback through the conditional path; use the placeholder constant. | It starts generation without reading the stored title. | `REQ-001`, `REQ-002`, `REQ-003` / `AC-1`, `AC-3` | `scripts/agent/commands/session_title.py:88` `generate`; `:47` literal `(New Session)` (checked in Step 2) | `tests/agent/test_session_title_preservation.py`, `tests/agent/commands/test_agent_cmd_session.py` | Verified |
 | `scripts/agent/services/session_title.py` | Modify `_save` to write through `set_generated_title` and word the refusal log for both causes. | It writes unconditionally through `set_title`. | `REQ-002` / `AC-2` | `scripts/agent/services/session_title.py:48` `ctx.session.set_title(title, target=target)` (checked in Step 2) | `tests/agent/services/test_session_title.py` | Verified |
 | `scripts/agent/services/conversation_service.py` | Modify `clear_conversation` to write the shared placeholder constant. | It holds a second copy of the placeholder literal. | `REQ-003` / `AC-3` | `scripts/agent/services/conversation_service.py:43` `set_title("(New Session)")` (checked in Step 2) | `tests/agent/services/test_conversation_service.py` | Verified |
-| `tests/agent/test_session_title_preservation.py` | Create regression tests over a temporary database: load, clear, rename, in-flight rename, placeholder, untitled. | No test covers title preservation. | `REQ-001`, `REQ-002`, `REQ-003` / `AC-1`, `AC-2`, `AC-3` | `rg -n "New Session|set_title" tests` shows no preservation case (checked in Step 3) | itself | Verified |
+| `tests/agent/test_session_title_preservation.py` | Create regression tests over a temporary database: load, clear, rename, in-flight rename, placeholder, untitled. | No test covers title preservation. | `REQ-001`, `REQ-002`, `REQ-003` / `AC-1`, `AC-2`, `AC-3` | `rg -n "New Session\|set_title" tests` shows no preservation case (checked in Step 3) | itself | Verified |
 | `tests/agent/commands/test_agent_cmd_session.py` | Modify the title-generation tests to the new session methods. | They assert `set_title` calls and use a fake session without the new methods. | `REQ-004` / `AC-4` | `tests/agent/commands/test_agent_cmd_session.py:586` `set_title.assert_called_with` (checked in Step 3) | itself | Verified |
 | `tests/agent/services/test_session_title.py` | Modify the service tests to assert `set_generated_title`. | They assert and fault-inject `set_title`. | `REQ-002` / `AC-4` | `tests/agent/services/test_session_title.py:120` `set_title.assert_called_once_with` (checked in Step 3) | itself | Verified |
 | `tests/agent/test_session_store_repo.py` | Modify: add cases for the title-needed read and the conditional UPDATE. | The new statements need repository-level pins. | `REQ-002`, `REQ-003` / `AC-3` | `tests/agent/test_session_store_repo.py:115` `repo.set_title` (checked in Step 3) | itself | Verified |
@@ -144,10 +144,10 @@ Consumer scan: `set_title` keeps its signature. Callers of automatic writes are 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repository and facade | Pending | — | — | |
-| 2 | Callers | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Documentation and verification | Pending | — | — | |
+| 1 | Repository and facade | In Progress | — | — |  |
+| 2 | Callers | In Progress | — | — |  |
+| 3 | Tests | In Progress | — | — |  |
+| 4 | Documentation and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -157,7 +157,13 @@ Consumer scan: `set_title` keeps its signature. Callers of automatic writes are 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-114124_01_scripts_agent_session_store_repo.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-114124_02_scripts_agent_session.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-114124_03_scripts_agent_commands_session_title.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-114124_04_scripts_agent_services_session_title.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-114124_05_scripts_agent_services_conversation_service.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-114124_06_tests_agent_test_session_title_preservation.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-114124_10_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -190,3 +196,5 @@ Consumer scan: `set_title` keeps its signature. Callers of automatic writes are 
 | REQ-002 | Acceptance Criteria; in-flight rename reproduction | `tests/agent/test_session_store_repo.py` | 3 | AC-3 | `tests/agent/test_session_store_repo.py` | Derived from confirmed evidence |
 | REQ-003 | Required Changes; Unresolved Questions | `tests/agent/test_session_store_repo.py` | 3 | AC-3 | `tests/agent/test_session_store_repo.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-114124 -->

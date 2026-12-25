@@ -5,7 +5,8 @@ SessionTitleService — generate and persist a session title via LLM.
 The service owns title generation and persistence given the target the calling
 flow captured: the target arrives as a required keyword argument, so a service
 call without one is impossible by signature and the service never decides
-which session to write. Staleness of the target is judged by ``set_title``.
+which session to write. Staleness of the target is judged by
+``set_generated_title``, which also keeps an existing title.
 """
 
 from __future__ import annotations
@@ -42,13 +43,14 @@ class SessionTitleService:
         """Write ``title`` to the target the calling flow captured; never log the text.
 
         The target arrives from the caller - the service never resolves which
-        session to write. ``set_title`` refuses a target that no longer names
-        the live session and generation, and nothing is written.
+        session to write. ``set_generated_title`` writes nothing when the target
+        no longer names the live session and generation, or has a title.
         """
-        persisted = ctx.session.set_title(title, target=target)
+        persisted = ctx.session.set_generated_title(title, target=target)
         if persisted is False:
             logger.info(
-                "Session title discarded: session %s generation %s is not current",
+                "Session title discarded: session %s generation %s is not current or "
+                "already titled",
                 target.session_id,
                 target.generation,
             )
@@ -64,7 +66,7 @@ class SessionTitleService:
         """Call the chat LLM to produce a short title and persist it.
 
         ``target`` is required keyword-only: the (session id, generation) pair
-        the calling flow captured, passed straight to ``set_title``. The service
+        the calling flow captured, passed straight to ``set_generated_title``. The service
         never resolves which session to write.
 
         Raises SessionTitleGenerationError on any failure.

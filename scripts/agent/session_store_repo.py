@@ -22,6 +22,9 @@ class SchemaMissingError(RuntimeError):
 
 SESSION_TITLE_MAX_CHARS = 32
 
+# The title the program writes for a session nobody has named yet.
+UNTITLED_SESSION_PLACEHOLDER = "(New Session)"
+
 
 class SessionStoreRepository:
     """Repository for sessions-table lifecycle statements.
@@ -84,6 +87,38 @@ class SessionStoreRepository:
                 (title[:SESSION_TITLE_MAX_CHARS], session_id),
             )
             db.commit()
+
+    def needs_title(self, session_id: int) -> bool:
+        """Return True when the session exists and has no title of its own.
+
+        Raises ``sqlite3.Error`` on DB failure.
+        """
+        with self._open(row_factory=True) as db:
+            rows = db.fetchall(
+                "SELECT 1 FROM sessions WHERE session_id = ?"
+                " AND (title IS NULL OR title = '' OR title = ?)",
+                (session_id, UNTITLED_SESSION_PLACEHOLDER),
+            )
+        return bool(rows)
+
+    def set_title_if_untitled(self, session_id: int, title: str) -> bool:
+        """Write ``title`` only while the session is untitled; True when written.
+
+        One conditional UPDATE, so a title written concurrently is kept. The same
+        length cap as ``set_title`` applies. Raises ``sqlite3.Error`` on DB failure.
+        """
+        with self._open(write_mode=True) as db:
+            cur = db.execute(
+                "UPDATE sessions SET title = ? WHERE session_id = ?"
+                " AND (title IS NULL OR title = '' OR title = ?)",
+                (
+                    title[:SESSION_TITLE_MAX_CHARS],
+                    session_id,
+                    UNTITLED_SESSION_PLACEHOLDER,
+                ),
+            )
+            db.commit()
+        return cur.rowcount == 1
 
     def list_sessions(self, limit: int) -> list[dict]:
         """Return the most recent sessions as raw joined rows, newest first.

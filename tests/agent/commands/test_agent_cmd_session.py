@@ -583,7 +583,7 @@ class TestGenerateSessionTitle:
             )
             await cmd.generate_session_title("")
 
-        cmd._ctx.session.set_title.assert_called_with(
+        cmd._ctx.session.set_generated_title.assert_called_with(
             "(New Session)", target=SessionTarget(1, 1)
         )
 
@@ -603,7 +603,7 @@ class TestGenerateSessionTitle:
             )
             await cmd.generate_session_title(long_input)
 
-        call_args = cmd._ctx.session.set_title.call_args.args[0]
+        call_args = cmd._ctx.session.set_generated_title.call_args.args[0]
         assert call_args.endswith("...")
         assert len(call_args) <= 32
 
@@ -622,7 +622,7 @@ class TestGenerateSessionTitle:
             )
             await cmd.generate_session_title("Hello World")
 
-        cmd._ctx.session.set_title.assert_called_with(
+        cmd._ctx.session.set_generated_title.assert_called_with(
             "Hello World", target=SessionTarget(1, 1)
         )
 
@@ -659,7 +659,7 @@ class TestGenerateSessionTitle:
 
 
 class TestGenerateSessionTitleVisibility:
-    """audit_client.warning is called on fallback; fallback set_title DB error is handled."""
+    """audit_client.warning is called on fallback; fallback write DB error is handled."""
 
     @pytest.mark.asyncio
     async def test_fallback_records_the_event_and_logs_the_warning(self) -> None:
@@ -689,15 +689,15 @@ class TestGenerateSessionTitleVisibility:
         assert "LLM error" not in " ".join(records)
 
     @pytest.mark.asyncio
-    async def test_fallback_set_title_db_error_does_not_propagate(self) -> None:
-        """If fallback set_title() raises, the exception is logged but not re-raised."""
+    async def test_fallback_title_write_db_error_does_not_propagate(self) -> None:
+        """If fallback write raises, the exception is logged but not re-raised."""
         import sqlite3
         from unittest.mock import patch
 
         from agent.services.exceptions import SessionTitleGenerationError
 
         cmd = _make_cmd()
-        cmd._ctx.session.set_title.side_effect = sqlite3.Error("disk full")
+        cmd._ctx.session.set_generated_title.side_effect = sqlite3.Error("disk full")
 
         with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
             MockSvc.return_value.generate = AsyncMock(
@@ -739,7 +739,9 @@ class TestGenerateSessionTitleTargeting:
             await cmd.generate_session_title("Hello")
 
         session = cmd._ctx.session
-        session.set_title.assert_called_once_with("Hello", target=SessionTarget(1, 1))
+        session.set_generated_title.assert_called_once_with(
+            "Hello", target=SessionTarget(1, 1)
+        )
         session.set_title_pending.assert_any_call(True, 1)
         session.set_title_pending.assert_called_with(False, 1)
         assert all(
@@ -775,7 +777,9 @@ class TestGenerateSessionTitleTargeting:
     @pytest.mark.asyncio
     async def test_stale_fallback_write_is_not_audited(self) -> None:
         cmd = _make_cmd()
-        cmd._ctx.session.set_title.return_value = False  # target no longer current
+        cmd._ctx.session.set_generated_title.return_value = (
+            False  # target no longer current
+        )
         with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
             MockSvc.return_value.generate = self._failing_service("x")
             await cmd.generate_session_title("Hello")
@@ -811,9 +815,10 @@ class TestGenerateSessionTitleTargeting:
             ) -> None:
                 self.pending.append((pending, session_id))
 
-            def set_title(
-                self, title: str, *, target: SessionTarget | None = None
-            ) -> bool:
+            def needs_title(self, session_id: int) -> bool:
+                return session_id not in self.titles
+
+            def set_generated_title(self, title: str, *, target: SessionTarget) -> bool:
                 self.title_writes.append((title, target))
                 if target != SessionTarget(self.session_id, self.generation):
                     return False  # stale target: refused, nothing written

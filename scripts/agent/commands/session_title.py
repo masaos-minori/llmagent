@@ -10,6 +10,7 @@ signature; the service never decides which session to write.
 from __future__ import annotations
 
 import logging
+import sqlite3
 
 from audit_store.client import AuditUnavailableError
 
@@ -19,7 +20,10 @@ from agent.output_port import OutputPort
 from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService
-from agent.session_store_repo import SESSION_TITLE_MAX_CHARS
+from agent.session_store_repo import (
+    SESSION_TITLE_MAX_CHARS,
+    UNTITLED_SESSION_PLACEHOLDER,
+)
 from agent.tool_audit import append_event_async, build_event, count_and_report
 
 logger = logging.getLogger(__name__)
@@ -44,7 +48,7 @@ class SessionTitleGen:
         """Return the fallback title: the (truncated) first input or a placeholder."""
         clean_input = first_input.strip() if first_input else ""
         if not clean_input:
-            return "(New Session)"
+            return UNTITLED_SESSION_PLACEHOLDER
         if len(clean_input) > SESSION_TITLE_MAX_CHARS:
             return clean_input[: SESSION_TITLE_MAX_CHARS - 3] + "..."
         return clean_input
@@ -95,6 +99,19 @@ class SessionTitleGen:
         """
         session = self._ctx.session
         target = current_task_target() or session.capture_target()
+        # A title the session already has, stored or user-entered, is kept.
+        if target.session_id is None:
+            return
+        try:
+            if not session.needs_title(target.session_id):
+                return
+        except sqlite3.Error as e:
+            logger.warning(
+                "Session title generation skipped: session=%s error=%s",
+                target.session_id,
+                type(e).__name__,
+            )
+            return
         session.set_title_pending(True, target.session_id)
         try:
             await SessionTitleService().generate(self._ctx, first_input, target=target)
@@ -109,10 +126,10 @@ class SessionTitleGen:
             )
             fallback_title = self._fallback_title(first_input)
             try:
-                persisted = session.set_title(fallback_title, target=target)
+                persisted = session.set_generated_title(fallback_title, target=target)
             except Exception as db_err:  # noqa: BLE001 — a failed fallback write must not escape the background task
                 logger.error(
-                    "Session title fallback set_title failed: %s (session=%s)",
+                    "Session title fallback write failed: %s (session=%s)",
                     type(db_err).__name__,
                     target.session_id,
                 )
@@ -120,7 +137,7 @@ class SessionTitleGen:
                 if persisted is False:
                     logger.info(
                         "Session title fallback discarded: session %s generation %s "
-                        "is not current",
+                        "is not current or already titled",
                         target.session_id,
                         target.generation,
                     )

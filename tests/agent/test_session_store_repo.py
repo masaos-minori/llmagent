@@ -18,6 +18,7 @@ from unittest.mock import patch
 import pytest
 from agent.session_store_repo import (
     SESSION_TITLE_MAX_CHARS,
+    UNTITLED_SESSION_PLACEHOLDER,
     SchemaMissingError,
     SessionStoreRepository,
 )
@@ -118,6 +119,39 @@ class TestSetTitle:
         ).fetchone()[0]
         assert stored == "a" * SESSION_TITLE_MAX_CHARS
         assert len(stored) == SESSION_TITLE_MAX_CHARS
+
+
+class TestSetTitleIfUntitled:
+    @pytest.mark.parametrize("stored", [None, "", UNTITLED_SESSION_PLACEHOLDER])
+    def test_untitled_session_is_written(self, store, stored: str | None) -> None:
+        repo, conn = store
+        session_id = repo.create_session()
+        conn.execute(
+            "UPDATE sessions SET title = ? WHERE session_id = ?", (stored, session_id)
+        )
+        conn.commit()
+
+        assert repo.needs_title(session_id) is True
+        assert repo.set_title_if_untitled(session_id, "new") is True
+        assert repo.needs_title(session_id) is False
+
+    def test_existing_title_is_kept(self, store) -> None:
+        repo, conn = store
+        session_id = repo.create_session()
+        repo.set_title(session_id, "mine")
+
+        assert repo.needs_title(session_id) is False
+        assert repo.set_title_if_untitled(session_id, "generated") is False
+        stored = conn.execute(
+            "SELECT title FROM sessions WHERE session_id = ?", (session_id,)
+        ).fetchone()[0]
+        assert stored == "mine"
+
+    def test_missing_session_needs_no_title(self, store) -> None:
+        repo, _ = store
+
+        assert repo.needs_title(999) is False
+        assert repo.set_title_if_untitled(999, "generated") is False
 
 
 class TestListSessions:

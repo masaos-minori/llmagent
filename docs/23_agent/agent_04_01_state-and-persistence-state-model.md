@@ -71,15 +71,17 @@ Diagnostic data (LLM transport errors, guard hints, session runtime summaries) i
 
 ### Session Title Generation Fallback Logic
 
-In the first user turn, if session title generation fails, the following fallbacks apply:
+In the first counted user turn, a title is generated only for a session without one: `NULL`, empty, or the program's `(New Session)` placeholder. A stored or user-entered title is never replaced, including one set while generation is in flight, because the automatic write is a single conditional update. If the stored title cannot be read, generation is skipped with a WARNING.
+
+If generation fails, the following fallbacks apply:
 
 | Failure case | Fallback title | Log |
 |---|---|---|
 | LLM request error, or empty/invalid response | `first_input`, truncated with `"..."` when over the title length limit | WARNING |
 | `first_input` is empty | `"(New Session)"` | WARNING |
-| `set_title()` DB write failure | Title is not persisted | ERROR |
+| Fallback title DB write failure | Title is not persisted | ERROR |
 
-All failure cases are non-blocking, and the session continues normally. When a fallback occurs, an audit log entry is issued: `session_title_fallback session_id=<id> generation=<n> error=<exception class>`. Neither the audit entry nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current. Title pending for that session is reset in a `finally` block regardless of the result. The prompt input sent to the title LLM is capped by a fixed bound owned by the session title service; the cap limits only what the model sees, not the stored or displayed title.
+All failure cases are non-blocking, and the session continues normally. When a fallback occurs, an audit log entry is issued: `session_title_fallback session_id=<id> generation=<n> error=<exception class>`. Neither the audit entry nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current and the session still has no title. Title pending for that session is reset in a `finally` block regardless of the result. The prompt input sent to the title LLM is capped by a fixed bound owned by the session title service; the cap limits only what the model sees, not the stored or displayed title.
 
 ## Responsibility Boundary
 
