@@ -26,6 +26,8 @@ import pytest
 
 from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
 
+pytestmark = pytest.mark.integration
+
 # ---------------------------------------------------------------------------
 # REQ-002: Strict configuration validation through the real startup path
 # ---------------------------------------------------------------------------

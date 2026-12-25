@@ -288,6 +288,24 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the owner's decision recorded in `rules/toolchain.md` section 2 and, if the flag is dropped, in the hook entry of `.pre-commit-config.yaml`
 - **Blocking:** None
 
+#### NC-023
+
+- **ID:** NC-023
+- **Source File:** `docs/test_suite_audit_report.md`
+- **Section:** Findings (Finding F-002; its open item in "9. Additional Confirmation Items Needed")
+- **Line Number:** 142
+- **Question:** (a) Is the measured residual `ResourceWarning` population accepted at its current size, or must it keep shrinking (per-file teardown fixes in later cycles) before the item can be taken out of the inventory? (b) Does `filterwarnings = error::ResourceWarning` scoped to the audited directories become a CI gate, or does resource hygiene stay a review-time concern?
+- **Evidence:** The filtered suite recount after the `sqlres001` five-module fix (2026-12-25) measures 600 `ResourceWarning` lines suite-wide, down from the audit's 1036 (Finding F-002, `:71`), with the five audited modules contributing 0 connections of their own (connect-trace audit: none of the connections their tests create stay open; standalone per-module runs report 0 lines). Four residual attribution lines trace to out-of-scope files that create connections through `tests/rag/ingestion/test_ingester.py:151 _make_db` without closing them (3 collected during `tests/agent/test_session_message_repo.py` tests, 1 during `tests/rag/ingestion/test_ingester.py` tests). The audit's open item 1 (`:142`) already poses question (b) and assigns the suppression policy to the frozen `taudit005` allowlist Plan; the audit numbers are historical evidence, the 600-line residual is this cycle's measurement.
+- **Impact:** Without a decision the suite keeps surfacing hundreds of unclosed-connection warnings per filtered run, new test files inherit the leaked-handle pattern unchecked, and the scoped-error gate — the only mechanism that would catch a new leak in review — stays unavailable; keeping the gate question open also leaves the `taudit005` suppression policy without a companion enforcement answer.
+- **Required Action:** the owner answers (a) and (b) through a separate Plan. Until then the frozen disposition stands: keep reducing the residual per-file in later cycles, and add no `filterwarnings` setting to `pyproject.toml`. No CI gate change and no audit-report edit is made by this entry.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-25
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the owner's answer recorded through the separate Plan that follows this entry, and, if question (b) is answered yes, a scoped `filterwarnings` setting in `pyproject.toml` referenced from `rules/toolchain.md`
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose

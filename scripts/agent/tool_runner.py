@@ -567,8 +567,9 @@ async def execute_all_tool_calls(
         try:
             await finish(ToolCallStopReason.ROUND_NOT_COMPLETED)
         except ConversationPersistenceError:
-            # The turn is already rolled back: this replaces the round's own
-            # exception so that no further attempt runs on the restored history.
+            # A persistence error from round completion is terminal: the turn is
+            # already compensated, so propagate it with the round exception as
+            # __context__ instead of dropping it (Decision D-3).
             raise
         except Exception:  # noqa: BLE001 — completion must never replace the round's own exception
             logger.exception("tool round completion failed")

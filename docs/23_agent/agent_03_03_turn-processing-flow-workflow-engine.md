@@ -78,10 +78,10 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 | Turn exit | `tasks.status` | Written by | Reason |
 |---|---|---|---|
 | All stages complete | `completed` | workflow engine | so that the record is written at the moment the transition happens and no second owner has to re-derive it |
-| A stage raises and the engine re-raises it (e.g. an LLM-level failure, persisted on the attempt row with kind `llm_failure`, a failure whose kind is not in `retry_policy.retry_on`, or a conversation persistence failure during `execute`, even after a side effect) | `failed` | workflow engine | the engine observes the failing stage directly, and writes `failed` exactly once |
+| A stage raises and the engine re-raises it (e.g. an LLM-level failure, persisted on the attempt row with kind `llm_failure`, a persisted-write failure re-raised by the engine as `ConversationPersistenceError` — terminal, never retried, attempt row still kind `exception` — or a failure whose kind is not in `retry_policy.retry_on`) | `failed` | workflow engine | the engine observes the failing stage directly, and writes `failed` exactly once |
 | A retryable stage exhausts `max_attempts`, or a stage deadline expires, or the failure is side-effect-flagged | `halted` | workflow engine | the engine stops the run itself |
 | The turn is cancelled at any point after the task row is created, including during turn entry | `halted` | turn adapter | the engine cannot observe cancellation, so the adapter records the stop in the existing terminal vocabulary instead of introducing a new status; it waits for a task creation already in progress so that the row can be marked |
-| Turn-entry preparation fails after the task row exists | `halted` | turn adapter | no stage ran, but the turn failed terminally and the adapter records the same end state as a stage halt; the turn result carries `error_kind` `workflow_halted`, except for a conversation persistence failure, which propagates as `ConversationPersistenceError` and is reported as `persistence` |
+| Turn-entry preparation fails after the task row exists | `halted` | turn adapter | no stage ran, but the turn failed terminally and the adapter records the same end state as a stage halt; the turn result carries `error_kind` `workflow_halted`, except for a `ConversationPersistenceError`: the same best-effort `halted` write is kept, but the error is re-raised unchanged, so the turn result carries `error_kind` `persistence` instead |
 | Task creation, resumption, or activation fails before the engine starts, including a rejected resume of a `halted` task | `pending` | neither | no status write, so a freshly created row keeps `pending` |
 
 - A successful turn produces exactly one `completed` write.
@@ -109,7 +109,7 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 > turn before the engine runs. It is not a stage and is not re-run when the `execute` stage is
 > retried. It is not retried itself and is not bounded by `execute.timeout_sec`; memory search keeps
 > its own timeout. A preparation failure marks the task `halted` and the turn returns `error_kind`
-> `workflow_halted`, or `persistence` when a conversation write failed (see "Task Status Transitions"), while a cancellation propagates to the
+> `workflow_halted` (see "Task Status Transitions"), while a cancellation propagates to the
 > caller instead.
 
 ### Turn-End and Teardown Ownership
@@ -129,8 +129,8 @@ All `plan`/`execute`/`verify` stages go through the same retry loop function. St
 - `retry_on`: the list of failure kinds that are eligible for retry, drawn from `exception`,
   `timeout`, and `llm_failure`. An empty list means "retry nothing": every failure is terminal. A failure whose kind is not in
   `retry_on` is terminal at once — no retry wait and no further attempt.
+- Persistence failures are terminal: a `ConversationPersistenceError` raised at the turn boundary is re-raised by the engine before retry classification and its stage is never retried, whatever `retry_on` contains — the boundary has already compensated the turn, so a retry would run on the restored history.
 - Every failed attempt consumes one `max_attempts` unit, regardless of its kind.
-- A conversation persistence failure (`ConversationPersistenceError`) is terminal whatever `retry_on` contains: the turn's rows are already removed, so another attempt would run without the user message.
 - A stage deadline expiry is classified by the deadline's own expired state and persisted with kind
   `timeout`; a `TimeoutError` raised by the stage callback itself is kind `exception`, not relabeled
   as a deadline timeout. Under the shipped policy a deadline expiry is therefore terminal, while a

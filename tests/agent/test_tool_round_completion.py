@@ -23,6 +23,7 @@ from agent.context import ConversationState
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.tool_enums import ToolCallStopReason
+from agent.tool_loop_guard import ToolLoopGuard
 from agent.tool_models import ToolExecutionResult
 from agent.tool_round_completion import (
     RoundState,
@@ -464,3 +465,68 @@ class TestCompleteRoundRoundAtomicity:
                 "SELECT role FROM messages WHERE session_id = 1 ORDER BY message_id"
             ).fetchall()
             assert [r[0] for r in rows] == ["user"]
+
+    @pytest.mark.asyncio
+    async def test_inflight_round_exception_propagates_persistence_error(
+        self,
+    ) -> None:
+        # AC-5: when round completion raises a persistence error while a round
+        # exception is in flight, execute_all_tool_calls propagates the
+        # persistence error and carries the in-flight exception as
+        # __context__ instead of dropping it (Decision D-3).
+        conn = sqlite3.connect(":memory:", check_same_thread=False)
+        conn.executescript(_SCHEMA_SQL)
+        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+        conn.commit()
+        fake = _FakeSQLiteHelper(conn)
+        with (
+            patch("agent.session_store_repo.SQLiteHelper", return_value=fake),
+            patch("agent.session_message_repo.SQLiteHelper", return_value=fake),
+        ):
+            session = AgentSession(db_config=MIN_DB_CONFIG)
+            session.session_id = 1
+            session._message_repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
+
+            user_msg: LLMMessage = {"role": "user", "content": "q"}
+            session.save(user_msg["role"], user_msg["content"])
+            conv = ConversationState()
+            conv.history = [user_msg]
+            boundary = await session.turn_boundary(conv)
+
+            ctx = self._guarded_ctx()
+
+            def _failing_spg(session_id, messages) -> None:
+                # The boundary wraps only sqlite3.Error, so a persistence error
+                # raised by the write propagates unwrapped (AC-5 chaining).
+                raise ConversationPersistenceError("injected persistence failure")
+
+            round_exc = KeyboardInterrupt("injected round failure")
+            with (
+                patch.object(
+                    SessionMessageRepository,
+                    "save_phase_grouped",
+                    side_effect=_failing_spg,
+                ),
+                patch(
+                    "agent.tool_runner.prepare_tool_calls",
+                    return_value=([{"id": "c1"}], {}),
+                ),
+                patch(
+                    "agent.tool_runner._run_approval_gate",
+                    new=AsyncMock(return_value=([{"id": "c1"}], set())),
+                ),
+                patch("agent.tool_runner._execute_with_dag", side_effect=round_exc),
+            ):
+                with pytest.raises(ConversationPersistenceError) as excinfo:
+                    await execute_all_tool_calls(
+                        ctx,
+                        [{"id": "c1", "function": {"name": "t", "arguments": "{}"}}],
+                        0,
+                        None,
+                        guard=ToolLoopGuard(ctx),
+                        boundary=boundary,
+                    )
+
+        # The persistence error wins over the in-flight round exception and
+        # chains it (AC-5); the swallow path would have dropped it instead.
+        assert excinfo.value.__context__ is round_exc

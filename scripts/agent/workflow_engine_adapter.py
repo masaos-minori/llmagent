@@ -273,6 +273,25 @@ class WorkflowEngineAdapter:
             await self._prepare_turn_input(line, ctx, boundary=boundary)
         except WorkflowHaltError, WorkflowTimeoutError:
             raise
+        except ConversationPersistenceError:
+            # A persistence failure is terminal: keep the best-effort halted
+            # write, then re-raise unchanged so the persistence handlers in
+            # Orchestrator and the REPL see it instead of a WorkflowHaltError
+            # (Decision D-1).
+            if task.task_id:
+                try:
+                    await run_store_call(
+                        self._state_store.update_task_status,
+                        task.task_id,
+                        "halted",
+                    )
+                except Exception as write_exc:  # noqa: BLE001 — marking the task halted is best-effort; a status-write failure must not replace the propagated ConversationPersistenceError
+                    logger.error(
+                        "Failed to record halted status for task %s after turn-entry persistence failure: %s",
+                        task.task_id,
+                        write_exc,
+                    )
+            raise
         except Exception as prepared_exc:
             # A turn-entry failure must surface exactly as a stage failure
             # does today: mark the task halted and route it through the
@@ -291,8 +310,6 @@ class WorkflowEngineAdapter:
                         task.task_id,
                         write_exc,
                     )
-            if isinstance(prepared_exc, ConversationPersistenceError):
-                raise
             raise WorkflowHaltError(
                 f"Turn-entry preparation failed: {prepared_exc}"
             ) from prepared_exc
@@ -472,10 +489,12 @@ class WorkflowEngineAdapter:
             )
         except ConversationPersistenceError:
             if self._ctx.turn.attempt_side_effect:
-                # The turn is rolled back, so the persistence failure is what the
-                # operator must see; keep the side effect traceable in the log.
+                # The persistence error wins over the side-effect halt: history
+                # is already rolled back; warn that a side-effecting tool was
+                # attempted (Decision D-2).
                 logger.warning(
-                    "Task %s: persistence failed after a side-effecting tool was attempted",
+                    "Execute attempt for task %s failed to persist after a tool "
+                    "side effect was attempted; propagating the persistence error",
                     task_id,
                 )
             raise

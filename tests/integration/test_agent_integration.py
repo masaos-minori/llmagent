@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 from agent.memory.scoring import score
 
+pytestmark = pytest.mark.integration
+
 
 class TestMemoryScoringWithRealDB:
     """AGENT-3: Memory scoring with real DB and subprocess instead of mocks."""

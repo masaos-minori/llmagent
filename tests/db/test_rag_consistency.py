@@ -6,6 +6,7 @@ in db/maintenance.py.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -36,6 +37,27 @@ class _FakeSQLiteHelper:
     def commit(self) -> None:
         self.conn.commit()
 
+    def close(self) -> None:
+        """Close the backing connection (sqlres001 REQ-002)."""
+        self.conn.close()
+
+
+#: Connections opened by _make_rag_db during the current test, closed by the
+#: autouse fixture below at test teardown (sqlres001 REQ-002). Every consumer
+#: def — including ones that hand the helper to a caller or use it inline — is
+#: covered without re-indenting each def body.
+_open_rag_conns: list[sqlite3.Connection] = []
+
+
+@pytest.fixture(autouse=True)
+def _close_module_rag_conns() -> Iterator[None]:
+    """Close every connection this module opened during the test."""
+    _open_rag_conns.clear()
+    yield
+    for conn in _open_rag_conns:
+        conn.close()
+    _open_rag_conns.clear()
+
 
 # ── Schema (derived from the canonical DDL SSOT; chunks_vec replaced with a
 # plain table carrying a valid 1024-dim embedding BLOB, so the fixture builds
@@ -61,6 +83,7 @@ _RAG_SCHEMA = _fallback_from_canonical(build_rag_schema_sql(EMBED_DIMS))
 
 def _make_rag_db() -> _FakeSQLiteHelper:
     conn = sqlite3.connect(":memory:")
+    _open_rag_conns.append(conn)
     conn.executescript(
         _RAG_SCHEMA
     )  # executescript handles trigger bodies with semicolons
@@ -531,6 +554,7 @@ class TestNewConsistencyChecks:
         from db.rag_consistency_queries import _collect_document_checks
 
         conn = sqlite3.connect(":memory:")
+        _open_rag_conns.append(conn)
         conn.execute("CREATE TABLE documents (doc_id INTEGER PRIMARY KEY)")
         conn.execute(
             "CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER,"

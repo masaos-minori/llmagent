@@ -64,6 +64,7 @@ def session() -> Generator[AgentSession]:
         patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
     ):
         yield AgentSession(db_config=MIN_DB_CONFIG)
+    conn.close()
 
 
 # ── start() ───────────────────────────────────────────────────────────────────
@@ -231,27 +232,37 @@ class TestStartSchemaMissing:
             helper.injected = error
             return helper
 
-        return _make
+        # The caller owns the connection: it closes it once the patch scope ends
+        # (sqlres001 REQ-002).
+        return _make, conn
 
     def test_insert_error_after_preflight_propagates(self) -> None:
-        with patch(
-            "agent.session_store_repo.SQLiteHelper",
-            side_effect=self._make_exploding(self._real_no_such_table_error()),
-        ):
-            s = AgentSession(db_config=MIN_DB_CONFIG)
-            with pytest.raises(sqlite3.OperationalError, match="no such table"):
-                s.start()
+        factory, conn = self._make_exploding(self._real_no_such_table_error())
+        try:
+            with patch(
+                "agent.session_store_repo.SQLiteHelper",
+                side_effect=factory,
+            ):
+                s = AgentSession(db_config=MIN_DB_CONFIG)
+                with pytest.raises(sqlite3.OperationalError, match="no such table"):
+                    s.start()
+        finally:
+            conn.close()
 
     def test_non_schema_operational_error_propagates(self) -> None:
-        with patch(
-            "agent.session_store_repo.SQLiteHelper",
-            side_effect=self._make_exploding(
-                sqlite3.OperationalError("table sessions is locked")
-            ),
-        ):
-            s = AgentSession(db_config=MIN_DB_CONFIG)
-            with pytest.raises(sqlite3.OperationalError, match="locked"):
-                s.start()
+        factory, conn = self._make_exploding(
+            sqlite3.OperationalError("table sessions is locked")
+        )
+        try:
+            with patch(
+                "agent.session_store_repo.SQLiteHelper",
+                side_effect=factory,
+            ):
+                s = AgentSession(db_config=MIN_DB_CONFIG)
+                with pytest.raises(sqlite3.OperationalError, match="locked"):
+                    s.start()
+        finally:
+            conn.close()
 
     def test_real_db_missing_schema_raises_schema_missing(self, tmp_path: Path) -> None:
         from db.helper import SQLiteHelper
@@ -413,21 +424,24 @@ class TestFetchMessages:
         # Corrupt the tool_calls column post-insert
         with patch("agent.session_store_repo.SQLiteHelper") as mock_cls:
             conn = sqlite3.connect(":memory:")
-            conn.executescript(_SCHEMA_SQL)
-            conn.commit()
-            conn.execute("INSERT INTO sessions DEFAULT VALUES")
-            conn.commit()
-            sid = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
-            conn.execute(
-                "INSERT INTO messages (session_id, role, content, tool_calls)"
-                " VALUES (?, 'assistant', 'bad', 'NOT_JSON')",
-                (sid,),
-            )
-            conn.commit()
-            mock_cls.side_effect = lambda target="rag": _FakeSQLiteHelper(conn)  # noqa: ARG005
-            s2 = AgentSession(db_config=MIN_DB_CONFIG)
-            s2.session_id = sid
-            msgs = _msgs(s2.fetch_messages(sid))
+            try:
+                conn.executescript(_SCHEMA_SQL)
+                conn.commit()
+                conn.execute("INSERT INTO sessions DEFAULT VALUES")
+                conn.commit()
+                sid = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+                conn.execute(
+                    "INSERT INTO messages (session_id, role, content, tool_calls)"
+                    " VALUES (?, 'assistant', 'bad', 'NOT_JSON')",
+                    (sid,),
+                )
+                conn.commit()
+                mock_cls.side_effect = lambda target="rag": _FakeSQLiteHelper(conn)  # noqa: ARG005
+                s2 = AgentSession(db_config=MIN_DB_CONFIG)
+                s2.session_id = sid
+                msgs = _msgs(s2.fetch_messages(sid))
+            finally:
+                conn.close()
         # Corrupted row should still return without KeyError; tool_calls absent
         assert msgs is not None
         assert "tool_calls" not in (msgs[0] if msgs else {})
@@ -537,13 +551,16 @@ class TestListSessions:
         def _make(target: str = "rag", db_config=None) -> _FakeSQLiteHelper:  # noqa: ARG001
             return _FakeSQLiteHelper(conn)
 
-        with (
-            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
-            patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
-        ):
-            s = AgentSession(db_config=MIN_DB_CONFIG)
-            rows = s.list_sessions()
-            assert rows == []
+        try:
+            with (
+                patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
+                patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
+            ):
+                s = AgentSession(db_config=MIN_DB_CONFIG)
+                rows = s.list_sessions()
+                assert rows == []
+        finally:
+            conn.close()
 
     def test_marks_current_session(self, session: AgentSession) -> None:
         session.start()
@@ -595,30 +612,30 @@ class TestSessionIdConcurrency:
 
     def test_concurrent_starts_produce_unique_ids(self, tmp_path: Path) -> None:
         db_path = tmp_path / "sessions.db"
+        opened: list[sqlite3.Connection] = []
 
-        with (
-            patch(
-                "agent.session_store_repo.SQLiteHelper",
-                side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
-                    sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
-                ),
-            ),
-            patch(
-                "agent.session_message_repo.SQLiteHelper",
-                side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
-                    sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
-                ),
-            ),
-        ):
-            from concurrent.futures import ThreadPoolExecutor
+        def _helper(target: str, db_config=None) -> _FakeSQLiteHelper:  # noqa: ARG001
+            conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
+            opened.append(conn)
+            return _FakeSQLiteHelper(conn)
 
-            def _make_and_start(_: int = 0) -> AgentSession:
-                s = AgentSession(db_config=MIN_DB_CONFIG)
-                s.start()
-                return s
+        try:
+            with (
+                patch("agent.session_store_repo.SQLiteHelper", side_effect=_helper),
+                patch("agent.session_message_repo.SQLiteHelper", side_effect=_helper),
+            ):
+                from concurrent.futures import ThreadPoolExecutor
 
-            with ThreadPoolExecutor(max_workers=4) as executor:
-                sessions = list(executor.map(_make_and_start, range(8)))
+                def _make_and_start(_: int = 0) -> AgentSession:
+                    s = AgentSession(db_config=MIN_DB_CONFIG)
+                    s.start()
+                    return s
+
+                with ThreadPoolExecutor(max_workers=4) as executor:
+                    sessions = list(executor.map(_make_and_start, range(8)))
+        finally:
+            for conn in opened:
+                conn.close()
 
         ids = [s.session_id for s in sessions]
         assert all(isinstance(sid, int) for sid in ids)
@@ -626,33 +643,36 @@ class TestSessionIdConcurrency:
 
     def test_concurrent_starts_all_persisted(self, tmp_path: Path) -> None:
         db_path = tmp_path / "sessions.db"
+        opened: list[sqlite3.Connection] = []
 
-        with (
-            patch(
-                "agent.session_store_repo.SQLiteHelper",
-                side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
-                    sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
-                ),
-            ),
-            patch(
-                "agent.session_message_repo.SQLiteHelper",
-                side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
-                    sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
-                ),
-            ),
-        ):
-            from concurrent.futures import ThreadPoolExecutor
+        def _helper(target: str, db_config=None) -> _FakeSQLiteHelper:  # noqa: ARG001
+            conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
+            opened.append(conn)
+            return _FakeSQLiteHelper(conn)
 
-            def _make_and_start(_: int = 0) -> AgentSession:
-                s = AgentSession(db_config=MIN_DB_CONFIG)
-                s.start()
-                return s
+        try:
+            with (
+                patch("agent.session_store_repo.SQLiteHelper", side_effect=_helper),
+                patch("agent.session_message_repo.SQLiteHelper", side_effect=_helper),
+            ):
+                from concurrent.futures import ThreadPoolExecutor
 
-            with ThreadPoolExecutor(max_workers=4) as executor:
-                list(executor.map(_make_and_start, range(8)))
+                def _make_and_start(_: int = 0) -> AgentSession:
+                    s = AgentSession(db_config=MIN_DB_CONFIG)
+                    s.start()
+                    return s
+
+                with ThreadPoolExecutor(max_workers=4) as executor:
+                    list(executor.map(_make_and_start, range(8)))
+        finally:
+            for conn in opened:
+                conn.close()
 
         conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
-        count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+        try:
+            count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+        finally:
+            conn.close()
         assert count == 8
 
 

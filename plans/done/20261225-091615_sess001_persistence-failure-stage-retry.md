@@ -34,8 +34,8 @@ Treat the persistence error as terminal for the turn at every layer that current
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/workflow/workflow_engine.py` | Modify `_run_stage_with_retry` to re-raise `ConversationPersistenceError` before the retry classification. | The generic `except Exception` branch retries it. | `REQ-001`, `REQ-004` / `AC-1`, `AC-4` | `scripts/agent/workflow/workflow_engine.py:294` `except Exception` in `_run_stage_with_retry` (checked in Step 2) | `tests/agent/workflow/test_persistence_failure_terminal.py`, `tests/agent/workflow/test_workflow_engine.py` | Verified |
-| `scripts/agent/workflow_engine_adapter.py` | Modify `_run_turn_entry` and `_run_execute_attempt` to pass the error through instead of wrapping it in `WorkflowHaltError`. | Both wrap it, so the persistence handlers never run. | `REQ-002` / `AC-2`, `AC-3` | `scripts/agent/workflow_engine_adapter.py:275` generic wrap in `_run_turn_entry`; `:468` side-effect wrap in `_run_execute_attempt` (checked in Step 2) | `tests/agent/workflow/test_persistence_failure_terminal.py`, `tests/agent/workflow/test_adapter_guards.py` | Verified |
-| `scripts/agent/tool_runner.py` | Modify the `BaseException` path of `execute_all_tool_calls` so a persistence error from round completion propagates. | `except Exception` around completion logs and drops it, then the other exception is retried on the compensated history. | `REQ-003` / `AC-5` | `scripts/agent/tool_runner.py:565` `except BaseException`, `:568` `tool round completion failed` (checked in Step 3) | `tests/agent/test_tool_round_completion.py`, `tests/agent/test_tool_runner.py` | Verified |
+| `scripts/agent/workflow_engine_adapter.py` | Modify `_run_turn_entry` and `_run_execute_attempt` to pass the error through instead of wrapping it in `WorkflowHaltError`. | Both wrap it, so the persistence handlers never run. | `REQ-002` / `AC-2`, `AC-3` | `scripts/agent/workflow_engine_adapter.py:275` generic wrap in `_run_turn_entry`; `:474` side-effect wrap in `_run_execute_attempt` (checked in Step 2; re-anchored this cycle) | `tests/agent/workflow/test_persistence_failure_terminal.py`, `tests/agent/workflow/test_adapter_guards.py` | Verified |
+| `scripts/agent/tool_runner.py` | Modify the `BaseException` path of `execute_all_tool_calls` so a persistence error from round completion propagates. | `except Exception` around completion logs and drops it, then the other exception is retried on the compensated history. | `REQ-003` / `AC-5` | `scripts/agent/tool_runner.py:565` `except BaseException`, `:569` `tool round completion failed` (checked in Step 3; re-anchored this cycle) | `tests/agent/test_tool_round_completion.py`, `tests/agent/test_tool_runner.py` | Verified |
 | `tests/agent/workflow/test_persistence_failure_terminal.py` | Create end-to-end regression tests over a real engine, adapter, boundary and temporary databases. | No test drives a failing write through the engine. | `REQ-001`, `REQ-002`, `REQ-004` / `AC-1`, `AC-2`, `AC-3` | `rg -ln "WorkflowEngineAdapter" tests` lists no persistence-failure test (checked in Step 3) | itself | Verified |
 | `tests/agent/test_tool_round_completion.py` | Modify to add the in-flight-exception case. | The swallow path has no test. | `REQ-003` / `AC-5` | `tests/agent/test_tool_round_completion.py:406` `pytest.raises(ConversationPersistenceError)` covers only the normal path (checked in Step 3) | itself | Verified |
 | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | Modify the retry rules and the Task Status Transitions table. | The page states that every failure kind in `retry_on` is retried and that turn-entry failures report `workflow_halted`. | `REQ-005` / `AC-6` | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md:81` and `:84` table rows; `:125` retry paragraph (checked in Step 2) | `N/A: documentation gates` | Verified |
@@ -75,7 +75,7 @@ Treat the persistence error as terminal for the turn at every layer that current
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Three tests in `tests/agent/test_tool_runner.py` failed at the evidence revision. | None. | Resolved at procedure time: all 124 tests of the file pass at HEAD `de3c2d683`. | False |
+| UNK-01 | Three tests in `tests/agent/test_tool_runner.py` fail at the evidence revision, before any change. | Cause was not investigated; they are not in `tools/known_test_failures_baseline.txt`. | Re-run before implementation; treat as pre-existing and file a separate issue if still failing. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -143,11 +143,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Engine re-raise | In Progress | — | — |  |
-| 2 | Adapter passthrough | In Progress | — | — |  |
-| 3 | Tool-round passthrough | In Progress | — | — |  |
-| 4 | Regression tests | In Progress | — | — |  |
-| 5 | Documentation and verification | In Progress | — | — |  |
+| 1 | Engine re-raise | Completed | — | 20261225-125432 |  |
+| 2 | Adapter passthrough | Completed | — | 20261225-125432 |  |
+| 3 | Tool-round passthrough | Completed | — | 20261225-125432 |  |
+| 4 | Regression tests | Completed | — | 20261225-125432 |  |
+| 5 | Documentation and verification | Completed | 20261225-122610 | 20261225-125411 | Documentation page agent_03_03 updated (document seq 06: retry bullet, failed row, turn-entry persistence vs workflow_halted row; documentation gates Pass). Plan-level verification: end-of-batch full run run_validation_gates.py --full --only pytest,diff-cover at 20261225-125328/125411 -> pytest Pass, diff-cover Pass (fail-under 90). One existing test updated to the new behavior: tests/agent/test_orchestrator.py test_entry_prep_user_append_failure_halts_and_compensates (old wrap behavior removed by REQ-002/D-1; now asserts ConversationPersistenceError propagation, on_error not called, compensation/history asserts kept) Post-archive git sync: git pull --rebase hit conflicts with upstream commit 36dccdead (fix(agent): end the turn when a conversation write fails), which implemented the same plan in another session with a divergent adapter path. Owner decision 2026-12-25: the eight conflicted files (workflow_engine.py, workflow_engine_adapter.py, tool_runner.py, test_orchestrator.py, test_persistence_failure_terminal.py, the agent_03_03 page, and the sess001/ctxtax001 plan rows) resolve to this batch's verified implementation (Decision D-1 halted-status write retained); the upstream duplicate procedure documents 20261225-102333_01..04,06 were deleted so implementations/done/ keeps one document set per implemented system. Re-verification after rebase (HEAD 0957dd25b): targeted run 165 passed (terminal + orchestrator + tool-round-completion tests); run_validation_gates.py --full --only pytest,diff-cover at 20261225-141047 -> pytest Pass (base master == HEAD post-rebase, so diff-cover reports N/A there; its Pass stands at the 20261225-135245 run that compared the 39-file batch diff against master); detect_stale_references clean on this plan's procedure documents |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -157,11 +157,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-102333_01_scripts_agent_workflow_workflow_engine.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-102333_02_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-102333_03_scripts_agent_tool_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-102333_04_tests_agent_workflow_test_persistence_failure_terminal.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261225-102333_06_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261225-104104_01_scripts_agent_workflow_workflow_engine.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-104104_02_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-104104_03_scripts_agent_tool_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-104104_04_tests_agent_workflow_test_persistence_failure_terminal.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261225-104104_06_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -187,4 +187,4 @@ N/A: no release unit
 | REQ-003 | tool_runner failed-round path (Step 3) | `tests/agent/test_tool_round_completion.py` | 4 | AC-5 | `tests/agent/test_tool_round_completion.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | 5 | AC-6 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
 
-<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-102333 -->
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-104104 -->

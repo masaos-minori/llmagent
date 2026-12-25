@@ -16,7 +16,7 @@ import dataclasses
 import inspect
 import logging
 import sqlite3
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -149,10 +149,28 @@ class _FakeSQLiteHelper:
 
 def _make_db() -> tuple[sqlite3.Connection, _FakeSQLiteHelper]:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
+    _open_ingester_conns.append(conn)
     conn.executescript(_SCHEMA_SQL)
     conn.execute("PRAGMA foreign_keys=ON")
     conn.commit()
     return conn, _FakeSQLiteHelper(conn)
+
+
+#: Connections opened by _make_db during the current test, closed by the autouse
+#: fixture below at test teardown (sqlres001 REQ-002). Covers every consumer def,
+#: the three _setup helpers that return the conn onward, and the call sites that
+#: discard the conn binding entirely.
+_open_ingester_conns: list[sqlite3.Connection] = []
+
+
+@pytest.fixture(autouse=True)
+def _close_module_ingester_conns() -> Iterator[None]:
+    """Close every connection this module opened during the test."""
+    _open_ingester_conns.clear()
+    yield
+    for conn in _open_ingester_conns:
+        conn.close()
+    _open_ingester_conns.clear()
 
 
 @dataclasses.dataclass(frozen=True)

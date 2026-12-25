@@ -59,6 +59,7 @@ def repo() -> Generator[SessionMessageRepository]:
 
     with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
         yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
+    conn.close()
 
 
 class TestSave:
@@ -197,20 +198,23 @@ class TestFetchMessages:
 
         logging.disable(logging.WARNING)
         conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content, tool_calls) VALUES (?, ?, ?, ?)",
-            (1, "assistant", "", "not valid json"),
-        )
-        conn.commit()
+        try:
+            conn.executescript(_SCHEMA_SQL)
+            conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+            conn.execute(
+                "INSERT INTO messages (session_id, role, content, tool_calls) VALUES (?, ?, ?, ?)",
+                (1, "assistant", "", "not valid json"),
+            )
+            conn.commit()
 
-        def _make(target: str = "rag", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
+            def _make(target: str = "rag", db_config=None) -> _FakeSQLiteHelper:
+                return _FakeSQLiteHelper(conn)
 
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            msgs = _msgs(r.fetch_messages(1))
+            with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
+                r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
+                msgs = _msgs(r.fetch_messages(1))
+        finally:
+            conn.close()
         logging.disable(logging.NOTSET)
         assert msgs is not None  # non-empty list
         assert "tool_calls" not in msgs[0]
@@ -359,20 +363,23 @@ class TestStoredUndoFloor:
         from unittest.mock import patch
 
         conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-        conn.commit()
+        try:
+            conn.executescript(_SCHEMA_SQL)
+            conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+            conn.commit()
 
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
+            def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
+                return _FakeSQLiteHelper(conn)
 
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
-            r.save(1, "user", "u")
-            conn.execute("UPDATE sessions SET undo_floor_message_id = 1")
-            messages, found = r.fetch_messages(1)
-            assert found is True
-            assert len(messages) == 1
+            with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
+                r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
+                r.save(1, "user", "u")
+                conn.execute("UPDATE sessions SET undo_floor_message_id = 1")
+                messages, found = r.fetch_messages(1)
+                assert found is True
+                assert len(messages) == 1
+        finally:
+            conn.close()
 
 
 class TestFetchMessagesConnectionLifecycle:
@@ -386,31 +393,41 @@ class TestFetchMessagesConnectionLifecycle:
 
     def test_existing_session_messages_read_before_close(self) -> None:
         conn = self._repo_conn()
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content) VALUES (1, 'user', 'hi')"
-        )
-        conn.commit()
+        try:
+            conn.execute(
+                "INSERT INTO messages (session_id, role, content) VALUES (1, 'user', 'hi')"
+            )
+            conn.commit()
 
-        def _make(target: str = "session", db_config=None) -> _ClosingFakeSQLiteHelper:
-            return _ClosingFakeSQLiteHelper(conn)
+            def _make(
+                target: str = "session", db_config=None
+            ) -> _ClosingFakeSQLiteHelper:
+                return _ClosingFakeSQLiteHelper(conn)
 
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            messages, found = SessionMessageRepository(
-                db_config=MIN_DB_CONFIG
-            ).fetch_messages(1)
+            with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
+                messages, found = SessionMessageRepository(
+                    db_config=MIN_DB_CONFIG
+                ).fetch_messages(1)
+        finally:
+            conn.close()
         assert found is True
         assert [m["content"] for m in messages] == ["hi"]
 
     def test_missing_session_returns_not_found_with_closing_helper(self) -> None:
         conn = self._repo_conn()
+        try:
 
-        def _make(target: str = "session", db_config=None) -> _ClosingFakeSQLiteHelper:
-            return _ClosingFakeSQLiteHelper(conn)
+            def _make(
+                target: str = "session", db_config=None
+            ) -> _ClosingFakeSQLiteHelper:
+                return _ClosingFakeSQLiteHelper(conn)
 
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            result = SessionMessageRepository(db_config=MIN_DB_CONFIG).fetch_messages(
-                999
-            )
+            with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
+                result = SessionMessageRepository(
+                    db_config=MIN_DB_CONFIG
+                ).fetch_messages(999)
+        finally:
+            conn.close()
         assert result == ([], False)
 
 
@@ -442,6 +459,7 @@ def grouped_repo() -> Generator[
             conn,
             state,
         )
+    conn.close()
 
 
 class TestTurnStartMarker:

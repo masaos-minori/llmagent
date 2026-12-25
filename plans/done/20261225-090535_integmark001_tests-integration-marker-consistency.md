@@ -149,11 +149,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Mark `tests/integration/test_agent_integration.py` | Pending | — | — | |
-| 2 | Mark `tests/integration/test_mcp_transport_crash.py` | Pending | — | — | |
-| 3 | Mark `tests/integration/test_production_security_regression.py` | Pending | — | — | |
-| 4 | Record the exception in `rules/toolchain.md` section 6 | Pending | — | — | |
-| 5 | Denominators and full-suite verification | Pending | — | — | |
+| 1 | Mark `tests/integration/test_agent_integration.py` | Completed | — | 20261225-114824 |  |
+| 2 | Mark `tests/integration/test_mcp_transport_crash.py` | Completed | — | 20261225-114824 |  |
+| 3 | Mark `tests/integration/test_production_security_regression.py` | Completed | — | 20261225-114824 |  |
+| 4 | Record the exception in `rules/toolchain.md` section 6 | Completed | — | 20261225-114824 |  |
+| 5 | Denominators and full-suite verification | Completed | 20261225-114830 | 20261225-114830 | REQ-004 at implementation HEAD: before-marker collect-only filtered denominator 20549/20667 collected, 118 deselected; after-marker 20532/20667 collected, 135 deselected; delta +17 deselected equals the measured 3+5+9 collect counts. Marked modules now 15 of 24 in tests/integration. End-of-batch full filtered suite Pass (run_validation_gates.py --full; diff-cover N/A, no scripts/ change); REQ-005: no scripts/config/pyproject/conftest/CI change (git status shows only the three test files, rules/toolchain.md and workitem files) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -163,7 +163,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-102243_01_tests_integration_test_agent_integration.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261225-102243_02_tests_integration_test_mcp_transport_crash.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261225-102243_03_tests_integration_test_production_security_regression.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261225-102243_04_rules_toolchain.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -189,3 +192,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes bullet 3; Constraints bullet 2 | `rules/toolchain.md` | 4, 5 | AC-4 | `tests/tools/test_run_tests_isolated.py` | Explicit in issue |
 | REQ-004 | Required Changes bullet 4; Acceptance Criteria | N/A: verification only, no file row | 5 | AC-3 | Validation plan tests/ denominators row | Explicit in issue |
 | REQ-005 | Constraints bullets 1 and 3 | N/A: verification only, no file row | 5 | AC-5 | Validation plan Filtered full suite row | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-102243 -->

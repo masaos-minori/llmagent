@@ -119,6 +119,8 @@ A full run that can exceed the caller's foreground timeout is started in the bac
 
 The `repo_scan` marker labels tests that scan the whole repository with a checker. Local full-suite runs deselect them (the same checkers run as pre-commit hooks or gates, and CI runs every test). Run `-m repo_scan` when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`, `tools/check_workitem_structure.py`, `tools/generate_reference_table.py`, `tools/check_db_separation.py`) or its tests, or when the user asks.
 
+The `integration` marker (defined in `pyproject.toml`) labels the subprocess-spawning `tests/integration/` modules that local filtered runs deselect. Three modules carry it as of the 2026-12-25 marker-consistency review, after re-measuring their real subprocess use: `test_agent_integration.py`, `test_mcp_transport_crash.py`, `test_production_security_regression.py`. The nine modules that remain unmarked there are deliberate in-process cross-layer pins — no `subprocess`, `Popen`, or `multiprocessing` use — so `-m "not integration"` keeps running them locally: `test_agent_mcp_integration.py`, `test_ingestion_e2e.py`, `test_orchestrator_integration.py`, `test_rag_llm_integration.py`, `test_rag_repository_vec0.py`, `test_rag_turn_integration.py`, `test_robustness_chaos.py`, `test_session_recovery.py`, `test_session_sqlite.py`.
+
 #### Which test tool to use
 
 | Need | Tool |

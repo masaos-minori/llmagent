@@ -293,8 +293,7 @@ class WorkflowEngine:
                 # Halts raised by the stage callback itself are terminal (AC-6).
                 raise
             except ConversationPersistenceError:
-                # The turn boundary already removed the turn's rows, so another
-                # attempt would run without the user message.
+                # Persistence failures are terminal: never retry a stage that failed to persist.
                 raise
             except Exception as exc:  # noqa: BLE001 — catch-all to apply retry/halt logic before re-raising
                 if isinstance(exc, WorkflowTimeoutError):

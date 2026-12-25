@@ -22,6 +22,8 @@ import httpx
 import pytest
 import respx
 
+pytestmark = pytest.mark.integration
+
 
 async def _hanging_stdio_server() -> asyncio.subprocess.Process:
     """Start a subprocess that reads one line from stdin, then sleeps forever."""

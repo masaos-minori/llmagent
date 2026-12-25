@@ -77,6 +77,23 @@ def audit() -> Iterator[AuditClientFixture]:
         dispatch_mod.configure_audit_client(previous)
 
 
+@pytest.fixture(autouse=True)
+def _close_bootstrap_dedup_store() -> Iterator[None]:
+    """Close the dedup store the package conftest bootstrap injected into this test.
+
+    The bootstrap fixture closes whatever handle the module holds at its own
+    teardown, but monkeypatch restoration runs after that teardown, so a test that
+    rebinds or nulls `dispatch_mod._dedup_store` leaves the injected handle open.
+    Capturing the handle here — before any test fixture rebinds it — and closing it
+    at teardown covers every such test in this module (sqlres001 REQ-002: the
+    teardown that can still see a handle is the one that closes it).
+    """
+    injected = dispatch_mod._dedup_store
+    yield
+    if injected is not None:
+        injected.close()
+
+
 def _ctx(key: str = "", mode: ExecutionMode = "applied") -> ExecutionContext:
     """The context a call site passes to dispatch_tool: the key and the mode.
 
@@ -704,6 +721,13 @@ class TestDurableDedup:
             "mod": dispatch_mod,
         }
         yield state
+        # Close whatever handle the module currently holds: a test-replaced or
+        # lazily re-opened store would otherwise be orphaned when monkeypatch
+        # restores the pre-fixture binding (sqlres001 REQ-003).
+        bound = dispatch_mod._dedup_store
+        if bound is not None and bound is not store:
+            bound.close()
+        dispatch_mod._dedup_store = None
         store.close()
         _duplicate_cache.clear()
 
@@ -740,6 +764,10 @@ class TestDurableDedup:
             "db_path": db_path,
             "mod": dispatch_mod,
         }
+        bound = dispatch_mod._dedup_store
+        if bound is not None and bound is not store:
+            bound.close()
+        dispatch_mod._dedup_store = None
         store.close()
         _duplicate_cache.clear()
 
@@ -1194,6 +1222,10 @@ class TestDurableDedup:
             )  # the routing mutates nothing (AC-3)
             assert row.attempt_number == 1
         finally:
+            bound = dispatch_mod._dedup_store
+            if bound is not None and bound is not store:
+                bound.close()
+            dispatch_mod._dedup_store = None
             store.close()
             _duplicate_cache.clear()
 
@@ -1356,6 +1388,9 @@ class TestDurableDedup:
         retryable tools fail closed with dedup_store_error; retryable tools
         degrade to store_error and proceed overlay-only (REQ-001/REQ-002)."""
         mod = durable["mod"]
+        # Close the handle this fixture injected before dropping the binding: the
+        # fixture teardown would otherwise only see whatever the test re-opens.
+        mod._dedup_store.close()
         mod._dedup_store = None
         mod._dedup_config = None
         mod._dedup_disabled = False
@@ -1846,6 +1881,10 @@ class TestDurableDedupGitToolNames:
             "mod": dispatch_mod,
         }
         yield state
+        bound = dispatch_mod._dedup_store
+        if bound is not None and bound is not store:
+            bound.close()
+        dispatch_mod._dedup_store = None
         store.close()
         _duplicate_cache.clear()
 
@@ -2067,6 +2106,10 @@ class TestDurableDedupDryRunClear:
             {self.TOOL: "same_logical_call_only"},
         )
         yield {"store": store, "mod": dispatch_mod}
+        bound = dispatch_mod._dedup_store
+        if bound is not None and bound is not store:
+            bound.close()
+        dispatch_mod._dedup_store = None
         store.close()
         _duplicate_cache.clear()
 
