@@ -50,6 +50,7 @@ N/A: none
 
 ## Unresolved Questions
 Robots bound value: a fixed constant (RFC 9309 asks for at least 500 KiB) or `max_body_bytes`. Recommended: a fixed constant.
+Decision: a fixed 500 KiB constant. Verification confirmed the problem; only a 200 body needs to be read.
 
 ## AI Implementation Instruction
 Keep the change inside the two modules and their tests.

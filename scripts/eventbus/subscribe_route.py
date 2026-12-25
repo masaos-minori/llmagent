@@ -72,10 +72,13 @@ def _parse_last_event_id(request: Request) -> int | None:
     if not last_event_id_str:
         return None
     try:
-        return int(last_event_id_str, 10)
+        value = int(last_event_id_str, 10)
     except ValueError:
+        value = -1
+    if value < 0:
         logger.warning("Invalid Last-Event-ID header: %r", last_event_id_str)
         return None
+    return value
 
 
 async def _reject_stale_last_event_id(
@@ -83,16 +86,22 @@ async def _reject_stale_last_event_id(
 ) -> None:
     """Raise 412 when the client claims a seq the store has never issued."""
 
-    def _get_max_seq() -> int:
-        """Get the current maximum seq in SQLite."""
-        row = db.execute("SELECT MAX(seq) FROM events").fetchone()
+    def _get_issued_seq() -> int:
+        """Return the highest seq ever issued; purged Events still count.
+
+        `events.seq` is AUTOINCREMENT, so SQLite keeps it in `sqlite_sequence`.
+        The row is absent until the first publish.
+        """
+        row = db.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name = 'events'"
+        ).fetchone()
         return int(row[0]) if row else 0
 
-    max_seq = await run_with_db_lock(_get_max_seq)
-    if last_event_id > max_seq:
+    issued_seq = await run_with_db_lock(_get_issued_seq)
+    if last_event_id > issued_seq:
         raise HTTPException(
             status_code=412,
-            detail=f"Last-Event-ID ({last_event_id}) exceeds current max seq ({max_seq})",
+            detail=f"Last-Event-ID ({last_event_id}) exceeds the highest issued seq ({issued_seq})",
         )
 
 
@@ -208,13 +217,16 @@ async def _live_events(
     while True:
         get_task = asyncio.ensure_future(sub.queue.get())
         disc_task = asyncio.ensure_future(sub.disconnect.wait())
-        done, pending = await asyncio.wait(
-            {get_task, disc_task},
-            timeout=SSE_POLL_INTERVAL_SEC,
-            return_when=asyncio.FIRST_COMPLETED,
-        )
-        for p in pending:
-            p.cancel()
+        try:
+            done, _ = await asyncio.wait(
+                {get_task, disc_task},
+                timeout=SSE_POLL_INTERVAL_SEC,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        finally:
+            # Also runs when the stream itself is cancelled mid-wait.
+            get_task.cancel()
+            disc_task.cancel()
         if disc_task in done:
             break
         if not done:
@@ -334,7 +346,7 @@ async def subscribe(
     # persisted floor, whichever of the three paths resolved it. The floor is read
     # under the same DB lock as the resume position, and the check runs before
     # broker.subscribe, so a rejected resume leaves consumer_offsets unchanged. A position at or above the floor behaves as before; a position
-    # above max_seq keeps the existing 412 semantics (checked earlier).
+    # above the highest issued seq keeps the 412 semantics (checked earlier).
     start_position = after_seq + 1
     if start_position < floor:
         return JSONResponse(

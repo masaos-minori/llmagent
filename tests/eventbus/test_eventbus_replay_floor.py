@@ -26,9 +26,12 @@ stubbed (document 10 Method).
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -364,3 +367,60 @@ class TestFloorMovesOnlyByPurge:
         resp = _subscribe(client, since_seq=2)
         assert resp.status_code == 200
         assert "id:3" in resp.text
+
+
+def _purge(seq: int) -> None:
+    """Delete one Event the way retention does, leaving the issued seq behind."""
+    db = _db()
+    db.execute("DELETE FROM events WHERE seq = ?", (seq,))
+    db.commit()
+
+
+class TestIssuedSeqBound:
+    """412 means never issued, even after the Events have been purged."""
+
+    def test_empty_store_accepts_floor_minus_one(self, client: TestClient) -> None:
+        seq = _publish(client)
+        _purge(seq)
+        _seed_floor(seq + 1)
+
+        assert _subscribe(client, last_event_id=str(seq)).status_code == 200
+        assert _subscribe(client, last_event_id=str(seq + 1)).status_code == 412
+
+    def test_never_used_store_rejects_a_positive_id(self, client: TestClient) -> None:
+        assert _subscribe(client, last_event_id="1").status_code == 412
+
+    def test_purged_newest_event_is_still_issued(self, client: TestClient) -> None:
+        _publish(client)
+        newest = _publish(client)
+        _purge(newest)
+
+        assert _subscribe(client, last_event_id=str(newest)).status_code == 200
+
+    def test_negative_last_event_id_is_ignored(self, client: TestClient) -> None:
+        _publish(client)
+        _seed_floor(1)
+
+        resp = _subscribe(client, last_event_id="-5")
+
+        assert resp.status_code == 200
+        assert "id:1\n" in resp.text
+
+
+async def test_cancelled_live_stream_leaves_no_pending_task() -> None:
+    """Cancelling the generator cancels both wait tasks."""
+    from eventbus.subscribe_route import _Cursor, _live_events
+
+    sub = SimpleNamespace(queue=asyncio.Queue(), disconnect=asyncio.Event())
+    cfg = SimpleNamespace(sse_heartbeat_interval=60.0, sse_idle_timeout=60.0)
+    stream = _live_events(MagicMock(), sub, cfg, _CONSUMER_ID, _Cursor(0))  # type: ignore[arg-type]
+    before = asyncio.all_tasks()
+    reader = asyncio.ensure_future(anext(stream))
+    await asyncio.sleep(0.01)
+
+    reader.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await reader
+    await asyncio.sleep(0)
+
+    assert {t for t in asyncio.all_tasks() - before if not t.done()} == set()

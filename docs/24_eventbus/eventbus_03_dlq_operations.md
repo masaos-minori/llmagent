@@ -95,7 +95,7 @@ A subscription starts at one resolved position, the first event it delivers. Tha
 | `since_seq` omitted or `0`, no stored offset, `Last-Event-ID = L` | `L + 1` |
 | `since_seq` omitted or `0`, no stored offset, no header | `1` (the beginning of the retained history) |
 
-An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A resume position of `1` also takes precedence over `Last-Event-ID`. A client that supplies a `consumer_id` with a stored offset therefore cannot request a full replay through `since_seq=0`; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 Precondition Failed, with the current max seq in the response body, before the start position is resolved.
+An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A resume position of `1` also takes precedence over `Last-Event-ID`. A client that supplies a `consumer_id` with a stored offset therefore cannot request a full replay through `since_seq=0`; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the highest `seq` ever issued (purged Events included) is rejected with HTTP 412 Precondition Failed, with that seq in the response body, before the start position is resolved.
 
 ### Consumer Identity Authorization
 

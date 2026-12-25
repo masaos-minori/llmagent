@@ -19,7 +19,7 @@ Retention can purge every acknowledged Event. A normal SSE reconnect then sends 
 A consumer that reconnects after a purge gets a server error.
 
 ## Implementation Intent
-Judge staleness against the highest issued seq (`retention.get_latest_available_seq` combined with the replay floor minus one, or `sqlite_sequence`), and clean the tasks up in a `finally`.
+Judge staleness against the highest issued seq, read from `sqlite_sequence` (verification: `MAX(seq)` combined with `floor - 1` is not enough, because the newest Event can be purged while an older blocked one stays), and clean the tasks up in a `finally`.
 
 ## Target Files or Areas
 - `scripts/eventbus/subscribe_route.py`
@@ -41,7 +41,7 @@ Judge staleness against the highest issued seq (`retention.get_latest_available_
 Add cases to `tests/eventbus/test_eventbus_replay_floor.py` or `test_eventbus_subscribe_transition.py`, then `uv run pytest tests/eventbus`, ruff, mypy.
 
 ## Documentation Impact
-Update the 412 sentence in `docs/24_eventbus/eventbus_03_dlq_operations.md` if the bound is no longer the current maximum seq.
+Update the 412 sentence in `docs/24_eventbus/eventbus_03_dlq_operations.md` and `docs/24_eventbus/eventbus_11_replay_endpoint.md`.
 
 ## Out of Scope
 - Resume-position precedence.

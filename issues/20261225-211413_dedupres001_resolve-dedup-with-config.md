@@ -52,6 +52,7 @@ Runbook in db_08: how to pass the config.
 
 ## Unresolved Questions
 Whether `resolve_store(db_path)` must keep working without a config. Recommended: make the config required (no production caller; `rg resolve_store scripts tools deploy`).
+Decision: the config is required and replaces `db_path`. Verification: the probe must open with the config, or a first initialization is still stamped with defaults; it must re-raise `identity_mismatch` so that a drifted config is never resolvable. `tests/shared/test_execution_snapshot.py` also calls `resolve_store`.
 
 ## AI Implementation Instruction
 Do not weaken any refusal.
