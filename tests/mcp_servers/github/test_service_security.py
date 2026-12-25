@@ -33,7 +33,9 @@ import pytest
 from github import GithubException
 from mcp_servers import dispatch
 from mcp_servers.github.github_models import (
+    CreateBranchRequest,
     CreateOrUpdateFileRequest,
+    GetFileContentsRequest,
     GitHubAuthorizationError,
     GitHubConfig,
     GitHubValidationError,
@@ -505,3 +507,49 @@ class TestSingleRepoBoundary:
         )
         for num in hits["github_service_security.py"]:
             assert "normalize_repo_key" in guard_lines[num - 1]
+
+
+# ── dot segments in URL-bound values ─────────────────────────────────────────
+
+_TRAVERSAL = "../../../../victim/private/contents/secret"
+
+
+@pytest.mark.parametrize("path", [_TRAVERSAL, "a/./b", "docs/../.env", "..", "."])
+def test_path_with_dot_segment_is_refused(path: str) -> None:
+    with pytest.raises(GitHubAuthorizationError):
+        _make_service()._assert_allowed_path(path)
+
+
+@pytest.mark.parametrize("path", [".github/ci.yml", "a..b", ".../x", "/README.md"])
+def test_path_without_dot_segment_is_accepted(path: str) -> None:
+    _make_service()._assert_allowed_path(path)
+
+
+def test_branch_with_dot_segment_is_refused() -> None:
+    with pytest.raises(GitHubAuthorizationError):
+        _make_service()._assert_allowed_branch("org", "repo", "../../x")
+
+
+async def test_get_file_contents_traversal_calls_no_api() -> None:
+    service = _make_service()
+    with pytest.raises(GitHubAuthorizationError):
+        await service.get_file_contents(
+            GetFileContentsRequest(owner="org", repo="repo", path=_TRAVERSAL)
+        )
+    assert service._gh.mock_calls == []
+
+
+async def test_create_branch_from_traversal_branch_is_refused(
+    audit: AuditClientFixture,
+) -> None:
+    service = _make_service()
+    with pytest.raises(GitHubAuthorizationError):
+        await service.create_branch(
+            CreateBranchRequest(
+                owner="org",
+                repo="repo",
+                branch_name="new",
+                from_branch="../../../victim/private/branches/main",
+            )
+        )
+    service._gh.get_repo.return_value.get_branch.assert_not_called()

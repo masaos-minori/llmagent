@@ -127,12 +127,30 @@ class GitHubSecurityGuards:
         if key not in allowed:
             raise GitHubAuthorizationError(f"Repository not in allowed_repos: {key}")
 
-    def _assert_allowed_path(self, path: str) -> None:
-        """Raise GitHubAuthorizationError if path matches a denied glob pattern."""
+    @staticmethod
+    def _assert_no_dot_segments(value: str, label: str) -> None:
+        """Raise GitHubAuthorizationError if a `/`-separated segment is `.` or `..`.
+
+        PyGithub puts paths and branch names into the request URL with `/` and `.`
+        unescaped, and the HTTP stack then removes dot segments, so such a value can
+        reach a repository other than the one the allowlist check accepted.
+        """
         from mcp_servers.github.github_models_config import (
             GitHubAuthorizationError,
         )
 
+        if any(segment in (".", "..") for segment in value.split("/")):
+            raise GitHubAuthorizationError(
+                f"{label} '{value}' is denied: '.' and '..' segments are not allowed"
+            )
+
+    def _assert_allowed_path(self, path: str) -> None:
+        """Raise GitHubAuthorizationError for a dot segment or a denied glob pattern."""
+        from mcp_servers.github.github_models_config import (
+            GitHubAuthorizationError,
+        )
+
+        self._assert_no_dot_segments(path, "Path")
         for pattern in self._cfg.path_denylist:
             if fnmatch.fnmatch(path, pattern):
                 raise GitHubAuthorizationError(
@@ -264,7 +282,7 @@ class GitHubSecurityGuards:
             raise GitHubAppliedAuditError(f"{APPLIED_AUDIT_FAILED} ({op}): {e}") from e
 
     def _assert_allowed_branch(self, owner: str, repo: str, branch: str) -> None:
-        """Raise GitHubAuthorizationError if branch matches a protected_branches pattern.
+        """Raise GitHubAuthorizationError for a dot segment or a protected branch.
 
         Patterns follow fnmatch glob syntax: 'main' matches exactly, 'release/*'
         matches any release branch.
@@ -273,6 +291,7 @@ class GitHubSecurityGuards:
             GitHubAuthorizationError,
         )
 
+        self._assert_no_dot_segments(branch, "Branch")
         for pattern in self._cfg.protected_branches:
             if fnmatch.fnmatch(branch, pattern):
                 raise GitHubAuthorizationError(

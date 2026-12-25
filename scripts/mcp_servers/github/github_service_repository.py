@@ -94,6 +94,7 @@ class RepositoryOps(GitHubSecurityGuards):
             repo = self._get_repo(req.owner, req.repo)
             # Resolve source branch; fall back to default branch when omitted
             source_name = req.from_branch or repo.default_branch
+            self._assert_no_dot_segments(source_name, "Branch")
             source = repo.get_branch(source_name)
             repo.create_git_ref(
                 ref=f"refs/heads/{req.branch_name}",
