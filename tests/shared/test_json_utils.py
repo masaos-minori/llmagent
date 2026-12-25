@@ -318,6 +318,9 @@ class TestDumps:
         with pytest.raises(TypeError, match="Integer exceeds"):
             dumps(large_num)
 
+    def test_dumps_with_option_none_keeps_insertion_order(self) -> None:
+        assert dumps({"b": 1, "a": 2}, option=None) == '{"b":1,"a":2}'
+
     def test_dumps_empty_string(self) -> None:
         result = dumps("")
         assert result == '""'
@@ -402,6 +405,12 @@ class TestNowIso:
     def test_now_iso_returns_str(self) -> None:
         result = now_iso()
         assert isinstance(result, str)
+
+    def test_now_iso_is_the_current_utc_time(self) -> None:
+        before = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        result = now_iso()
+        after = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        assert before <= result <= after
 
     def test_now_iso_time_changes_over_time(self) -> None:
         with freeze_time("2026-10-20 10:22:49.000") as frozen:

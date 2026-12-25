@@ -10,8 +10,9 @@ from typing import cast
 
 logger = logging.getLogger(__name__)
 
+from shared.json_utils import now_iso
+
 from eventbus.event_repo import get_seq
-from eventbus.json_utils import now_iso
 
 
 @dataclass

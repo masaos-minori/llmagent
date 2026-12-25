@@ -417,16 +417,6 @@ entries:
   name: health_check
   signature: async def health_check(request, _principal) -> JSONResponse
   summary: Return DB/broker/DLQ task health status as a JSON response.
-- file: scripts/eventbus/json_utils.py
-  kind: function
-  name: dumps
-  signature: def dumps(obj, option) -> str
-  summary: Serialize `obj` to a JSON string with orjson (sorted keys by default).
-- file: scripts/eventbus/json_utils.py
-  kind: function
-  name: now_iso
-  signature: def now_iso() -> str
-  summary: Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string.
 - file: scripts/eventbus/publish_route.py
   kind: async function
   name: publish

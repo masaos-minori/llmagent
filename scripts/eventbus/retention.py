@@ -30,9 +30,9 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import FastAPI
+from shared.json_utils import now_iso
 
 from eventbus.db_conn import is_shutting_down
-from eventbus.json_utils import now_iso
 from eventbus.route_helpers import app_get_config, app_get_db, run_with_db_lock
 
 logger = logging.getLogger(__name__)

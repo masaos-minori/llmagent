@@ -59,7 +59,7 @@ Independent persistence domain per [ADR-008](../10_adr/adr_02_05_008_db-sqlite-s
 
 ## 7b. Timestamp Format Policy
 
-SQLite DEFAULT timestamps use strftime('%Y-%m-%dT%H:%M:%SZ', 'now') (Z suffix). Event Bus Python-side timestamps use `now_iso()` in `scripts/eventbus/json_utils.py`, which also produces the Z suffix. Python-side timestamps for workflow tables without a DEFAULT use datetime.now(UTC).isoformat(), which produces a +00:00 suffix. Consumers comparing timestamps across these sources MUST NOT assume a single suffix form.
+SQLite DEFAULT timestamps use strftime('%Y-%m-%dT%H:%M:%SZ', 'now') (Z suffix). Event Bus Python-side timestamps use `now_iso()` in `scripts/shared/json_utils.py`, which also produces the Z suffix. Python-side timestamps for workflow tables without a DEFAULT use datetime.now(UTC).isoformat(), which produces a +00:00 suffix. Consumers comparing timestamps across these sources MUST NOT assume a single suffix form.
 
 ## Keywords
 

@@ -14,6 +14,7 @@ from typing import Any
 import orjson
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from shared.json_utils import now_iso
 
 from eventbus.ack_route import router as ack_router
 from eventbus.admin_route import router as admin_router
@@ -45,7 +46,6 @@ from eventbus.dlq import (
 )
 from eventbus.dlq_route import router as dlq_router
 from eventbus.health_route import router as health_router
-from eventbus.json_utils import now_iso
 from eventbus.publish_route import router as publish_router
 from eventbus.replay_route import router as replay_router
 from eventbus.retention import retention_loop

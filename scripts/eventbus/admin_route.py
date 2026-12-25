@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from shared.json_utils import now_iso
 
 from eventbus.audit import log_authorization_change, log_privileged_action
 from eventbus.auth import (
@@ -22,7 +23,6 @@ from eventbus.auth import (
     require_role,
 )
 from eventbus.config import EventBusConfig, authorization_baseline_hash
-from eventbus.json_utils import now_iso
 from eventbus.route_helpers import get_db, run_with_db_lock
 
 logger = logging.getLogger(__name__)

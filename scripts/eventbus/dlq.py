@@ -15,6 +15,7 @@ from typing import Any
 
 import orjson
 from prometheus_client import Counter
+from shared.json_utils import format_iso_utc, now_iso
 
 from eventbus.config import EventBusConfig
 from eventbus.dlq_repo import (
@@ -24,7 +25,6 @@ from eventbus.dlq_repo import (
     mark_done,
     record_attempt_failure,
 )
-from eventbus.json_utils import now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -360,9 +360,7 @@ def _iso_after(seconds: float) -> str:
     Same second-precision UTC 'Z' format as now_iso(), so next_attempt_at stays
     lexicographically comparable with the timestamps it is compared against.
     """
-    return (datetime.now(UTC) + timedelta(seconds=seconds)).strftime(
-        "%Y-%m-%dT%H:%M:%SZ"
-    )
+    return format_iso_utc(datetime.now(UTC) + timedelta(seconds=seconds))
 
 
 def _canonical_record_bytes(record: DlqEventRecord) -> bytes:

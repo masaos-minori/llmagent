@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from shared.json_utils import dumps as json_dumps
 
 from eventbus.auth import (
     Principal,
@@ -27,7 +28,6 @@ from eventbus.broker import (
     _Subscriber,
 )
 from eventbus.config import EventBusConfig
-from eventbus.json_utils import dumps as json_dumps
 from eventbus.retention import get_earliest_available_seq
 from eventbus.route_helpers import (
     ERR_CONSUMER_ALREADY_CONNECTED,

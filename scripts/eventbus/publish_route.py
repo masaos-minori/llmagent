@@ -7,10 +7,10 @@ from typing import Any
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
 from prometheus_client import Counter
+from shared.json_utils import dumps as json_dumps
 
 from eventbus.auth import Principal, Role, require_role
 from eventbus.event_repo import insert_event
-from eventbus.json_utils import dumps as json_dumps
 from eventbus.route_helpers import (
     ERR_EVENT_CONFLICT,
     get_broker,

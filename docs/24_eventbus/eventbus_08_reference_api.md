@@ -125,8 +125,6 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/health_route.py` | `is_ready` | `def is_ready(liveness, readiness) -> bool` | Return the readiness gate predicate used by the deployment gate. |
 |  | `metrics` | `async def metrics(_principal) -> Response` | Return the process metrics registry in the Prometheus text format. |
 |  | `health_check` | `async def health_check(request, _principal) -> JSONResponse` | Return DB/broker/DLQ task health status as a JSON response. |
-| `scripts/eventbus/json_utils.py` | `dumps` | `def dumps(obj, option) -> str` | Serialize `obj` to a JSON string with orjson (sorted keys by default). |
-|  | `now_iso` | `def now_iso() -> str` | Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string. |
 | `scripts/eventbus/publish_route.py` | `publish` | `async def publish(request, _principal) -> dict[str, Any]` | Publish an event after validating its envelope against the configured schema. |
 | `scripts/eventbus/replay_route.py` | `replay` | `async def replay(request, principal, since_seq, fmt, limit, offset) -> Any` | Replay events from a given sequence number via SSE or JSON response. |
 | `scripts/eventbus/retention.py` | `get_retention_state` | `def get_retention_state(conn) -> dict[str, Any]` | Return the persisted retention maintenance state. |

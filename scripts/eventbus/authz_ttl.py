@@ -14,6 +14,8 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from shared.json_utils import now_iso
+
 from eventbus.audit import log_authorization_change
 from eventbus.auth import (
     AuthzGeneration,
@@ -22,7 +24,6 @@ from eventbus.auth import (
     publish_generation_if_current,
 )
 from eventbus.config import EventBusConfig, authorization_baseline_hash
-from eventbus.json_utils import now_iso
 from eventbus.route_helpers import app_get_config
 
 logger = logging.getLogger(__name__)

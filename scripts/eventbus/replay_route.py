@@ -8,11 +8,11 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from shared.json_utils import dumps as json_dumps
 
 from eventbus.audit import log_privileged_action
 from eventbus.auth import Principal, Role, require_role
 from eventbus.event_repo import fetch_events_since
-from eventbus.json_utils import dumps as json_dumps
 from eventbus.retention import get_earliest_available_seq
 from eventbus.route_helpers import _row_to_dict, get_db, run_with_db_lock
 

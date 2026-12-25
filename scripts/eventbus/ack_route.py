@@ -8,6 +8,7 @@ from typing import Any, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from prometheus_client import Counter
+from shared.json_utils import now_iso
 
 from eventbus.auth import (
     Principal,
@@ -20,7 +21,6 @@ from eventbus.delivery_repo import ack_event_for_consumer
 from eventbus.delivery_repo import nack_event as _nack_event
 from eventbus.dlq import is_promotable, promote_single
 from eventbus.event_repo import get_event_topic
-from eventbus.json_utils import now_iso
 from eventbus.route_helpers import (
     ERR_EVENT_ALREADY_ACKED,
     ERR_EVENT_ID_REQUIRED,

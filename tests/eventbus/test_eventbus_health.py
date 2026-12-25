@@ -126,7 +126,7 @@ def _wait_for(client: TestClient, condition: Any, timeout: float = 5.0) -> None:
 def _insert_failed_outbox(db: Any) -> None:
     """Insert one event and a terminal 'failed' dlq_outbox row (under the DB lock)."""
     from eventbus.db_conn import get_db_lock
-    from eventbus.json_utils import now_iso
+    from shared.json_utils import now_iso
 
     with get_db_lock():
         db.execute(
@@ -224,7 +224,7 @@ def _seed_blocked_event(
     """Seed an Event with an active participant that has not acknowledged it."""
     from eventbus import app as eb_app
     from eventbus.db_conn import get_db_lock
-    from eventbus.json_utils import now_iso
+    from shared.json_utils import now_iso
 
     with get_db_lock():
         db = eb_app.app.state.db
@@ -543,7 +543,7 @@ class TestHealth:
 
     def test_health_reports_failing_sweep(self, monitoring_client: TestClient) -> None:
         from eventbus import app as eb_app
-        from eventbus.json_utils import now_iso
+        from shared.json_utils import now_iso
 
         eb_app.app.state.last_dlq_cycle_result = "failed"
         eb_app.app.state.last_dlq_cycle_time = now_iso()
