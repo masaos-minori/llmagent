@@ -65,6 +65,8 @@ produced and validated this module, and the Execution Status table records that 
   A scratch copy of the module was used for the collect-only baseline and is recorded at
   `/tmp/opencode/agentdb001_test_module_ref.py`; `git status --porcelain` lists no scratch file after each probe.
 
+Verification update (plan archival, 20261225): the work was already committed in `1c2d97332`; all seven Execution Status steps read `Completed`. Re-run at HEAD `9d31185f6`: `tests/agent/services/test_db_maintenance_service.py` reports `36 passed`, `check_test_taxonomy` reports no findings, and the coverage command of `AC-9` reports `98%` with missing `261-262`; the combined run now reports `541 passed` instead of the plan-time `525` because other plans added command-layer tests since (not a regression of this change). `rg -c -F 'DbMaintenanceService('` finds the construction in the new module. No further implementation is needed; the Plan is archived. (Explicit in code)
+
 ## Problem
 Every test that names the service replaces it with a mock, so no pin can see the code that opens the database.
 
