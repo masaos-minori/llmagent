@@ -7,7 +7,7 @@ Medium
 The ADR compression work prompt set a 30-40% size reduction target for `docs/10_adr/`. The Phase 1 pilot on ADR-008 achieved 1.1% (46343 -> 45846 bytes) without changing any design decision. Phase 2 (the other ADRs) was not started. Decide whether to redefine the target as duplicate removal only, or to review the checker rules that protect most of the ADR text.
 
 ## Background
-The prompt (`memo-issue.md` at the repository root, untracked) required compression without changing Status, Decisions, Invariants, Approval evidence, or Known Deviations, and set Phase 1 (ADR-008 only) as a validation step before Phase 2. Phase 1 was done and committed as `47b603145` (pushed). Measured evidence (Explicit in code):
+The first prompt version (`memo-issue.md` at the repository root) required compression without changing Status, Decisions, Invariants, Approval evidence, or Known Deviations, and set Phase 1 (ADR-008 only) as a validation step before Phase 2. Phase 1 was done and committed as `47b603145` (pushed). Measured evidence (Explicit in code):
 
 - Baseline: 20 ADR files, 485623 bytes in total; the largest are ADR-008 (46343), ADR-006 (42668), and ADR-004 (36713). Command: a per-file byte count over `docs/10_adr/adr_02_*.md`.
 - ADR-008 section sizes before the change: Decision 17137 (37%), Verification 8775 (19%), Approval 4653, Invariants 3133, Known Deviations 861, Implementation References 1327.
@@ -16,8 +16,15 @@ The prompt (`memo-issue.md` at the repository root, untracked) required compress
 - Reductions made in Phase 1: identical Store Lifecycle Matrix cells replaced by `same`, two duplicated test citations in Manual Review replaced by a table reference, one rejection reason pointed at DD-24. One further replacement (a cell holding `(ADR-008 DD-26)`) was reverted because the preservation checker reported an ERROR.
 - Final checks on the committed state: structure, reference, invariant matrix, authority, authority generation, known-deviation sync, docs quality, content policy, docs structure, and the validation gates passed; `check_adr_preservation` reported one WARNING (Decision text changed) and no ERROR.
 
+Verification update (issue-to-plan Step 2, adversarial check on 20261225):
+
+- `memo-issue.md` is not an untracked repository file but an ignored one (`.gitignore:2` matches `memo*.md`; `git ls-files memo-issue.md` is empty). It is user-owned and not a repository artifact.
+- The owner replaced it after this issue was filed (file time 11:18, 679 lines). The new version keeps the 30-40% target as an effort goal, but changes the method: it classifies ADR content (A: decisions and invariants, B: implementation detail, C: verification evidence, D: common management information) and migrates B to existing design documents under `docs/23_agent/`, `docs/41_db/`, and the EventBus documents, leaving references in the ADR. The Phase 1 pilot measured only duplication removal, so its 1.1% does not bound the migration method. (Explicit in code: `memo-issue.md` sections 1, 2.1, and 4.)
+- The checker limits that remain valid for any method: `tools/check_adr_preservation.py` reports ERROR for a change in `## Approval`, `## Known Deviations`, an Invariant text, Related ADRs and Implementation References items, and any added or removed `path.py::test` citation; the `## Decision` section is WARNING only (a sentence-level mapping is required). `tools/check_adr_invariant_matrix.py` states that the ADR body Verification section is the canonical evidence record and the index matrix mirrors it, which conflicts with the new prompt's work 05 (turn ADR test lists into references to the matrix).
+- Per-store capacity policy, owner, role, and backup-rotation detail already exist in `docs/41_db/db_08_active_databases.md` and `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`; the `Fail-Fast` rows and the WAL-before-backup rule of the ADR-008 matrix have no counterpart there (checked with `rg` on `docs/41_db/`).
+
 ## Problem
-The 30-40% target cannot be met under the current rules. Most of an ADR's bytes sit in sections that the checkers and `governance_01` (an ADR cleanup does not delete Approval text) protect, so the achievable reduction is only the literal duplication left between them, which was a few percent at most in the pilot. Running Phase 2 against an unreachable target would either produce a similar small gain or push implementers to weaken protected content.
+The 30-40% target cannot be met by duplication removal alone under the current rules, and the new migration method is untested and partly blocked by the Verification and Approval protections. Most of an ADR's bytes sit in sections that the checkers and `governance_01` (an ADR cleanup does not delete Approval text) protect, so the achievable reduction is only the literal duplication left between them, which was a few percent at most in the pilot. Running Phase 2 against an unreachable target would either produce a similar small gain or push implementers to weaken protected content.
 
 ## Reason for Change
 Not time-sensitive, but the prompt remains in the repository root and states a target that no compliant change can reach. A decision is needed before anyone proceeds to Phase 2 or relaxes a checker to chase the number.
@@ -31,14 +38,13 @@ Decide between two directions, and record the decision before any further compre
 The recommendation given in the report was to not run Phase 2 and to revise the target (Option B direction); Option C is only a candidate for a separate issue.
 
 ## Target Files or Areas
-- `memo-issue.md` (the prompt; untracked, repository root)
 - `docs/10_adr/` (only if Option B is chosen and executed)
 - `tools/check_adr_preservation.py` and `tools/check_adr_invariant_matrix.py` (only if Option C is chosen; Unknown whether the owner wants this)
 
 ## Required Changes
-- Record the maintainer's choice between Option B and Option C, or a different direction.
-- If Option B: update the prompt's goal section (target and completion conditions) so success is "no literal duplication left that the checkers allow removing", not a percentage.
-- If Option B: apply the Phase 1 method to the other ADRs only after the goal is updated, one ADR per change, with the pilot's verification commands.
+- Record the maintainer's choice between Option B, Option C, and Option D (pilot the new migration method on the ADR-008 matrix rows whose detail is owned by `db_06` or `db_08`, measure the result, then decide Phase 2 and Option C).
+- If Option D: change only `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`, keep the `(ADR-008 DD-26)` and `(ADR-008 DD-10)` citation tokens, and report the size change.
+- Treat `memo-issue.md` as owner-owned and ignored: no repository change to it is required.
 - If Option C: file a separate issue per checker rule, with the governance approval it needs.
 
 ## Constraints
@@ -68,8 +74,8 @@ The prompt document's goal section is affected if Option B is chosen (intent and
 N/A: none. The sibling check (`uv run python tools/view_workitem.py list --dir all --since 20261101 --grep "check_adr_preservation|adr_preservation|ADR compression|adramd"`) found only archived work items under `implementations/done/` that use the preservation checker; no open issue or plan overlaps.
 
 ## Unresolved Questions
-- 不明: which option the maintainer prefers (B, C, or neither).
-- 不明: whether `memo-issue.md` should be kept, updated, or removed after the decision (it is untracked).
+- 不明: which option the maintainer prefers (B, C, D, or none). Recommended: Option D, because the prompt now uses a method the pilot did not test, and no checker change is justified before a measurement.
+- 不明: whether the Verification consolidation of the new prompt (work 05) is intended to override the checker's rule that the ADR body is the canonical evidence record. Recommended: exclude it from the pilot and decide it as a separate policy issue.
 - 不明: whether the per-occurrence citation comparison and the body-level test-evidence requirement are intended to stay as they are.
 
 ## AI Implementation Instruction
