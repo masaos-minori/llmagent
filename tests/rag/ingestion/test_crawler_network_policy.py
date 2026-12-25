@@ -170,6 +170,30 @@ class TestFetchPathPolicy:
                 assert not route.called
 
     @pytest.mark.asyncio
+    async def test_body_read_error_is_a_logged_fetch_failure(
+        self, fetch_config, stub_dns, caplog
+    ):
+        """A transport error during the body read is contained and names the URL."""
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
+        fetcher = HttpFetcher(**fetch_config)
+
+        async def _broken():
+            yield b"<html>"
+            raise httpx.ReadTimeout("slow")
+
+        response = Response(
+            200, headers={"content-type": "text/html"}, content=_broken()
+        )
+        with respx.mock:
+            respx.route(method="GET", path="/start").mock(return_value=response)
+            async with httpx.AsyncClient() as client:
+                result = await fetcher.fetch_html("http://example.com/start", client)
+
+        assert result == FetchFailed()
+        assert "http://example.com/start" in caplog.text
+        assert response.is_closed
+
+    @pytest.mark.asyncio
     async def test_same_host_hop_runs_the_address_check(self, fetch_config, stub_dns):
         """AC-1: the same-host bypass is closed; the address check runs for same-host hops too."""
         stub_dns.dns["example.com"] = [RFC1918]

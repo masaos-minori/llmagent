@@ -62,6 +62,38 @@ class FetchFailed:
 FetchResult = Fetched | NotModified | FetchFailed
 
 
+async def read_body_within_limit(
+    response: httpx.Response, max_bytes: int
+) -> bytes | None:
+    """Return the body bytes of a streamed response when within ``max_bytes``, else None.
+
+    The guarantee is enforced at download time: an over-cap ``Content-Length``
+    closes the response before any body read; a lying or unparseable header cannot
+    be trusted, so the streamed running total decides, aborting and closing as soon
+    as it passes the bound. The response is closed on every over-limit exit. A read
+    error propagates to the caller, which closes the response. The assembled bytes
+    are returned because a streamed response never exposes them through
+    ``response.content``.
+    """
+    raw = response.headers.get("Content-Length")
+    if raw is not None:
+        try:
+            if int(raw) > max_bytes:
+                await response.aclose()
+                return None
+        except ValueError:
+            pass
+    total = 0
+    chunks: list[bytes] = []
+    async for chunk in response.aiter_bytes():
+        total += len(chunk)
+        if total > max_bytes:
+            await response.aclose()
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 class HttpFetcher:
     """Owns HTTP fetching: retrying fetch, conditional-header lookup, and redirect hops."""
 
@@ -200,7 +232,13 @@ class HttpFetcher:
                 response.headers.get("Content-Type") or "missing",
             )
             return FetchFailed()
-        body = await self._read_body_within_limit(response)
+        try:
+            body = await read_body_within_limit(response, self._max_body_bytes)
+        except httpx.HTTPError as e:
+            logger.error("failed to read body: %s (%s)", current_url, e)
+            return FetchFailed()
+        finally:
+            await response.aclose()
         if body is None:
             logger.error(
                 "refused body size: %s (max_body_bytes %d)",
@@ -373,35 +411,6 @@ class HttpFetcher:
         """Return True when the response content type is an accepted HTML type."""
         ctype = str(response.headers.get("Content-Type") or "").split(";", 1)[0]
         return ctype.strip().lower() in _ACCEPTED_CONTENT_TYPES
-
-    async def _read_body_within_limit(self, response: httpx.Response) -> bytes | None:
-        """Return the body bytes when within ``max_body_bytes``, else None.
-
-        The guarantee is enforced at download time: an over-cap
-        ``Content-Length`` closes the response before any body read; a lying or
-        unparseable header cannot be trusted, so the streamed running total
-        decides, aborting and closing as soon as it passes the bound. The
-        response is closed on every over-limit exit. The assembled bytes are
-        returned for the parse path; the streamed response itself never
-        exposes them through ``response.content``.
-        """
-        raw = response.headers.get("Content-Length")
-        if raw is not None:
-            try:
-                if int(raw) > self._max_body_bytes:
-                    await response.aclose()
-                    return None
-            except ValueError:
-                pass
-        total = 0
-        chunks: list[bytes] = []
-        async for chunk in response.aiter_bytes():
-            total += len(chunk)
-            if total > self._max_body_bytes:
-                await response.aclose()
-                return None
-            chunks.append(chunk)
-        return b"".join(chunks)
 
     @staticmethod
     def _redirect_target(response: httpx.Response, current_url: str) -> str | None:

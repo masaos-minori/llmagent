@@ -7,7 +7,7 @@ Isolated component for the opt-in robots.txt policy (crawl005). Fetches and pars
 
 ragrev014: ``ensure_host`` is the async entry point with an explicit outcome
 table (200 parses; 404 and other 4xx except 401/403 allow all; 401/403, 5xx,
-network errors, and a malformed body disallow all, fail-closed). ``fetch_host``
+network errors, an oversized or malformed body disallow all, fail-closed). ``fetch_host``
 delegates to it and keeps its signature.
 
 ragrem008: the robots request goes through the same policy point as the page
@@ -36,8 +36,13 @@ from rag.ingestion.crawler_utils import (
     resolve_and_classify,
     resolve_redirect_target,
 )
+from rag.ingestion.http_fetcher import read_body_within_limit
 
 logger = logging.getLogger(__name__)
+
+# Download bound of one robots.txt: the 500 KiB minimum RFC 9309 asks a crawler to
+# parse. A larger file disallows the host.
+ROBOTS_MAX_BYTES = 500 * 1024
 
 # Statuses whose fetch failure must block the whole host.
 _DISALLOW_ALL_STATUSES = frozenset({401, 403})
@@ -81,8 +86,9 @@ class RobotsCache:
         """Fetch and cache robots.txt for one host at most once (idempotent).
 
         Outcome table: 200 parses the body; 404 and any other 4xx
-        except 401/403 allow all; 401, 403, 5xx, transport errors, and a
-        malformed body (ValueError) disallow all (fail-closed). The policy point
+        except 401/403 allow all; 401, 403, 5xx, transport errors, a body
+        over :data:`ROBOTS_MAX_BYTES`, and a malformed body (ValueError)
+        disallow all (fail-closed). The policy point
         judges the host before each request, so a refused host is never contacted;
         a redirect is followed only when the hop target passes the same policy
         point. No timeout mechanism is added here: the caller-supplied client
@@ -102,11 +108,12 @@ class RobotsCache:
                 )
                 self._parsers[host] = _disallow_all_parser()
                 return
-            response = await self._request(client, pinned_url(hop, address), hop.netloc)
-            if response is None:
-                # The transport-error row of the outcome table; _request logged it.
+            fetched = await self._request(client, pinned_url(hop, address), hop.netloc)
+            if fetched is None:
+                # The transport-error and oversized rows; _request logged them.
                 self._parsers[host] = _disallow_all_parser()
                 return
+            response, body = fetched
             if response.status_code in REDIRECT_STATUSES:
                 target = self._hop_target(current, response)
                 if target is None:
@@ -114,7 +121,7 @@ class RobotsCache:
                     return
                 current = target
                 continue
-            self._parsers[host] = self._parser_for_status(current, response)
+            self._parsers[host] = self._parser_for_status(current, response, body)
             return
         logger.warning(
             "redirect chain exceeds %d hops, refusing: %s", MAX_REDIRECT_HOPS, current
@@ -142,8 +149,12 @@ class RobotsCache:
         client: httpx.AsyncClient,
         url: str,
         host_header: str,
-    ) -> httpx.Response | None:
-        """Request the pinned ``url``; return the response or None on a transport error.
+    ) -> tuple[httpx.Response, bytes] | None:
+        """Request the pinned ``url``; return the closed response and its body.
+
+        Returns None on a transport or read error and for a body over
+        :data:`ROBOTS_MAX_BYTES`. Only a 200 body is read; every other status is
+        decided by the status alone.
 
         The original host is kept as the ``Host`` header and as the TLS server
         name, so the pinned connection still presents the name it was judged for.
@@ -153,15 +164,31 @@ class RobotsCache:
         merge of per-request headers over the client's. Redirects are not followed
         here: the caller re-checks each hop.
         """
+        body: bytes | None = b""
         try:
-            return await client.get(
+            request = client.build_request(
+                "GET",
                 url,
                 headers={"Host": host_header, "User-Agent": self._user_agent},
                 extensions={"sni_hostname": host_header},
             )
-        except httpx.RequestError as exc:
+            response = await client.send(request, stream=True)
+            try:
+                if response.status_code == HTTPStatus.OK:
+                    body = await read_body_within_limit(response, ROBOTS_MAX_BYTES)
+            finally:
+                await response.aclose()
+        except httpx.HTTPError as exc:
             logger.warning("Failed to fetch %s (%s); disallowing all", url, exc)
             return None
+        if body is None:
+            logger.warning(
+                "Failed to fetch %s (over %d bytes); disallowing all",
+                url,
+                ROBOTS_MAX_BYTES,
+            )
+            return None
+        return response, body
 
     def _hop_target(self, url: str, response: httpx.Response) -> str | None:
         """Return the redirect target to request next, or None when the hop is refused.
@@ -179,13 +206,17 @@ class RobotsCache:
         logger.info("robots hop: %s -> %s", url, target)
         return target
 
-    def _parser_for_status(self, url: str, response: httpx.Response) -> RobotFileParser:
+    def _parser_for_status(
+        self, url: str, response: httpx.Response, body: bytes
+    ) -> RobotFileParser:
         """Apply the outcome table to a non-redirect response."""
         status = response.status_code
         if status == HTTPStatus.OK:
             parser = RobotFileParser()
             try:
-                parser.parse(response.text.splitlines())
+                # The same decoding `response.text` applies to a loaded body.
+                text = body.decode(response.encoding or "utf-8", errors="replace")
+                parser.parse(text.splitlines())
             except ValueError:
                 # ragrem008: an unparseable robots.txt no longer grants permission.
                 logger.warning("Failed to parse %s; disallowing all", url)
