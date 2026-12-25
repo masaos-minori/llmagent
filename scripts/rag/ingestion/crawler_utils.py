@@ -9,7 +9,6 @@ helpers.
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 import re
 import socket
@@ -21,6 +20,7 @@ from urllib.parse import ParseResult, urldefrag, urljoin, urlparse
 
 import trafilatura
 from bs4 import BeautifulSoup
+from shared.public_address import is_public_address
 
 from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION, is_local_file_url, validate_url
 
@@ -228,27 +228,6 @@ def redirect_allowed(origin: str, target: str) -> bool:
     return True
 
 
-def _ip_is_public(ip: str) -> bool:
-    """Return True when a single resolved address is a global (public) address.
-
-    Fails closed: an unparseable address is treated as non-public. An address is
-    public only when it is not private, loopback, link-local, reserved,
-    multicast, or unspecified.
-    """
-    try:
-        address = ipaddress.ip_address(ip)
-    except ValueError:
-        return False
-    return (
-        not address.is_private
-        and not address.is_loopback
-        and not address.is_link_local
-        and not address.is_reserved
-        and not address.is_multicast
-        and not address.is_unspecified
-    )
-
-
 def host_is_allowlisted(host: str, allowlist: Collection[str]) -> bool:
     """Return True when the host is an exact member of the allowlist.
 
@@ -271,7 +250,7 @@ async def resolve_and_classify(
     returned address is the one the caller connects to. When the host is
     allowlisted and a pin is given, every answer must equal the pinned address;
     a mismatch returns None so the caller fails closed. Otherwise every answer
-    must pass :func:`_ip_is_public`. A failed lookup or an empty answer set
+    must pass :func:`~shared.public_address.is_public_address`. A failed lookup or an empty answer set
     returns None.
     """
     try:
@@ -291,7 +270,7 @@ async def resolve_and_classify(
         if pin is None or all(answer == pin for answer in answers):
             return answers[0]
         return None
-    if all(_ip_is_public(answer) for answer in answers):
+    if all(is_public_address(answer) for answer in answers):
         return answers[0]
     return None
 

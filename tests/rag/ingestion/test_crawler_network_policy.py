@@ -556,3 +556,25 @@ class TestFetchPathPolicy:
 
         assert result == FetchFailed()
         assert any("refused body size" in r.getMessage() for r in caplog.records)
+
+
+class TestNonGlobalAddressesRefused:
+    """Carrier-grade NAT space (100.64.0.0/10) is not globally reachable."""
+
+    ADDRESSES = [
+        _from_range("100.64.0.0/10", 1),
+        "100.100.100.200",
+        "::ffff:100.64.0.1",
+    ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("address", ADDRESSES)
+    async def test_resolver_answer_refused(self, stub_dns, address):
+        stub_dns.dns["cgnat.test"] = [address]
+        assert await resolve_and_classify("cgnat.test", ()) is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("address", ADDRESSES)
+    async def test_allowlisted_host_still_accepted(self, stub_dns, address):
+        stub_dns.dns["internal.test"] = [address]
+        assert await resolve_and_classify("internal.test", {"internal.test"}) == address

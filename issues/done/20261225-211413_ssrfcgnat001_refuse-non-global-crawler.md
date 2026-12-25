@@ -54,6 +54,10 @@ N/A: none
 ## Unresolved Questions
 Whether a deployment relies on crawling a 100.64/10 host without listing it in `allowed_private_hosts` (assumed no).
 
+## Verification (20261225)
+- Confirmed for the crawler. `web_search/search_provider._reject_prohibited_ip_literal` has the same gap; by the batch instruction it is now in scope.
+- On Python 3.14 the existing conditions already delegate IPv4-mapped literals to the wrapped address, so the shared predicate can replace them without accepting anything refused before.
+
 ## AI Implementation Instruction
 Do not relax any existing condition; add `is_global` to them.
 

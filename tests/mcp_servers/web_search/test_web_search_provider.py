@@ -184,6 +184,15 @@ class TestCheckDomain:
         with pytest.raises(BrowserAuthorizationError):
             _check_domain("http://10.0.0.1/", {"10.0.0.1"})
 
+    @pytest.mark.parametrize(
+        "host",
+        ["100.64.0.1", "100.100.100.200", "[::ffff:100.64.0.1]"],
+    )
+    def test_non_global_ip_literal_rejected(self, host: str) -> None:
+        literal = host.strip("[]")
+        with pytest.raises(BrowserAuthorizationError, match="IP-literal"):
+            _check_domain(f"http://{host}/", {literal})
+
     def test_bad_scheme_raises_validation_error(self) -> None:
         with pytest.raises(BrowserValidationError):
             _check_domain("ftp://example.com/", {"example.com"})

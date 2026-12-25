@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import httpx
 from bs4 import BeautifulSoup
 from duckduckgo_search import DDGS
+from shared.public_address import is_public_address
 
 from mcp_servers.address_policy import (
     KIND_PROHIBITED_ADDRESS,
@@ -129,19 +130,13 @@ def _host_in_allowlist(hostname: str, allowed_domains: set[str]) -> bool:
 
 
 def _reject_prohibited_ip_literal(host: str) -> None:
-    """Raise BrowserAuthorizationError for a loopback/link-local/private/reserved/
-    multicast IP-literal host; a non-IP host and a public IP pass."""
+    """Raise BrowserAuthorizationError for an IP-literal host that is not a public
+    address; a non-IP host and a public IP pass."""
     try:
-        ip = ipaddress.ip_address(host)
+        ipaddress.ip_address(host)
     except ValueError:
         return
-    if (
-        ip.is_loopback
-        or ip.is_link_local
-        or ip.is_private
-        or ip.is_reserved
-        or ip.is_multicast
-    ):
+    if not is_public_address(host):
         raise BrowserAuthorizationError(f"IP-literal target not allowed: {host!r}")
 
 
@@ -150,8 +145,8 @@ def _check_domain(url: str, allowed_domains: set[str]) -> str:
 
     Raises BrowserValidationError for a malformed URL (bad scheme, missing or
     invalid hostname). Raises BrowserAuthorizationError when the hostname
-    is an IP literal in a loopback/link-local/private/reserved/multicast
-    range (checked unconditionally, regardless of the allowlist — defense
+    is an IP literal that is not a public
+    address (checked unconditionally, regardless of the allowlist — defense
     in depth) or when it does not match allowed_domains (fail-closed: an
     empty allowlist denies everything). Matching is on the normalized form
     (lowercase, IDNA ASCII, one trailing dot removed) of both the URL host and
