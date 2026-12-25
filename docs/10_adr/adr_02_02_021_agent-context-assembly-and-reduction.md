@@ -280,11 +280,10 @@ Not applicable
 
 ## Implementation References
 
-- `scripts/agent/context_assembly.py` — assembly function and reduction stages
+- `scripts/agent/context_assembly.py` — assembly function, reduction stages, turn units and the protected tail
 - `scripts/agent/context_payload.py` — summary step, state storage, `/compact`
 - `scripts/agent/reduction_state.py` — reduction state and its stored rows
 - `scripts/agent/history.py` — conversation summary
-- `scripts/agent/history_selection_policy.py` — turn units and the protected tail
 - `scripts/agent/context_budget.py` — reduction order and protected set
 - `scripts/agent/context_budget_gate.py` — the pre-send check
 - `scripts/agent/tool_runner.py` — tool result limits

@@ -5,7 +5,7 @@ Turn-unit grouping and the token-protected tail.
 
 from __future__ import annotations
 
-from agent.history_selection_policy import group_turn_messages, reducible_units
+from agent.context_assembly import group_turn_messages, reducible_units
 from shared.types import LLMMessage
 
 

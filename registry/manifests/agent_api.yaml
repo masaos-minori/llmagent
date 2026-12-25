@@ -291,6 +291,16 @@ entries:
   signature: class AssemblyResult
   summary: The payload, the state it was built with, and what the caller must do next.
 - file: scripts/agent/context_assembly.py
+  kind: function
+  name: group_turn_messages
+  signature: def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]
+  summary: Split turn messages into chronological turn units.
+- file: scripts/agent/context_assembly.py
+  kind: function
+  name: reducible_units
+  signature: def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]
+  summary: Units older than the protected tail, stopping at a pinned message.
+- file: scripts/agent/context_assembly.py
   kind: async function
   name: compactable_rows
   signature: async def compactable_rows(history, state, protected_tokens, counter)
@@ -385,16 +395,6 @@ entries:
   name: HistoryManager
   signature: class HistoryManager
   summary: Produces the conversation summary and measures history size.
-- file: scripts/agent/history_selection_policy.py
-  kind: function
-  name: group_turn_messages
-  signature: def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]
-  summary: Split turn messages into chronological turn units.
-- file: scripts/agent/history_selection_policy.py
-  kind: function
-  name: reducible_units
-  signature: def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]
-  summary: Units older than the protected tail, stopping at a pinned message.
 - file: scripts/agent/http_lifecycle.py
   kind: class
   name: HttpServerLifecycleManager

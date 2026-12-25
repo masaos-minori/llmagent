@@ -70,6 +70,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `AssemblyInputs` | `class AssemblyInputs` | Everything a payload is built from. |
 |  | `AssemblyReport` | `class AssemblyReport` | Token counts per section and removals per stage; holds no content. |
 |  | `AssemblyResult` | `class AssemblyResult` | The payload, the state it was built with, and what the caller must do next. |
+|  | `group_turn_messages` | `def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]` | Split turn messages into chronological turn units. |
+|  | `reducible_units` | `def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]` | Units older than the protected tail, stopping at a pinned message. |
 |  | `compactable_rows` | `async def compactable_rows(history, state, protected_tokens, counter) -> list[LLMMessage]` | Return the rows ``/compact`` moves into the summary, between turns. |
 |  | `assemble_context` | `async def assemble_context(inputs, limits, counter, summary_step) -> AssemblyResult` | Build one payload, reducing its variable content between the watermarks. |
 | `scripts/agent/context_budget.py` | `BudgetCategory` | `class BudgetCategory` | One aggregate-count category of the final payload. |
@@ -88,8 +90,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `build_agent_context` | `def build_agent_context(ctx, view, *, on_client_created) -> None` | Inject all services into ctx.services. |
 | `scripts/agent/history.py` | `HistoryCompressionError` | `class HistoryCompressionError` | Raised when LLM-based history compression fails. |
 |  | `HistoryManager` | `class HistoryManager` | Produces the conversation summary and measures history size. |
-| `scripts/agent/history_selection_policy.py` | `group_turn_messages` | `def group_turn_messages(turn_msgs) -> list[list[LLMMessage]]` | Split turn messages into chronological turn units. |
-|  | `reducible_units` | `def reducible_units(units, unit_tokens, protected_tokens) -> list[list[LLMMessage]]` | Units older than the protected tail, stopping at a pinned message. |
 | `scripts/agent/http_lifecycle.py` | `HttpServerLifecycleManager` | `class HttpServerLifecycleManager` | Manages HTTP subprocess MCP servers: start, health-poll, restart, shutdown. |
 | `scripts/agent/http_lifecycle_command_validator.py` | `CommandValidator` | `class CommandValidator` | Validates commands for HTTP subprocess MCP servers. |
 | `scripts/agent/http_lifecycle_errors.py` | `StartupCode` | `class StartupCode` | Stable public error codes for lifecycle startup failures. |
