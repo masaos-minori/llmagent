@@ -127,7 +127,7 @@ N/A: no `docs/` change required — the pins live in tests and the audit report 
 ## Design
 - Architecture: each companion imports its `scripts/` module in-process (module-namespace import, the idiom established by in-process companions such as `tests/tools/test_check_adr_preservation.py`) and pins the public boundary; no subprocess harness is needed because these are library modules, not CLI tools. New test files add no `scripts/`/`tools/` code, so the import-layer contract and module-size gate are untouched.
 - Order: dedup pair first (`dedup_gate`, `mcp_dedup_claim`) — they are the two modules whose parent tests exercise but never name them and whose docs state required behavior; then agent-side modules; then the four github mixins last (their composed test file already pins most surface, so the companions stay thin).
-- Marker policy (`REQ-008`): `tests/agent` and `tests/agent/commands`, `tests/agent/services`, `tests/shared` are classified areas where an unmarked new module is an unclassified-module finding (`tools/check_test_taxonomy.py:14-15`, checked in Step 3); `tests/mcp_servers/**` is unclassified but gets markers for consistency. `characterization` is the default; `contract` only with a requirement citation to a doc row stating the behavior (candidates: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, checked in Step 3).
+- Marker policy (`REQ-008`): `tests/agent` and `tests/agent/commands`, `tests/agent/services`, `tests/shared` are classified areas where an unmarked new module is an unclassified-module finding (`tools/check_test_taxonomy.py:18-19`, checked in Step 3); `tests/mcp_servers/**` is unclassified but gets markers for consistency. `characterization` is the default; `contract` only with a requirement citation to a doc row stating the behavior (candidates: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, checked in Step 3).
 - Predictable fallout check (results):
   - Module size gate: not affected — no `scripts/` or `tools/` file gains code; `ALL OK` baseline recorded in Step 5.
   - Taxonomy: the 11 new modules are a direct hit on the classified-area rule; handled as `REQ-008`, not as post-hoc fallout; no baseline entry needed when markers are present.
@@ -139,8 +139,8 @@ N/A: no `docs/` change required — the pins live in tests and the audit report 
 
 ## Implementation steps
 1. **Phase 1: Dedup-layer companions (priority pair)**
-   - [ ] Read `scripts/mcp_servers/dedup_gate.py`, enumerate gate decision branches, add `tests/mcp_servers/test_dedup_gate.py` pinning each (marker per UNK-02), run `uv run pytest tests/mcp_servers -q` (`REQ-001`)
-   - [ ] Read `scripts/shared/mcp_dedup_claim.py`, enumerate claim/failure semantics, add `tests/shared/test_mcp_dedup_claim.py` pinning them, run `uv run pytest tests/shared -q` (`REQ-002`)
+   - [ ] Add `tests/mcp_servers/test_dedup_gate.py` pinning each gate decision branch of `scripts/mcp_servers/dedup_gate.py` after enumerating them (marker per UNK-02), run `uv run pytest tests/mcp_servers -q` (`REQ-001`)
+   - [ ] Add `tests/shared/test_mcp_dedup_claim.py` pinning the claim/failure semantics of `scripts/shared/mcp_dedup_claim.py` after enumerating them, run `uv run pytest tests/shared -q` (`REQ-002`)
    - [ ] Mutation-proof each dedup companion (perturb the pinned branch, confirm failure, revert), record in Execution Status Notes (`REQ-001`, `REQ-002`)
 2. **Phase 2: Agent-side companions**
    - [ ] Add `tests/agent/commands/test_cmd_config_display.py`, `tests/agent/commands/test_cmd_config_stats.py`, `tests/agent/commands/test_mixin_base.py` pinning output shapes and the mixin contract, run `uv run pytest tests/agent/commands -q` (`REQ-003`, `REQ-004`)
@@ -174,9 +174,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Dedup-layer companions + mutation proofs | Pending | — | — | Phase 1 |
-| 2 | Agent-side companions | Pending | — | — | Phase 2 |
-| 3 | Github mixin companions & verification runs | Pending | — | — | Phase 3 |
+| 1 | Dedup-layer companions + mutation proofs | In Progress | — | — | Phase 1 |
+| 2 | Agent-side companions | In Progress | — | — | Phase 2 |
+| 3 | Github mixin companions & verification runs | In Progress | — | — | Phase 3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -186,7 +186,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-233655_01_tests_mcp_servers_test_dedup_gate.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-233655_02_tests_shared_test_mcp_dedup_claim.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-233655_03_tests_agent_commands_test_cmd_config_display.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-233655_04_tests_agent_commands_test_cmd_config_stats.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-233655_05_tests_agent_commands_test_mixin_base.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-233655_06_tests_agent_services_test_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-233655_07_tests_agent_test_tool_call_identity.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-233655_08_tests_mcp_servers_github_test_github_service_file.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-233655_09_tests_mcp_servers_github_test_github_service_issues.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-233655_10_tests_mcp_servers_github_test_github_service_pull_requests.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-233655_11_tests_mcp_servers_github_test_github_service_repository.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -216,3 +226,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Background (bullet 6); Required Changes | `tests/mcp_servers/github/test_github_service_repository.py` | 3 | AC-1 | `tests/mcp_servers/github/test_github_service_repository.py` | Explicit in issue |
 | REQ-008 | Required Changes (third bullet); Constraints | N/A: verification only, no file row | 3 | AC-3 | tools/check_test_taxonomy.py | Explicit in issue |
 | REQ-009 | Acceptance Criteria (third bullet); Testing Expectations | N/A: verification only, no file row | 3 | AC-4 | domain suites; uv run pytest -q; coverage.xml class rows | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-233655 -->
