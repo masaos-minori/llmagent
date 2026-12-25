@@ -66,7 +66,8 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 - **Repository and Branch Filters:** Retrieval and duplicate detection during ingestion apply the filters defined in [agent_11_02](agent_11_02_memory-gate-data-model-search.md).
 - If `get_repo_info()` fails or HEAD is detached, the branch defaults to `""`, which then matches only events recorded with an empty branch.
-- Snippets are subject to PII filtering and length limits (integrated with `snippet_filter.py`).
+- Snippets are subject to PII filtering and length limits (integrated with `snippet_filter.py`). The injected text is the stored `content`, not the one-line `summary`, bounded by `max_snippet_length`.
+- Retrieval returns at most one hit per content (compared with white space collapsed), keeping the highest ranked one, before the result limit is applied. The duplicate search of ingestion is not affected.
 - Redaction covers the shared secret shapes of `agent/secrets_masker.py` (key assignments, bearer and JWT tokens, URL credentials, GitHub, Anthropic/OpenAI style, AWS access key id, Slack and Google API key prefixes, PEM private key blocks) and then e-mail addresses, phone, card and social security numbers, IP addresses and long opaque tokens. It applies to stored, embedded and injected memory text, and the retrieval query is masked before it is sent to the embedding endpoint. Hex hashes and file paths are preserved.
 - Redaction is partial: a secret in an unknown format, or a bare hex API key, passes. Rows stored earlier are not rewritten (they are filtered again when injected); rotate any credential that was stored, because the database, its backups and computed embeddings still hold it.
 

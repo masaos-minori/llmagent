@@ -246,67 +246,36 @@ class TestContentTruncationImpact:
             branch="main",
         )
 
-    def test_summary_used_when_available(self) -> None:
-        """When the event summary exists, it is used instead of content[:100]."""
+    @staticmethod
+    def _snippet(event: EpisodicEvent, max_length: int = 500) -> str:
+        svc = MemoryInjectionService(
+            policy=InjectionPolicy(max_snippet_length=max_length),
+            retriever=MagicMock(),
+            embed_client=MagicMock(),
+        )
+        return svc._build_snippets_from_hits([EpisodicHit(event=event, score=1.0)])[
+            0
+        ].text
+
+    def test_content_is_injected_not_the_heading_summary(self) -> None:
         event = self._event(
-            "This is the full content that would be truncated to 100 chars if no summary existed.",
-            "This is the summary that takes precedence over content[:100].",
-        )
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert (
-            snippet_text
-            == "This is the summary that takes precedence over content[:100]."
+            "## Result\nThe pool timeout came from a leaked connection.", "## Result"
         )
 
-    def test_content_first_100_chars_used_when_summary_missing(self) -> None:
-        """When the event summary is empty/None, content[:100] is used as fallback."""
-        event = self._event(
-            "This is the full content that would be truncated to 100 chars if no summary existed. It contains important details beyond the first hundred characters that might be lost.",
-            "",
-        )
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert snippet_text == event.content[:100]
+        assert "leaked connection" in self._snippet(event)
 
-    def test_content_shorter_than_100_chars_returns_full_content(self) -> None:
-        """When content is shorter than 100 chars and no summary, full content is returned."""
-        event = self._event("Short content under 100 chars.", "")
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert snippet_text == event.content
+    def test_long_content_is_bounded_by_the_configured_length(self) -> None:
+        event = self._event("word " * 400, "word")
 
-    def test_empty_string_summary_treated_as_missing(self) -> None:
-        """Empty string summary is falsy, so content[:100] is used instead."""
-        event = self._event(
-            "Fallback content used because summary is empty string.", ""
-        )
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert snippet_text == event.content[:100]
+        snippet = self._snippet(event, max_length=50)
 
-    def test_whitespace_only_summary_used_instead_of_content(self) -> None:
-        """Whitespace-only summary is truthy in Python, so it is used instead of content[:100]."""
-        event = self._event(
-            "Fallback content used because summary is whitespace only.", "   "
-        )
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert snippet_text == "   "
+        assert len(snippet) < 100
+        assert "...[truncated]" in snippet
 
-    def test_critical_info_can_be_lost_with_content_truncation(self) -> None:
-        """Information after position 100 in content is lost when summary is empty."""
-        event = self._event("A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100, "")
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert "CRITICAL_INFO_AFTER_100" not in snippet_text
+    def test_content_is_redacted(self) -> None:
+        event = self._event("login failed with password=hunter2", "login failed")
 
-    def test_summary_prevents_information_loss(self) -> None:
-        """When summary exists, critical info can be preserved via summary rather than truncation."""
-        event = self._event(
-            "A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100,
-            "CRITICAL_INFO_AFTER_100",
-        )
-        snippet_text = event.summary if event.summary else event.content[:100]
-        assert "CRITICAL_INFO_AFTER_100" in snippet_text
-
-
-# ── Snippet Neutralization ─────────────────────────────────────────────────────
-# Local imports below keep these tests collecting before the functions exist.
+        assert "hunter2" not in self._snippet(event)
 
 
 class TestSnippetNeutralization:

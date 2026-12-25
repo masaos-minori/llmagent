@@ -435,17 +435,18 @@ class TestSearch:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         """Equal BM25 ranks are ordered by the canonical factors, not by importance."""
+        # Punctuation keeps the three distinct while their relevance stays equal.
         _insert(db_conn, event_id="plain", content="important decision entry")
         _insert(
             db_conn,
             event_id="repeated",
-            content="important decision entry",
+            content="important decision entry.",
             recurrence=3,
         )
         _insert(
             db_conn,
             event_id="resolved",
-            content="important decision entry",
+            content="important decision entry!",
             resolution_state=ResolutionState.RESOLVED,
         )
         hits = retriever.search("important decision", limit=10)
@@ -1038,3 +1039,35 @@ def test_knn_bound_is_capped(
 
     assert calls[0][1] == bound
     assert ("truncated" in caplog.text) is (limit > 4096)
+
+
+def _hit(event_id: str, content: str, event_type: EventType) -> EpisodicHit:
+    return EpisodicHit(
+        event=EpisodicEvent(event_id=event_id, event_type=event_type, content=content),
+        score=1.0,
+    )
+
+
+def test_identical_content_takes_one_slot_across_both_lists() -> None:
+    lexical = [
+        _hit("a", "same  fact", EventType.FAILURE),
+        _hit("b", "other fact", EventType.FAILURE),
+    ]
+    vector = [
+        _hit("c", "same fact", EventType.RESOLUTION),
+        _hit("d", "third fact", EventType.FAILURE),
+    ]
+    retriever = HybridRetriever(db_config=MIN_DB_CONFIG)
+    with (
+        patch.object(retriever._fts, "search", return_value=lexical),
+        patch.object(retriever._vec, "knn_search", return_value=vector),
+    ):
+        found = retriever.search("fact", limit=3, embedding=[0.1])
+        neighbours = retriever.knn_search([0.1], 3)
+
+    assert sorted(" ".join(h.event.content.split()) for h in found) == [
+        "other fact",
+        "same fact",
+        "third fact",
+    ]
+    assert neighbours == vector

@@ -86,13 +86,7 @@ class MemoryInjectionService:
         """
         return [
             MemorySnippet(
-                text=label_as_past_observation(
-                    self._snippet_text(
-                        hit.event.summary
-                        if hit.event.summary
-                        else hit.event.content[:100],
-                    )
-                ),
+                text=label_as_past_observation(self._snippet_text(hit.event.content)),
                 score=hit.score,
             )
             for hit in hits

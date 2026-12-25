@@ -133,6 +133,18 @@ def _missing_vector_capability(exc: sqlite3.OperationalError) -> bool:
     )
 
 
+def _unique_content(hits: list[EpisodicHit]) -> list[EpisodicHit]:
+    """Keep the first, highest-ranked hit of each content, ignoring white-space differences."""
+    seen: set[str] = set()
+    unique: list[EpisodicHit] = []
+    for hit in hits:
+        key = " ".join(hit.event.content.split())
+        if key not in seen:
+            seen.add(key)
+            unique.append(hit)
+    return unique
+
+
 class FtsRetriever:
     """FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring."""
 
@@ -169,7 +181,7 @@ class FtsRetriever:
         sql, params = self._build_search_query(fts_query, repo, branch, session_id)
         hits = self._fetch_hits(sql, tuple(params), query, repo, branch)
         hits.sort(key=lambda h: h.score, reverse=True)
-        return hits[:limit]
+        return _unique_content(hits)[:limit]
 
     def _build_search_query(
         self, fts_query: str, repo: str, branch: str, session_id: int | None
@@ -367,9 +379,9 @@ class HybridRetriever:
             return fts_hits
 
         self.last_retrieval_mode = "hybrid"
-        merged = rrf_merge([fts_hits, vec_hits], k=self._rrf_k)
+        merged = rrf_merge([fts_hits, _unique_content(vec_hits)], k=self._rrf_k)
         # hit.score is set to the RRF score by rrf_merge; already sorted by rrf_merge.
-        return merged[:limit]
+        return _unique_content(merged)[:limit]
 
     def knn_search(
         self,

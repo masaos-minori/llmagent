@@ -163,3 +163,19 @@ async def test_embedding_endpoint_receives_the_masked_query() -> None:
 
     embed.fetch.assert_awaited_once_with("why is password=***MASKED*** rejected")
     assert retriever.search.call_args.args[0] == "why is password=hunter2 rejected"
+
+
+def test_the_injected_text_comes_from_the_content() -> None:
+    event = EpisodicEvent(
+        event_id="h1",
+        event_type=EventType.WORK_RESULT,
+        content="## Summary\nRetention now keeps resumed sessions.",
+        summary="## Summary",
+    )
+    svc = MemoryInjectionService(
+        policy=InjectionPolicy(), retriever=MagicMock(), embed_client=MagicMock()
+    )
+
+    snippets = svc._build_snippets_from_hits([EpisodicHit(event=event, score=1.0)])
+
+    assert "resumed sessions" in snippets[0].text
