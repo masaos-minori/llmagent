@@ -122,9 +122,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sandbox critical free-disk gate with 1 and guard the replacement in `_write_configs` of `tests/deploy/test_setup_services_eventbus.py`. | Completed | — | 20261225-214813 |  |
-| 2 | Supply a fixed free-disk reading to `test_setup_services_accepts_real_health_payload` in `tests/deploy/test_setup_services_eventbus.py`. | Completed | — | 20261225-214813 |  |
-| 3 | Verify the file normally and under the low-disk stand-in, sample `df` over three full runs, and hand off the deployment of `tests/`. | Completed | — | 20261225-214813 |  |
+| 1 | Replace the sandbox critical free-disk gate with 1 and guard the replacement in `_write_configs` of `tests/deploy/test_setup_services_eventbus.py`. | In Progress | — | — |  |
+| 2 | Supply a fixed free-disk reading to `test_setup_services_accepts_real_health_payload` in `tests/deploy/test_setup_services_eventbus.py`. | In Progress | — | — |  |
+| 3 | Verify the file normally and under the low-disk stand-in, sample `df` over three full runs, and hand off the deployment of `tests/`. | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,7 +134,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-184949_01_tests_deploy_test_setup_services_eventbus.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261224-184949_01_tests_deploy_test_setup_services_eventbus.py.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
