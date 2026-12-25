@@ -147,7 +147,7 @@ A security boundary with this risk profile requires an audit trail that identifi
 
 ### 4. Consistency with Existing Patterns
 
-The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py::attach_auth_middleware()` (EventBus resolves roles through dependencies rather than in the middleware), and the audit record structure mirrors `scripts/audit_store/events.py::AuditEvent` — both reimplemented locally per the isolation contract.
+The Bearer-token scheme follows the middleware convention named in Context (EventBus resolves roles through dependencies rather than in the middleware), and the audit record structure mirrors the audit event pattern named there — both reimplemented locally per the isolation contract.
 
 ## Alternatives Considered
 
