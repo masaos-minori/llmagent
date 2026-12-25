@@ -20,8 +20,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import secrets
-import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -155,23 +153,8 @@ def _resolve_replay_call_id(
 
 
 def _new_logical_call_id() -> str:
-    """Return the opaque UUIDv7 logical call id for one prepared call.
-
-    ``uuid.uuid7()`` covers both project venvs (3.14); the fallback composes the
-    same RFC 9562 layout (48-bit ms timestamp, version 7, 74 random bits) on the
-    3.13 floor declared by ``requires-python``, which CI runs.
-    """
-    uuid7 = getattr(uuid, "uuid7", None)
-    if callable(uuid7):
-        return str(uuid7())
-    value = (
-        (time.time_ns() // 1_000_000 & 0xFFFF_FFFF_FFFF) << 80
-        | 0x7 << 76
-        | secrets.randbits(12) << 64
-        | 0b10 << 62
-        | secrets.randbits(62)
-    )
-    return str(uuid.UUID(int=value))
+    """Return the opaque UUIDv7 logical call id for one prepared call."""
+    return str(uuid.uuid7())
 
 
 def new_execution_context(

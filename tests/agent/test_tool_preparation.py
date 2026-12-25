@@ -11,7 +11,6 @@ import uuid
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-import pytest
 from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig
 from agent.tool_preparation import (
@@ -455,19 +454,6 @@ class TestPrepareToolCallsLogicalIdentity:
         prepared, failures = prepare_tool_calls(self._ctx(), [raw])
         assert prepared == []
         assert "must be a string" in failures[0].full_text
-
-    def test_fallback_id_is_valid_uuid7(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """CI runs 3.13 where uuid.uuid7 is absent; the fallback must still compose
-        an RFC 9562 version-7/variant-10 identifier."""
-        import uuid as uuid_mod
-
-        from agent.tool_preparation import _new_logical_call_id
-
-        monkeypatch.setattr(uuid_mod, "uuid7", None, raising=False)
-        value = _new_logical_call_id()
-        parsed = uuid.UUID(value)
-        assert parsed.version == 7
-        assert parsed.variant == uuid.RFC_4122
 
 
 class TestPrepareToolCallsExecutionMode:

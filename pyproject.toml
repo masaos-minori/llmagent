@@ -198,7 +198,7 @@ check-needs-confirmation = "tools.check_needs_confirmation_inventory:main"
 check-tool-descriptions = "tools.check_tool_descriptions_sync:main"
 
 [tool.pyright]
-pythonVersion = "3.13"
+pythonVersion = "3.14"
 include = ["scripts/"]
 reportMissingImports = false
 
