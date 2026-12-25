@@ -252,26 +252,12 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             else:
                 yield FileOutcome(path, "skipped")
 
-    def process_all(self, target: Path | None = None, force: bool = False) -> int:
-        """Process all *.json files in rag-src/ (or a single target); returns total chunks written."""
-        paths = self._collect_targets(target)
-        if not paths:
-            logger.info("No source files to process")
-            return 0
-        total = 0
-        for outcome in self._iter_file_outcomes(paths, force):
-            if outcome.status == "processed":
-                total += outcome.chunk_count
-        logger.info("=== done: %s chunks from %s files ===", total, len(paths))
-        return total
-
     def run_all(
         self, target: Path | None = None, force: bool = False
     ) -> ChunkRunResult:
         """Run the chunk stage over all targets; returns the per-file outcome aggregate.
 
-        Consumes the same iterator as :meth:`process_all` so the two entry points
-        cannot diverge. Logs a run-level summary line.
+        Logs a run-level summary line.
         """
         paths = self._collect_targets(target)
         result = ChunkRunResult()

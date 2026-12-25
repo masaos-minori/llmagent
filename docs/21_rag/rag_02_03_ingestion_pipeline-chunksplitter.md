@@ -135,7 +135,7 @@ There is exactly one cross-field validation rule among the crawl/chunk artifact 
 For the file-level-failure, existing-chunks and Sudachi-tokenization-error cases, see
 [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)'s
 "ChunkSplitter" section. There is no try/except at the chunk level: a
-`TokenizationError` propagates to the per-file catch in `_iter_file_outcomes` (used by `run_all` and `process_all`)
+`TokenizationError` propagates to the per-file catch in `_iter_file_outcomes` (used by `run_all`)
 (`scripts/rag/ingestion/chunk_splitter.py`), aborting the **entire file**, not one chunk.
 
 Logging is in [rag_05_03](rag_05_03-logging.md) and configuration in [rag_05_01](rag_05_01-configuration-reference.md).

@@ -63,3 +63,6 @@ Do not add a chunk total to `ChunkRunResult` only to keep old assertions.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170229
 - **Related target files**: `scripts/rag/ingestion/chunk_splitter.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` (error handling), `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: only tests call `process_all()`; `main()` calls `run_all()`. Both consume `_iter_file_outcomes()`. The `No source files to process` log exists only in `process_all()` and no test reads it.

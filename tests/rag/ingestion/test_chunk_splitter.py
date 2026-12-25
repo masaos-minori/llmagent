@@ -900,8 +900,7 @@ class TestFetchedAtPropagation:
     ) -> None:
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_MULTI_PARAGRAPHS)
-        total = splitter.process_all(force=True)
-        assert total >= 2
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) >= 2
@@ -915,8 +914,7 @@ class TestFetchedAtPropagation:
     ) -> None:
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_TEXT_AND_CODE)
-        total = splitter.process_all(force=True)
-        assert total >= 2
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) >= 2
@@ -928,8 +926,7 @@ class TestFetchedAtPropagation:
     def test_long_single_paragraph_has_fetched_at(self, tmp_path: Path) -> None:
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_LONG_SINGLE)
-        total = splitter.process_all(force=True)
-        assert total == 1
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) == 1
@@ -940,8 +937,7 @@ class TestFetchedAtPropagation:
     def test_code_only_chunk_has_fetched_at(self, tmp_path: Path) -> None:
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_CODE_ONLY)
-        total = splitter.process_all(force=True)
-        assert total == 1
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) == 1
@@ -958,8 +954,7 @@ class TestFetchedAtPropagation:
         cfg["md_snippet_max_chars"] = 400  # valid: within [min_chunk=40, max_chunk=500]
         splitter = ChunkSplitter(config=cfg)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_MD_HEADINGS)
-        total = splitter.process_all(force=True)
-        assert total >= 3
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) >= 3
@@ -984,10 +979,10 @@ class TestFetchedAtPropagation:
         payload_b["code_blocks"] = [_CODE_BLOCK]
         payload_b["fetched_at"] = "2026-03-01T00:00:00Z"
         self._write_crawl_json(tmp_path, payload_b)
-        total = splitter.process_all(force=True)
-        assert total >= 2
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
+        assert len(chunk_files) >= 2
         page_a_files = [cf for cf in chunk_files if "pageA" in cf.name]
         page_b_files = [cf for cf in chunk_files if "pageB" in cf.name]
         for cf in page_a_files:
@@ -1034,7 +1029,7 @@ class TestChunkPayloadKeyContract:
         """Every chunk file written by the real writer must pass read_chunk_json (AC-001/003)."""
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_TEXT_AND_CODE)
-        splitter.process_all(force=True)
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert chunk_files
@@ -1050,7 +1045,7 @@ class TestChunkPayloadKeyContract:
         """The writer's envelope values come from the shared constants the reader validates."""
         splitter = _make_io_splitter(tmp_path)
         self._write_crawl_json(tmp_path, _CRAWL_WITH_TEXT_AND_CODE)
-        splitter.process_all(force=True)
+        splitter.run_all(force=True)
         chunk_files = sorted((tmp_path / "rag-src" / "chunk").glob("*.json"))
         assert chunk_files
         for cf in chunk_files:
@@ -1631,7 +1626,7 @@ class TestEnglishMarkdownCharacterization:
     def test_english_markdown_strategy_pin_is_heading(self, tmp_path: Path) -> None:
         splitter = _make_io_splitter(tmp_path)
         self._write_md_crawl(tmp_path, "en", _EN_MD_CHAR_CONTENT)
-        assert splitter.process_all(force=True) >= 1
+        assert splitter.run_all(force=True).processed == 1
         chunk_files = sorted((tmp_path / "rag-src" / "chunk").glob("*.json"))
         assert chunk_files
         for cf in chunk_files:
@@ -1697,7 +1692,7 @@ class TestJapaneseMarkdownChunking:
         payload["content"] = _JA_MD_CONTENT
         payload["code_blocks"] = []
         (tmp_path / "rag-src" / "readme.json").write_bytes(orjson.dumps(payload))
-        assert splitter.process_all(force=True) >= 1
+        assert splitter.run_all(force=True).processed == 1
         chunk_files = sorted((tmp_path / "rag-src" / "chunk").glob("*.json"))
         assert chunk_files
         for cf in chunk_files:
@@ -1741,8 +1736,8 @@ class TestAtomicChunkWrite:
         assert len(series) == 5
         assert _series_indices(series) == [f"{i:04d}" for i in range(5)]
 
-    def test_process_all_logs_one_error_on_write_failure(self, tmp_path: Path) -> None:
-        # AC-1: the failure is logged once at error level by process_all.
+    def test_run_all_logs_one_error_on_write_failure(self, tmp_path: Path) -> None:
+        # AC-1: the failure is logged once at error level by run_all.
         import sys
 
         _write_prune_src(tmp_path, "logged", _LONG_SINGLE)
@@ -1753,8 +1748,8 @@ class TestAtomicChunkWrite:
         ):
             with _patch_write_bytes(fail_on=3):
                 with patch.object(mod, "logger") as mock_logger:
-                    result = splitter.process_all()
-        assert result == 0
+                    result = splitter.run_all()
+        assert (result.processed, result.failed) == (0, 1)
         mock_logger.exception.assert_called_once()
 
     def test_sentinel_published_last_and_publish_error_cleans_up(
@@ -2406,7 +2401,7 @@ class TestMarkdownHeadingSizeRule:
         assert all(len(content) <= 500 for _, content, _ in chunks)
 
     def test_written_payload_carries_heading_strategy(self, tmp_path: Path) -> None:
-        """process_all writes the exempt-window section as one chunk with strategy heading."""
+        """run_all writes the exempt-window section as one chunk with strategy heading."""
         splitter = _make_io_splitter(tmp_path)
         section = "# Heading\n" + ("alpha beta gamma delta. " * 23)
         payload = dict(_CRAWL_PAYLOAD_BASE)
@@ -2414,8 +2409,7 @@ class TestMarkdownHeadingSizeRule:
         payload["content"] = section
         payload["code_blocks"] = []
         self._write_crawl_json(tmp_path, payload)
-        total = splitter.process_all(force=True)
-        assert total == 1
+        splitter.run_all(force=True)
         chunk_dir = tmp_path / "rag-src" / "chunk"
         chunk_files = sorted(chunk_dir.glob("*.json"))
         assert len(chunk_files) == 1
@@ -2549,7 +2543,7 @@ class TestCrawlToChunkCarrier:
             payload["code_blocks"] = []
             path = root / "rag-src" / f"{stem}.json"
             path.write_bytes(orjson.dumps(payload))
-            splitter.process_all(force=True)
+            splitter.run_all(force=True)
             chunk_files = sorted((root / "rag-src" / "chunk").glob("*.json"))
             assert len(chunk_files) == 1
             data = orjson.loads(chunk_files[0].read_bytes())

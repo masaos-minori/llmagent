@@ -186,7 +186,7 @@ INV-09 is not used; Decision Detail numbers and invariant numbers are therefore 
 
 ### Failure Conditions
 
-- When Japanese normalization fails (`TokenizationError`), chunking of that source file stops and no chunk is written for it; the failure is logged, the remaining source files are still processed, and chunks already stored for that file are left unchanged. The file is counted in `ChunkRunResult.failed`, not in `skipped`; this is a file-level failure that does not abort the run, not a Fail-Fast abort of the ingestion run (Explicit in code — `scripts/rag/ingestion/chunk_japanese.py` `_normalize_ja_sentence()`, `scripts/rag/ingestion/chunk_splitter.py` `ChunkSplitter.process_all()`)
+- When Japanese normalization fails (`TokenizationError`), chunking of that source file stops and no chunk is written for it; the failure is logged, the remaining source files are still processed, and chunks already stored for that file are left unchanged. The file is counted in `ChunkRunResult.failed`, not in `skipped`; this is a file-level failure that does not abort the run, not a Fail-Fast abort of the ingestion run (Explicit in code — `scripts/rag/ingestion/chunk_japanese.py` `_normalize_ja_sentence()`, `scripts/rag/ingestion/chunk_splitter.py` `ChunkSplitter.run_all()`)
 - When an FTS Trigger fails, the statement on `chunks` that fired it fails with it (SQLite trigger semantics)
 
 ### Fail-Open or Degraded Conditions
