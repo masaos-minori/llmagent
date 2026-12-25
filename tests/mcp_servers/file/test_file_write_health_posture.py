@@ -11,18 +11,29 @@ FileWriteConfig is frozen, so a failing posture is produced with `dataclasses.re
 from __future__ import annotations
 
 import dataclasses
-import json
 import logging
 import os
-import re
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from mcp_servers.file import write_server
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
+from shared.security.posture_contract import SecurityPosture
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_block_carries_no_config_values,
+    assert_failed_check_reason,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_unvalidated_with_failed_check,
+    assert_posture_validated_and_ready,
+    assert_view_carries_counts,
+)
 
 _WRITE_CHECK_IDS = {
     "server.allowed_dirs_configured",
@@ -30,7 +41,6 @@ _WRITE_CHECK_IDS = {
     "server.max_write_bytes",
     "server.write_dirs_writable",
 }
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
 @pytest.fixture
@@ -84,11 +94,7 @@ class TestPosturePublication:
     """AC-002: file-write-mcp publishes the posture on /health with no path or Secret."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
-        block = _security_block(client)
-
-        assert block["server_key"] == "file_write"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="file_write")
 
     def test_published_check_ids_cover_file_write_s_own_rules(
         self, client: TestClient
@@ -96,17 +102,13 @@ class TestPosturePublication:
         assert _WRITE_CHECK_IDS <= set(_published_checks(client))
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
-        posture = write_server._security_posture
-
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(write_server._security_posture)
 
     def test_block_carries_no_allowed_dir_or_token(self, client: TestClient) -> None:
-        text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = write_server._cfg
-        forbidden = [cfg.auth_token, *cfg.allowed_dirs]
-
-        assert all(value not in text for value in forbidden if value)
+        assert_block_carries_no_config_values(
+            client, [cfg.auth_token, *cfg.allowed_dirs]
+        )
 
 
 class TestFingerprintView:
@@ -114,44 +116,48 @@ class TestFingerprintView:
 
     def test_view_carries_counts_instead_of_list_values(self) -> None:
         view = write_server._write_security_view(write_server._cfg)
-
-        assert view["allowed_dirs_count"] == len(write_server._cfg.allowed_dirs)
-        assert not any(isinstance(value, list) for value in view.values())
+        assert_view_carries_counts(
+            view,
+            count_key="allowed_dirs_count",
+            expected_count=len(write_server._cfg.allowed_dirs),
+        )
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(write_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(write_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(self) -> None:
         original = write_server._security_posture.fingerprint
         cfg = write_server._cfg
         patched = dataclasses.replace(cfg, max_write_bytes=cfg.max_write_bytes + 1)
 
-        assert write_server._build_security_posture(patched).fingerprint != original
+        assert_fingerprint_changes(
+            write_server._build_security_posture(patched), original
+        )
 
 
 class TestBindGate:
     """AC-003: file-write-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        write_server._enforce_posture_gate()
+        assert_bind_gate_allows(write_server._enforce_posture_gate)
 
     def test_empty_allowed_dirs_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, allowed_dirs=[])
-
-        assert posture.validated is False
-        assert (
-            _failed_checks(posture)["server.allowed_dirs_configured"]
-            == "allowlist_empty"
+        assert_posture_unvalidated_with_failed_check(
+            posture,
+            check_id="server.allowed_dirs_configured",
+            reason_code="allowlist_empty",
         )
 
     def test_non_positive_byte_limit_is_a_startup_failure(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, max_write_bytes=0)
-
-        assert _failed_checks(posture)["server.max_write_bytes"] == "config_invalid"
+        assert_failed_check_reason(
+            posture, check_id="server.max_write_bytes", reason_code="config_invalid"
+        )
 
     def test_unwritable_allowed_dir_is_a_startup_failure(
         self, monkeypatch: pytest.MonkeyPatch
@@ -179,19 +185,13 @@ class TestBindGate:
     ) -> None:
         _let_the_module_log(monkeypatch)
         _posture_with(monkeypatch, allowed_dirs=[])
-
-        with pytest.raises(SystemExit) as excinfo:
-            write_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        gate_lines = [
-            record.getMessage()
-            for record in caplog.records
-            if "refusing to bind" in record.getMessage()
-        ]
-        assert gate_lines, "the gate did not log a refusal"
-        assert "server.allowed_dirs_configured:allowlist_empty" in gate_lines[0]
-        assert all("/opt/llm" not in line for line in gate_lines)
+        assert_gate_refuses_bind(
+            write_server._enforce_posture_gate,
+            caplog.records,
+            expected=["server.allowed_dirs_configured:allowlist_empty"],
+            forbidden=["/opt/llm"],
+            refusal_scope=True,
+        )
 
     def test_health_returns_503_when_the_posture_is_not_validated(
         self,
@@ -199,9 +199,4 @@ class TestBindGate:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _posture_with(monkeypatch, allowed_dirs=[])
-        response = client.get("/health")
-
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(client.get("/health"))

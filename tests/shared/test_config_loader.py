@@ -10,14 +10,11 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import orjson
 import pytest
-from agent.config_builders import build_agent_config
 from shared.config_loader import (
     ConfigLoader,
-    ConfigLoadError,
     ConfigMissingError,
     ConfigParseError,
     ConfigPermissionError,
@@ -464,15 +461,6 @@ class TestLoadAllStrictMode:
                 loader.load_all()
         finally:
             shutil.rmtree(temp_dir)
-
-    def test_build_agent_config_requires_agent_toml(self) -> None:
-        """REQ-002: build_agent_config() raises ConfigLoadError when agent.toml is missing."""
-        with patch("agent.config_builders.ConfigLoader") as mock_loader:
-            mock_loader.return_value.load_all.side_effect = ConfigMissingError(
-                "agent.toml"
-            )
-            with pytest.raises(ConfigLoadError):
-                build_agent_config()
 
 
 class TestUnknownTopLevelKeyRejection:

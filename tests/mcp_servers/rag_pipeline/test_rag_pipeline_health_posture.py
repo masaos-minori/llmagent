@@ -11,15 +11,28 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import re
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from mcp_servers.rag_pipeline import rag_pipeline_server
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
+from shared.security.posture_contract import SecurityPosture
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_block_carries_no_config_values,
+    assert_failed_check_reason,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_unvalidated_with_failed_check,
+    assert_posture_validated_and_ready,
+    assert_warning_check_keeps_validated,
+    failed_check_reasons,
+)
 
 _RAG_CHECK_IDS = {
     "server.embed_url_configured",
@@ -30,7 +43,6 @@ _RAG_CHECK_IDS = {
     "server.min_score_valid",
     "server.refiner_limits",
 }
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
 @pytest.fixture
@@ -81,24 +93,11 @@ def _posture_with(
     return posture
 
 
-def _failed_checks(posture: SecurityPosture) -> dict[str, str]:
-    """Return the failed check ids mapped to their reason codes."""
-    return {
-        check.check_id: check.reason_code
-        for check in posture.checks
-        if check.status.value == "failed"
-    }
-
-
 class TestPosturePublication:
     """AC-002: rag-pipeline-mcp publishes the posture on /health with no path or Secret."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
-        block = _security_block(client)
-
-        assert block["server_key"] == "rag_pipeline"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="rag_pipeline")
 
     def test_published_check_ids_cover_rag_s_own_rules(
         self, client: TestClient
@@ -111,24 +110,21 @@ class TestPosturePublication:
         assert _published_checks(client)["server.refiner_limits"] == "not_applicable"
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
-        posture = rag_pipeline_server._security_posture
-
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(rag_pipeline_server._security_posture)
 
     def test_block_carries_no_path_url_or_token(self, client: TestClient) -> None:
-        text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = rag_pipeline_server._cfg
-        forbidden = [
-            cfg.auth_token,
-            cfg.rag_db_path,
-            cfg.sqlite_vec_so,
-            cfg.llm_url,
-            cfg.embed_url,
-            cfg.mqe_prompt_template,
-        ]
-
-        assert all(value not in text for value in forbidden if value)
+        assert_block_carries_no_config_values(
+            client,
+            [
+                cfg.auth_token,
+                cfg.rag_db_path,
+                cfg.sqlite_vec_so,
+                cfg.llm_url,
+                cfg.embed_url,
+                cfg.mqe_prompt_template,
+            ],
+        )
 
 
 class TestFingerprintView:
@@ -146,7 +142,7 @@ class TestFingerprintView:
         assert strings == [rag_pipeline_server.RAG_PIPELINE_OWN_CONFIG_FILE]
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(rag_pipeline_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(rag_pipeline_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(
         self, monkeypatch: pytest.MonkeyPatch
@@ -159,7 +155,9 @@ class TestFingerprintView:
             dataclasses.replace(cfg, rag_top_k=cfg.rag_top_k + 1),
         )
 
-        assert rag_pipeline_server._build_security_posture().fingerprint != original
+        assert_fingerprint_changes(
+            rag_pipeline_server._build_security_posture(), original
+        )
 
     def test_posture_fingerprint_is_computed_from_the_dto_view(self) -> None:
         from shared.security.posture_contract import compute_config_fingerprint
@@ -174,24 +172,25 @@ class TestBindGate:
     """AC-003: rag-pipeline-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        rag_pipeline_server._enforce_posture_gate()
+        assert_bind_gate_allows(rag_pipeline_server._enforce_posture_gate)
 
     def test_missing_extension_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, sqlite_vec_so="/nonexistent/vec0.so")
-
-        assert posture.validated is False
-        assert _failed_checks(posture)["server.sqlite_vec_available"] == (
-            "dependency_unreachable"
+        assert_posture_unvalidated_with_failed_check(
+            posture,
+            check_id="server.sqlite_vec_available",
+            reason_code="dependency_unreachable",
         )
 
     def test_reversed_top_k_bounds_is_a_startup_failure(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, rag_top_k=99)
-
-        assert _failed_checks(posture)["server.top_k_bounds"] == "config_invalid"
+        assert_failed_check_reason(
+            posture, check_id="server.top_k_bounds", reason_code="config_invalid"
+        )
 
     def test_empty_auth_token_is_a_warning_and_stays_validated(
         self, monkeypatch: pytest.MonkeyPatch
@@ -199,10 +198,7 @@ class TestBindGate:
         # Documented design: the server keeps the empty-token accept-all path and only
         # reports common.auth_token as a warning; Agent startup is what rejects it.
         posture = _posture_with(monkeypatch, auth_token="")
-
-        assert posture.validated is True
-        statuses = {check.check_id: check.status.value for check in posture.checks}
-        assert statuses["common.auth_token"] == "warning"
+        assert_warning_check_keeps_validated(posture, check_id="common.auth_token")
 
     def test_gate_refuses_bind_and_logs_reason_codes(
         self,
@@ -210,15 +206,12 @@ class TestBindGate:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         _posture_with(monkeypatch, sqlite_vec_so="/nonexistent/vec0.so")
-
-        with pytest.raises(SystemExit) as excinfo:
-            rag_pipeline_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        message = "\n".join(record.getMessage() for record in caplog.records)
-        assert "server.sqlite_vec_available:dependency_unreachable" in message
-        assert "refusing to bind" in message
-        assert "/nonexistent/vec0.so" not in message
+        assert_gate_refuses_bind(
+            rag_pipeline_server._enforce_posture_gate,
+            caplog.records,
+            expected=["server.sqlite_vec_available:dependency_unreachable"],
+            forbidden=["/nonexistent/vec0.so"],
+        )
 
     def test_health_returns_503_when_the_posture_is_not_validated(
         self,
@@ -226,13 +219,7 @@ class TestBindGate:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _posture_with(monkeypatch, sqlite_vec_so="/nonexistent/vec0.so")
-        response = client.get("/health")
-
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["dependencies"] == {}
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(client.get("/health"), expect_dependencies=True)
 
 
 class TestEmbedOutageDoesNotBlockStartup:
@@ -251,7 +238,7 @@ class TestEmbedOutageDoesNotBlockStartup:
         posture = rag_pipeline_server._build_security_posture()
 
         assert posture.validated is True
-        assert "server.embed_url_configured" not in _failed_checks(posture)
+        assert "server.embed_url_configured" not in failed_check_reasons(posture)
         rag_pipeline_server._enforce_posture_gate()
         assert _security_block(client)["validated"] is True
 

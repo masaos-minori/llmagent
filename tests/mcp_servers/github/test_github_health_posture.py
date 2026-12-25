@@ -11,7 +11,6 @@ token stays a `dependencies` signal, so tests that assert a healthy payload patc
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 import pytest
@@ -24,9 +23,20 @@ from shared.mcp_health_contract import (
     HEALTH_SCHEMA_VERSION,
     parse_health_body,
 )
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
+from shared.security.posture_contract import SecurityPosture
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_unvalidated_with_failed_check,
+    assert_posture_validated_and_ready,
+    assert_view_carries_counts,
+)
 
 _GITHUB_CHECK_IDS = {
     "server.repo_allowlist",
@@ -37,7 +47,6 @@ _GITHUB_CHECK_IDS = {
     "server.max_file_size",
     "server.per_page_bounds",
 }
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 _TOKEN_SENTINEL = "ghp_sentinel_token_must_not_appear_in_the_posture"
 
 
@@ -81,11 +90,7 @@ class TestPosturePublication:
     """AC-002: github-mcp publishes the posture on /health with no Secret in it."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
-        block = _security_block(client)
-
-        assert block["server_key"] == "github"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="github")
 
     def test_published_check_ids_cover_github_s_own_rules(
         self, client: TestClient
@@ -95,10 +100,7 @@ class TestPosturePublication:
         assert _GITHUB_CHECK_IDS <= published
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
-        posture = github_server._security_posture
-
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(github_server._security_posture)
 
     def test_block_carries_no_repo_name_token_or_denylist_entry(
         self, client: TestClient
@@ -208,12 +210,15 @@ class TestFingerprintView:
     def test_view_carries_counts_instead_of_list_values(self) -> None:
         view = github_server._github_security_view(github_server._cfg)
 
-        assert view["allowed_repos_count"] == len(github_server._cfg.allowed_repos)
         assert view["llm_url_configured"] is bool(github_server._cfg.llm_url)
-        assert not any(isinstance(value, list) for value in view.values())
+        assert_view_carries_counts(
+            view,
+            count_key="allowed_repos_count",
+            expected_count=len(github_server._cfg.allowed_repos),
+        )
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(github_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(github_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(
         self, monkeypatch: pytest.MonkeyPatch
@@ -222,25 +227,22 @@ class TestFingerprintView:
         cfg = github_server._cfg
         monkeypatch.setattr(cfg, "max_per_page", cfg.max_per_page + 1)
 
-        assert github_server._build_security_posture().fingerprint != original
+        assert_fingerprint_changes(github_server._build_security_posture(), original)
 
 
 class TestBindGate:
     """AC-003: github-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        github_server._enforce_posture_gate()
+        assert_bind_gate_allows(github_server._enforce_posture_gate)
 
     def test_empty_repo_allowlist_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, allowed_repos=[])
-
-        assert posture.validated is False
-        failed = {
-            check.check_id for check in posture.checks if check.status.value == "failed"
-        }
-        assert "server.repo_allowlist" in failed
+        assert_posture_unvalidated_with_failed_check(
+            posture, check_id="server.repo_allowlist"
+        )
 
     def test_empty_protected_branches_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
@@ -259,15 +261,14 @@ class TestBindGate:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         _posture_with(monkeypatch, allowed_repos=[], protected_branches=[])
-
-        with pytest.raises(SystemExit) as excinfo:
-            github_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        message = "\n".join(record.getMessage() for record in caplog.records)
-        assert "server.repo_allowlist:allowlist_empty" in message
-        assert "server.protected_branches:config_invalid" in message
-        assert "refusing to bind" in message
+        assert_gate_refuses_bind(
+            github_server._enforce_posture_gate,
+            caplog.records,
+            expected=[
+                "server.repo_allowlist:allowlist_empty",
+                "server.protected_branches:config_invalid",
+            ],
+        )
 
     def test_health_returns_503_when_the_posture_is_not_validated(
         self,
@@ -276,10 +277,4 @@ class TestBindGate:
     ) -> None:
         monkeypatch.setattr(github_server, "_GITHUB_TOKEN", "ghp_test_token")
         _posture_with(monkeypatch, allowed_repos=[])
-        response = client.get("/health")
-
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["dependencies"] == {}
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(client.get("/health"), expect_dependencies=True)

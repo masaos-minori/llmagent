@@ -1,5 +1,5 @@
 ## Goal
-- Delegate the shared cluster assertions to the helper.
+- Delegate the shared posture assertion bodies to the helper; keep the doc-cited file-write pins.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,10 +16,10 @@ Name-preserving delegation: the shared-name cluster stays, only bodies merge (`R
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py`
+`tests/mcp_servers/file/test_file_write_health_posture.py`
 
 ### Procedure
-- Import the shared helper created by seq 1 and replace this file's bodies for the shared posture cluster names it holds (measured 2026-12-25: `test_validated_posture_does_not_block_bind`, `test_gate_refuses_bind_and_logs_reason_codes`, `test_health_returns_503_when_the_posture_is_not_validated`, and the file-trio names `test_empty_allowed_dirs_makes_the_posture_unvalidated`) with helper calls parameterized by this server's handle
+- Import the shared helper created by seq 1 and replace this file's bodies for the shared posture cluster names it holds (measured 2026-12-25: `test_validated_posture_does_not_block_bind`, `test_gate_refuses_bind_and_logs_reason_codes`, `test_health_returns_503_when_the_posture_is_not_validated`, and the file-trio names `test_empty_allowed_dirs_makes_the_posture_unvalidated`) with helper calls parameterized by this server's handle; keep the doc-cited file-write pins (`docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`)
 
 ### Method
 - Keep every test name in place (docs cite the names); only the assertion body moves into the helper. Pass the server-specific handle/module so each pinned contract is still asserted per server.
@@ -35,7 +35,7 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ## Rollback considerations
 
 ## Validation plan
-- `uv run pytest tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py -q` before and after: same collected count.
+- `uv run pytest tests/mcp_servers/file/test_file_write_health_posture.py -q` before and after: same collected count.
 
 ## Completion criteria
 - This file holds no body duplicated from another posture driver anymore; all its pinned names still assert their contract.
@@ -48,10 +48,10 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test contracts unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-020754 | 20261226-020754 |  |
+| 2 | Verify pinned test contracts unchanged (Validation plan) | Completed | 20261226-020754 | 20261226-020754 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-020920 | 20261226-020920 | full suite 2026-12-26: 20829 passed, 12 skipped; primary mypy Success (700 files); touched-slice mypy not increased vs HEAD (tests/shared 175=175, tests/mcp_servers 558<559, tests/agent 1080<1085); docs/tools gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 - **Source plan**: plans/20261225-200320_testdup001_consolidate-duplicated-test-bodies.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-230717
-- **Related target files**: `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py`
+- **Related target files**: `tests/mcp_servers/file/test_file_write_health_posture.py`

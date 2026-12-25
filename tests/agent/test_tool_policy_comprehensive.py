@@ -95,10 +95,6 @@ class TestEscalateForPath:
     keys; an unknown declared scope (no registry, unregistered tool) escalates
     fail closed."""
 
-    def test_already_high_base_risk_no_escalation(self) -> None:
-        cfg = _cfg()
-        assert _escalate_for_path(cfg, "write_file", "high", {}) is None
-
     def test_no_matching_path_key_returns_none(self) -> None:
         cfg = _cfg()
         reg = _stub_registry(write_file={"path": "path"})
@@ -114,26 +110,6 @@ class TestEscalateForPath:
         assert (
             _escalate_for_path(cfg, "write_file", "medium", {"path": "/opt/llm/x"})
             == "high"
-        )
-
-    def test_protected_path_escalates_to_high(self) -> None:
-        cfg = _cfg(approval_protected_paths=["/opt/llm/"])
-        reg = _stub_registry(write_file={"path": "path"})
-        assert (
-            _escalate_for_path(
-                cfg, "write_file", "medium", {"path": "/opt/llm/config"}, reg
-            )
-            == "high"
-        )
-
-    def test_non_protected_path_no_escalation(self) -> None:
-        cfg = _cfg(approval_protected_paths=["/opt/llm/"])
-        reg = _stub_registry(write_file={"path": "path"})
-        assert (
-            _escalate_for_path(
-                cfg, "write_file", "medium", {"path": "/home/user/file.txt"}, reg
-            )
-            is None
         )
 
     def test_multiple_protected_paths(self) -> None:
@@ -161,20 +137,6 @@ class TestEscalateForGithubBranch:
             is None
         )
 
-    def test_already_high_base_risk_no_escalation(self) -> None:
-        cfg = _cfg()
-        assert _escalate_for_github_branch(cfg, "github_push_files", "high", {}) is None
-
-    def test_high_risk_branch_escalates(self) -> None:
-        cfg = _cfg(approval_high_risk_branches=["main", "production"])
-        reg = _stub_registry(github_push_files={"branch": "branch"})
-        assert (
-            _escalate_for_github_branch(
-                cfg, "github_push_files", "medium", {"branch": "main"}, reg
-            )
-            == "high"
-        )
-
     def test_non_risk_branch_no_escalation(self) -> None:
         cfg = _cfg(approval_high_risk_branches=["main"])
         reg = _stub_registry(github_push_files={"branch": "branch"})
@@ -198,20 +160,17 @@ class TestEscalateForGithubBranch:
 
 
 class TestSpecialCaseRisk:
-    def test_recursive_delete_returns_high(self) -> None:
-        cfg = _cfg()
-        assert (
-            _special_case_risk(cfg, "delete_directory", {"recursive": True}) == "high"
-        )
-
     def test_non_recursive_delete_returns_none(self) -> None:
         cfg = _cfg()
         assert _special_case_risk(cfg, "delete_directory", {"recursive": False}) is None
 
-    def test_force_flag_returns_high(self) -> None:
-        cfg = _cfg()
-        assert _special_case_risk(cfg, "write_file", {"force": True}) == "high"
-
+    # Kept per REQ-005/UNK-01: the only non-trivial pin of the overwrite/clobber
+    # flag-to-HIGH mapping. test_tool_policy.py's counterparts reach HIGH via the
+    # fail-closed HIGH base of an unregistered tool regardless of the mapping;
+    # force and recursive are pinned non-trivially there with registered
+    # medium-tier tools (test_force_resolves_to_high_for_refresh_index,
+    # test_recursive_flag_special_case_still_escalates_from_medium), so those two
+    # copies were removed.
     def test_overwrite_flag_returns_high(self) -> None:
         cfg = _cfg()
         assert _special_case_risk(cfg, "write_file", {"overwrite": True}) == "high"
@@ -433,36 +392,6 @@ class TestCheckPreflightEdgeCases:
         # Test missing path key
         assert check_allowed_root(cfg, "write_file", {"other": "/tmp/file"}, reg)
 
-    @staticmethod
-    def _reg_with(*names: str) -> RuntimeToolRegistry:
-        return RuntimeToolRegistry(
-            tools={name: _runtime_tool(name) for name in names},
-            allowed_servers=frozenset({"test_server"}),
-        )
-
-    def test_discovered_mode_allows_registered_tool(self) -> None:
-        cfg = _cfg(tool_policy_mode="discovered", allowed_tools=[])
-        reg = self._reg_with("any_tool")
-        check_preflight(cfg, "any_tool", {}, reg)  # does not raise
-
-    def test_discovered_mode_denies_unregistered_tool(self) -> None:
-        cfg = _cfg(tool_policy_mode="discovered", allowed_tools=[])
-        reg = self._reg_with("write_file")
-        with pytest.raises(PolicyViolationError) as exc_info:
-            check_preflight(cfg, "any_tool", {}, reg)
-        assert exc_info.value.audit_decision == "denied_discovered"
-
-    def test_discovered_mode_denies_disabled_tool(self) -> None:
-        cfg = _cfg(
-            tool_policy_mode="discovered",
-            allowed_tools=[],
-            disabled_tools=["write_file"],
-        )
-        reg = self._reg_with("write_file")
-        with pytest.raises(PolicyViolationError) as exc_info:
-            check_preflight(cfg, "write_file", {}, reg)
-        assert exc_info.value.audit_decision == "denied_discovered"
-
 
 class TestClassifyRiskEdgeCases:
     def test_mixed_tier_classification(self) -> None:
@@ -590,33 +519,14 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
         result = _special_case_risk(cfg, "shell_run", {})
         assert result == "high"
 
-    def test_empty_vector_fails_closed(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"cwd": os.getcwd(), "argv": []})
-        assert result == "high"
-
     # --- REQ-002: metacharacter fail-closed ---
 
+    # Kept per REQ-005/UNK-01: unit-level pin of the ';' variant embedded in the
+    # prefix token ("ls;"); test_tool_policy.py's counterpart pins a path-token variant.
     def test_semicolon_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
             cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls;", "rm", "-rf", "/"]}
-        )
-        assert result == "high"
-
-    def test_ampersand_metacharacter_rejected(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(
-            cfg,
-            "shell_run",
-            {"cwd": os.getcwd(), "argv": ["ls", "&", "cat", "/etc/passwd"]},
-        )
-        assert result == "high"
-
-    def test_pipe_metacharacter_rejected(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "|", "grep", "foo"]}
         )
         assert result == "high"
 
@@ -635,13 +545,6 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             cfg,
             "shell_run",
             {"cwd": os.getcwd(), "argv": ["ls", "||", "cat", "/etc/passwd"]},
-        )
-        assert result == "high"
-
-    def test_backtick_metacharacter_rejected(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "`whoami`"]}
         )
         assert result == "high"
 
@@ -693,13 +596,6 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
         )
         assert result == "high"
 
-    def test_heredoc_operator_rejected(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "<<", "EOF"]}
-        )
-        assert result == "high"
-
     def test_newline_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
@@ -740,24 +636,6 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             {"cwd": str(tmp_path), "argv": ["cat", str(tmp_path / "file.txt")]},
         )
         assert result == "none"
-
-    def test_flag_only_no_positional_routing_needed(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["ls", "-la"]}
-        )
-        assert result == "none"
-
-    def test_positional_arg_value_error_in_resolve_escalates(self) -> None:
-        cfg = _cfg(
-            approval_shell_safe_prefixes=["cat"],
-            allowed_root="/tmp",
-        )
-        # Null byte in path should trigger ValueError during Path.resolve()
-        result = _special_case_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "\x00invalid"]}
-        )
-        assert result == "high"
 
     # --- REQ-004: unsafe flag denylist ---
 
@@ -842,32 +720,6 @@ class TestMetacharacterRejectionComprehensive:
             cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "$'$(rm -rf /)'"]}
         )
         assert result == "high"
-
-
-class TestPathArgumentConstraintsComprehensive:
-    def test_cat_protected_path_escalates(self) -> None:
-        """REQ-003: cat on a protected path must escalate to HIGH."""
-        cfg = _cfg(
-            approval_shell_safe_prefixes=["cat"],
-            approval_protected_paths=["/etc/"],
-        )
-        result = classify_risk(
-            cfg, "shell_run", {"cwd": os.getcwd(), "argv": ["cat", "/etc/shadow"]}
-        )
-        assert result == "high"
-
-    def test_cat_within_allowed_root_passes(self, tmp_path: Path) -> None:
-        """REQ-003: cat within allowed_root must pass path checks."""
-        cfg = _cfg(
-            approval_shell_safe_prefixes=["cat"],
-            allowed_root=str(tmp_path),
-        )
-        result = classify_risk(
-            cfg,
-            "shell_run",
-            {"cwd": str(tmp_path), "argv": ["cat", str(tmp_path / "file.txt")]},
-        )
-        assert result == "none"
 
 
 class TestClassifyRiskConfigPosture:

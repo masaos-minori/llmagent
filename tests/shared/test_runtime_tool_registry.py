@@ -14,6 +14,7 @@ from unittest.mock import patch
 import pytest
 from shared.runtime_tool import RuntimeTool, build_runtime_tool
 from shared.runtime_tool_registry import RuntimeToolRegistry
+from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 from shared.tool_spec import ToolSpec
 
 from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
@@ -28,26 +29,31 @@ def _registry_with(*tools: RuntimeTool) -> RuntimeToolRegistry:
 
 class TestRuntimeToolRegistry:
     def test_resolve_returns_server_key_for_known_tool(self) -> None:
+        """INV-005: resolve() delegates to RuntimeToolRegistry."""
         reg = _registry_with(
             build_fixture_runtime_tool(name="write_file", server_key="fs")
         )
         assert reg.resolve("write_file") == "fs"
 
     def test_resolve_returns_none_for_unknown_tool(self) -> None:
+        """INV-005: unknown tools must not resolve to any server."""
         reg = _registry_with()
         assert reg.resolve("nope") is None
 
     def test_get_returns_runtime_tool_for_known_name(self) -> None:
+        """INV-005: get() retrieves the exact registered tool."""
         tool = build_fixture_runtime_tool(name="t", server_key="s")
         reg = _registry_with(tool)
         assert reg.get("t") is tool
 
     def test_get_raises_for_unregistered_name(self) -> None:
+        """INV-005: unregistered names must raise KeyError."""
         reg = _registry_with()
         with pytest.raises(KeyError):
             reg.get("nope")
 
     def test_all_tools_returns_every_registered_tool(self) -> None:
+        """INV-005: all_tools() includes all registered tools."""
         reg = _registry_with(
             build_fixture_runtime_tool(name="a", server_key="s"),
             build_fixture_runtime_tool(name="b", server_key="s"),
@@ -56,6 +62,7 @@ class TestRuntimeToolRegistry:
         assert names == {"a", "b"}
 
     def test_llm_tool_definitions_filters_enabled_and_rekeys_parameters(self) -> None:
+        """INV-005: only enabled tools appear in LLM tool definitions."""
         visible = build_fixture_runtime_tool(
             name="a",
             server_key="s",
@@ -76,7 +83,8 @@ class TestRuntimeToolRegistry:
     def test_tool_spec_map_copies_write_serial_scope_fields_and_falls_back_to_global_write_scope(
         self,
     ) -> None:
-        tool = build_runtime_tool(
+        """INV-005: tool_spec_map preserves write scope semantics."""
+        local = build_runtime_tool(
             name="delete_file",
             server_key="fs",
             is_write=True,
@@ -91,18 +99,37 @@ class TestRuntimeToolRegistry:
             side_effect_class="local_write",
             agent_safety_tier="WRITE_SAFE",
         )
-        reg = _registry_with(tool)
-        spec = reg.tool_spec_map()["delete_file"]
-        assert isinstance(spec, ToolSpec)
-        assert spec.is_write is True
-        assert spec.requires_serial is True
-        # tool_spec_map() calls _build_tool_spec() with no real args, so a write tool
-        # with unresolvable resource_scope_keys hits the fail-closed fallback rather
-        # than resolving a literal "filesystem:..." scope.
-        assert spec.resource_scopes == ("global:write",)
-        assert spec.call_id == ""
+        # Union with the routing copy's variant: the external-classification fields and
+        # a dict-shaped resource_scope_keys carry the same spec semantics.
+        external = build_runtime_tool(
+            name="delete_file_external",
+            server_key="fs",
+            is_write=True,
+            requires_serial=True,
+            resource_scope_kind="filesystem",
+            resource_scope_keys={"path": "path"},
+            agent_safety_tier="WRITE_DANGEROUS",
+            side_effect_class="external_write",
+            retry_policy="never",
+            reconciliation_policy="external_state",
+            idempotency_required=True,
+            preview_capability="none",
+            policy_version=TOOL_FIELD_SET_VERSION,
+        )
+        reg = _registry_with(local, external)
+        for name in ("delete_file", "delete_file_external"):
+            spec = reg.tool_spec_map()[name]
+            assert isinstance(spec, ToolSpec)
+            assert spec.is_write is True
+            assert spec.requires_serial is True
+            # tool_spec_map() calls _build_tool_spec() with no real args, so a write tool
+            # with unresolvable resource_scope_keys hits the fail-closed fallback rather
+            # than resolving a literal "filesystem:..." scope.
+            assert spec.resource_scopes == ("global:write",)
+            assert spec.call_id == ""
 
     def test_tool_spec_for_call_fills_call_specific_fields(self) -> None:
+        """INV-005: tool_spec_for_call populates call-level metadata."""
         tool = build_fixture_runtime_tool(
             name="write_file", server_key="fs", is_write=True
         )
@@ -115,6 +142,7 @@ class TestRuntimeToolRegistry:
         assert spec.is_write is True
 
     def test_tool_spec_for_call_resolves_scope_from_call_args(self) -> None:
+        """INV-005: tool_spec_for_call resolves resource scopes from call arguments."""
         tool = build_fixture_runtime_tool(
             name="write_file",
             server_key="fs",
@@ -131,6 +159,7 @@ class TestRuntimeToolRegistry:
     def test_tool_spec_for_call_falls_back_to_global_write_when_scope_key_missing(
         self,
     ) -> None:
+        """INV-005: missing scope keys fall back to global write scope."""
         tool = build_fixture_runtime_tool(
             name="write_file",
             server_key="fs",
@@ -143,6 +172,7 @@ class TestRuntimeToolRegistry:
         assert spec.resource_scopes == ("global:write",)
 
     def test_tool_spec_for_call_raises_for_unregistered_name(self) -> None:
+        """INV-005: unregistered tool names raise KeyError."""
         reg = _registry_with()
         with pytest.raises(KeyError):
             reg.tool_spec_for_call(call_id="call-1", name="nope", args={})
@@ -165,6 +195,7 @@ class TestRuntimeToolRegistry:
         assert updated.enabled_for_llm is True
 
     def test_apply_policy_disables_tools_not_in_allowed_list(self) -> None:
+        """INV-005: tools excluded from allowed_tools are disabled."""
         tool = build_fixture_runtime_tool(
             name="search_web", server_key="s", enabled_for_llm=True
         )
@@ -173,6 +204,7 @@ class TestRuntimeToolRegistry:
         assert reg.get("search_web").enabled_for_llm is False
 
     def test_apply_policy_empty_allowed_tools_disables_all(self) -> None:
+        """REQ-002: empty allowed_tools denies every bound tool (fail-closed)."""
         tool = build_fixture_runtime_tool(
             name="search_web", server_key="s", enabled_for_llm=True
         )
@@ -280,6 +312,7 @@ class TestRuntimeToolRegistry:
         assert reg.get("hidden_tool").enabled_for_llm is False
 
     def test_diagnostics_uses_raw_definition_disabled_reason_when_present(self) -> None:
+        """INV-005: diagnostics respects raw_definition disabled_reason."""
         tool = build_fixture_runtime_tool(
             name="quota_tool",
             server_key="s",
@@ -294,6 +327,7 @@ class TestRuntimeToolRegistry:
     def test_diagnostics_falls_back_to_status_when_raw_definition_lacks_disabled_reason(
         self,
     ) -> None:
+        """INV-005: diagnostics falls back to status field when raw_definition lacks reason."""
         tool = build_fixture_runtime_tool(
             name="inactive_tool", server_key="s", status="inactive", raw_definition={}
         )
@@ -305,6 +339,7 @@ class TestRuntimeToolRegistry:
     def test_diagnostics_active_status_with_no_raw_reason_yields_empty_string(
         self,
     ) -> None:
+        """INV-005: active tools report empty disabled_reason."""
         tool = build_fixture_runtime_tool(
             name="active_tool", server_key="s", status="active", raw_definition={}
         )
@@ -388,6 +423,7 @@ class TestRuntimeToolRegistry:
         assert reg.exclusion_reason("dependent") == "capability"
 
     def test_unavailable_servers_excludes_tools_from_unavailable_server(self) -> None:
+        """INV-005: tools from unavailable servers are excluded from the registry."""
         tool_a = build_fixture_runtime_tool(
             name="tool_a", server_key="unreachable_server"
         )
@@ -403,6 +439,7 @@ class TestRuntimeToolRegistry:
         assert reg.all_tools()[0].name == "tool_b"
 
     def test_llm_tool_definitions_excludes_tools_from_unavailable_servers(self) -> None:
+        """INV-005: LLM tool definitions exclude unavailable server tools."""
         tool_a = build_fixture_runtime_tool(
             name="tool_a", server_key="unavailable", enabled_for_llm=True
         )
@@ -419,6 +456,7 @@ class TestRuntimeToolRegistry:
         assert defs[0]["name"] == "tool_b"
 
     def test_diagnostics_excludes_tools_from_unavailable_servers(self) -> None:
+        """INV-005: diagnostics excludes unavailable server tools."""
         tool_a = build_fixture_runtime_tool(
             name="tool_a", server_key="unavailable", status="inactive"
         )
@@ -585,6 +623,7 @@ class TestRuntimeToolRegistry:
             reg.excluded_tools()["added"] = "capability"
 
     def test_disable_then_re_enable_returns_true(self) -> None:
+        """INV-005: a tool can be disabled and re-enabled via apply_policy."""
         tool = build_fixture_runtime_tool(
             name="t", server_key="s", enabled_for_llm=True
         )
@@ -597,6 +636,7 @@ class TestRuntimeToolRegistry:
         assert reg.get("t").enabled_for_llm is True
 
     def test_atomic_single_swap_identity_change(self) -> None:
+        """INV-005: apply_policy creates a new _tools mapping per call."""
         tool = build_fixture_runtime_tool(
             name="t", server_key="s", enabled_for_llm=True
         )
@@ -728,6 +768,12 @@ class TestApplyPolicyReversibility:
         assert len(reg._tools) == 1
         # ADR-004: an empty allowed_tools denies every tool (fail closed).
         assert reg.get("shell_run").enabled_for_llm is False
+        # Union with the routing copy's variant: the swap also happens for an enabling call.
+        pre_id = id(reg._tools)
+        reg.apply_policy(allowed_tools=["shell_run"])
+        post_id = id(reg._tools)
+        assert pre_id != post_id
+        assert reg.get("shell_run").enabled_for_llm is True
 
 
 class TestPostureGate:

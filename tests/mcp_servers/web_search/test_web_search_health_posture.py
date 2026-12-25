@@ -12,16 +12,24 @@ carries common.auth_token as a warning and stays validated (Plan UNK-06).
 from __future__ import annotations
 
 import dataclasses
-import json
-import re
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from mcp_servers.web_search import web_search_server
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
+from shared.security.posture_contract import SecurityPosture
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_block_carries_no_config_values,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_validated_and_ready,
+)
 
 _SERVER_CHECK_IDS = {
     "server.results_bounds",
@@ -30,7 +38,6 @@ _SERVER_CHECK_IDS = {
     "server.browser_response_limit",
     "server.browser_allowlist",
 }
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
 @pytest.fixture
@@ -77,11 +84,7 @@ class TestPosturePublication:
     """AC-002: web-search-mcp publishes the posture on /health with no token or allowlist."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
-        block = _security_block(client)
-
-        assert block["server_key"] == "web_search"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="web_search")
 
     def test_published_check_ids_cover_the_row_51_rules(
         self, client: TestClient
@@ -89,10 +92,7 @@ class TestPosturePublication:
         assert _SERVER_CHECK_IDS <= set(_published_checks(client))
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
-        posture = web_search_server._security_posture
-
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(web_search_server._security_posture)
 
     def test_shipped_deny_all_allowlist_is_published_as_not_applicable(
         self, client: TestClient
@@ -110,18 +110,17 @@ class TestPosturePublication:
     def test_block_carries_no_token_or_allowlist_entry(
         self, client: TestClient
     ) -> None:
-        text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = web_search_server._cfg
-        forbidden = [cfg.auth_token, *cfg.browser_allowed_domains]
-
-        assert all(value not in text for value in forbidden if value)
+        assert_block_carries_no_config_values(
+            client, [cfg.auth_token, *cfg.browser_allowed_domains]
+        )
 
 
 class TestFingerprintView:
     """The view row 51 defines carries scalars, a count, and a presence flag (REQ-009)."""
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(web_search_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(web_search_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(self) -> None:
         original = web_search_server._security_posture.fingerprint
@@ -130,8 +129,8 @@ class TestFingerprintView:
             cfg, browser_timeout_sec=cfg.browser_timeout_sec + 1
         )
 
-        assert (
-            web_search_server._build_security_posture(patched).fingerprint != original
+        assert_fingerprint_changes(
+            web_search_server._build_security_posture(patched), original
         )
 
     def test_fingerprint_changes_when_the_allowlist_count_changes(self) -> None:
@@ -148,7 +147,7 @@ class TestBindGate:
     """AC-003: web-search-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        web_search_server._enforce_posture_gate()
+        assert_bind_gate_allows(web_search_server._enforce_posture_gate)
 
     def test_non_positive_browser_timeout_is_a_startup_failure(
         self, monkeypatch: pytest.MonkeyPatch
@@ -183,18 +182,12 @@ class TestBindGate:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         _posture_with(monkeypatch, browser_timeout_sec=0)
-
-        with pytest.raises(SystemExit) as excinfo:
-            web_search_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        gate_lines = [
-            record.getMessage()
-            for record in caplog.records
-            if "refusing to bind" in record.getMessage()
-        ]
-        assert gate_lines, "the gate did not log a refusal"
-        assert "server.browser_timeout_valid:config_invalid" in gate_lines[0]
+        assert_gate_refuses_bind(
+            web_search_server._enforce_posture_gate,
+            caplog.records,
+            expected=["server.browser_timeout_valid:config_invalid"],
+            refusal_scope=True,
+        )
 
     def test_health_returns_503_when_the_posture_is_not_validated(
         self,
@@ -202,10 +195,4 @@ class TestBindGate:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         _posture_with(monkeypatch, browser_timeout_sec=0)
-        response = client.get("/health")
-
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["status"] == "degraded"
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(client.get("/health"), expect_status="degraded")

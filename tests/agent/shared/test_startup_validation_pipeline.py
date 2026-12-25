@@ -7,7 +7,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from agent.config_builders import build_agent_config
 from agent.shared.health_models import (
     HealthCheckResult,
     StartupCheckStatus,
@@ -15,7 +14,6 @@ from agent.shared.health_models import (
 )
 from agent.startup import StartupOrchestrator
 from agent.startup_validation import StartupValidationPipeline
-from shared.config_loader import ConfigLoadError, ConfigMissingError
 
 MODULE = "agent.startup_validation"
 
@@ -269,16 +267,6 @@ class TestOneProbePerStartup:
                 await instance._check_services()
             assert mock_probe.await_count == 1
             mock_svc.assert_not_called()
-
-
-def test_build_agent_config_requires_agent_toml() -> None:
-    """REQ-002: build_agent_config() raises ConfigLoadError when agent.toml is missing."""
-    # Arrange: patch ConfigLoader to return empty config
-    with patch("agent.config_builders.ConfigLoader") as mock_loader:
-        mock_loader.return_value.load_all.side_effect = ConfigMissingError("agent.toml")
-        # Act & Assert
-        with pytest.raises(ConfigLoadError):
-            build_agent_config()
 
 
 # --- RAG consistency check tests ---

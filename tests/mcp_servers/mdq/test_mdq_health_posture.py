@@ -44,6 +44,11 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_gate_refuses_bind,
+)
+
 pytestmark = pytest.mark.contract
 
 
@@ -72,7 +77,7 @@ class TestBindGate:
     """AC-004: mdq-mcp does not bind HTTP when the posture is not validated."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        mdq_server._enforce_posture_gate()
+        assert_bind_gate_allows(mdq_server._enforce_posture_gate)
 
     def test_gate_refuses_bind_and_logs_reason_codes(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
@@ -96,19 +101,12 @@ class TestBindGate:
             if check.status.value == "failed"
         }
         assert failed, "expected the failing inputs to produce a FAILED check"
-
-        with pytest.raises(SystemExit) as excinfo:
-            mdq_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        gate_lines = [
-            record.getMessage()
-            for record in caplog.records
-            if "refusing to bind" in record.getMessage()
-        ]
-        assert gate_lines, "the gate did not log a refusal"
-        for expected in failed:
-            assert expected in gate_lines[0]
+        assert_gate_refuses_bind(
+            mdq_server._enforce_posture_gate,
+            caplog.records,
+            expected=sorted(failed),
+            refusal_scope=True,
+        )
 
     def test_empty_index_over_rows_is_not_validated_and_refuses_bind(
         self,
@@ -134,18 +132,12 @@ class TestBindGate:
         ]
         assert index_check.status is SecurityCheckStatus.FAILED
         assert index_check.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-        with pytest.raises(SystemExit) as excinfo:
-            mdq_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        gate_lines = [
-            record.getMessage()
-            for record in caplog.records
-            if "refusing to bind" in record.getMessage()
-        ]
-        assert gate_lines, "the gate did not log a refusal"
-        assert "server.index_available:dependency_unreachable" in gate_lines[0]
+        assert_gate_refuses_bind(
+            mdq_server._enforce_posture_gate,
+            caplog.records,
+            expected=["server.index_available:dependency_unreachable"],
+            refusal_scope=True,
+        )
 
 
 def _critical_tracker() -> RevalidationTracker:

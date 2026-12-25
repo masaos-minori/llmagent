@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import re
 import shutil
 from typing import Any
 
@@ -29,7 +28,6 @@ from shared.mcp_health_contract import (
     derive_readiness,
     prerequisite_result,
 )
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION
 from shared.security.result_dto import (
     REASON_CAPABILITY_UNAVAILABLE,
     REASON_CONFIG_INVALID,
@@ -45,6 +43,17 @@ from shared.security.result_dto import (
 )
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_unvalidated_with_failed_check,
+    assert_posture_validated_and_ready,
+    assert_view_carries_counts,
+)
 
 _SHELL_CHECK_IDS = {
     "server.sandbox_backend",
@@ -61,7 +70,6 @@ _SHELL_CHECK_IDS = {
     "server.sandbox_version_policy",
     "server.capability_support",
 }
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
 @pytest.fixture
@@ -127,11 +135,7 @@ class TestPosturePublication:
     """shell-mcp publishes the posture on /health with no secret in it."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
-        block = _security_block(client)
-
-        assert block["server_key"] == "shell"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="shell")
 
     def test_published_check_ids_cover_shell_s_own_rules(
         self, client: TestClient
@@ -141,10 +145,7 @@ class TestPosturePublication:
         assert _SHELL_CHECK_IDS <= published
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
-        posture = shell_server._security_posture
-
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(shell_server._security_posture)
 
     def test_shipped_config_publishes_the_new_checks_as_passed(
         self, client: TestClient
@@ -394,14 +395,14 @@ class TestFingerprintView:
 
     def test_view_carries_counts_instead_of_list_values(self) -> None:
         view = shell_server._shell_security_view(shell_server._cfg)
-
-        assert view["command_allowlist_count"] == len(
-            shell_server._cfg.command_allowlist
+        assert_view_carries_counts(
+            view,
+            count_key="command_allowlist_count",
+            expected_count=len(shell_server._cfg.command_allowlist),
         )
-        assert not any(isinstance(value, list) for value in view.values())
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(shell_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(shell_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(self) -> None:
         original = shell_server._security_posture.fingerprint
@@ -412,7 +413,7 @@ class TestFingerprintView:
         finally:
             shell_server._cfg.shell_sandbox_backend = "firejail"
 
-        assert rebuilt.fingerprint != original
+        assert_fingerprint_changes(rebuilt, original)
 
     def test_fingerprint_changes_when_a_new_setting_changes(self) -> None:
         """The view carries the count of the CWD policy boundary, so changing that setting moves
@@ -433,7 +434,7 @@ class TestBindGate:
     """shell-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        shell_server._enforce_posture_gate()
+        assert_bind_gate_allows(shell_server._enforce_posture_gate)
 
     def test_empty_allowlist_makes_the_posture_unvalidated(self) -> None:
         cfg = shell_server._cfg
@@ -444,11 +445,9 @@ class TestBindGate:
         finally:
             cfg.command_allowlist = original
 
-        assert posture.validated is False
-        failed = {
-            check.check_id for check in posture.checks if check.status.value == "failed"
-        }
-        assert "server.command_allowlist" in failed
+        assert_posture_unvalidated_with_failed_check(
+            posture, check_id="server.command_allowlist"
+        )
 
     def test_gate_refuses_bind_and_logs_reason_codes(
         self,
@@ -475,15 +474,17 @@ class TestBindGate:
             cfg.shell_path = original.shell_path
             cfg.execution_user = original.execution_user
 
-        with pytest.raises(SystemExit) as excinfo:
-            shell_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        message = "\n".join(record.getMessage() for record in caplog.records)
-        assert "server.command_allowlist:allowlist_empty" in message
-        assert "server.cwd_policy:cwd_not_validated" in message
-        assert "server.path_composition:path_out_of_boundary" in message
-        assert "server.execution_identity:identity_not_applied" in message
+        assert_gate_refuses_bind(
+            shell_server._enforce_posture_gate,
+            caplog.records,
+            expected=[
+                "server.command_allowlist:allowlist_empty",
+                "server.cwd_policy:cwd_not_validated",
+                "server.path_composition:path_out_of_boundary",
+                "server.execution_identity:identity_not_applied",
+            ],
+            pin_refusal=False,
+        )
 
     def test_gate_refuses_bind_and_logs_the_contract_coverage_code(
         self,
@@ -533,10 +534,7 @@ class TestBindGate:
         finally:
             cfg.command_allowlist = original
 
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(response)
 
 
 class TestStartupFailureVersusRuntimeDegradation:

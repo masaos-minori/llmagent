@@ -12,8 +12,6 @@ tests/mcp_servers/cicd/test_mcp_server_health_status.py does.
 
 from __future__ import annotations
 
-import json
-import re
 from typing import Any
 
 import pytest
@@ -21,10 +19,24 @@ from fastapi.testclient import TestClient
 from mcp_servers.cicd import cicd_server
 from mcp_servers.cicd.cicd_models import CicdConfig
 from mcp_servers.cicd.cicd_service_guards import ProbeOutcome
-from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
+from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import REASON_AUTH_TOKEN_MISSING, REASON_OK
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._health_posture_contract import (
+    assert_bind_gate_allows,
+    assert_block_carries_no_config_values,
+    assert_failed_check_reason,
+    assert_fingerprint_changes,
+    assert_fingerprint_is_64_lowercase_hex,
+    assert_gate_refuses_bind,
+    assert_health_503_unvalidated,
+    assert_health_block_carries_contract,
+    assert_posture_unvalidated_with_failed_check,
+    assert_posture_validated_and_ready,
+    assert_view_carries_counts,
+    assert_warning_check_keeps_validated,
+)
 
 _CICD_CHECK_IDS = {
     "server.repo_allowlist",
@@ -35,7 +47,6 @@ _CICD_CHECK_IDS = {
     "server.github_credential",
 }
 _TEST_CREDENTIAL = "ghp_test_token"
-_FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
 @pytest.fixture
@@ -93,13 +104,6 @@ def _posture_with_credential(
     return _posture_with(monkeypatch, **overrides)
 
 
-def _failed_check_ids(posture: SecurityPosture) -> set[str]:
-    """Return the check ids the posture reports as failed."""
-    return {
-        check.check_id for check in posture.checks if check.status.value == "failed"
-    }
-
-
 class TestPosturePublication:
     """AC-002: cicd-mcp publishes the posture on /health with no Secret in it."""
 
@@ -109,11 +113,7 @@ class TestPosturePublication:
         # The credential check is part of validation, so the posture is rebuilt with an
         # effective credential before the health body is read.
         _posture_with_credential(monkeypatch)
-        block = _security_block(client)
-
-        assert block["server_key"] == "cicd"
-        assert block["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert block["validated"] is True
+        assert_health_block_carries_contract(client, server_key="cicd")
 
     def test_published_check_ids_cover_cicd_s_own_rules(
         self, client: TestClient
@@ -144,27 +144,27 @@ class TestPosturePublication:
         """
         monkeypatch.delenv("GITHUB_TOKEN", raising=False)
         posture = _posture_with(monkeypatch)
-        assert posture.validated is False
-        assert "server.github_credential" in _failed_check_ids(posture)
+        assert_posture_unvalidated_with_failed_check(
+            posture, check_id="server.github_credential"
+        )
 
         monkeypatch.setenv("GITHUB_TOKEN", _TEST_CREDENTIAL)
         posture = _posture_with(monkeypatch)
-        assert posture.validated is True
-        assert posture.ready is True
+        assert_posture_validated_and_ready(posture)
 
     def test_block_carries_no_token_or_allowlist_entry(
         self, client: TestClient
     ) -> None:
-        text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = cicd_server._cfg
-        forbidden = [
-            cfg.auth_token,
-            cfg.github_token,
-            *cfg.repo_allowlist,
-            *cfg.workflow_allowlist,
-        ]
-
-        assert all(value not in text for value in forbidden if value)
+        assert_block_carries_no_config_values(
+            client,
+            [
+                cfg.auth_token,
+                cfg.github_token,
+                *cfg.repo_allowlist,
+                *cfg.workflow_allowlist,
+            ],
+        )
 
 
 class TestHealthDependencyValues:
@@ -240,12 +240,14 @@ class TestFingerprintView:
 
     def test_view_carries_counts_instead_of_list_values(self) -> None:
         view = cicd_server._cicd_security_view(cicd_server._cfg)
-
-        assert view["repo_allowlist_count"] == len(cicd_server._cfg.repo_allowlist)
-        assert not any(isinstance(value, list) for value in view.values())
+        assert_view_carries_counts(
+            view,
+            count_key="repo_allowlist_count",
+            expected_count=len(cicd_server._cfg.repo_allowlist),
+        )
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
-        assert _FINGERPRINT_RE.match(cicd_server._security_posture.fingerprint)
+        assert_fingerprint_is_64_lowercase_hex(cicd_server._security_posture)
 
     def test_fingerprint_changes_when_a_security_setting_changes(
         self, monkeypatch: pytest.MonkeyPatch
@@ -254,7 +256,7 @@ class TestFingerprintView:
         cfg = cicd_server._cfg
         monkeypatch.setattr(cfg, "max_log_size_kb", cfg.max_log_size_kb + 1)
 
-        assert cicd_server._build_security_posture().fingerprint != original
+        assert_fingerprint_changes(cicd_server._build_security_posture(), original)
 
 
 class TestBindGate:
@@ -264,7 +266,7 @@ class TestBindGate:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _posture_with_credential(monkeypatch)
-        cicd_server._enforce_posture_gate()
+        assert_bind_gate_allows(cicd_server._enforce_posture_gate)
 
     def test_empty_auth_token_is_a_warning_and_stays_validated(
         self, monkeypatch: pytest.MonkeyPatch
@@ -273,38 +275,33 @@ class TestBindGate:
         # server process itself refuses to start on an empty token through require_auth_token().
         # The credential check still needs an effective credential for the posture to validate.
         posture = _posture_with_credential(monkeypatch, auth_token="")
-
-        assert posture.validated is True
-        statuses = {check.check_id: check.status.value for check in posture.checks}
-        assert statuses["common.auth_token"] == "warning"
+        assert_warning_check_keeps_validated(posture, check_id="common.auth_token")
 
     def test_empty_repo_allowlist_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, repo_allowlist=[])
-
-        assert posture.validated is False
-        assert "server.repo_allowlist" in _failed_check_ids(posture)
+        assert_posture_unvalidated_with_failed_check(
+            posture, check_id="server.repo_allowlist"
+        )
 
     def test_empty_workflow_allowlist_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, workflow_allowlist=[])
-
-        assert posture.validated is False
-        assert "server.workflow_allowlist" in _failed_check_ids(posture)
+        assert_posture_unvalidated_with_failed_check(
+            posture, check_id="server.workflow_allowlist"
+        )
 
     def test_invalid_workflow_pattern_is_a_startup_failure(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         posture = _posture_with(monkeypatch, workflow_allowlist=["a/b.yml"])
-
-        failed = {
-            check.check_id: check.reason_code
-            for check in posture.checks
-            if check.status.value == "failed"
-        }
-        assert failed["server.workflow_pattern_valid"] == "config_invalid"
+        assert_failed_check_reason(
+            posture,
+            check_id="server.workflow_pattern_valid",
+            reason_code="config_invalid",
+        )
 
     def test_gate_refuses_bind_and_logs_reason_codes(
         self,
@@ -312,14 +309,11 @@ class TestBindGate:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         _posture_with(monkeypatch, repo_allowlist=[])
-
-        with pytest.raises(SystemExit) as excinfo:
-            cicd_server._enforce_posture_gate()
-
-        assert excinfo.value.code == 1
-        message = "\n".join(record.getMessage() for record in caplog.records)
-        assert "server.repo_allowlist:allowlist_empty" in message
-        assert "refusing to bind" in message
+        assert_gate_refuses_bind(
+            cicd_server._enforce_posture_gate,
+            caplog.records,
+            expected=["server.repo_allowlist:allowlist_empty"],
+        )
 
     def test_health_returns_503_when_the_posture_is_not_validated(
         self,
@@ -328,10 +322,4 @@ class TestBindGate:
     ) -> None:
         monkeypatch.setenv("GITHUB_TOKEN", "ghp_test_token")
         _posture_with(monkeypatch, repo_allowlist=[])
-        response = client.get("/health")
-
-        assert response.status_code == 503
-        body: dict[str, Any] = response.json()
-        assert body["dependencies"] == {}
-        assert body["ready"] is False
-        assert body["security"]["validated"] is False
+        assert_health_503_unvalidated(client.get("/health"), expect_dependencies=True)

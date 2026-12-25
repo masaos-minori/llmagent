@@ -114,6 +114,8 @@ The procedure-cycle triage of 2026-12-21 (Plan `plans/done/20261221-080115_proca
 |---|---|---|---|---|
 | Rebase aids | `fix_rebase_notes_union.py` | keep | `rg -l fix_rebase_notes_union tests/` found 0 files before this change; listed by the 18-module zero-companion scan recorded in Plan toolcov001 (HEAD `daebd8cdc`) | tested: `tests/tools/test_fix_rebase_notes_union.py` |
 | Comparison | `compare_worktree_with_remote.py` | keep | `rg -l compare_worktree_with_remote tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_compare_worktree_with_remote.py` |
+| Comparison | `compare_test_bodies.py` | keep | testdup001 body-diff aid for duplicate-name pairs; use cannot be ruled out | no test: read-only AST diff aid, output reviewed by hand |
+| Comparison | `compare_assertion_subsumption.py` | keep | testdup001 subsumption aid for keep/remove verdicts; use cannot be ruled out | no test: read-only AST analysis aid, output reviewed by hand |
 | Reference generation | `generate_mcp_inventory.py` | keep | `rg -l generate_mcp_inventory tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_generate_mcp_inventory.py` |
 | Import scans | `scan_legacy_test_references.py` | keep | `rg -l scan_legacy_test_references tests/` found 0 files before this change; listed by the same scan (12 modules still lack a same-named companion after this change, measured at HEAD `19008b926`) | tested: `tests/tools/test_scan_legacy_test_references.py` |
 

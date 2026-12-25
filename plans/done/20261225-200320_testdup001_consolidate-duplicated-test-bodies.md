@@ -189,14 +189,14 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tests/mcp_servers/_health_posture_contract.py` | In Progress | — | — | Phase 1; `REQ-001` |
-| 2 | Delegate shared posture bodies in the 11 driver files (steps column 2) | In Progress | — | — | Phase 1; `REQ-001` |
-| 3 | Create `tests/mcp_servers/_server_auth_contract.py`; delegate the auth pair | In Progress | — | — | Phase 1; `REQ-002` |
-| 4 | Remove endpoint duplicate from `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | In Progress | — | — | Phase 1; `REQ-003` |
-| 5 | Merge registry pair (steps column 5) | In Progress | — | — | Phase 2; `REQ-004` |
-| 6 | Behavioral dedup of `tests/agent/test_tool_policy_comprehensive.py` | In Progress | — | — | Phase 2; `REQ-005`; UNK-01 |
-| 7 | Startup quartet conditional dedup (steps column 7) | In Progress | — | — | Phase 2; `REQ-006`; UNK-02 |
-| 8 | Update `docs/test_suite_audit_report.md` F-006/T-007 rows | In Progress | — | — | Phase 3; `REQ-007` |
+| 1 | Create `tests/mcp_servers/_health_posture_contract.py` | Completed | — | 20261226-020938 | Phase 1; `REQ-001` |
+| 2 | Delegate shared posture bodies in the 11 driver files (steps column 2) | Completed | — | 20261226-020938 | Phase 1; `REQ-001` |
+| 3 | Create `tests/mcp_servers/_server_auth_contract.py`; delegate the auth pair | Completed | — | 20261226-020938 | Phase 1; `REQ-002` |
+| 4 | Remove endpoint duplicate from `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Completed | — | 20261226-020938 | Phase 1; `REQ-003` |
+| 5 | Merge registry pair (steps column 5) | Completed | — | 20261226-020938 | Phase 2; `REQ-004` |
+| 6 | Behavioral dedup of `tests/agent/test_tool_policy_comprehensive.py` | Completed | — | 20261226-020938 | Phase 2; `REQ-005`; UNK-01 |
+| 7 | Startup quartet conditional dedup (steps column 7) | Completed | — | 20261226-020938 | Phase 2; `REQ-006`; UNK-02 |
+| 8 | Update `docs/test_suite_audit_report.md` F-006/T-007 rows | Completed | — | 20261226-020938 | Phase 3; `REQ-007` |
 | 9 | Run targeted suites, taxonomy/ADR checks, full pytest baseline, gates | Pending | — | — | Phase 3; `REQ-008` |
 
 ### Blocker Log
@@ -207,27 +207,27 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-230717_01_tests_mcp_servers__health_posture_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-230717_03_tests_mcp_servers_file_test_file_write_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_04_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_05_tests_mcp_servers_file_test_file_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_06_tests_mcp_servers_git_test_git_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_07_tests_mcp_servers_github_test_github_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_09_tests_mcp_servers_web_search_test_web_search_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_10_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_11_tests_mcp_servers_cicd_test_cicd_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_12_tests_mcp_servers_mdq_test_mdq_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-230717_13_tests_mcp_servers__server_auth_contract.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-230717_14_tests_mcp_servers_github_test_github_server_auth.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-230717_15_tests_mcp_servers_shell_test_shell_server_auth.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261225-230717_16_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261225-230717_17_tests_shared_test_runtime_tool_registry.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261225-230717_18_tests_shared_test_tool_routing_validation.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261225-230717_19_tests_agent_test_tool_policy_comprehensive.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261225-230717_20_tests_agent_test_startup.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261225-230717_21_tests_agent_shared_test_startup_validation_pipeline.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261225-230717_22_tests_shared_test_config_loader.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261225-230717_23_docs_test_suite_audit_report.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261225-230717_01_tests_mcp_servers__health_posture_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-230717_03_tests_mcp_servers_file_test_file_write_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_04_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_05_tests_mcp_servers_file_test_file_health_posture.py.md | 2 | Procedure | Superseded | — | — |
+| implementations/20261225-230717_06_tests_mcp_servers_git_test_git_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_07_tests_mcp_servers_github_test_github_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_09_tests_mcp_servers_web_search_test_web_search_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_10_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_11_tests_mcp_servers_cicd_test_cicd_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_12_tests_mcp_servers_mdq_test_mdq_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-230717_13_tests_mcp_servers__server_auth_contract.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-230717_14_tests_mcp_servers_github_test_github_server_auth.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-230717_15_tests_mcp_servers_shell_test_shell_server_auth.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261225-230717_16_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261225-230717_17_tests_shared_test_runtime_tool_registry.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-230717_18_tests_shared_test_tool_routing_validation.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261225-230717_19_tests_agent_test_tool_policy_comprehensive.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261225-230717_20_tests_agent_test_startup.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261225-230717_21_tests_agent_shared_test_startup_validation_pipeline.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261225-230717_22_tests_shared_test_config_loader.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261225-230717_23_docs_test_suite_audit_report.md.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -16,10 +16,10 @@ Conditional removal per the Plan (UNK-02); keep is an allowed outcome with a rec
 
 ## Implementation
 ### Target file
-`tests/shared/test_config_loader.py`
+`tests/agent/shared/test_startup_validation_pipeline.py`
 
 ### Procedure
-- Compare this file's `test_build_agent_config_requires_agent_toml` copy (at :468) against the owner test in `tests/agent/test_startup_config_error.py:37`; remove the copy only if fully subsumed, otherwise annotate it with a keep reason (`REQ-006`; UNK-02).
+- Compare this file's `test_build_agent_config_requires_agent_toml` copy (at :274) against the owner test in `tests/agent/test_startup_config_error.py:37`; remove the copy only if fully subsumed, otherwise annotate it with a keep reason (`REQ-006`; UNK-02).
 
 ### Method
 - The 4 bodies all differ today (hash-verified 2026-12-25); subsumption is assertion-set inclusion against the owner test.
@@ -35,7 +35,7 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ## Rollback considerations
 
 ## Validation plan
-- `uv run pytest tests/shared/test_config_loader.py -q` unchanged count after removal or keep.
+- `uv run pytest tests/agent/shared/test_startup_validation_pipeline.py -q` unchanged count after removal or keep.
 
 ## Completion criteria
 - Either the copy is gone or carries a keep-reason comment; the owner file's contract remains asserted.
@@ -48,10 +48,10 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test contracts unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-020754 | 20261226-020754 |  |
+| 2 | Verify pinned test contracts unchanged (Validation plan) | Completed | 20261226-020754 | 20261226-020754 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-020920 | 20261226-020920 | full suite 2026-12-26: 20829 passed, 12 skipped; primary mypy Success (700 files); touched-slice mypy not increased vs HEAD (tests/shared 175=175, tests/mcp_servers 558<559, tests/agent 1080<1085); docs/tools gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 - **Source plan**: plans/20261225-200320_testdup001_consolidate-duplicated-test-bodies.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-230717
-- **Related target files**: `tests/shared/test_config_loader.py`
+- **Related target files**: `tests/agent/shared/test_startup_validation_pipeline.py`

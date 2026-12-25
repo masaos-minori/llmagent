@@ -1,5 +1,5 @@
 ## Goal
-- Delegate the shared cluster assertions to the helper.
+- Delegate the shared cluster assertions the class-based tests duplicate to the helper.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,7 +16,7 @@ Name-preserving delegation: the shared-name cluster stays, only bodies merge (`R
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/github/test_github_health_posture.py`
+`tests/mcp_servers/file/test_file_health_posture.py`
 
 ### Procedure
 - Import the shared helper created by seq 1 and replace this file's bodies for the shared posture cluster names it holds (measured 2026-12-25: `test_validated_posture_does_not_block_bind`, `test_gate_refuses_bind_and_logs_reason_codes`, `test_health_returns_503_when_the_posture_is_not_validated`, and the file-trio names `test_empty_allowed_dirs_makes_the_posture_unvalidated`) with helper calls parameterized by this server's handle
@@ -35,7 +35,7 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ## Rollback considerations
 
 ## Validation plan
-- `uv run pytest tests/mcp_servers/github/test_github_health_posture.py -q` before and after: same collected count.
+- `uv run pytest tests/mcp_servers/file/test_file_health_posture.py -q` before and after: same collected count.
 
 ## Completion criteria
 - This file holds no body duplicated from another posture driver anymore; all its pinned names still assert their contract.
@@ -48,10 +48,10 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test contracts unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Superseded | — | — | Superseded: AST measurement (tools/compare_test_bodies.py, tools/compare_assertion_subsumption.py): test_file_health_posture.py shares zero assertion bodies with the posture-driver cluster, so the REQ-001 helper delegation has no applicable edit for this file; the file stays unchanged with its server-specific pins intact. |
+| 2 | Verify pinned test contracts unchanged (Validation plan) | Superseded | — | — | Superseded: AST measurement (tools/compare_test_bodies.py, tools/compare_assertion_subsumption.py): test_file_health_posture.py shares zero assertion bodies with the posture-driver cluster, so the REQ-001 helper delegation has no applicable edit for this file; the file stays unchanged with its server-specific pins intact. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Superseded | — | — | Superseded: AST measurement (tools/compare_test_bodies.py, tools/compare_assertion_subsumption.py): test_file_health_posture.py shares zero assertion bodies with the posture-driver cluster, so the REQ-001 helper delegation has no applicable edit for this file; the file stays unchanged with its server-specific pins intact. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Superseded | — | — | Superseded: AST measurement (tools/compare_test_bodies.py, tools/compare_assertion_subsumption.py): test_file_health_posture.py shares zero assertion bodies with the posture-driver cluster, so the REQ-001 helper delegation has no applicable edit for this file; the file stays unchanged with its server-specific pins intact. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: test-only change; pinned contracts preserved per the Plan's acceptance crit
 - **Source plan**: plans/20261225-200320_testdup001_consolidate-duplicated-test-bodies.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-230717
-- **Related target files**: `tests/mcp_servers/github/test_github_health_posture.py`
+- **Related target files**: `tests/mcp_servers/file/test_file_health_posture.py`

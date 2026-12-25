@@ -323,18 +323,6 @@ class TestBuildAgentConfigErrorPath:
             with pytest.raises(RuntimeError, match="Failed to load agent config"):
                 AgentContext.create()
 
-    def test_build_agent_config_requires_agent_toml(self):
-        """REQ-002: build_agent_config() raises ConfigLoadError when agent.toml is missing."""
-        import pytest
-        from agent.config_builders import ConfigLoadError, build_agent_config
-        from shared.config_loader import ConfigLoader, ConfigMissingError
-
-        with patch.object(
-            ConfigLoader, "load_all", side_effect=ConfigMissingError("agent.toml")
-        ):
-            with pytest.raises(ConfigLoadError, match="Config load failed"):
-                build_agent_config()
-
 
 class TestMCPServerFalsyOwnConfigFile:
     """Tests for MCPServer.fail-closed when own_config_file is falsy."""

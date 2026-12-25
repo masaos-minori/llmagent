@@ -555,15 +555,6 @@ class TestCallToolEndpoint:
         }
         handler.assert_awaited_once_with({"query": "hi"})
 
-    def test_unknown_tool_returns_error_result(
-        self, client: TestClient, fake_service: _FakeService
-    ) -> None:
-        resp = client.post("/v1/call_tool", json={"name": "not_a_tool", "args": {}})
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["is_error"] is True
-        assert "Unknown tool" in body["result"]
-
     def test_delete_document_emits_audit_record(
         self,
         client: TestClient,
