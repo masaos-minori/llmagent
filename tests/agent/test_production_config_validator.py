@@ -405,6 +405,15 @@ class TestProductionConfigValidatorValidKeySetUnchanged:
         assert "retention_max_sessions" not in keys
 
 
+class TestProductionConfigValidatorRemovedMessageKeys:
+    """msgrole001: the never-read message role setting is no longer a known key."""
+
+    @pytest.mark.parametrize("key", ["allowed_roles", "messages"])
+    def test_message_role_key_is_unknown(self, key: str) -> None:
+        result = ProductionConfigValidator().validate({key: ["user"]})
+        assert any("Unknown config keys" in err and key in err for err in result.errors)
+
+
 class TestProductionConfigValidatorRefinerKeys:
     """REQ-006: refiner keys are rejected by the named rule, not by key derivation.
 

@@ -56,7 +56,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `ApprovalConfig` | `class ApprovalConfig` | Risk-based tool approval policy settings. |
 |  | `ObservabilityConfig` | `class ObservabilityConfig` | OpenTelemetry tracing, audit logging, and structured log settings. |
 |  | `DiagnosticsConfig` | `class DiagnosticsConfig` | Diagnostic storage encryption and retention settings. |
-|  | `MessageRoleConfig` | `class MessageRoleConfig` | Valid message roles for SessionMessageRepository. |
 |  | `AgentConfig` | `class AgentConfig` | Mutable runtime configuration shared by all agent components. |
 | `scripts/agent/context.py` | `ConversationState` | `class ConversationState` | Per-session conversation fields. |
 |  | `TurnState` | `class TurnState` | Per-turn transient state; reset each turn by Orchestrator. |

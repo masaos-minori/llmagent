@@ -101,7 +101,6 @@ _PAYLOAD_AGENT_FIELDS: frozenset[str] = frozenset(
         "capacity",
         "obs",
         "diagnostics",
-        "messages",
     )
 )
 
@@ -256,10 +255,8 @@ def agent_config_payload(cfg: AgentConfig) -> dict[str, Any]:
     configuration, so a payload that names one field changes only that field, and a
     value the payload does not name keeps the value startup already validated.
 
-    `messages` is not rendered: no section builder reads its key, so the candidate
-    takes the same default the live configuration has. `McpServerConfig.key` and
-    `McpServerConfig.fields` are not rendered either: only the declared
-    `_MCP_SERVER_KEYS` are configuration input.
+    `McpServerConfig.key` and `McpServerConfig.fields` are not rendered: only the
+    declared `_MCP_SERVER_KEYS` are configuration input.
     """
     # DbConfig fields populated in code, not read from a key, are not rendered: the
     # payload is the builder's input shape, and the validator rejects those names as

@@ -222,11 +222,6 @@ entries:
   summary: Diagnostic storage encryption and retention settings.
 - file: scripts/agent/config_dataclasses.py
   kind: class
-  name: MessageRoleConfig
-  signature: class MessageRoleConfig
-  summary: Valid message roles for SessionMessageRepository.
-- file: scripts/agent/config_dataclasses.py
-  kind: class
   name: AgentConfig
   signature: class AgentConfig
   summary: Mutable runtime configuration shared by all agent components.

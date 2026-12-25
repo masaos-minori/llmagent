@@ -171,7 +171,6 @@ def _get_valid_production_keys() -> frozenset[str]:
         LLMConfig,
         MCPConfig,
         MemoryConfig,
-        MessageRoleConfig,
         ObservabilityConfig,
         RepositoryContextConfig,
         ToolConfig,
@@ -187,7 +186,6 @@ def _get_valid_production_keys() -> frozenset[str]:
         ApprovalConfig,
         ObservabilityConfig,
         DiagnosticsConfig,
-        MessageRoleConfig,
         RepositoryContextConfig,
     ]:
         for f in dataclass_fields(cls):

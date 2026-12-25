@@ -13,7 +13,6 @@ Defines:
   ApprovalConfig  - Risk-based tool approval policy settings
   ObservabilityConfig - OpenTelemetry tracing, audit logging, and structured log settings
   DiagnosticsConfig - Diagnostic storage encryption and retention settings
-  MessageRoleConfig - Valid message roles for SessionMessageRepository
   AgentConfig     - Composite: composes 8 domain-specific sub-configs + the resolved DbConfig
 
 The `db` field is the typed configuration the Agent process owns for the three
@@ -449,15 +448,6 @@ class DiagnosticsConfig:
         _v_diag_fields(self)
 
 
-@dataclass
-class MessageRoleConfig:
-    """Valid message roles for SessionMessageRepository."""
-
-    allowed_roles: frozenset[str] = field(
-        default_factory=lambda: frozenset({"user", "assistant", "tool", "system"})
-    )
-
-
 # ---------------------------------------------------------------------------
 # Composite config
 # ---------------------------------------------------------------------------
@@ -505,7 +495,6 @@ class AgentConfig:
     approval: ApprovalConfig = field(default_factory=ApprovalConfig)
     obs: ObservabilityConfig = field(default_factory=ObservabilityConfig)
     diagnostics: DiagnosticsConfig = field(default_factory=DiagnosticsConfig)
-    messages: MessageRoleConfig = field(default_factory=MessageRoleConfig)
     pending_timeout_minutes: int = DEFAULT_PENDING_TIMEOUT_MINUTES
     # MDQ/RAG hint override read at startup: auto, mdq, or rag (mode_classification.classify_and_inject_mode).
     mdq_rag_mode: str = "auto"
