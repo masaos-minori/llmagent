@@ -10,7 +10,7 @@ Low
 - **Dependencies**: N/A: none
 
 ## Background
-The CI invocation is `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` and is repeated in six places (`.github/workflows/ci.yml:27`, `tox.ini:30`, `pyproject.toml:131`, `tools/_validation_gate_toolchain.py:56-64`, `rules/toolchain.md:26`, `skills/python-lint-typecheck/workflow.md:55,173`); `rules/coding.md:94` states the scope. Test files outside that scope accumulate errors unseen. The owner decision recorded in `rules/toolchain.md` is to extend the gate in steps; this Plan is step 1.
+The CI invocation is `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` and is repeated in six places (`.github/workflows/ci.yml:27`, `tox.ini:30`, `pyproject.toml:131`, `tools/_validation_gate_toolchain.py:56-64`, `rules/toolchain.md:26`, `skills/python-lint-typecheck/workflow.md:55,173`); `rules/coding.md:94` states the scope. Test files outside that scope accumulate errors unseen. No owner decision on the scope is recorded anywhere yet (`rg -i 'extend|in steps' rules/toolchain.md` finds nothing, checked at procedure time, correcting an earlier draft that said otherwise); the recommended and adopted decision is to extend the gate in steps, and this Plan is step 1 and records the decision (REQ-004).
 
 ## Problem
 Measured in Step 2 on HEAD `eadadb91c`, one `uv run mypy --no-namespace-packages <dir>` run per directory (a single run over `tests/` stops on `Duplicate module named "conftest"`, as `rules/coding.md:94` says): `tests/agent` 1097 errors, `tests/mcp_servers` 557, `tests/rag` 331, `tests/shared` 175, `tests/db` 104, `tests/integration` 49, `tests/tools` 30, `tests/audit_store` 24, and 0 for `tests/deploy`, `tests/docs`, `tests/eventbus`; about 2,370 in total. The Issue's three files hold 23 errors: `tests/rag/ingestion/test_chunk_splitter.py` 20, `tests/rag/test_rag_stages.py` 2, `tests/conftest.py` 1 (12 `assignment`, 9 `arg-type`, 1 `index`, 1 `var-annotated`). The Issue named three places that quote the invocation; five more exist (`tox.ini`, `pyproject.toml`, `tools/_validation_gate_toolchain.py`, `skills/python-lint-typecheck/workflow.md`, `rules/coding.md`).
@@ -25,7 +25,7 @@ Fix the 23 errors with real types (annotated containers, narrowing, `cast` where
 - `REQ-001`: `uv run mypy --no-namespace-packages --no-incremental` over the extended scope reports no error, with no `type: ignore` added in the three test files.
 - `REQ-002`: The extended scope is stated identically in `.github/workflows/ci.yml`, `tox.ini`, `pyproject.toml` (`files`), `tools/_validation_gate_toolchain.py`, `rules/toolchain.md`, `skills/python-lint-typecheck/workflow.md` and `rules/coding.md`.
 - `REQ-003`: The three test files keep their behavior: their tests pass unchanged in count.
-- `REQ-004`: `rules/toolchain.md` records the per-directory backlog measured in Step 2 and the remaining extension order, so the next step starts from the counts.
+- `REQ-004`: `rules/toolchain.md` records the owner decision (extend in steps), the per-directory backlog measured in Step 2 and the remaining extension order, so the next step starts from the counts.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -35,7 +35,7 @@ Fix the 23 errors with real types (annotated containers, narrowing, `cast` where
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `tests/rag/ingestion/test_chunk_splitter.py` | Fix 20 errors: `_merge_ja_sentence_pairs` argument types, 11 `list[Never]` assignments, one `var-annotated`, four `object` arguments. | The errors block the gate extension. | REQ-001, REQ-003; AC-1, AC-2 | `uv run mypy` on the file, 20 errors (checked in Step 2) | itself | Verified |
-| `tests/rag/test_rag_stages.py` | Fix the `index` error at the `object` subscript and the `RawHit` `title: str | None` argument. | Same. | REQ-001, REQ-003; AC-1, AC-2 | `uv run mypy` on the file, 2 errors (checked in Step 2) | itself | Verified |
+| `tests/rag/test_rag_stages.py` | Fix the `index` error at the `object` subscript and the `RawHit` `title: str \| None` argument. | Same. | REQ-001, REQ-003; AC-1, AC-2 | `uv run mypy` on the file, 2 errors (checked in Step 2) | itself | Verified |
 | `tests/conftest.py` | Fix the one `assignment` error at `:411`. | Same; fixture shared by every test, so the change must keep runtime behavior. | REQ-001, REQ-003; AC-1, AC-2 | `uv run mypy` on the file, 1 error (checked in Step 2) | `tests/` suite | Verified |
 | `.github/workflows/ci.yml` | Append the new scope to the Type check step. | The CI gate is where the extension takes effect. | REQ-002; AC-3 | `.github/workflows/ci.yml:27` | N/A: workflow file | Verified |
 | `tox.ini` | Append the new scope to the `typecheck` command. | Same invocation, local. | REQ-002; AC-3 | `tox.ini:30` | N/A | Verified |
@@ -134,13 +134,13 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-measure the 23 errors (the three test files) | Pending | — | — | |
-| 2 | Fix `tests/rag/ingestion/test_chunk_splitter.py` | Pending | — | — | |
-| 3 | Fix `tests/rag/test_rag_stages.py` | Pending | — | — | |
-| 4 | Fix `tests/conftest.py` | Pending | — | — | |
-| 5 | Extend the invocation in six places (config, gate definition, rule and skill text) | Pending | — | — | |
-| 6 | Update the scope text and record the backlog (`rules/coding.md`, `rules/toolchain.md`) | Pending | — | — | |
-| 7 | Run the verification and gates (all ten target files) | Pending | — | — | |
+| 1 | Re-measure the 23 errors (the three test files) | Completed | 20261225-202849 | 20261225-202849 |  |
+| 2 | Fix `tests/rag/ingestion/test_chunk_splitter.py` | Completed | — | 20261225-202838 |  |
+| 3 | Fix `tests/rag/test_rag_stages.py` | Completed | 20261225-202849 | 20261225-202849 |  |
+| 4 | Fix `tests/conftest.py` | Completed | 20261225-202854 | 20261225-202854 |  |
+| 5 | Extend the invocation in six places (config, gate definition, rule and skill text) | Completed | 20261225-202854 | 20261225-202854 |  |
+| 6 | Update the scope text and record the backlog (`rules/coding.md`, `rules/toolchain.md`) | Completed | 20261225-202854 | 20261225-202854 |  |
+| 7 | Run the verification and gates (all ten target files) | Completed | 20261225-202854 | 20261225-202854 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,7 +150,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-201311_01_tests_rag_ingestion_test_chunk_splitter.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_02_tests_rag_test_rag_stages.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_03_tests_conftest.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_04_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_05_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_06_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_07_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_08_rules_toolchain.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_09_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-201311_10_rules_coding.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -171,3 +180,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes bullet 3; Step 2 found five more places | gate configuration and the rule and skill text | Phase 2 steps 4-5 | AC-3 | Validation plan rows 4, 5 | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints | the three test files | Phase 2 steps 1-3 | AC-2 | Validation plan rows 2, 3 | Derived from confirmed evidence |
 | REQ-004 | Issue Required Changes bullets 1 and 2 | `rules/toolchain.md` | Phase 2 step 5 | AC-4 | Validation plan row 4 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-201311 -->

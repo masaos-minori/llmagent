@@ -470,7 +470,7 @@ class TestJapaneseMergeRegression:
 
     def test_multi_emit_overlap_returns_all_chunks_in_order(self) -> None:
         mixin = _make_ja_mixin(_max_chunk=20, _min_chunk=10, _chunk_overlap=5)
-        pairs = [
+        pairs: list[tuple[str, str | None]] = [
             ("あ" * 12, "あ" * 12),
             ("い" * 12, "い" * 12),
             ("う" * 12, "う" * 12),
@@ -486,7 +486,7 @@ class TestJapaneseMergeRegression:
 
     def test_multi_emit_zero_overlap_returns_all_chunks(self) -> None:
         mixin = _make_ja_mixin(_max_chunk=20, _min_chunk=10, _chunk_overlap=0)
-        pairs = [
+        pairs: list[tuple[str, str | None]] = [
             ("あ" * 12, "あ" * 12),
             ("い" * 12, "い" * 12),
             ("う" * 12, "う" * 12),
@@ -500,7 +500,7 @@ class TestJapaneseMergeRegression:
 
     def test_short_tail_merge_returns_all_chunks(self) -> None:
         mixin = _make_ja_mixin(_max_chunk=14, _min_chunk=10, _chunk_overlap=0)
-        pairs = [
+        pairs: list[tuple[str, str | None]] = [
             ("あ" * 12, "あ" * 12),
             ("い" * 12, "い" * 12),
             ("うう", "うう"),
@@ -522,7 +522,7 @@ class TestJapaneseMergeRetention:
         mixin = _make_ja_mixin(_max_chunk=500, _min_chunk=40, _chunk_overlap=50)
         lead = "l" * 30
         sentence = "s" * 480
-        pairs = [(lead, None), (sentence, None)]
+        pairs: list[tuple[str, str | None]] = [(lead, None), (sentence, None)]
         chunks = mixin._merge_ja_sentence_pairs(pairs)
         originals = [o for o, _ in chunks]
         assert lead in originals
@@ -628,7 +628,7 @@ class TestJapaneseMergeOversized:
 # ── Helpers for fetched_at propagation tests ───────────────────────────────────
 _FAKE_EMBEDDING = [0.1] * 384
 
-_CRAWL_PAYLOAD_BASE = {
+_CRAWL_PAYLOAD_BASE: dict[str, Any] = {
     "schema_version": "1",
     "artifact_type": "crawl",
     "created_by": "crawler",
@@ -641,7 +641,7 @@ _CRAWL_PAYLOAD_BASE = {
     "fetched_at": "2026-01-01T00:00:00Z",
 }
 
-_CHUNK_JSON_TEMPLATE = {
+_CHUNK_JSON_TEMPLATE: dict[str, Any] = {
     "schema_version": "1",
     "artifact_type": "chunk",
     "created_by": "chunk_splitter",
@@ -1433,7 +1433,7 @@ def _patch_os_replace(order: list[str], fail_on: int | None = None) -> Any:
     real = os.replace
     state: dict[str, int] = {"n": 0}
 
-    def wrapped(temp: object, final: object, *args: object, **kwargs: object):
+    def wrapped(temp: Any, final: Any, *args: Any, **kwargs: Any) -> Any:
         state["n"] += 1
         order.append(Path(final).name)
         if fail_on is not None and state["n"] == fail_on:

@@ -128,7 +128,16 @@ quote-style = "double"
 
 [tool.mypy]
 python_version = "3.14"
-files = ["scripts/", "tests/eventbus", "tools"]
+files = [
+    "scripts/",
+    "tests/eventbus",
+    "tools",
+    "tests/deploy",
+    "tests/docs",
+    "tests/conftest.py",
+    "tests/rag/ingestion/test_chunk_splitter.py",
+    "tests/rag/test_rag_stages.py",
+]
 mypy_path = "scripts"
 ignore_missing_imports = true
 warn_return_any = true

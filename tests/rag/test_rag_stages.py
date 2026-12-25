@@ -10,6 +10,7 @@ of each RAG stage. Tests cover:
 import asyncio
 import json
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -395,7 +396,7 @@ class TestSearchStage:
 
         mock_context.queries = ["q_ok1", "q_bad", "q_ok2"]
 
-        def _embed_response(*args: object, **kwargs: object) -> MagicMock:
+        def _embed_response(*args: Any, **kwargs: Any) -> MagicMock:
             content = kwargs["json"]["content"]
             dims = get_embedding_dims()
             body = {
@@ -1613,7 +1614,7 @@ def _make_raw_hit(
     url: str = "http://example.com",
     title: str | None = None,
 ) -> RawHit:
-    return RawHit(chunk_id=chunk_id, content=content, url=url, title=title)
+    return RawHit(chunk_id=chunk_id, content=content, url=url, title=cast("str", title))
 
 
 class TestAugmentStage:

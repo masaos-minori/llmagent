@@ -408,7 +408,7 @@ if shutil.which("firejail") is None:
             return "/usr/bin/firejail"
         return _real_which(cmd, *args, **kwargs)
 
-    shutil.which = _which_with_firejail_present
+    setattr(shutil, "which", _which_with_firejail_present)
 
 
 @pytest.fixture
