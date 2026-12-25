@@ -326,76 +326,78 @@ class WalCheckpointManager:
                 write_mode=True
             ) as db:
                 db_path = db.execute("PRAGMA database_list").fetchone()[2]
-                if db_path:
-                    resolved_db_path = os.path.realpath(db_path)
-                    if not self._is_db_path_allowed(resolved_db_path):
-                        logger.warning(
-                            "WAL backup skipped: resolved db path %s is outside allowed_root %s",
-                            resolved_db_path,
-                            self._ctx.cfg.approval.allowed_root,
-                        )
-                        errors.append(
-                            (
-                                "wal_backup_path_rejected",
-                                f"resolved db path {resolved_db_path} is outside allowed_root "
-                                f"{self._ctx.cfg.approval.allowed_root!r}",
-                            )
-                        )
-                        return wal_backup_path, errors
-                    wal_file = f"{db_path}-wal"
-                    backup_dir = os.path.dirname(db_path) or tempfile.gettempdir()
-                    if not Path(backup_dir).is_dir() or not os.access(
-                        backup_dir, os.W_OK
-                    ):
-                        logger.warning(
-                            "WAL backup skipped: backup directory %s is not writable",
-                            backup_dir,
-                        )
-                        errors.append(
-                            (
-                                "wal_backup_dir_not_writable",
-                                f"backup directory not writable: {backup_dir}",
-                            )
-                        )
-                        return wal_backup_path, errors
-                    if _deadline_spent(deadline):
-                        logger.warning(
-                            "WAL backup skipped: the shutdown deadline of %s was already spent",
-                            deadline,
-                        )
-                        errors.append(
-                            (
-                                "wal_backup_deadline",
-                                "backup not started: the shutdown deadline was spent",
-                            )
-                        )
-                        return wal_backup_path, errors
-                    if stop is not None and stop.is_set():
-                        logger.warning(
-                            "WAL backup skipped: a shutdown interrupt request was already set"
-                        )
-                        errors.append(
-                            (
-                                "wal_backup_interrupted",
-                                "backup not started: a shutdown interrupt request was set",
-                            )
-                        )
-                        return wal_backup_path, errors
-                    # The artifact belongs to the database file, not to the session that
-                    # happened to be closing (REQ-009): no session identifier in the name.
-                    final_path = os.path.join(
-                        backup_dir,
-                        f"{Path(db_path).name}-wal-backup-{int(time.time())}-{_PROCESS_TOKEN}",
-                    )
-                    wal_backup_path = self._publish_backup(wal_file, final_path, errors)
-                    if wal_backup_path is not None:
-                        logger.warning("WAL file backed up to %s", wal_backup_path)
+                if not db_path:
+                    return wal_backup_path, errors
+                refusal = self._backup_refusal(db_path, deadline, stop)
+                if refusal is not None:
+                    errors.append(refusal)
+                    return wal_backup_path, errors
+                wal_file = f"{db_path}-wal"
+                backup_dir = os.path.dirname(db_path) or tempfile.gettempdir()
+                # The artifact belongs to the database file, not to the session that
+                # happened to be closing (REQ-009): no session identifier in the name.
+                final_path = os.path.join(
+                    backup_dir,
+                    f"{Path(db_path).name}-wal-backup-{int(time.time())}-{_PROCESS_TOKEN}",
+                )
+                wal_backup_path = self._publish_backup(wal_file, final_path, errors)
+                if wal_backup_path is not None:
+                    logger.warning("WAL file backed up to %s", wal_backup_path)
         except Exception as backup_err:  # noqa: BLE001 — backup is best-effort during shutdown; failure must be recorded, not propagated
             logger.error(
                 "Failed to backup WAL file: %s", format_sqlite_error(backup_err)
             )
             errors.append(("wal_backup", format_sqlite_error(backup_err)))
         return wal_backup_path, errors
+
+    def _backup_refusal(
+        self, db_path: str, deadline: float | None, stop: threading.Event | None
+    ) -> tuple[str, str] | None:
+        """Return why the backup of ``db_path`` must not start, or None to proceed.
+
+        The ``allowed_root`` confinement check comes first. The warning is logged here,
+        at the point of refusal.
+        """
+        resolved_db_path = os.path.realpath(db_path)
+        if not self._is_db_path_allowed(resolved_db_path):
+            logger.warning(
+                "WAL backup skipped: resolved db path %s is outside allowed_root %s",
+                resolved_db_path,
+                self._ctx.cfg.approval.allowed_root,
+            )
+            return (
+                "wal_backup_path_rejected",
+                f"resolved db path {resolved_db_path} is outside allowed_root "
+                f"{self._ctx.cfg.approval.allowed_root!r}",
+            )
+        backup_dir = os.path.dirname(db_path) or tempfile.gettempdir()
+        if not Path(backup_dir).is_dir() or not os.access(backup_dir, os.W_OK):
+            logger.warning(
+                "WAL backup skipped: backup directory %s is not writable",
+                backup_dir,
+            )
+            return (
+                "wal_backup_dir_not_writable",
+                f"backup directory not writable: {backup_dir}",
+            )
+        if _deadline_spent(deadline):
+            logger.warning(
+                "WAL backup skipped: the shutdown deadline of %s was already spent",
+                deadline,
+            )
+            return (
+                "wal_backup_deadline",
+                "backup not started: the shutdown deadline was spent",
+            )
+        if stop is not None and stop.is_set():
+            logger.warning(
+                "WAL backup skipped: a shutdown interrupt request was already set"
+            )
+            return (
+                "wal_backup_interrupted",
+                "backup not started: a shutdown interrupt request was set",
+            )
+        return None
 
     def _publish_backup(
         self, wal_file: str, final_path: str, errors: list[tuple[str, str]]
