@@ -1,5 +1,5 @@
 ## Goal
-Modify the `/session purge` row.
+Modify the `purge_old_sessions` and `RetentionConfig` paragraphs.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -18,11 +18,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
+`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
 ### Procedure
-1. Modify the `/session purge` row.
+1. Modify the `purge_old_sessions` and `RetentionConfig` paragraphs.
 ### Method
-The limit no longer counts empty sessions.
+They describe the count rule by `created_at` ties.
 ### Details
 - `REQ-004`: the documentation MUST state the new definition of age and limit.
 
@@ -49,10 +49,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124403 | 20261225-124403 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124403 | 20261225-124403 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124403 | 20261225-124403 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124403 | 20261225-124403 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +72,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-093230_sess006_session-purge-activity-rule.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123202
-- **Related target files**: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
+- **Related target files**: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`

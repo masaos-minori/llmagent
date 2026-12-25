@@ -1,5 +1,5 @@
 ## Goal
-Modify the `purge_old_sessions` and `RetentionConfig` paragraphs.
+Modify `Session Retention Policy`.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -18,11 +18,11 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+`docs/23_agent/agent_09_01_data-layer-session-db.md`
 ### Procedure
-1. Modify the `purge_old_sessions` and `RetentionConfig` paragraphs.
+1. Modify `Session Retention Policy`.
 ### Method
-They describe the count rule by `created_at` ties.
+It does not say what age and limit mean.
 ### Details
 - `REQ-004`: the documentation MUST state the new definition of age and limit.
 
@@ -49,10 +49,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124408 | 20261225-124408 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124408 | 20261225-124408 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124408 | 20261225-124408 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124408 | 20261225-124408 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +72,4 @@ Everything listed as Out-of-Scope in the source Plan.
 - **Source plan**: plans/20261225-093230_sess006_session-purge-activity-rule.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123202
-- **Related target files**: `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`
+- **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`

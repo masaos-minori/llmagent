@@ -1,8 +1,11 @@
 ## Goal
-Modify: give the sessions of the shipped-policy case messages.
+Modify the `/session purge` row.
 
 ## Scope
-**Release unit**: activity-rule
+**Release unit**: N/A: not part of a release unit
+
+- In scope: this file.
+- Out of scope: see Out of Scope.
 
 ## Assumptions
 - The source Plan is Frozen; its Assumptions apply.
@@ -15,13 +18,13 @@ N/A: decided in the source Plan.
 
 ## Implementation
 ### Target file
-`tests/integration/test_standard_config_integration.py`
+`docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
 ### Procedure
-1. Modify: give the sessions of the shipped-policy case messages.
+1. Modify the `/session purge` row.
 ### Method
-It expects 101 empty sessions to exceed the limit of 100.
+The limit no longer counts empty sessions.
 ### Details
-- `REQ-002`: the count rule MUST rank and delete only sessions that have at least one message, newest activity first, equal activity deleting the lowest `session_id` first.
+- `REQ-004`: the documentation MUST state the new definition of age and limit.
 
 ## Compatibility considerations
 See the source Plan's Design; no database schema change.
@@ -33,10 +36,10 @@ See the source Plan's Risks.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run pytest tests/integration/test_standard_config_integration.py -q`.
+`uv run python tools/run_validation_gates.py --base HEAD`.
 
 ## Completion criteria
-- `REQ-002` / `AC-2` satisfied.
+- `REQ-004` / `AC-4` satisfied.
 
 ## Out of Scope
 Everything listed as Out-of-Scope in the source Plan.
@@ -46,10 +49,10 @@ Everything listed as Out-of-Scope in the source Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261225-124413 | 20261225-124413 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261225-124413 | 20261225-124413 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261225-124413 | 20261225-124413 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261225-124413 | 20261225-124413 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -63,10 +66,10 @@ Everything listed as Out-of-Scope in the source Plan.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-002
+- **Requirement ID**: REQ-004
 - **Source issue**: issues/20261224-211811_sess006_session-purge-activity-rule.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261225-093230_sess006_session-purge-activity-rule.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261225-123202
-- **Related target files**: `tests/integration/test_standard_config_integration.py`
+- **Related target files**: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
