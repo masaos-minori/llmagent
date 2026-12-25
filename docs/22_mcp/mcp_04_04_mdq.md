@@ -37,6 +37,8 @@ Tool membership and risk tiers: [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ow
 - `max_snippet_chars` truncates search snippets.
 - `search_timeout_sec`: a timed-out `search_docs` call stops its worker through the progress-handler stop event and waits for it inside the bounded drain interval (`DRAIN_INTERVAL_SEC`, module constant); the call is reported with the code `timeout` and the worker's connection is closed by the worker before the caller returns. A worker that does not stop inside the drain interval is left to release its own connection, and the connection an interrupted search holds is never reused by another search. See `mcp_05_05_mdq-enforcement-and-lockdown.md` for the enforcement boundary.
 
+- `search_timeout_sec` also bounds `grep_docs`: the matching runs in a forked worker process that is killed at the deadline, so the call is reported with the code `timeout` and other requests are served during the match. Active workers are capped at the per-server concurrency convention (`DEFAULT_PER_SERVER_CONCURRENCY`). Proven by `tests/mcp_servers/mdq/test_mdq_grep_timeout.py`.
+
 **Stored data:** `chunks.tags_json` holds the YAML frontmatter `tags:` values (list or comma-separated) and is the data `search_docs` `tag_filter` matches against. `token_count` is an approximation (`max(1, len(content) // 4)`, so an empty or very short section still reports at least 1), not an accurate tokenizer.
 
 **Operations:**
@@ -139,7 +141,7 @@ Administrator diagnostics stay on the existing runtime-availability diagnostics 
 
 ### Error codes
 
-The error vocabulary is one closed set of lowercase-snake codes, recorded in `mcp_02_03_audit-logging-and-errors.md`: `validation_error`, `authorization_error`, `tool_disabled`, `not_found`, `database_unavailable`, `consistency_error`, `timeout`, and `unexpected_error`. `timeout` is reserved for the search path and is resolved from the cause of the exception it raises (a `TimeoutError` cause maps to `timeout` in `scripts/mcp_servers/mdq/mdq_error_codes.py`); `tool_disabled` has no exception class and is produced by the dispatch boundary. `unexpected_error` covers a failure with no mdq exception class. A code never carries exception text, SQLite detail, or a path, and `error_type` in an audit record is one of these codes rather than an exception class name.
+The error vocabulary is one closed set of lowercase-snake codes, recorded in `mcp_02_03_audit-logging-and-errors.md`: `validation_error`, `authorization_error`, `tool_disabled`, `not_found`, `database_unavailable`, `consistency_error`, `timeout`, and `unexpected_error`. `timeout` is reported by the search path and by the `grep_docs` time bound, and is resolved from the cause of the exception it raises (a `TimeoutError` cause maps to `timeout` in `scripts/mcp_servers/mdq/mdq_error_codes.py`); `tool_disabled` has no exception class and is produced by the dispatch boundary. `unexpected_error` covers a failure with no mdq exception class. A code never carries exception text, SQLite detail, or a path, and `error_type` in an audit record is one of these codes rather than an exception class name.
 
 Search-path classification is by cause, not by swallowing: a rejected FTS5 query syntax resolves to `validation_error`, an index-consistency failure (missing table, corruption) resolves to `consistency_error` and is not retryable, a busy or locked database resolves to `consistency_error` and is retryable, and an interrupted statement resolves to `timeout`. A malformed FTS5 query is not reported as a successful zero-result response.
 

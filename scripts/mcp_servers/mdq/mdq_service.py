@@ -17,7 +17,7 @@ from db.helper import apply_connection_pragmas
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from mcp_servers.mdq.auth import authorize_path
-from mcp_servers.mdq.db_grep import grep_docs
+from mcp_servers.mdq.db_grep import fetch_grep_rows, grep_docs_bounded
 from mcp_servers.mdq.db_schema import create_production_tables
 from mcp_servers.mdq.index_decision import (
     preview_index_paths as _preview_index_paths,
@@ -592,16 +592,18 @@ class MdqService:
 
         conn = self._get_db_connection()
         try:
-            text, metadata = grep_docs(
-                conn,
-                compiled,
-                authorized_paths,
-                max_matches,
-                max_chars,
-                ctx_before,
-                ctx_after,
-                max_file_bytes=self.max_file_bytes,
-            )
-            return text, self._with_consistency(metadata)
+            rows = fetch_grep_rows(conn, authorized_paths)
         finally:
             conn.close()
+        text, metadata = await grep_docs_bounded(
+            rows,
+            compiled,
+            authorized_paths,
+            max_matches,
+            max_chars,
+            ctx_before,
+            ctx_after,
+            max_file_bytes=self.max_file_bytes,
+            timeout_sec=self.search_timeout_sec,
+        )
+        return text, self._with_consistency(metadata)

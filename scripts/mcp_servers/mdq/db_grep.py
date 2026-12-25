@@ -14,20 +14,47 @@ the estimate `start_line + k`, with k the line index in the heading plus stored 
 Regex semantics are stated, not changed: `re.compile` is called with no flags, so `.`
 does not cross lines, `^` and `$` anchor only at the ends of the chunk text, and every
 match is reported at the line where it starts.
+
+Time bound: `grep_docs_bounded()` matches in a forked worker process that is killed at the
+deadline, because CPython `re` holds the GIL and cannot be interrupted. Fork rather than a
+new interpreter keeps the `re` semantics and works in the compiled binary. The worker uses
+no database connection and writes no log.
 """
 
 from __future__ import annotations
 
+import asyncio
+import multiprocessing
 import re
+import signal
 import sqlite3
+import weakref
 from collections.abc import Callable
+from multiprocessing.connection import Connection
 from pathlib import Path
+from typing import cast
 
-from mcp_servers.mdq.mdq_models import GrepDocMatch, ParsedSection
+from shared.tool_transport_invoker import DEFAULT_PER_SERVER_CONCURRENCY
+
+from mcp_servers.mdq.mdq_models import (
+    GrepDocMatch,
+    MdqConsistencyError,
+    MdqServiceError,
+    ParsedSection,
+)
 from mcp_servers.mdq.mdq_models_audit import GrepDocsMetadata
 from mcp_servers.mdq.parser import parse_sections
 
 LineLocator = Callable[[sqlite3.Row], list[int] | None]
+
+# How long past the deadline an orphaned worker may live before `SIGALRM` ends it. It only
+# matters when the server process dies before it can kill the worker.
+_ORPHAN_GRACE_SEC = 5
+
+# One gate per running loop, because `asyncio.Semaphore` binds to the loop it runs on.
+_GREP_GATES: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
 
 
 def _source_line_locator(max_file_bytes: int | None) -> LineLocator:
@@ -245,9 +272,39 @@ def grep_docs(
     ctx_after: int,
     max_file_bytes: int | None = None,
 ) -> tuple[str, GrepDocsMetadata]:
-    """Execute a grep search across chunks of the authorized `req_paths`."""
+    """Execute a grep search across chunks of the authorized `req_paths`, unbounded."""
+    rows = fetch_grep_rows(conn, req_paths)
+    return _grep_rows(
+        rows,
+        compiled,
+        req_paths,
+        max_matches,
+        max_chars,
+        ctx_before,
+        ctx_after,
+        max_file_bytes,
+    )
+
+
+def fetch_grep_rows(
+    conn: sqlite3.Connection, req_paths: list[str]
+) -> list[sqlite3.Row]:
+    """Read the chunk rows of the authorized `req_paths`."""
     where_clause, params = _build_path_where_clause(req_paths)
-    rows = _fetch_chunk_rows(conn, where_clause, params)
+    return _fetch_chunk_rows(conn, where_clause, params)
+
+
+def _grep_rows(
+    rows: list[sqlite3.Row],
+    compiled: re.Pattern[str],
+    req_paths: list[str],
+    max_matches: int,
+    max_chars: int,
+    ctx_before: int,
+    ctx_after: int,
+    max_file_bytes: int | None,
+) -> tuple[str, GrepDocsMetadata]:
+    """Match the fetched rows and render the result."""
     matches, truncated = _collect_grep_matches(
         rows,
         compiled,
@@ -267,3 +324,87 @@ def grep_docs(
     return result, _build_grep_metadata(
         compiled, req_paths, match_count=len(matches), truncated=truncated
     )
+
+
+def _grep_worker(
+    send: Connection,
+    alarm_sec: int,
+    work: Callable[[], tuple[str, GrepDocsMetadata]],
+) -> None:
+    """Run `work` in the forked process and send its result, or its failure type."""
+    # The server's signal handlers and wakeup descriptor are inherited: restore the defaults.
+    signal.set_wakeup_fd(-1)
+    for signum in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, signal.SIG_DFL)
+    signal.alarm(alarm_sec)
+    try:
+        send.send((True, work()))
+    except Exception as exc:  # noqa: BLE001 — reported to the parent, which raises
+        send.send((False, type(exc).__name__))
+
+
+async def _run_in_worker(
+    work: Callable[[], tuple[str, GrepDocsMetadata]], timeout_sec: int
+) -> tuple[str, GrepDocsMetadata]:
+    """Run `work` in a forked process and kill it when `timeout_sec` passes."""
+    context = multiprocessing.get_context("fork")
+    receive, send = context.Pipe(duplex=False)
+    worker = context.Process(
+        target=_grep_worker,
+        args=(send, timeout_sec + _ORPHAN_GRACE_SEC, work),
+        daemon=True,
+    )
+    try:
+        worker.start()
+        send.close()
+        if not await asyncio.to_thread(receive.poll, timeout_sec):
+            raise MdqConsistencyError(
+                f"grep_docs timed out after {timeout_sec}s"
+            ) from TimeoutError()
+        try:
+            ok, value = await asyncio.to_thread(receive.recv)
+        except EOFError as exc:
+            raise MdqServiceError("grep_docs worker ended without a result") from exc
+    finally:
+        if worker.pid is not None:
+            worker.kill()
+            worker.join()
+        send.close()
+        receive.close()
+    if not ok:
+        raise MdqServiceError(f"grep_docs failed: {value}")
+    return cast("tuple[str, GrepDocsMetadata]", value)
+
+
+async def grep_docs_bounded(
+    rows: list[sqlite3.Row],
+    compiled: re.Pattern[str],
+    req_paths: list[str],
+    max_matches: int,
+    max_chars: int,
+    ctx_before: int,
+    ctx_after: int,
+    *,
+    max_file_bytes: int | None,
+    timeout_sec: int,
+) -> tuple[str, GrepDocsMetadata]:
+    """Grep fetched rows within `timeout_sec`, without blocking the event loop."""
+    loop = asyncio.get_running_loop()
+    gate = _GREP_GATES.get(loop)
+    if gate is None:
+        gate = asyncio.Semaphore(DEFAULT_PER_SERVER_CONCURRENCY)
+        _GREP_GATES[loop] = gate
+    async with gate:
+        return await _run_in_worker(
+            lambda: _grep_rows(
+                rows,
+                compiled,
+                req_paths,
+                max_matches,
+                max_chars,
+                ctx_before,
+                ctx_after,
+                max_file_bytes,
+            ),
+            timeout_sec,
+        )
