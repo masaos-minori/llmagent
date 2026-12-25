@@ -10,6 +10,16 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
+import httpx
+import pytest
+from mcp_servers.cicd.cicd_models import (
+    CicdAuthorizationError,
+    CicdConfig,
+    CicdValidationError,
+    canonical_workflow_id,
+)
+from mcp_servers.cicd.cicd_service_business import CiCdService
+from mcp_servers.cicd.cicd_service_github_actions import GitHubActionsBackend
 from mcp_servers.cicd.cicd_service_guards import (
     ProbeOutcome,
     probe_check,
@@ -374,3 +384,62 @@ class TestProbeCheck:
         result = probe_check(outcome)
         assert len(result.message) <= 120
         assert_non_secret(result.message, "message")
+
+
+# ── workflow path traversal on the read path ─────────────────────────────────
+
+
+def _runs_service(sent: list[str]) -> CiCdService:
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(str(request.url))
+        return httpx.Response(200, json={"workflow_runs": []})
+
+    cfg = CicdConfig(repo_allowlist=[_REPO], workflow_allowlist=[])
+    backend = GitHubActionsBackend(
+        "token", httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    )
+    return CiCdService(cfg=cfg, backend=backend)
+
+
+_RUNS_PREFIX = f"https://api.github.com/repos/{_REPO}/actions/workflows/"
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [
+        "../../../../victim/private/actions/runs?x=",
+        "a/b",
+        "a\\b",
+        "%2e%2e",
+        "*.yml",
+        ".",
+        "..",
+        " .. ",
+    ],
+)
+async def test_get_workflow_runs_denies_unsafe_workflow(workflow: str) -> None:
+    sent: list[str] = []
+    service = _runs_service(sent)
+    with pytest.raises(CicdAuthorizationError):
+        await service.handle_get_workflow_runs({"repo": _REPO, "workflow": workflow})
+    assert sent == []
+
+
+@pytest.mark.parametrize(
+    ("workflow", "segment"),
+    [("CI.yml", "CI.yml"), ("123", "123"), ("a?b#c", "a%3Fb%23c")],
+)
+async def test_get_workflow_runs_sends_one_segment_keeping_case(
+    workflow: str, segment: str
+) -> None:
+    sent: list[str] = []
+    await _runs_service(sent).handle_get_workflow_runs(
+        {"repo": _REPO, "workflow": workflow}
+    )
+    assert sent == [f"{_RUNS_PREFIX}{segment}/runs?per_page=10"]
+
+
+@pytest.mark.parametrize("workflow", [".", ".."])
+def test_canonical_workflow_id_rejects_dot_segments(workflow: str) -> None:
+    with pytest.raises(CicdValidationError):
+        canonical_workflow_id(workflow)

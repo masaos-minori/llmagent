@@ -51,6 +51,11 @@ N/A: none. `repocicd001` edits the same handler module; do this one first.
 ## Unresolved Questions
 N/A: none
 
+## Verification (20261225)
+- Confirmed in current code. Correction: the dot-segment rejection belongs in `canonical_workflow_id`, because the trigger path also accepts `..` (the dispatch URL then collapses to `.../actions/dispatches`, inside the repository).
+- `scripts/mcp_servers/cicd/cicd_models.py` and the doc are therefore also targets.
+- Sibling flaw outside this scope: github-mcp paths and branch names (`ghpath001`).
+
 ## AI Implementation Instruction
 Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. This is a security fix; fail closed.
 

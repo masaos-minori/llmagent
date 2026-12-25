@@ -133,6 +133,9 @@ class CiCdService(CiCdGuards):
             limit=args.get("limit", 10),
         )
         owner, repo = self._validate_and_parse_repo(req.repo)
+        # Validation only: the URL keeps the caller's letter case, because workflow
+        # file names may be case-sensitive.
+        _canonical_or_denied(req.workflow, canonical_workflow_id)
         runs_result: str = await self._backend.get_workflow_runs(
             owner,
             repo,

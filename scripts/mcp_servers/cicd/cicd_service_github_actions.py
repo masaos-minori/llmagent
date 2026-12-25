@@ -396,8 +396,9 @@ class GitHubActionsBackend:
         limit: int,
     ) -> str:
         """Return a list of recent workflow runs."""
+        segment = quote(workflow, safe="")
         url = (
-            f"{_GITHUB_API_BASE}/repos/{owner}/{repo}/actions/workflows/{workflow}/runs"
+            f"{_GITHUB_API_BASE}/repos/{owner}/{repo}/actions/workflows/{segment}/runs"
         )
         try:
             resp = await self._http.get(

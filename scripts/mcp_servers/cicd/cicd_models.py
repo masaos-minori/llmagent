@@ -129,7 +129,7 @@ def canonical_workflow_id(value: str) -> str:
     already canonical is returned unchanged.
 
     Raises CicdValidationError for a blank value, a path separator, percent-encoding,
-    a wildcard, or a numeric ID below 1, so the request path and the allowlist
+    a wildcard, a dot segment, or a numeric ID below 1, so the request path and the allowlist
     comparison cannot diverge.
     """
     if not isinstance(value, str):
@@ -139,6 +139,10 @@ def canonical_workflow_id(value: str) -> str:
     stripped = value.strip()
     if not stripped:
         raise CicdValidationError("workflow identifier is empty")
+    if stripped in (".", ".."):
+        raise CicdValidationError(
+            f"workflow identifier is a dot segment and is rejected: {value!r}"
+        )
     if "/" in stripped or "\\" in stripped:
         raise CicdValidationError(
             f"workflow identifier contains a path separator and is rejected: {value!r}"
