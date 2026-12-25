@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from tests.eventbus.eventbus_helpers import (
     eventbus_auth_headers,
+    eventbus_test_tokens,
     make_eventbus_client,
 )
 
@@ -294,7 +295,8 @@ class TestHealth:
         self, client: TestClient
     ) -> None:
         """The deployment gate predicate holds for a healthy payload and for a
-        capacity-only 503, which still reports liveness and readiness."""
+        capacity-only 503, which still reports liveness and readiness. A
+        route-opened subscription is released by the generator's own teardown."""
         from eventbus import app as eb_app
         from eventbus.health_route import is_ready
 
@@ -314,6 +316,39 @@ class TestHealth:
         body = capacity.json()
         assert body["degraded_reasons"] == ["subscribers_at_capacity"]
         assert is_ready(body["liveness"], body["readiness"]) is True
+
+        # REQ-008: a route-opened subscription is released by the generator's own
+        # teardown (the _sse_gen finally), not by the test. The fixture's config
+        # carries no consumer credential and the principal map is built at startup,
+        # so add the credential post-construction and republish the generation
+        # (the package's autouse _reset_auth_state fixture restores it), lower the
+        # idle deadline, then let a quiet stream close and read the broker state
+        # back inside the client context while the app is still alive.
+        from eventbus import auth as eb_auth
+
+        tokens = eventbus_test_tokens()
+        object.__setattr__(
+            eb_app.app.state.config, "consumer_tokens", tokens["consumer_tokens"]
+        )
+        object.__setattr__(
+            eb_app.app.state.config,
+            "consumer_authorization",
+            tokens["consumer_authorization"],
+        )
+        object.__setattr__(eb_app.app.state.config, "sse_idle_timeout", 0.2)
+        eb_auth.build_and_publish_generation(eb_app.app.state.config)
+
+        pre_stream = eb_app.app.state.broker.subscriber_count()
+        resp = client.get(
+            "/subscribe?consumer_id=test-consumer&topic=test",
+            timeout=5.0,
+            headers=eventbus_auth_headers("consumer"),
+        )
+        assert resp.status_code == 200
+        assert eb_app.app.state.broker.subscriber_count() == pre_stream
+        recovered = client.get("/health")
+        assert recovered.status_code == 200
+        assert "subscribers_at_capacity" not in recovered.json()["degraded_reasons"]
 
     def test_gate_predicate_is_false_when_db_unavailable_or_dlq_task_stopped(
         self, client: TestClient

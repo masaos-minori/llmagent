@@ -486,11 +486,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Baseline and decision capture | Pending | — | — | |
-| 2 | Phase 2: Stream-end pins (production code untouched) | In Progress | — | — |  |
-| 3 | Phase 3: Heartbeat, dedup, and teardown pins | In Progress | — | — |  |
-| 4 | Phase 4: Contract artifacts | In Progress | — | — |  |
-| 5 | Phase 5: Verification | Pending | — | — | |
+| 1 | Phase 1: Baseline and decision capture | Completed | — | 20261225 | UNK-01 literal contract recorded; baseline 762 passed at HEAD `a39a7fd9e` |
+| 2 | Phase 2: Stream-end pins (production code untouched) | Completed | — | 20261225 | All stream-end pins landed and pass |
+| 3 | Phase 3: Heartbeat, dedup, and teardown pins | Completed | — | 20261225 | Heartbeat/dedup/teardown pins landed; 3-pass flaky screen 3/3 |
+| 4 | Phase 4: Contract artifacts | Completed | — | 20261225 | Code comment landed upstream; doc 05 sentence corrected; doc 06 verified as-is |
+| 5 | Phase 5: Verification | Completed | — | 20261225 | 770 passed `-n logical`; coverage 99% (missing `158, 322`); mutation screens (a)/(b)/(c)/(d) all executed and reverted; mypy/ruff clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -500,10 +500,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-172029_03_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-172029_04_scripts_eventbus_subscribe_route.py.md | 1,4,5 | Procedure | Pending | — | — |
-| implementations/20261224-172029_05_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-172029_06_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 4 | Procedure | Pending | — | — |
+| implementations/done/20261224-172029_03_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Completed | — | — |
+| implementations/done/20261224-172029_04_scripts_eventbus_subscribe_route.py.md | 1,4,5 | Procedure | Completed | — | — |
+| implementations/done/20261224-172029_05_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 4 | Procedure | Completed | — | — |
+| implementations/done/20261224-172029_06_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

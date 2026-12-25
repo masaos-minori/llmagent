@@ -64,7 +64,7 @@ Publishes an event. Idempotent: a duplicate `event_id` with identical content is
 
 A hybrid model combining replay and push, streaming events to the caller.
 
-**SSE Heartbeat:** During the live delivery phase, the server emits `: heartbeat\n\n` comments at the configured heartbeat interval to keep idle connections alive through proxies and load balancers. Heartbeat frames do not alter offsets or delivery state.
+**SSE Heartbeat:** During the live delivery phase, the server emits `: heartbeat\n\n` comments at the configured heartbeat interval so that proxies and load balancers do not drop an idle connection; heartbeat frames do not alter offsets or delivery state and do not extend the idle deadline, which real events alone advance — `sse_idle_timeout` closes a stream that receives no events within the period even while heartbeats keep flowing, and startup validation keeps the two values apart.
 
 **SSE Event IDs:** Each event frame includes `id:<seq>` where `seq` is the monotonic sequence number. This enables `EventSource`-based clients to auto-reconnect by sending the `Last-Event-ID` header; how it ranks against other inputs is defined in [Subscribe Start Position](#subscribe-start-position).
 

@@ -704,3 +704,371 @@ def test_subscribe_without_topic_and_without_grants_returns_403(
         c.auth = ConsumerCredentialAuth()
         c.headers["Authorization"] = "Bearer consumer-token"
         assert c.get("/subscribe?consumer_id=consumer-A").status_code == 403
+
+
+def test_malformed_last_event_id_header_degrades_to_zero(
+    client: TestClient,
+) -> None:
+    """A malformed Last-Event-ID degrades to the since_seq default, not a 4xx.
+
+    One event is published on topic "t" before the stream opens, so the replay
+    read (the malformed-header path) has a real row to return; the assertion
+    reads the delivered id rather than only the status code.
+    """
+    pub = _pub_client(client)
+    assert pub.post("/publish", json=_event("t")).status_code == 200
+
+    with client.stream(
+        "GET",
+        "/subscribe?since_seq=0&consumer_id=test-hb&topic=t",
+        headers={"Last-Event-ID": "not-a-number"},
+    ) as resp:
+        assert resp.status_code == 200
+        lines: list[str] = []
+        for line in resp.iter_lines():
+            if line.startswith("id:"):
+                lines.append(line)
+    assert lines == ["id:1"]
+
+
+def test_sse_generator_releases_registration_when_broker_sentinel_arrives(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The broker-shutdown sentinel ends the stream and the generator teardown
+    releases the subscriber registration.
+
+    TestClient buffers the whole response body before any of it is readable
+    (measured: ``client.stream`` exposes no status until the app finished), so
+    the shutdown cannot be driven from the reading thread mid-stream. A helper
+    thread waits until the route has registered its subscriber, then triggers
+    ``broker.shutdown()``; the assertion still runs inside the client context
+    while the app is alive.
+    """
+    import threading
+    import time
+
+    from eventbus import app as eb_app
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        auth_token="shared-token",
+        publisher_token="publisher-token",
+        consumer_tokens=consumer_credentials(("test-sentinel",)),
+        consumer_authorization={"test-sentinel": ["t"]},
+    )
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-sentinel"
+        broker = eb_app.app.state.broker
+        assert broker.subscriber_count() == 0
+        pub = _pub_client(c)
+        assert pub.post("/publish", json=_event("t")).status_code == 200, (
+            "seed publish must succeed before the stream opens"
+        )
+
+        def _shutdown_once_registered() -> None:
+            # Wait for the route's broker.subscribe (the handler registers
+            # before the StreamingResponse return), then put the sentinel on
+            # the live queue. The queue holds it, so ordering against the
+            # generator's first queue.get() does not matter.
+            deadline = time.monotonic() + 3.0
+            while broker.subscriber_count() == 0 and time.monotonic() < deadline:
+                time.sleep(0.02)
+            broker.shutdown()
+
+        worker = threading.Thread(target=_shutdown_once_registered)
+        worker.start()
+        try:
+            resp = c.get("/subscribe?consumer_id=test-sentinel&topic=t", timeout=10.0)
+        finally:
+            worker.join()
+
+        assert resp.status_code == 200
+        assert "id:1" in resp.text
+        assert broker.subscriber_count() == 0, (
+            "the sentinel ended the stream but the generator teardown did not "
+            "release the registration"
+        )
+
+
+def test_overflow_break_releases_registration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A broker-detected queue overflow ends the stream through the disc break
+    (scripts/eventbus/subscribe_route.py:219-220) and the generator teardown
+    leaves the broker back at its pre-stream registration count.
+
+    The overflow is driven at the broker level: a helper thread waits for the
+    route's registration, shrinks the live queue, and calls broker.publish —
+    publish is fully synchronous (no awaits), so the QueueFull path
+    (disconnect.set(), unsubscribe, counter bump, scripts/eventbus/broker.py)
+    runs entirely on the helper thread. The generator picks the set disconnect
+    flag up on its next poll tick (the queue holds the first event, so no
+    wake-up ordering matters).
+    """
+    import threading
+    import time
+
+    from eventbus import app as eb_app
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        auth_token="shared-token",
+        consumer_tokens=consumer_credentials(("test-overflow",)),
+        consumer_authorization={"test-overflow": ["t"]},
+    )
+    # A long idle deadline: the stream must end on the disc break, not on idle.
+    object.__setattr__(cfg, "sse_idle_timeout", 5.0)
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-overflow"
+        broker = eb_app.app.state.broker
+        assert broker.subscriber_count() == 0
+        overflow_baseline = broker.overflow_disconnect_count()
+
+        def _overflow_once_registered() -> None:
+            deadline = time.monotonic() + 3.0
+            while broker.subscriber_count() == 0 and time.monotonic() < deadline:
+                time.sleep(0.02)
+            sub = broker._subscribers[0]
+            sub.queue._maxsize = 1
+            # The first put lands on the empty queue; the second overflows it.
+            # The put loop is pure Python, so the app loop cannot consume
+            # between the puts.
+            for seq in range(1, 6):
+                broker.publish(_event("t") | {"seq": seq})
+
+        worker = threading.Thread(target=_overflow_once_registered)
+        worker.start()
+        start = time.monotonic()
+        resp = c.get("/subscribe?consumer_id=test-overflow&topic=t", timeout=10.0)
+        worker.join()
+        elapsed = time.monotonic() - start
+
+    assert resp.status_code == 200
+    assert broker.overflow_disconnect_count() == overflow_baseline + 1
+    assert broker.subscriber_count() == 0, (
+        "the overflow disc break ended the stream but the generator teardown "
+        "did not release the registration"
+    )
+    assert elapsed < 3.0, f"ended after {elapsed:.2f}s — not the disc break"
+
+
+def test_replayed_event_pushed_to_live_queue_is_discarded_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An event that is both replayed and pushed onto the live queue yields
+    exactly one frame for its seq: the live copy hits the duplicate-discard
+    continue (scripts/eventbus/subscribe_route.py:246-247)."""
+    import threading
+    import time
+
+    from eventbus import app as eb_app
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        auth_token="shared-token",
+        publisher_token="publisher-token",
+        consumer_tokens=consumer_credentials(("test-dup",)),
+        consumer_authorization={"test-dup": ["t"]},
+    )
+    object.__setattr__(cfg, "sse_idle_timeout", 1.0)
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-dup"
+        pub = _pub_client(c)
+        assert pub.post("/publish", json=_event("t")).status_code == 200, (
+            "seed publish must succeed before the stream opens"
+        )
+        broker = eb_app.app.state.broker
+
+        def _push_duplicate() -> None:
+            deadline = time.monotonic() + 3.0
+            while broker.subscriber_count() == 0 and time.monotonic() < deadline:
+                time.sleep(0.02)
+            # Let the replay phase finish (a DB read; the queue is not
+            # involved), then push the same seq onto the live queue.
+            time.sleep(0.1)
+            broker.publish(_event("t") | {"seq": 1})
+
+        worker = threading.Thread(target=_push_duplicate)
+        worker.start()
+        resp = c.get(
+            "/subscribe?since_seq=0&consumer_id=test-dup&topic=t", timeout=10.0
+        )
+        worker.join()
+
+    assert resp.status_code == 200
+    id_lines = [ln for ln in resp.text.splitlines() if ln == "id:1"]
+    assert len(id_lines) == 1, (
+        f"expected exactly one frame for seq 1, got {len(id_lines)}: {resp.text!r}"
+    )
+
+
+def test_teardown_releases_registration_on_idle_sentinel_and_drain_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The generator finally (scripts/eventbus/subscribe_route.py:292-293)
+    releases the registration on every stream end: the idle deadline, the
+    broker sentinel, and a drain exception. No segment calls
+    broker.unsubscribe manually."""
+    import threading
+    import time
+
+    from eventbus import app as eb_app
+    from eventbus import subscribe_route as subscribe_route_mod
+    from eventbus.config import EventBusConfig
+    from eventbus.route_helpers import EventBusDrainingError
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        auth_token="shared-token",
+        consumer_tokens=consumer_credentials(("test-teardown",)),
+        consumer_authorization={"test-teardown": ["t"]},
+    )
+    object.__setattr__(cfg, "sse_idle_timeout", 0.5)
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-teardown"
+        broker = eb_app.app.state.broker
+        pre = broker.subscriber_count()
+        assert pre == 0
+
+        # 1. Idle-deadline end.
+        resp = c.get("/subscribe?consumer_id=test-teardown&topic=t", timeout=10.0)
+        assert resp.status_code == 200
+        assert broker.subscriber_count() == pre, "idle end leaked a registration"
+
+        # 2. Sentinel end.
+        def _shutdown_once_registered() -> None:
+            deadline = time.monotonic() + 3.0
+            while broker.subscriber_count() == 0 and time.monotonic() < deadline:
+                time.sleep(0.02)
+            broker.shutdown()
+
+        worker = threading.Thread(target=_shutdown_once_registered)
+        worker.start()
+        resp = c.get("/subscribe?consumer_id=test-teardown&topic=t", timeout=10.0)
+        worker.join()
+        assert resp.status_code == 200
+        assert broker.subscriber_count() == pre, "sentinel end leaked a registration"
+
+        # 3. Drain-exception end: the replay batch read raises while the
+        # generator streams; _sse_gen catches EventBusDrainingError and its
+        # finally still runs. The handler resolves its resume position with
+        # direct SQL, so the patch only affects the generator's replay.
+        def _raise_draining(*args: Any, **kwargs: Any) -> Any:
+            raise EventBusDrainingError("pin: drain during replay")
+
+        with monkeypatch.context() as mp:
+            mp.setattr(subscribe_route_mod, "_read_replay_batch", _raise_draining)
+            resp = c.get("/subscribe?consumer_id=test-teardown&topic=t", timeout=10.0)
+        assert resp.status_code == 200
+        assert broker.subscriber_count() == pre, "drain end leaked a registration"
+
+
+def test_disconnect_fallback_breaks_on_poll_tick(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The is_disconnected() fallback (scripts/eventbus/subscribe_route.py:222-223)
+    ends a quiet stream when the ASGI disconnect signal fires on a poll tick,
+    and the teardown releases the registration.
+
+    UNK-02 mechanism, recorded as an ASGI-level limitation: the TestClient
+    transport never surfaces an ASGI disconnect — the generator's own comment
+    at scripts/eventbus/subscribe_route.py:202-205 documents this, and the
+    landed idle-disconnect pin relies on the timeout fallback for the same
+    reason. The pin therefore patches the request's disconnect signal to True;
+    the branch under test is still the generator's, and the release is asserted
+    from broker state.
+    """
+    import time
+
+    import starlette.requests
+    from eventbus import app as eb_app
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=3,
+        auth_token="shared-token",
+        consumer_tokens=consumer_credentials(("test-disc",)),
+        consumer_authorization={"test-disc": ["t"]},
+    )
+    # A long idle deadline: the fallback must fire on the first poll tick,
+    # long before the idle window could close the stream.
+    object.__setattr__(cfg, "sse_idle_timeout", 5.0)
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    async def _always_disconnected(self: Any) -> bool:
+        return True
+
+    monkeypatch.setattr(
+        starlette.requests.Request, "is_disconnected", _always_disconnected
+    )
+
+    with TestClient(eb_app.app) as c:
+        c.auth = ConsumerCredentialAuth()
+        c.headers["Authorization"] = "Bearer test-token-consumer-test-disc"
+        broker = eb_app.app.state.broker
+        assert broker.subscriber_count() == 0
+        start = time.monotonic()
+        resp = c.get("/subscribe?consumer_id=test-disc&topic=t", timeout=10.0)
+        elapsed = time.monotonic() - start
+
+    assert resp.status_code == 200
+    assert broker.subscriber_count() == 0, (
+        "the fallback break ended the stream but the generator teardown did "
+        "not release the registration"
+    )
+    assert elapsed < 3.0, f"ended after {elapsed:.2f}s — not the poll-tick fallback"
