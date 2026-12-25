@@ -125,19 +125,19 @@ Yes (`REQ-005`, `REQ-006`). Update the Agent operations and observability docume
 
 ## Implementation steps
 1. **Phase 1: Tests first**
-   - [ ] Create the failing tests for the five lifecycle writers, the approval matrix, the session-title count and the stage-retry case (`REQ-001`, `REQ-002`, `REQ-003`; `tests/agent/test_lifecycle_audit_best_effort.py`)
-   - [ ] Run the new tests and record that they fail before the code change (`REQ-001`; `tests/agent/test_lifecycle_audit_best_effort.py`)
+   - [x] Create the failing tests for the five lifecycle writers, the approval matrix, the session-title count and the stage-retry case (`REQ-001`, `REQ-002`, `REQ-003`; `tests/agent/test_lifecycle_audit_best_effort.py`)
+   - [x] Run the new tests and record that they fail before the code change (`REQ-001`; `tests/agent/test_lifecycle_audit_best_effort.py`)
 2. **Phase 2: Shared helper and writers**
-   - [ ] Add the audit-required helper and use it in `audit_tool_exec` and `audit_approval` (`REQ-002`, `REQ-004`; `scripts/agent/tool_audit.py`)
-   - [ ] Set `mandatory=False` in `audit_workflow_start`, `audit_stage_completed` and `write_round_exec` (`REQ-001`; `scripts/agent/tool_audit.py`)
+   - [x] Add the audit-required helper and use it in `audit_tool_exec` and `audit_approval` (`REQ-002`, `REQ-004`; `scripts/agent/tool_audit.py`)
+   - [x] Set `mandatory=False` in `audit_workflow_start`, `audit_stage_completed` and `write_round_exec` (`REQ-001`; `scripts/agent/tool_audit.py`)
 3. **Phase 3: Emitters and session title**
-   - [ ] Set `mandatory=False` in `emit_turn_start` and `emit_turn_end` (`REQ-001`; `scripts/agent/audit_event_emitter.py`)
-   - [ ] Change the fallback handler to count the refusal (`REQ-003`; `scripts/agent/commands/session_title.py`)
+   - [x] Set `mandatory=False` in `emit_turn_start` and `emit_turn_end` (`REQ-001`; `scripts/agent/audit_event_emitter.py`)
+   - [x] Change the fallback handler to count the refusal (`REQ-003`; `scripts/agent/commands/session_title.py`)
 4. **Phase 4: Documentation**
-   - [ ] Rewrite the "Mandatory and Best-Effort Records" section (`REQ-005`; `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`)
-   - [ ] Add the ADR-018 amendment entry (`REQ-006`; `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`)
+   - [x] Rewrite the "Mandatory and Best-Effort Records" section (`REQ-005`; `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`)
+   - [x] Add the ADR-018 amendment entry (`REQ-006`; `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`)
 5. **Phase 5: Verification and deployment hand-off**
-   - [ ] Run `uv run pytest tests/agent tests/audit_store -q`, mypy, ruff and `uv run python tools/run_validation_gates.py` (`REQ-001`, `REQ-004`, `REQ-005`; `scripts/agent/tool_audit.py`)
+   - [x] Run `uv run pytest tests/agent tests/audit_store -q`, mypy, ruff and `uv run python tools/run_validation_gates.py` (`REQ-001`, `REQ-004`, `REQ-005`; `scripts/agent/tool_audit.py`)
    - [ ] Hand off to `skills/deploy/SKILL.md` after the change is committed and pushed; deploying is the user's decision (`REQ-001`; `scripts/agent/tool_audit.py`)
 
 ### Release units
@@ -163,11 +163,11 @@ Yes (`REQ-005`, `REQ-006`). Update the Agent operations and observability docume
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tests first: create the failing tests and record that they fail | In Progress | — | — |  |
-| 2 | Shared helper and the lifecycle writers in `scripts/agent/tool_audit.py` | In Progress | — | — |  |
-| 3 | Emitters and session title: `scripts/agent/audit_event_emitter.py`, `scripts/agent/commands/session_title.py` | In Progress | — | — |  |
-| 4 | Documentation: the agent_10_02 section and the ADR-018 approval-record entry | In Progress | — | — |  |
-| 5 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Tests first: create the failing tests and record that they fail | Completed | 20261224-184621 | 20261225-163000 |  |
+| 2 | Shared helper and the lifecycle writers in `scripts/agent/tool_audit.py` | Completed | 20261224-184621 | 20261225-163000 |  |
+| 3 | Emitters and session title: `scripts/agent/audit_event_emitter.py`, `scripts/agent/commands/session_title.py` | Completed | 20261224-184621 | 20261225-163000 |  |
+| 4 | Documentation: the agent_10_02 section and the ADR-018 approval-record entry | Completed | 20261224-184621 | 20261225-163000 |  |
+| 5 | Verification and deployment hand-off | Completed | 20261224-184621 | 20261225-163000 | deploy hand-off stays with the user |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -177,12 +177,12 @@ Yes (`REQ-005`, `REQ-006`). Update the Agent operations and observability docume
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-175020_1_tests_agent_test_lifecycle_audit_best_effort.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-175020_2_scripts_agent_tool_audit.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261224-175020_3_scripts_agent_audit_event_emitter.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-175020_4_scripts_agent_commands_session_title.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-175020_5_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261224-175020_6_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261224-175020_1_tests_agent_test_lifecycle_audit_best_effort.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-175020_2_scripts_agent_tool_audit.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261224-175020_3_scripts_agent_audit_event_emitter.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-175020_4_scripts_agent_commands_session_title.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-175020_5_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261224-175020_6_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

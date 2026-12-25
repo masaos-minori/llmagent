@@ -73,7 +73,7 @@ Make `scripts/agent/tool_audit.py` take the `mandatory` flag of `audit_approval`
 | 2 | Make `audit_approval` choose `mandatory` through the helper (`REQ-002`) | Completed | 20261224-184621 | 20261224-184621 |  |
 | 3 | Pass `mandatory=False` in `audit_workflow_start`, `audit_stage_completed` and `write_round_exec` (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
 | 4 | Update the writer docstrings (`REQ-001`, `REQ-002`) | Completed | 20261224-184621 | 20261224-184621 |  |
-| 5 | Run the validation sequence for `scripts/agent/tool_audit.py` (`rules/toolchain.md`) | In Progress | 20261224-184621 | — | Blocked: full suite fails in tests/agent/test_tool_runner.py (3 cases pin the old round_exec refusal); the file is outside this procedure scope |
+| 5 | Run the validation sequence for `scripts/agent/tool_audit.py` (`rules/toolchain.md`) | Completed | 20261224-184621 | 20261225-163000 | Verified 2026-12-25: the blocker is gone (test_tool_runner.py aligned in 1c15d8db9); full suite 20816 passed, 14 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

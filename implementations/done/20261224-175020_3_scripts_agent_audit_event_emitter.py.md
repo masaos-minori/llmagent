@@ -60,7 +60,7 @@ Make `emit_turn_start` and `emit_turn_end` in `scripts/agent/audit_event_emitter
 | 1 | Read the `on_error` consumers of `Orchestrator` and record the UNK-02 outcome (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
 | 2 | Pass `mandatory=False` in `emit_turn_start` and `emit_turn_end` (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
 | 3 | Update the two docstrings (`REQ-001`) | Completed | 20261224-184621 | 20261224-184621 |  |
-| 4 | Run the validation sequence for `scripts/agent/audit_event_emitter.py` (`rules/toolchain.md`) | In Progress | 20261224-184621 | — | Blocked: full suite fails in tests/agent/test_tool_runner.py (3 cases pin the old round_exec refusal); the file is outside this procedure scope |
+| 4 | Run the validation sequence for `scripts/agent/audit_event_emitter.py` (`rules/toolchain.md`) | Completed | 20261224-184621 | 20261225-163000 | Verified 2026-12-25: the blocker is gone (test_tool_runner.py aligned in 1c15d8db9); full suite 20816 passed, 14 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
