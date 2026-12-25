@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for scripts/shared/llm_reconnect.py."""
 
-from collections.abc import AsyncIterator
+import asyncio
+from collections.abc import AsyncIterator, Callable
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -108,7 +109,7 @@ class TestEvaluateStreamError:
             "HEARTBEAT_TIMEOUT", "in_stream", "http://example.com", retryable=False
         )
         should_retry, count = LlmReconnectHandler._evaluate_stream_error(
-            e, [], {}, True, False, 0
+            e, True, False, 0
         )
         assert should_retry is True
         assert count == 1
@@ -116,16 +117,20 @@ class TestEvaluateStreamError:
 
     def test_heartbeat_timeout_count_accumulates_across_calls(self) -> None:
         e = LLMTransportError("HEARTBEAT_TIMEOUT", "in_stream", "http://example.com")
-        _, count = LlmReconnectHandler._evaluate_stream_error(e, [], {}, True, False, 2)
+        _, count = LlmReconnectHandler._evaluate_stream_error(e, True, False, 2)
         assert count == 3
         assert e.stat_heartbeat_timeouts == 3
 
     def test_has_partial_content_blocks_retry_even_if_retryable(self) -> None:
         e = LLMTransportError(
-            "CONNECT_ERROR", "pre_stream", "http://example.com", retryable=True
+            "CONNECT_ERROR",
+            "pre_stream",
+            "http://example.com",
+            retryable=True,
+            partial_text="partial",
         )
         should_retry, count = LlmReconnectHandler._evaluate_stream_error(
-            e, ["partial"], {}, True, True, 0
+            e, True, True, 0
         )
         assert should_retry is False
         assert count == 0
@@ -135,7 +140,7 @@ class TestEvaluateStreamError:
             "CONNECT_ERROR", "pre_stream", "http://example.com", retryable=False
         )
         should_retry, count = LlmReconnectHandler._evaluate_stream_error(
-            e, [], {}, True, True, 0
+            e, True, True, 0
         )
         assert should_retry is False
         assert count == 0
@@ -784,3 +789,116 @@ class TestStreamReconnect:
                 on_token=on_token,
             )
         assert "\n" in tokens_received
+
+
+# ── partial output and request errors through the real stream_once ───────────
+
+
+class _FailingStream(httpx.AsyncByteStream):
+    """Yield the given chunks, then stall, or raise `error` when one is given."""
+
+    def __init__(self, chunks: list[bytes], error: Exception | None = None) -> None:
+        self._chunks = chunks
+        self._error = error
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        for chunk in self._chunks:
+            yield chunk
+        if self._error is not None:
+            raise self._error
+        await asyncio.sleep(60)
+
+
+_CONTENT = b'data: {"choices":[{"delta":{"content":"Hello"},"finish_reason":null}]}\n\n'
+_TOOL_CALL = (
+    b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1",'
+    b'"function":{"name":"f","arguments":"{"}}]},"finish_reason":null}]}\n\n'
+)
+_MALFORMED = b"data: {not json\n\n"
+
+
+async def _fail_stream(
+    stream_factory: Callable[[], httpx.AsyncByteStream],
+) -> tuple[LLMTransportError, list[str], int]:
+    attempts = 0
+    tokens: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        return httpx.Response(200, stream=stream_factory())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        with pytest.raises(LLMTransportError) as caught:
+            await LlmReconnectHandler.stream(
+                http,
+                "http://llm.test/v1",
+                [],
+                [],
+                temperature=0.0,
+                max_tokens=16,
+                malformed_retry=0,
+                heartbeat_timeout=0.05,
+                reconnect_max=1,
+                retry_base_delay=0.0,
+                llm_stream_retry_on_heartbeat_timeout=True,
+                llm_stream_retry_on_malformed_chunk=True,
+                on_token=tokens.append,
+            )
+    return caught.value, tokens, attempts
+
+
+class TestPartialOutputBlocksReconnect:
+    @pytest.mark.parametrize(
+        ("chunks", "kind"),
+        [
+            ([_CONTENT], "HEARTBEAT_TIMEOUT"),
+            ([_CONTENT, _MALFORMED], "MALFORMED_SSE_FRAME"),
+        ],
+    )
+    async def test_content_is_delivered_once_and_kept(
+        self, chunks: list[bytes], kind: str
+    ) -> None:
+        error, tokens, attempts = await _fail_stream(lambda: _FailingStream(chunks))
+
+        assert (error.kind, attempts) == (kind, 1)
+        assert tokens == ["Hello"]
+        assert error.partial_text == "Hello"
+
+    async def test_tool_call_delta_blocks_reconnect(self) -> None:
+        error, _, attempts = await _fail_stream(lambda: _FailingStream([_TOOL_CALL]))
+
+        assert attempts == 1
+        assert error.partial_text == ""
+        assert error.has_partial_tool_calls is True
+
+    async def test_heartbeat_timeout_before_output_reconnects(self) -> None:
+        error, _, attempts = await _fail_stream(lambda: _FailingStream([]))
+
+        assert (error.kind, attempts) == ("HEARTBEAT_TIMEOUT", 2)
+
+
+class TestRequestErrorsAreTranslated:
+    @pytest.mark.parametrize(
+        ("exc", "kind", "attempts_expected"),
+        [
+            (httpx.ReadError("lost"), "UNKNOWN_STREAM_ERROR", 1),
+            (httpx.WriteError("lost"), "UNKNOWN_STREAM_ERROR", 1),
+            (httpx.ConnectTimeout("slow"), "CONNECT_ERROR", 2),
+            (httpx.PoolTimeout("busy"), "CONNECT_ERROR", 2),
+        ],
+    )
+    async def test_request_error_surfaces_as_transport_error(
+        self, exc: Exception, kind: str, attempts_expected: int
+    ) -> None:
+        error, _, attempts = await _fail_stream(lambda: _FailingStream([], exc))
+
+        assert (error.kind, attempts) == (kind, attempts_expected)
+
+    async def test_read_error_after_content_keeps_the_text(self) -> None:
+        error, tokens, _ = await _fail_stream(
+            lambda: _FailingStream([_CONTENT], httpx.ReadError("lost"))
+        )
+
+        assert tokens == ["Hello"]
+        assert error.partial_text == "Hello"

@@ -47,3 +47,5 @@ class LLMTransportError(Exception):
         self.partial_text = partial_text
         self.detail = detail
         self.stat_heartbeat_timeouts: int = 0
+        # Tool-call deltas are partial output too, but have no `partial_text` to show it.
+        self.has_partial_tool_calls: bool = False

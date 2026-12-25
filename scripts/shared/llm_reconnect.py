@@ -83,8 +83,6 @@ class LlmReconnectHandler:
     @staticmethod
     def _evaluate_stream_error(
         e: LLMTransportError,
-        content_parts: list[str],
-        tool_calls_map: dict[int, AccumulatedToolCall],
         heartbeat_timeout_retry: bool,
         malformed_chunk_retry: bool,
         heartbeat_timeout_count: int,
@@ -95,9 +93,7 @@ class LlmReconnectHandler:
         `e.stat_heartbeat_timeouts` for HEARTBEAT_TIMEOUT errors so the count is visible on
         the exception if it is re-raised.
         """
-        has_partial = (
-            bool(content_parts) or bool(tool_calls_map) or bool(e.partial_text)
-        )
+        has_partial = bool(e.partial_text) or e.has_partial_tool_calls
         effective_retryable = LlmReconnectHandler.resolve_retryable(
             e,
             heartbeat_timeout_retry,
@@ -130,9 +126,6 @@ class LlmReconnectHandler:
 
         Returns the received parts, the reconnect count, and the heartbeat timeout count.
         """
-        content_parts: list[str] = []
-        tool_calls_map: dict[int, AccumulatedToolCall] = {}
-        finish_reason: str | None = None
         reconnect_count = 0
         heartbeat_timeout_count = 0
         parse_errors = 0
@@ -162,8 +155,6 @@ class LlmReconnectHandler:
                 should_retry, heartbeat_timeout_count = (
                     LlmReconnectHandler._evaluate_stream_error(
                         e,
-                        content_parts,
-                        tool_calls_map,
                         llm_stream_retry_on_heartbeat_timeout,
                         llm_stream_retry_on_malformed_chunk,
                         heartbeat_timeout_count,
@@ -183,8 +174,6 @@ class LlmReconnectHandler:
                     delay,
                 )
                 await asyncio.sleep(delay)
-                content_parts.clear()
-                tool_calls_map.clear()
 
         received = (finish_reason, content_parts, tool_calls_map, parse_errors)
         return received, reconnect_count, heartbeat_timeout_count

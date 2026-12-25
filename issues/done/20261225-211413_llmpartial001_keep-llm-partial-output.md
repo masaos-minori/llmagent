@@ -58,6 +58,9 @@ Check the LLM streaming docs under `docs/23_agent/` for statements about reconne
 ## Unresolved Questions
 N/A: none
 
+## Verification (20261225)
+- Confirmed in current code. Decision: tool-call-only partial output does not block a reconnect (current behaviour; the calls are never shown or executed, and the next attempt accumulates its own). The outer `content_parts`/`tool_calls_map` check is removed.
+
 ## AI Implementation Instruction
 Write the failing transport-level tests first.
 

@@ -47,7 +47,7 @@ Retries `stream_once()` up to `sse_reconnect_max` times. Reconnection decision:
 | `MALFORMED_SSE_FRAME` | Follows `llm_stream_retry_on_malformed_chunk` flag |
 | Others | Follows `LLMTransportError.retryable` |
 
-**Boundary Condition:** If `content_parts` or `tool_calls_map` already contain partial content, or if the exception includes `partial_text`, a reconnection is NOT attempted; instead, an exception is immediately thrown. This prevents retrying a new request as a continuation of a partially generated assistant response.
+**Boundary Condition:** `stream_once()` marks every error it raises with the output received so far: the content as `partial_text`, and `has_partial_tool_calls` for tool-call deltas. If either is set, a reconnection is NOT attempted; instead, an exception is immediately thrown. This prevents retrying a new request as a continuation of a partially generated assistant response.
 
 When the stream completes with content, `on_token("\n")` is called once at the end, whether or not a reconnection occurred.
 
@@ -59,6 +59,10 @@ Parser behavior:
 - Blank lines and SSE comments are skipped (keepalive).
 - Malformed JSON increments `stat_parse_errors`. Exceeding `sse_malformed_retry` raises `MALFORMED_SSE_FRAME`.
 - `[DONE]` sets `is_done=True`.
+
+### Transport error translation
+
+`stream_once()` translates every `httpx.RequestError` into `LLMTransportError`. `ConnectError`, `ConnectTimeout`, and `PoolTimeout` become a retryable `CONNECT_ERROR`, `ReadTimeout` a retryable `READ_TIMEOUT`, and any other request error a non-retryable `UNKNOWN_STREAM_ERROR`.
 
 ## Key Constraints
 

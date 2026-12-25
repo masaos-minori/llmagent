@@ -43,7 +43,7 @@ class LlmTransportErrorHandler:
 
         HTTP status errors are handled separately in raise_http_status_error.
         """
-        if isinstance(e, httpx.ConnectError):
+        if isinstance(e, httpx.ConnectError | httpx.ConnectTimeout | httpx.PoolTimeout):
             return LLMTransportError(
                 kind="CONNECT_ERROR",
                 phase="pre_stream",
@@ -110,7 +110,7 @@ class LlmSseStreamHandler:
     ) -> tuple[str | None, list[str], dict[int, AccumulatedToolCall], int]:
         """Execute one SSE connection attempt; returns (finish_reason, content_parts, tool_calls_map, parse_errors).
 
-        Raises LLMTransportError on any failure.
+        Raises LLMTransportError on any failure, marked with the output received so far.
         """
         parser = RobustSSEParser(
             malformed_retry=malformed_retry,
@@ -153,17 +153,12 @@ class LlmSseStreamHandler:
                     if should_break:
                         break
 
-        except LLMTransportError:
+        except LLMTransportError as e:
+            LlmSseStreamHandler._mark_partial_output(e, content_parts, tool_calls_map)
             raise
-        except (
-            TimeoutError,
-            httpx.ConnectError,
-            httpx.ReadTimeout,
-            httpx.RemoteProtocolError,
-        ) as e:
+        except (TimeoutError, httpx.RequestError) as e:
             err = LlmTransportErrorHandler.translate_stream_error(e, url)
-            if content_parts:
-                err.partial_text = "".join(content_parts)
+            LlmSseStreamHandler._mark_partial_output(err, content_parts, tool_calls_map)
             raise err from e
 
         parse_errors = parser.stat_parse_errors
@@ -217,7 +212,6 @@ class LlmSseStreamHandler:
                     phase="in_stream",
                     url=url,
                     retryable=True,
-                    partial_text="".join(content_parts),
                 )
             return finish_reason, is_done, True
 
@@ -233,6 +227,16 @@ class LlmSseStreamHandler:
             finish_reason = reason
 
         return finish_reason, is_done, is_done
+
+    @staticmethod
+    def _mark_partial_output(
+        error: LLMTransportError,
+        content_parts: list[str],
+        tool_calls_map: dict[int, AccumulatedToolCall],
+    ) -> None:
+        """Record on `error` what this attempt had received when it failed."""
+        error.partial_text = "".join(content_parts)
+        error.has_partial_tool_calls = bool(tool_calls_map)
 
     @staticmethod
     async def _handle_status(resp: httpx.Response, url: str) -> None:
