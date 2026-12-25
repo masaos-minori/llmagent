@@ -181,9 +181,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Decision record + checker-side helpers | In Progress | — | — | Phase 1 |
-| 2 | Workitem helpers, measurement aid, mutation proofs | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Decision record + checker-side helpers | Completed | — | 20261226-044524 | Phase 1 |
+| 2 | Workitem helpers, measurement aid, mutation proofs | Completed | — | 20261226-044524 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-044714 | 20261226-044714 | 2026-12-26 end-of-batch: tests/tools 4097 passed, 0 failed; taxonomy and docs gates clean; primary mypy Success (700 files); mypy tests/tools 29=29 vs HEAD baseline; full suite 21164 passed, 12 skipped, 0 failed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -193,20 +193,20 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261225-234457_01_rules_toolchain.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_02_tests_tools_test_adr_decision_identifier_rules.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_03_tests_tools_test_docs_content_policy_helpers.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_04_tests_tools_test_docs_size_exceptions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_05_tests_tools_test_known_deviation_identifiers.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_06_tests_tools_test_validation_gate_ids.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261225-234457_07_tests_tools_test_workitem_archived_check.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_08_tests_tools_test_workitem_release_unit_check.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_09_tests_tools_test_workitem_status_check.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_10_tests_tools_test_workitem_slug_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_11_tests_tools_test_workitem_pass_timestamp.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_12_tests_tools_test_workitem_plan_scaffold.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_13_tests_tools_test_workitem_route.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261225-234457_14_tests_tools_test_stepmap_delete_measurement.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-234457_01_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_02_tests_tools_test_adr_decision_identifier_rules.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_03_tests_tools_test_docs_content_policy_helpers.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_04_tests_tools_test_docs_size_exceptions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_05_tests_tools_test_known_deviation_identifiers.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_06_tests_tools_test_validation_gate_ids.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261225-234457_07_tests_tools_test_workitem_archived_check.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_08_tests_tools_test_workitem_release_unit_check.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_09_tests_tools_test_workitem_status_check.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_10_tests_tools_test_workitem_slug_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_11_tests_tools_test_workitem_pass_timestamp.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_12_tests_tools_test_workitem_plan_scaffold.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_13_tests_tools_test_workitem_route.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261225-234457_14_tests_tools_test_stepmap_delete_measurement.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

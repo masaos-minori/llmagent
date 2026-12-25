@@ -159,6 +159,13 @@ runs the suite without `--cov` and skips `diff-cover` (`--coverage always` force
 `coverage run -m pytest -n ...`, which does not measure workers. The filter only removes tests, so a pass
 here also passes in CI, while a miss here may pass there; `--full --ci-parity` removes the filter, re-including the `benchmark` group, though those rows measure nothing because the plugin disables itself under xdist.
 
+The scripts-only coverage scope is a recorded decision (`pyproject.toml` `[tool.coverage.run] source = ["scripts"]`), not an
+oversight: `diff-cover` is a production-code gate, and the repo-root `coverage.xml` holds only `scripts/`-rooted classes (466 of
+them, measured 2026-12-25). `tools/` quality is enforced by its own suite under `tests/tools/` and the checker gates
+(`check_tool_descriptions_sync.py`, `check_module_size.py`), and untested `tools/` helpers carry a `no test: <reason>` triage row in
+`tools/TOOL_DESCRIPTIONS.md`; extending the coverage source would pull 466+ `tools/` files into every CI coverage run for no gate
+benefit. Changing this scope requires a Plan decision.
+
 ### 8. Pre-commit (final gate)
 
 ```bash
