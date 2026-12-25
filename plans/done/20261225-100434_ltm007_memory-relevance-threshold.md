@@ -96,7 +96,7 @@ Configuration and memory search pages (`REQ-005`).
 - Decision D-3 (lexical rule): one content word after stop-word removal. Two words lose too many short queries.
 - Decision D-4 (merged score): multiply, so the factors (at most 0.7 in total) reorder near ranks without replacing the retrieval rank; adding them would dominate a rank-fusion value of about 0.02.
 - The measured set is small and synthetic; it sets a starting value, not a calibrated one.
-- Overlap judgments (compatible): ltm001, ltm002, ltm004, ltm008 and agentcfg001 edit other statements, keys or sections of the shared files. ctxasm001 and cmdrm001 have only completed rows; taudit002 changes other test cases.
+- Overlap judgments (compatible): ltm001, ltm002, ltm004, ltm008 and agentcfg001 edit other statements, keys or sections of the shared files. ctxasm001 and cmdrm001 have only completed rows; taudit002 changes other test cases.- Adversarial verification (2026-12-25): no counter-evidence.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -180,10 +180,10 @@ Predictable fallout: `config_validators.py` is 28430 B of 32768 B; this and the 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Setting | Pending | — | — | |
-| 2 | Retrieval | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Manifests and documentation | Pending | — | — | |
+| 1 | Setting | In Progress | — | — |  |
+| 2 | Retrieval | In Progress | — | — |  |
+| 3 | Tests | In Progress | — | — |  |
+| 4 | Manifests and documentation | In Progress | — | — |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -194,7 +194,24 @@ Predictable fallout: `config_validators.py` is 28430 B of 32768 B; this and the 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123804_01_scripts_shared_memory_defaults.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_02_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_04_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_05_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_06_config_agent.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_07_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123804_08_scripts_agent_memory_fts_text.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123804_09_scripts_agent_memory_scoring.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123804_10_scripts_agent_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123804_11_tests_agent_memory_test_memory_retriever.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123804_13_tests_agent_test_config_dataclasses.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123804_17_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123804_18_registry_manifests_config_ownership.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123804_19_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123804_20_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123804_21_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123804_22_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -236,3 +253,5 @@ Predictable fallout: `config_validators.py` is 28430 B of 32768 B; this and the 
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_08_03_configuration-tools-memory.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123804 -->

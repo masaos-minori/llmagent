@@ -66,7 +66,7 @@ One page under `docs/23_agent/` (`REQ-004`).
 - Decision D-2 (budget): the worst case rises from about 3 x 120 to 3 x 500 characters. The context reduction stage already drops memory entries first under pressure.
 - Decision D-3 (identity): content equality after whitespace collapse, across event types. Near duplicates stay; their handling belongs to ltm006.
 - `extract.py`, named by the Issue, needs no change: `summary` is no longer injected.
-- Overlap judgments (compatible): ltm001 and ltm002 (other functions of the retriever module), ltm009 (query masking in the injection module and its tests, other notes of the module reference page), ltm005 (other notes of the module reference page).
+- Overlap judgments (compatible): ltm001 and ltm002 (other functions of the retriever module), ltm009 (query masking in the injection module and its tests, other notes of the module reference page), ltm005 (other notes of the module reference page).- Adversarial verification (2026-12-25): no counter-evidence.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retrieval and injection | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Retrieval and injection | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -139,7 +139,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123420_01_scripts_agent_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123420_02_scripts_agent_memory_injection.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123420_06_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -163,3 +165,5 @@ N/A: no release unit
 | REQ-001 | Required Changes | `tests/agent/memory/test_injection.py` | 2 | AC-2 | `tests/agent/memory/test_injection.py` | Explicit in issue |
 | REQ-001 | Required Changes | `tests/agent/memory/test_memory_injection_security.py` | 2 | AC-2 | `tests/agent/memory/test_memory_injection_security.py` | Explicit in issue |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_11_03_memory-module-reference.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123420 -->

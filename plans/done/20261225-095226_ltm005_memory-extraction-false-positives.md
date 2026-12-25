@@ -72,7 +72,7 @@ Update the memory overview and module reference and regenerate the index (`REQ-0
 - Decision D-4: thresholds are precision at least 0.80 and no recall loss. A prototype reached 0.83 and 0.95 on a set written for this analysis, so the implementer adds held-out cases before judging the rules and does not tune the rules to single cases.
 - Already stored events are not re-evaluated or deleted.
 - Overlap judgment: the secret-redaction Plan changes the same extractor, test module and module reference. Sequencing dependency, recorded above.
-- Overlap judgment: the extraction-position Plan (ltm010) also edits the memory overview page, in the `Extraction` bullet, and the cmdrm001 command-removal Plan is already in HEAD. Compatible: either order.
+- Overlap judgment: the extraction-position Plan (ltm010) also edits the memory overview page, in the `Extraction` bullet, and the cmdrm001 command-removal Plan is already in HEAD. Compatible: either order.- Adversarial verification (2026-12-25): one defect. A negator within three words before a keyword also crosses a verb (`could not fix the error` would drop a real failure). The Design now limits the words allowed between them.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -95,7 +95,7 @@ Path B: a new module.
 
 Rules, applied per sentence (`.`, `!`, `?`, their full-width forms and line breaks end a sentence):
 - Question: ends with `?`, or a Japanese question ending. A request (`...ください`) is treated the same way.
-- Negation: an English negator within three words before the keyword (excluding `not only` / `not ... but`), or a Japanese negative predicate directly after it.
+- Negation: an English negator before the keyword with at most two words between them, each from a fixed list of articles, determiners and auxiliaries (`a`, `an`, `any`, `the`, `more`, `longer`, `single`, `new`, `actually`, `be`, `been`, `get`), so `could not fix the error` still supports a failure (excluding `not only` / `not ... but`); the evaluation set includes that sentence as a positive case, or a Japanese negative predicate directly after it.
 - Proposal or intention: `let's`, `we could/should/might/will`, `I suggest/will/might`, `maybe`, `consider`, and the Japanese proposal and intention endings. Not applied to `review_finding`.
 - Fenced blocks (including an unterminated one) and `>` lines are removed first.
 
@@ -143,10 +143,10 @@ Verification (prototype on a scratch copy): precision 0.38 to 0.83, recall 0.95 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Evaluation set | Pending | — | — | |
-| 2 | Filter | Pending | — | — | |
-| 3 | Rule tests | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 1 | Evaluation set | In Progress | — | — |  |
+| 2 | Filter | In Progress | — | — |  |
+| 3 | Rule tests | In Progress | — | — |  |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -157,7 +157,13 @@ Verification (prototype on a scratch copy): precision 0.38 to 0.83, recall 0.95 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123317_01_tests_agent_memory_test_memory_extract_eval.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123317_02_scripts_agent_memory_statement_filter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123317_03_scripts_agent_memory_extract.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123317_04_tests_agent_memory_test_memory_extract.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123317_05_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123317_06_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123317_07_docs_23_agent_agent_11_03_memory-module-reference.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -187,3 +193,5 @@ Verification (prototype on a scratch copy): precision 0.38 to 0.83, recall 0.95 
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_03_memory-module-reference.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123317 -->

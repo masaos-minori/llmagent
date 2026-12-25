@@ -79,7 +79,7 @@ Update the state-model, memory-overview and session data-layer pages (`REQ-005`)
 - Overlap judgment: the sess006 retention Plan ages a session by its newest message. A position row is written after new rows were extracted (or once for an older session), so it can only retain a session longer. Compatible: either order.
 - Overlap judgment: the sess005 index Plan also targets the session data-layer page and speeds the position lookup. Compatible: either order.
 - Overlap judgment: the sess002 title Plan also targets `scripts/agent/session.py` and the state-model page, in title methods and the title section. Compatible: either order.
-- Overlap judgment: the ctxasm001 context-assembly and cmdrm001 command-removal Plans share the repository, session, test and documentation rows. Compatible: their code is in HEAD, and this Plan builds on it.
+- Overlap judgment: the ctxasm001 context-assembly and cmdrm001 command-removal Plans share the repository, session, test and documentation rows. Compatible: their code is in HEAD, and this Plan builds on it.- Adversarial verification (2026-12-25): no counter-evidence. Position rows are excluded from `fetch_messages_after`, so the already-finalized check still holds; other readers of `messages` only count rows.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -148,9 +148,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repository and session | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Repository and session | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -161,7 +161,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123223_01_scripts_agent_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123223_02_scripts_agent_session.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123223_03_tests_agent_test_memory_position.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123223_06_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123223_07_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123223_08_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -190,3 +195,5 @@ N/A: no release unit
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | 3 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 3 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_09_01_data-layer-session-db.md` | 3 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123223 -->

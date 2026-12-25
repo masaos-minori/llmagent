@@ -68,7 +68,7 @@ Update `db_06`, `agent_09_01` and `agent_07_07` (`REQ-004`).
 - Decision D-3: every message row counts as activity, including the `system` rows of a summary.
 - The sess005 index is not required: the new queries group `messages` once. It only makes them cheaper.
 - Overlap judgment: the sess005 index Plan also targets the session data-layer page, in the schema-mismatch paragraph; this Plan edits the retention section. Compatible: either order.
-- Overlap judgment: the cmdrm001 command-removal Plan (completed) also targets that page and the session command page, and the agentdb001 maintenance-test Plan also targets `tests/agent/services/test_db_maintenance_service.py`, whose module is already in HEAD. Compatible: this Plan changes one case there.
+- Overlap judgment: the cmdrm001 command-removal Plan (completed) also targets that page and the session command page, and the agentdb001 maintenance-test Plan also targets `tests/agent/services/test_db_maintenance_service.py`, whose module is already in HEAD. Compatible: this Plan changes one case there.- Adversarial verification (2026-12-25): no counter-evidence. `messages.created_at` is set only by the DDL default, in the cutoff's format; the changes made since the evidence revision do not touch the retention rules.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -129,9 +129,9 @@ Verification (throwaway script, `purge_old_sessions` on a canonical-schema tempo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retention rules | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Documentation and verification | Pending | — | — | |
+| 1 | Retention rules | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Documentation and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -141,7 +141,11 @@ Verification (throwaway script, `purge_old_sessions` on a canonical-schema tempo
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123202_01_scripts_db_maintenance.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123202_04_tests_integration_test_standard_config_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123202_05_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123202_06_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123202_07_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -168,3 +172,5 @@ Verification (throwaway script, `purge_old_sessions` on a canonical-schema tempo
 | REQ-004 | Documentation Impact | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_09_01_data-layer-session-db.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123202 -->

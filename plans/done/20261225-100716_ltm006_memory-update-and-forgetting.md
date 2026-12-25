@@ -85,7 +85,7 @@ Memory lifecycle statements on two pages (`REQ-006`). No ADR: no new state or re
 - Decision D-2 (linking): same session only, identical content or a single open failure. Rejected: distance-based linking (measurement above); all open failures of the session (would expire unrelated ones). A fix made in a later session does not resolve the failure.
 - Decision D-3 (supersede): newer wins within one type; reversible by deleting the relation. Existing cross-type links are ignored by the exclusion.
 - Decision D-4 (retention): `duplicate_of` and `resolution_of` record history and no longer protect. The first retention run after deploy can delete rows that were protected before; the run is started by the operator.
-- Overlap judgments (compatible): ltm001, ltm002, ltm004 and ltm007 change other statements of the shared modules and pages; cmdrm001 has only completed rows; the sequencing overlaps are the Depends on entries.
+- Overlap judgments (compatible): ltm001, ltm002, ltm004 and ltm007 change other statements of the shared modules and pages; cmdrm001 has only completed rows; the sequencing overlaps are the Depends on entries.- Adversarial verification (2026-12-25): no counter-evidence. A message stating both a failure and its fix yields identical content, so the identical-content rule links them.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -157,10 +157,10 @@ Prototype (scratch copy): with the exclusion clause and the retention change, on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Writes | Pending | — | — | |
-| 2 | Retrieval and retention | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 1 | Writes | In Progress | — | — |  |
+| 2 | Retrieval and retention | In Progress | — | — |  |
+| 3 | Tests | In Progress | — | — |  |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -171,7 +171,13 @@ Prototype (scratch copy): with the exclusion clause and the retention change, on
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-124144_01_scripts_agent_memory_write_ops.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-124144_02_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-124144_03_scripts_agent_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-124144_04_scripts_db_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-124144_05_tests_agent_memory_test_memory_layer.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-124144_09_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-124144_10_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -202,3 +208,5 @@ Prototype (scratch copy): with the exclusion clause and the retention change, on
 | REQ-005 | Required Changes | `tests/db/test_episodic_retention.py` | 3 | AC-3 | `tests/db/test_episodic_retention.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-124144 -->

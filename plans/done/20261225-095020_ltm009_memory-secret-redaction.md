@@ -77,7 +77,7 @@ Update the memory module reference and the secret masking section (`REQ-005`).
 - Decision D-1 (stored rows): no automatic or one-off rewrite, because it is irreversible for user data. Stored text is masked again when injected, so old rows stop reaching prompts unredacted. The documentation tells the operator to rotate any credential that was stored, since the database, its backups and already computed embeddings still hold it.
 - Decision D-2 (hex runs): a bare hex string is treated as a hash and preserved, even though some API keys are hex. Keyed assignments and prefixed tokens are still masked. The Issue requires commit hashes to survive.
 - Decision D-3 (scope of the shared set): the new patterns go into `secrets_masker`, so logs, the diagnostic-store guard and Repository Context screening use them too. They are prefix-anchored, which meets the earlier constraint against broad bare-token matching.
-- Decision D-4: a masked keyed value shows `***MASKED***` rather than `[REDACTED_API_KEY]`, because the shared rules run first.
+- Decision D-4: a masked keyed value shows `***MASKED***` rather than `[REDACTED_API_KEY]`, because the shared rules run first.- Adversarial verification (2026-12-25): no counter-evidence.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -149,10 +149,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared rules | Pending | — | — | |
-| 2 | Memory filter and callers | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 1 | Shared rules | In Progress | — | — |  |
+| 2 | Memory filter and callers | In Progress | — | — |  |
+| 3 | Tests | In Progress | — | — |  |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -163,7 +163,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123258_01_scripts_agent_secrets_masker.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123258_02_scripts_agent_memory_snippet_filter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123258_03_scripts_agent_memory_extract.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123258_04_scripts_agent_memory_injection.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123258_10_docs_23_agent_agent_11_03_memory-module-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123258_11_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -194,3 +199,5 @@ N/A: no release unit
 | REQ-004 | Problem | `tests/agent/memory/test_injection.py` | 3 | AC-4 | `tests/agent/memory/test_injection.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_11_03_memory-module-reference.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 4 | AC-5 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123258 -->

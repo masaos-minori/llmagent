@@ -65,7 +65,7 @@ Update the KNN section of the memory search page (`REQ-004`).
 ## Assumptions
 - Decision D-1 (what is returned beyond the bound): scope is applied before the neighbour search, so scoped hits are never beyond it and results are not partial. Rejected: capping the loop at 4096 (silently returns too few rows, which is the Issue's degraded case); an exact-distance fallback query (measured 7.2 s for 9000 in-scope rows against 0.13 s for the pre-filter); partition or metadata columns on `vec0` (schema change that refuses every existing database).
 - Decision D-2 (logging): the Issue's criterion that a partial result is logged applies only to the clamp of `limit`, because no other partial result remains.
-- The deployed extension is built from the same script as the installed one. The regression test fails visibly on a build without the pre-filter.
+- The deployed extension is built from the same script as the installed one. The regression test fails visibly on a build without the pre-filter.- Adversarial verification (2026-12-25): no counter-evidence; the target code is unchanged apart from the sess005 index.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -129,9 +129,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retriever | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Retriever | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -142,7 +142,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123242_01_scripts_agent_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123242_04_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -166,3 +167,5 @@ N/A: no release unit
 | REQ-001 | Required Changes | `tests/agent/memory/test_memory_retriever.py` | 2 | AC-1, AC-3 | `tests/agent/memory/test_memory_retriever.py` | Explicit in issue |
 | REQ-003 | Acceptance Criteria | `tests/agent/memory/test_memory_retriever.py` | 2 | AC-1, AC-3 | `tests/agent/memory/test_memory_retriever.py` | Explicit in issue |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` | 3 | AC-4 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123242 -->

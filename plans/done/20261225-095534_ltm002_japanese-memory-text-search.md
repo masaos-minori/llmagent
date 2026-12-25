@@ -80,7 +80,7 @@ Three pages under `docs/23_agent/` (`REQ-006`). No ADR: the change touches deriv
 - Decision D-3 (before the rebuild): rows saved earlier stay searchable only by English tokens and exact whole runs. This is a temporary state that the deploy hand-off removes.
 - Sudachi load time was 24 ms and segmentation of 1160 characters 1.5 ms on this host.
 
-- Overlap judgments (compatible, separate sections or entries): ltm001 (retriever module and memory search page), cmdrm001 (subcommand list and command page: it removes other commands), sess006 (command page: purge row), sess002 and taudit002 (command test module).
+- Overlap judgments (compatible, separate sections or entries): ltm001 (retriever module and memory search page), cmdrm001 (subcommand list and command page: it removes other commands), sess006 (command page: purge row), sess002 and taudit002 (command test module).- Adversarial verification (2026-12-25): no counter-evidence; `sudachipy` is already a project dependency.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -154,10 +154,10 @@ Predictable fallout: all target modules are far below the 32768-byte gate. No to
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Segmentation and index | Pending | — | — | |
-| 2 | Command | Pending | — | — | |
-| 3 | Tests | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 1 | Segmentation and index | In Progress | — | — |  |
+| 2 | Command | In Progress | — | — |  |
+| 3 | Tests | In Progress | — | — |  |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -168,7 +168,16 @@ Predictable fallout: all target modules are far below the 32768-byte gate. No to
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-123336_01_scripts_agent_memory_fts_text.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123336_02_scripts_agent_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123336_03_scripts_agent_memory_write_ops.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-123336_04_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123336_05_scripts_agent_commands_command_defs_list.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-123336_06_tests_agent_memory_test_fts_text.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123336_07_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-123336_08_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123336_09_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-123336_10_docs_23_agent_agent_07_10_cli-and-commands-slash-commands-memory-other.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -203,3 +212,5 @@ Predictable fallout: all target modules are far below the 32768-byte gate. No to
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_07_10_cli-and-commands-slash-commands-memory-other.md` | 4 | AC-6 | `tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-123336 -->
