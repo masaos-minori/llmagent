@@ -283,18 +283,18 @@ class TestQueryBuilder:
 
     def test_param_order_matches_clause_order(self) -> None:
         params, repo_filter, exclusion = _build_query_params(
-            "q", 50, "remote:h/a", 7, ("path:/a", "")
+            "remote:h/a", 7, ("path:/a", "")
         )
         assert (repo_filter, exclusion) == (
             "AND m.repository IN (?,?,?)",
             "AND (m.session_id IS NULL OR m.session_id != ?)",
         )
-        assert params == ["q", "remote:h/a", "path:/a", "", 7, 50]
+        assert params == ["remote:h/a", "path:/a", "", 7]
 
     def test_session_param_is_omitted_when_there_is_no_session(self) -> None:
-        params, _, exclusion = _build_query_params("q", 50, "", None)
+        params, _, exclusion = _build_query_params("", None)
         assert exclusion == ""
-        assert params == ["q", "", 50]
+        assert params == [""]
 
 
 class TestRecencyBoost:

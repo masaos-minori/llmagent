@@ -86,9 +86,9 @@ logger = logging.getLogger(__name__)
 _FTS_CANDIDATE_LIMIT = MEMORY_FTS_LIMIT
 
 
-# Hard repository and branch filter clauses. Each compares the caller's value with the row
-# exactly, so an empty value matches only rows that also carry an empty value instead of
-# matching every row.
+# Hard repository filter and current-session exclusion clauses. The repository filter compares
+# the caller's values with the row exactly, so an empty value matches only rows that also carry
+# an empty value instead of matching every row.
 
 
 def _build_exclusion(session_id: int | None) -> str:
@@ -107,25 +107,22 @@ def _repo_filter(repositories: tuple[str, ...]) -> str:
 
 
 def _build_query_params(
-    primary_param: object,
-    limit: int,
     repo: str,
     session_id: int | None = None,
     extra_repos: tuple[str, ...] = (),
 ) -> tuple[list[object], str, str]:
-    """Build SQL query params, the repository filter, and the exclusion clause.
+    """Build the scope query params, the repository filter, and the exclusion clause.
 
     Returns (params, repo_filter_sql, exclusion_sql). Rows of `repo` and of `extra_repos`
     are recalled; the branch never filters.
-    Param order matches SQL clause order: primary, repositories, [session], limit.
+    Param order matches SQL clause order: repositories, [session].
     """
     exclusion = _build_exclusion(session_id)
     repositories = (repo, *extra_repos)
 
-    params: list[object] = [primary_param, *repositories]
+    params: list[object] = [*repositories]
     if exclusion:
         params.append(session_id)
-    params.append(limit)
     return params, _repo_filter(repositories), exclusion
 
 
@@ -202,8 +199,8 @@ class FtsRetriever:
         extra_repos: tuple[str, ...],
     ) -> tuple[str, list[object]]:
         """Build FTS5 search SQL and parameter tuple for the canonical event table."""
-        params, repo_filter, exclusion = _build_query_params(
-            fts_query, self._fts_limit, repo, session_id, extra_repos
+        scope, repo_filter, exclusion = _build_query_params(
+            repo, session_id, extra_repos
         )
 
         sql = f"""
@@ -218,7 +215,7 @@ class FtsRetriever:
             LIMIT ?
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
 
-        return sql, params
+        return sql, [fts_query, *scope, self._fts_limit]
 
     def _fetch_hits(
         self,
@@ -277,8 +274,8 @@ class VectorRetriever:
                 "Memory KNN limit %s exceeds %s; truncated", limit, _VEC_MAX_K
             )
         bound = min(limit, _VEC_MAX_K)
-        params, repo_filter, exclusion = _build_query_params(
-            blob, bound, repo, session_id, extra_repos
+        scope, repo_filter, exclusion = _build_query_params(
+            repo, session_id, extra_repos
         )
         sql = f"""
             SELECT m.*, mv.distance
@@ -296,8 +293,7 @@ class VectorRetriever:
             JOIN episodic_events m ON m.event_id = mv.event_id
             ORDER BY mv.distance
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
-        # params is (blob, repositories..., [session], limit): k follows the blob.
-        query_params = (params[0], bound, *params[1:-1])
+        query_params = (blob, bound, *scope)
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
@@ -367,15 +363,11 @@ class HybridRetriever:
         fts_hits = self._fts.search(query, limit, repo, branch, session_id, extra_repos)
         if embedding is None:
             logger.info("retrieval: fts_only (reason=embedding_disabled_or_none)")
-            self.last_retrieval_mode = "fts_only"
-            self.fts_fallback_count += 1
-            return fts_hits
+            return self._fts_only(fts_hits)
 
         if not self._db_config.session_vector_enabled:
             logger.info("retrieval: fts_only (reason=vector_mode_disabled)")
-            self.last_retrieval_mode = "fts_only"
-            self.fts_fallback_count += 1
-            return fts_hits
+            return self._fts_only(fts_hits)
 
         try:
             vec_hits = self._vec.knn_search(
@@ -389,15 +381,11 @@ class HybridRetriever:
             if not _missing_vector_capability(e):
                 raise
             logger.warning("Vector KNN failed, falling back to FTS-only: %s", e)
-            self.last_retrieval_mode = "fts_only"
-            self.fts_fallback_count += 1
-            return fts_hits
+            return self._fts_only(fts_hits)
 
         if not vec_hits:
             logger.info("retrieval: fts_only (reason=vec_returned_empty)")
-            self.last_retrieval_mode = "fts_only"
-            self.fts_fallback_count += 1
-            return fts_hits
+            return self._fts_only(fts_hits)
 
         self.last_retrieval_mode = "hybrid"
         # A vector hit's score is its negated distance. Filtering all of them is not a
@@ -414,6 +402,12 @@ class HybridRetriever:
         ]
         merged.sort(key=lambda hit: hit.score, reverse=True)
         return _unique_content(merged)[:limit]
+
+    def _fts_only(self, fts_hits: list[EpisodicHit]) -> list[EpisodicHit]:
+        """Record an FTS-only retrieval for `/stats` and return its hits."""
+        self.last_retrieval_mode = "fts_only"
+        self.fts_fallback_count += 1
+        return fts_hits
 
     def knn_search(
         self,
