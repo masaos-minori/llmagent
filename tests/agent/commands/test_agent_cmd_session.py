@@ -179,7 +179,7 @@ def _make_cmd(
     cmd._title_gen = SessionTitleGen(ctx, cmd._out)  # type: ignore[attr-defined]
     from agent.commands.db_session_ops import DbSessionOps
 
-    cmd._db_session_ops = DbSessionOps(ctx, cmd._out)  # type: ignore[attr-defined]
+    cmd._db_session_ops = DbSessionOps(ctx)  # type: ignore[attr-defined]
     # The approval step reads stdin; the fixture answers it so the run is recorded.
     cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]
     cmd._job_runner._confirm_for_job = AsyncMock(return_value=confirmed)  # type: ignore[assignment]
@@ -1690,9 +1690,7 @@ class TestCmdSessionStats:
         cmd = _make_cmd()
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
-            mock_svc.stats.return_value = DbStats(
-                docs=0, chunks=0, sessions=5, messages=100
-            )
+            mock_svc.stats.return_value = DbStats(sessions=5, messages=100)
             MockSvc.return_value = mock_svc
             await cmd._cmd_session("stats")
             out = capsys.readouterr().out
@@ -1710,9 +1708,7 @@ class TestCmdSessionStats:
         cmd = _make_cmd()
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
-            mock_svc.stats.return_value = DbStats(
-                docs=0, chunks=0, sessions=5, messages=100
-            )
+            mock_svc.stats.return_value = DbStats(sessions=5, messages=100)
             MockSvc.return_value = mock_svc
             await cmd._cmd_session("stats extra_arg")
             out = capsys.readouterr().out
@@ -1731,9 +1727,7 @@ class TestCmdSessionStats:
         cmd = _make_cmd()
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
-            mock_svc.stats.return_value = DbStats(
-                docs=0, chunks=0, sessions=5, messages=100
-            )
+            mock_svc.stats.return_value = DbStats(sessions=5, messages=100)
             MockSvc.return_value = mock_svc
             await cmd._cmd_session("stats")
             await cmd._cmd_session("stats")

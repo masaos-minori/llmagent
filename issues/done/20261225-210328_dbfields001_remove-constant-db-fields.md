@@ -1,19 +1,21 @@
-# Remove constant result fields from the Session DB service and an unused handler argument
+# Remove constant statistics fields from the Session DB service and an unused handler argument
 
 ## Priority
 Low
 
 ## Summary
-`DbStats.docs`, `DbStats.chunks` and `DbHealth.wal_pages` are always zero and read by no production code; `DbSessionOps` stores an output port it never uses. Remove them.
+`DbStats.docs` and `DbStats.chunks` are always zero and read by no production code; `DbSessionOps` stores an output port it never uses. Remove them.
+
+**Correction (2026-12-25 verification)**: `DbHealth.wal_pages` is removed from scope. It is read by production code: `/session health` runs through `MaintenanceJobRunner._report_job`, which prints every field of the result with `dataclasses.asdict`, so the command shows `wal_pages: 0`. Removing the field would change command output, which the Constraints forbid. That part is rejected.
 
 ## Background
 `DbMaintenanceService` reports only `session.sqlite`. RAG counts come from `RagMaintenanceService.stats_rag`.
 
 ## Problem
-`DbMaintenanceService.stats` returns `docs=0, chunks=0` and `health` returns `wal_pages=0` as literals. `rg -n '\.docs\b|\.chunks\b|\.wal_pages' scripts/agent` finds no reader. `rg -n '_out\b' scripts/agent/commands/db_session_ops.py` finds only the assignment.
+`DbMaintenanceService.stats` returns `docs=0, chunks=0` as literals. `rg -n '\.docs\b|\.chunks\b' scripts/agent` finds no reader, and the `stats` route returns `None`, so `_report_job` prints no `DbStats` field. `rg -n '_out\b' scripts/agent/commands/db_session_ops.py` finds only the assignment.
 
 ## Reason for Change
-A zero that looks like a measurement is misleading; `wal_pages` in particular reads as an empty WAL even when the sidecar holds frames, which `tests/agent/services/test_db_maintenance_service.py` pins.
+A zero that looks like a measurement is misleading.
 
 ## Implementation Intent
 Delete the fields and the constructor argument, and update the tests that construct or assert them.
@@ -28,7 +30,7 @@ Delete the fields and the constructor argument, and update the tests that constr
 - `tests/agent/commands/test_command_blocking_offload.py`
 
 ## Required Changes
-- Remove `docs` and `chunks` from `DbStats` and `wal_pages` from `DbHealth`.
+- Remove `docs` and `chunks` from `DbStats`.
 - Remove the `out` argument of `DbSessionOps.__init__`.
 - Update the affected tests and the generated reference if it lists the fields.
 
@@ -36,7 +38,6 @@ Delete the fields and the constructor argument, and update the tests that constr
 `/session stats` and `/session health` output does not change.
 
 ## Acceptance Criteria
-- `rg -w wal_pages scripts tests` finds nothing.
 - `DbStats` has only `sessions` and `messages` counts.
 - The session command and DB maintenance tests pass.
 
@@ -47,7 +48,7 @@ Delete the fields and the constructor argument, and update the tests that constr
 Regenerate the generated API reference if needed.
 
 ## Out of Scope
-Measuring WAL pages, and the RAG statistics.
+Measuring or removing `DbHealth.wal_pages`, and the RAG statistics.
 
 ## Dependencies
 N/A: none

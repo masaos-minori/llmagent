@@ -1607,7 +1607,7 @@ entries:
   kind: class
   name: DbStats
   signature: class DbStats
-  summary: Database statistics including document, chunk, session, and message counts.
+  summary: 'Database statistics: session and message counts.'
 - file: scripts/agent/services/models.py
   kind: class
   name: DbHealth

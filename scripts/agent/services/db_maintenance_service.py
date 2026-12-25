@@ -58,7 +58,7 @@ class DbMaintenanceService:
         ) as db:
             sessions = count_table(db, "sessions")
             messages = count_table(db, "messages")
-        return DbStats(docs=0, chunks=0, sessions=sessions, messages=messages)
+        return DbStats(sessions=sessions, messages=messages)
 
     def health(self) -> DbHealth:
         """Return DB health metrics from session.sqlite."""

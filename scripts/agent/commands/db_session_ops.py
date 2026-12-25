@@ -15,7 +15,6 @@ from db.episodic_retention import EpisodicRetentionPolicy
 from agent.commands.command_defs_list import command_def
 from agent.commands.utils import parse_command_args, parse_int_arg
 from agent.context import AgentContext
-from agent.output_port import OutputPort
 from agent.services.db_maintenance_service import DbMaintenanceService
 from agent.services.models import (
     DbCheckpointResult,
@@ -31,10 +30,9 @@ from agent.services.models import (
 class DbSessionOps:
     """Handles session database operations: health, stats, checkpoint, vacuum, purge, recover, retention."""
 
-    def __init__(self, ctx: AgentContext, out: OutputPort) -> None:
-        """Initialize the database session operations handler with context and output port."""
+    def __init__(self, ctx: AgentContext) -> None:
+        """Initialize the database session operations handler with context."""
         self._ctx = ctx
-        self._out = out
         self._service: DbMaintenanceService | None = None
 
     def _service_for_call(self) -> DbMaintenanceService:

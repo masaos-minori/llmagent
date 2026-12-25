@@ -59,7 +59,7 @@ class _SessionMixin(MixinBase):
         """Initialize the session mixin's sub-components from the bound context and port."""
         super().__init__()
         self._title_gen = SessionTitleGen(self._ctx, self._out)
-        self._db_session_ops = DbSessionOps(self._ctx, self._out)
+        self._db_session_ops = DbSessionOps(self._ctx)
         self._job_runner = MaintenanceJobRunner(self._ctx, self._out)
 
     async def generate_session_title(self, first_input: str) -> None:

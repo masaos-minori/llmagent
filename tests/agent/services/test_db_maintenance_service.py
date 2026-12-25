@@ -275,17 +275,6 @@ def test_stats_reports_the_rows_the_file_holds(session: SessionFile) -> None:
     assert (stats.sessions, stats.messages) == (1, 5)
 
 
-def test_stats_reports_no_rag_counts_for_the_session_database(
-    session: SessionFile,
-) -> None:
-    """The service owns session.sqlite only, so the RAG counters it reports are zero."""
-    session.insert_sessions([1])
-
-    stats = session.service().stats()
-
-    assert (stats.docs, stats.chunks) == (0, 0)
-
-
 def test_health_reports_integrity_and_size_measured_on_the_file(
     session: SessionFile,
 ) -> None:

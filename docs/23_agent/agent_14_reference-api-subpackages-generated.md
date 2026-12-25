@@ -211,7 +211,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `SessionTarget` | `class SessionTarget` | Immutable identity of a session at one point in time. |
 |  | `ConversationActionResult` | `class ConversationActionResult` | Result of executing a conversation action. |
 |  | `ContextStateView` | `class ContextStateView` | Current context state view including character/token budgets and compression info. |
-|  | `DbStats` | `class DbStats` | Database statistics including document, chunk, session, and message counts. |
+|  | `DbStats` | `class DbStats` | Database statistics: session and message counts. |
 |  | `DbHealth` | `class DbHealth` | Database health check result including integrity, WAL pages, and size. |
 |  | `DbCheckpointResult` | `class DbCheckpointResult` | Result of a database checkpoint operation. |
 |  | `DbVacuumResult` | `class DbVacuumResult` | Result of a vacuum run; the page counts are measured by the postcondition. |

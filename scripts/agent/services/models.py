@@ -185,10 +185,8 @@ class ContextStateView:
 
 @dataclass(frozen=True)
 class DbStats:
-    """Database statistics including document, chunk, session, and message counts."""
+    """Database statistics: session and message counts."""
 
-    docs: int
-    chunks: int
     sessions: int
     messages: int
 
