@@ -553,3 +553,34 @@ async def test_create_branch_from_traversal_branch_is_refused(
             )
         )
     service._gh.get_repo.return_value.get_branch.assert_not_called()
+
+
+# ── search scope hardening ───────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "REPO:evil/x",
+        "Org:evil",
+        "USER:evil",
+        "a) OR (b",
+        "a) OR repo:org/repo (b",
+        "(a",
+        ")",
+        'x "unterminated ) OR (',
+        'a \\") OR (\\" b',
+        '")" \\) OR (',
+    ],
+)
+def test_search_query_that_could_escape_the_scope_is_refused(query: str) -> None:
+    with pytest.raises(GitHubAuthorizationError):
+        _make_service()._resolve_search_query(query)
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["REPO:Org/Repo bug", "Org:ORG bug", "(a OR b)", '"a)" OR b', 'say \\"hi\\"'],
+)
+def test_search_query_within_the_scope_is_kept(query: str) -> None:
+    assert _make_service()._resolve_search_query(query) == f"({query}) repo:org/repo"

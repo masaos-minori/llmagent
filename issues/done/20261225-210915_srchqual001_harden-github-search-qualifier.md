@@ -49,6 +49,9 @@ N/A: none
 ## Unresolved Questions
 Needs confirmation: GitHub's handling of qualifier case and of parentheses for the search endpoints in use. The hardening is safe either way.
 
+## Verification (20261225)
+- Confirmed in current code. An unterminated quote and backslash-escaped quotes are also covered: the balance check must pass both with and without honouring backslash escapes.
+
 ## AI Implementation Instruction
 Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Fail closed.
 

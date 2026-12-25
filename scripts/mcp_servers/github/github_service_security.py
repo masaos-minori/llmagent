@@ -56,9 +56,10 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 # Search-qualifier grammar. Only these three qualifiers can widen or name a
-# repository boundary; other terms are preserved as they are (REQ-004).
-_REPO_QUALIFIER_RE = re.compile(r"repo:(\S+)")
-_OWNER_QUALIFIER_RE = re.compile(r"(?:org|user):(\S+)")
+# repository boundary; other terms are preserved as they are (REQ-004). Matched in any
+# letter case, so an upper-case spelling is inspected too.
+_REPO_QUALIFIER_RE = re.compile(r"repo:(\S+)", re.IGNORECASE)
+_OWNER_QUALIFIER_RE = re.compile(r"(?:org|user):(\S+)", re.IGNORECASE)
 
 # Call identity for write-audit records: (session_id, request_id, call_id), bound
 # by the dispatcher so a call's intent and completion records name the same ids.
@@ -82,6 +83,26 @@ def bind_call_identity(
         yield
     finally:
         _CALL_IDENTITY.reset(token)
+
+
+def _is_balanced(text: str, *, backslash_escapes: bool) -> bool:
+    """Report whether parentheses outside double quotes pair up and every quote closes."""
+    depth = 0
+    quoted = escaped = False
+    for char in text:
+        if escaped:
+            escaped = False
+        elif char == "\\" and backslash_escapes:
+            escaped = True
+        elif char == '"':
+            quoted = not quoted
+        elif not quoted and char == "(":
+            depth += 1
+        elif not quoted and char == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0 and not quoted
 
 
 class GitHubSecurityGuards:
@@ -304,7 +325,8 @@ class GitHubSecurityGuards:
         With allow_global_search=false (the default) the query is scoped with one `repo:`
         qualifier per allowlisted entry, and a caller `repo:` qualifier naming a repository
         outside allowed_repos, or an `org:`/`user:` value that is not the owner of an
-        allowlisted repository, is refused (REQ-004). With allow_global_search=true the
+        allowlisted repository, is refused (REQ-004). Unbalanced parentheses or quotes are
+        refused, because they could regroup the appended scope. With allow_global_search=true the
         caller query is returned unchanged (AC-3). The method never calls the client, so a
         refused query reaches the API in neither case.
         """
@@ -316,6 +338,12 @@ class GitHubSecurityGuards:
         if self._cfg.allow_global_search:
             return text
         allowed = self._cfg.allowed_repos
+        # Both readings of a backslash must balance: how the search API treats an
+        # escaped quote is not confirmed, so either reading may be the real one.
+        if not all(_is_balanced(text, backslash_escapes=e) for e in (True, False)):
+            raise GitHubAuthorizationError(
+                "Search query has unbalanced parentheses or quotes"
+            )
         for raw in _REPO_QUALIFIER_RE.findall(text):
             owner, _, name = raw.partition("/")
             if normalize_repo_key(owner, name) not in allowed:
