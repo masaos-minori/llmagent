@@ -255,39 +255,47 @@ class DbMaintenanceConfig:
         cfg_dict = dict(cfg)
         raw_mode = cfg_dict.get("sqlite_wal_checkpoint_mode")
         if raw_mode is None or not isinstance(raw_mode, str):
-            raw_mode = "TRUNCATE"
+            raw_mode = cls.wal_checkpoint_mode
         return cls(
             wal_checkpoint_mode=raw_mode.upper(),
-            archive_dir=get_str(cfg_dict, "sqlite_archive_dir", ""),
+            archive_dir=get_str(cfg_dict, "sqlite_archive_dir", cls.archive_dir),
             retention_max_sessions=_non_negative_int(
-                cfg_dict, "sqlite_retention_max_sessions", 100
+                cfg_dict, "sqlite_retention_max_sessions", cls.retention_max_sessions
             ),
             retention_max_age_days=_non_negative_int(
-                cfg_dict, "sqlite_retention_max_age_days", 90
+                cfg_dict, "sqlite_retention_max_age_days", cls.retention_max_age_days
             ),
             archive_max_files=_non_negative_int(
-                cfg_dict, "sqlite_archive_max_files", 14
+                cfg_dict, "sqlite_archive_max_files", cls.archive_max_files
             ),
             archive_max_age_days=_non_negative_int(
-                cfg_dict, "sqlite_archive_max_age_days", 30
+                cfg_dict, "sqlite_archive_max_age_days", cls.archive_max_age_days
             ),
             corrupt_archive_max_files=_non_negative_int(
-                cfg_dict, "sqlite_corrupt_archive_max_files", 10
+                cfg_dict,
+                "sqlite_corrupt_archive_max_files",
+                cls.corrupt_archive_max_files,
             ),
             corrupt_archive_max_age_days=_non_negative_int(
-                cfg_dict, "sqlite_corrupt_archive_max_age_days", 30
+                cfg_dict,
+                "sqlite_corrupt_archive_max_age_days",
+                cls.corrupt_archive_max_age_days,
             ),
             drill_artifact_max_files=_non_negative_int(
-                cfg_dict, "sqlite_drill_artifact_max_files", 14
+                cfg_dict,
+                "sqlite_drill_artifact_max_files",
+                cls.drill_artifact_max_files,
             ),
             drill_artifact_max_age_days=_non_negative_int(
-                cfg_dict, "sqlite_drill_artifact_max_age_days", 30
+                cfg_dict,
+                "sqlite_drill_artifact_max_age_days",
+                cls.drill_artifact_max_age_days,
             ),
             quarantine_max_files=_non_negative_int(
-                cfg_dict, "sqlite_quarantine_max_files", 10
+                cfg_dict, "sqlite_quarantine_max_files", cls.quarantine_max_files
             ),
             quarantine_max_age_days=_non_negative_int(
-                cfg_dict, "sqlite_quarantine_max_age_days", 90
+                cfg_dict, "sqlite_quarantine_max_age_days", cls.quarantine_max_age_days
             ),
         )
 
@@ -307,8 +315,8 @@ class RetentionConfig:
     in the purge helpers.
     """
 
-    max_sessions: int = 100
-    max_age_days: int = 90
+    max_sessions: int = DbMaintenanceConfig.retention_max_sessions
+    max_age_days: int = DbMaintenanceConfig.retention_max_age_days
 
     @classmethod
     def from_typed(cls, m: DbMaintenanceConfig) -> RetentionConfig:
@@ -331,8 +339,8 @@ class CorruptArchiveRetentionConfig:
     in the purge helpers.
     """
 
-    max_files: int = 10
-    max_age_days: int = 30
+    max_files: int = DbMaintenanceConfig.corrupt_archive_max_files
+    max_age_days: int = DbMaintenanceConfig.corrupt_archive_max_age_days
 
     @classmethod
     def from_typed(cls, m: DbMaintenanceConfig) -> CorruptArchiveRetentionConfig:

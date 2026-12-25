@@ -2305,3 +2305,15 @@ class TestCapacityCollector:
             levels = self._collector(db_cfg, CapacityThresholds()).collect()
         # `mcp_dedup` and `mdq` carry their own `db_path` key in their own process.
         assert set(levels) == {"session", "workflow", "rag"}
+
+
+def test_retention_defaults_are_the_documented_values() -> None:
+    typed = DbMaintenanceConfig.from_mapping({})
+
+    assert typed == DbMaintenanceConfig()
+    assert typed == DbMaintenanceConfig(
+        "TRUNCATE", "", 100, 90, 14, 30, 10, 30, 14, 30, 10, 90
+    )
+    assert RetentionConfig() == RetentionConfig(100, 90)
+    assert CorruptArchiveRetentionConfig() == CorruptArchiveRetentionConfig(10, 30)
+    assert ArtifactRetentionConfig() == ArtifactRetentionConfig(14, 30, 14, 30, 10, 90)

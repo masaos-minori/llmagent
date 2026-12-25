@@ -45,12 +45,12 @@ class ArtifactRetentionConfig:
     in the sweep helpers.
     """
 
-    archive_max_files: int = 14
-    archive_max_age_days: int = 30
-    drill_artifact_max_files: int = 14
-    drill_artifact_max_age_days: int = 30
-    quarantine_max_files: int = 10
-    quarantine_max_age_days: int = 90
+    archive_max_files: int = DbMaintenanceConfig.archive_max_files
+    archive_max_age_days: int = DbMaintenanceConfig.archive_max_age_days
+    drill_artifact_max_files: int = DbMaintenanceConfig.drill_artifact_max_files
+    drill_artifact_max_age_days: int = DbMaintenanceConfig.drill_artifact_max_age_days
+    quarantine_max_files: int = DbMaintenanceConfig.quarantine_max_files
+    quarantine_max_age_days: int = DbMaintenanceConfig.quarantine_max_age_days
 
     @classmethod
     def from_typed(cls, m: DbMaintenanceConfig) -> ArtifactRetentionConfig:

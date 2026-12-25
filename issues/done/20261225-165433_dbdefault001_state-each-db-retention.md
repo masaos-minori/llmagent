@@ -58,3 +58,6 @@ Re-read each literal against its field before replacing it.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-165433
 - **Related target files**: scripts/db/maintenance.py, scripts/db/artifact_retention.py
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: the literals equal their fields (re-read pairwise). `helper.checkpoint(mode="TRUNCATE")` is a separate method default, not a `DbMaintenanceConfig` default, and `db.helper` cannot import `db.maintenance`; it stays.
