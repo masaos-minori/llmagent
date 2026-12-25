@@ -86,8 +86,23 @@ BASE_NUTKA_ARGS=(
     --noinclude-numba-mode=nofollow
     --nofollow-import-to=tkinter
     --nofollow-import-to=doctest
-    --nofollow-import-to=*.tests
-    --nofollow-import-to=*.test
+    # テストコードの追跡抑止。`*.tests` のような包括パターンは、実行に必須の
+    # jinja2.tests (jinja2.defaults が import する) まで除外して起動不能にするため、
+    # パッケージ名を明示する。ここに無いパッケージの tests は追跡されるだけで (サイズ増)、
+    # 起動不能にはならない。
+    --nofollow-import-to=colorama.tests
+    --nofollow-import-to=gitdb.test
+    --nofollow-import-to=jsonschema.tests
+    --nofollow-import-to=jsonschema_specifications.tests
+    --nofollow-import-to=networkx.tests
+    --nofollow-import-to=referencing.tests
+    --nofollow-import-to=regex.tests
+    --nofollow-import-to=smmap.test
+    --nofollow-import-to=stevedore.tests
+    --nofollow-import-to=tld.tests
+    --nofollow-import-to=tornado.test
+    --nofollow-import-to=traitlets.tests
+    --nofollow-import-to=werkzeug.test
     --remove-output
 )
 if [[ "${NUTKA_UNSTRIPPED:-0}" == "1" ]]; then
@@ -673,6 +688,18 @@ if (( failed != 0 )); then
     exit 1
 fi
 wall_seconds=$(( SECONDS - wall_start ))
+
+# スモークテスト: 入れ替え前に各バイナリを --help で起動し、import 失敗 (除外パターンによる
+# モジュール欠落など、ビルドは成功するが起動できない不具合) を検出する。config や認証 env
+# の不足による失敗は対象外 (ImportError / ModuleNotFoundError だけを失敗とする)。
+for smoke_name in "${BUILT_NAMES[@]}"; do
+    smoke_out="$(LLMAGENT_CONFIG_DIR="${REPO_ROOT}/config" timeout 120 "${STAGE_DIR}/${smoke_name}" --help 2>&1 < /dev/null || true)"
+    if grep -qE '^(ImportError|ModuleNotFoundError)' <<< "${smoke_out}"; then
+        echo "[FATAL] smoke test failed: ${smoke_name} cannot import a module; ${BIN_DIR} was not touched." >&2
+        tail -n 8 <<< "${smoke_out}" >&2
+        exit 1
+    fi
+done
 
 # 要求した全バイナリのビルドが成功した後にだけ BIN_DIR へ入れ替える (ビルド途中の失敗では BIN_DIR は不変)。
 # 入れ替えは 1 ファイルずつで、失敗時は前の一式へ戻す。戻しも失敗した場合は混在し得るため、.prev から --rollback で戻す。
