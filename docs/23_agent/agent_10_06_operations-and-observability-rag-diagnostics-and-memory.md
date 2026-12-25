@@ -26,7 +26,7 @@ related:
 
 ### Interpreting Stage Results
 
-When `use_refiner=True`, the refiner appears as an additional `Refiner` entry in `last_stage_results`.
+When `use_refiner=True`, the refiner appears as an additional `Refiner` entry in `AugmentRunResult.stage_results`.
 
 | Stage | `success` | `degraded` | `disabled` | `failure` |
 |---|---|---|---|---|

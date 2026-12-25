@@ -16,7 +16,6 @@ from rag.enums import StageStatus
 from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM
 from rag.models_data import RagConfigImpl, TwoStageFetchResult
-from rag.models_result import SearchDiagnostics
 from rag.repository import RagScorer, _dedup_hits
 from rag.stage import PipelineContext, PipelineRunResult, PipelineStage, StageResult
 from rag.stages.rerank import RerankStage
@@ -157,9 +156,6 @@ class RagPipelineStageLifecycle:
         self._http = http_client
         self._embed_url = embed_url
         self.last_timings: dict[str, float] = {}
-        self.last_stage_results: tuple[StageResult, ...] = ()
-        self.last_fetch_result: TwoStageFetchResult | None = None
-        self.last_search_diagnostics: SearchDiagnostics | None = None
 
     def _get_stage_status(
         self, stage: PipelineStage, ctx: PipelineContext
@@ -252,10 +248,6 @@ class RagPipelineStageLifecycle:
             min_score_applied=ctx.min_score_applied,
             max_chunks_per_doc=self._cfg.max_chunks_per_doc,
         )
-        self.last_fetch_result = fetch_result
-        self.last_stage_results = tuple(ctx.stage_results)
-        # Save this run's search diagnostics
-        self.last_search_diagnostics = ctx.search_diagnostics
         degraded = [r for r in ctx.stage_results if r["status"] == StageStatus.DEGRADED]
         if degraded:
             logger.info(

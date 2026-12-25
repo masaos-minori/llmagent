@@ -109,8 +109,8 @@ class TestStageExecutionOrder:
             ]
 
     @pytest.mark.asyncio
-    async def test_last_stage_results_populated(self, lifecycle, mock_cfg):
-        """last_stage_results contains stage results after run() and is a frozen tuple."""
+    async def test_stage_results_populated(self, lifecycle, mock_cfg):
+        """The run result contains stage results after run()."""
 
         async def fake_run_stage(stage, ctx, db):
             lifecycle._record(stage, ctx, "success", None, 0.0)
@@ -119,7 +119,6 @@ class TestStageExecutionOrder:
         with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
             result = await lifecycle.run(query="test query", db=MagicMock())
             assert len(result.stage_results) > 0
-            assert isinstance(lifecycle.last_stage_results, tuple)
 
     @pytest.mark.asyncio
     async def test_stage_results_have_required_fields(self, lifecycle, mock_cfg):
@@ -191,29 +190,28 @@ class TestStageExecutionOrder:
 
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.side_effect = _write_counters
-            await lifecycle.run(query="first query", db=MagicMock())
-            assert lifecycle.last_search_diagnostics.embed_failed == 1
-            assert lifecycle.last_search_diagnostics.fts_errors == 2
-            await lifecycle.run(query="second query", db=MagicMock())
-            assert lifecycle.last_search_diagnostics.embed_failed == 3
-            assert lifecycle.last_search_diagnostics.fts_errors == 4
+            first = await lifecycle.run(query="first query", db=MagicMock())
+            assert first.diagnostics.embed_failed == 1
+            assert first.diagnostics.fts_errors == 2
+            second = await lifecycle.run(query="second query", db=MagicMock())
+            assert second.diagnostics.embed_failed == 3
+            assert second.diagnostics.fts_errors == 4
 
     @pytest.mark.asyncio
-    async def test_last_fetch_result_set(self, lifecycle, mock_cfg):
-        """last_fetch_result is set after run()."""
+    async def test_fetch_result_set(self, lifecycle, mock_cfg):
+        """The run result carries a fetch result."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            await lifecycle.run(query="test query", db=MagicMock())
-            assert isinstance(lifecycle.last_fetch_result, TwoStageFetchResult)
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            assert isinstance(result.fetch_result, TwoStageFetchResult)
 
     @pytest.mark.asyncio
     async def test_run_result_carries_the_fetch_result(self, lifecycle, mock_cfg):
-        """The returned run result holds the same fetch result the lifecycle recorded."""
+        """The returned run result's fetch result holds the reranked hits."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
             result = await lifecycle.run(query="test query", db=MagicMock())
 
-        assert result.fetch_result is lifecycle.last_fetch_result
         assert result.fetch_result.hits == result.reranked
 
     @pytest.mark.asyncio
@@ -240,20 +238,20 @@ class TestStageExecutionOrder:
         assert "later" not in result.timings
 
     @pytest.mark.asyncio
-    async def test_last_search_diagnostics_set(self, lifecycle, mock_cfg):
-        """last_search_diagnostics is set after run()."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
-            await lifecycle.run(query="test query", db=MagicMock())
-            assert isinstance(lifecycle.last_search_diagnostics, SearchDiagnostics)
-
-    @pytest.mark.asyncio
-    async def test_reranked_hits_in_fetch_result(self, lifecycle, mock_cfg):
-        """Reranked hits are stored in last_fetch_result."""
+    async def test_search_diagnostics_set(self, lifecycle, mock_cfg):
+        """The run result carries search diagnostics."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
             result = await lifecycle.run(query="test query", db=MagicMock())
-            assert lifecycle.last_fetch_result.hits is result.reranked
+            assert isinstance(result.diagnostics, SearchDiagnostics)
+
+    @pytest.mark.asyncio
+    async def test_reranked_hits_in_fetch_result(self, lifecycle, mock_cfg):
+        """Reranked hits are stored in the fetch result."""
+        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
+            mock_run_stage.return_value = None
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            assert result.fetch_result.hits is result.reranked
 
     @pytest.mark.asyncio
     async def test_min_score_applied_follows_the_context(
@@ -267,9 +265,9 @@ class TestStageExecutionOrder:
                 ctx.min_score_applied = 2.0
 
         with patch.object(lifecycle, "_run_stage", side_effect=rerank_applies_filter):
-            await lifecycle.run(query="test query", db=MagicMock())
+            result = await lifecycle.run(query="test query", db=MagicMock())
 
-        assert lifecycle.last_fetch_result.min_score_applied == 2.0
+        assert result.fetch_result.min_score_applied == 2.0
 
     @pytest.mark.asyncio
     async def test_min_score_applied_defaults_to_zero_when_no_stage_sets_it(
@@ -279,9 +277,9 @@ class TestStageExecutionOrder:
         lifecycle = _lifecycle_with_min_score(mock_cfg, mock_llm, mock_http_client, 2.0)
 
         with patch.object(lifecycle, "_run_stage", return_value=None):
-            await lifecycle.run(query="test query", db=MagicMock())
+            result = await lifecycle.run(query="test query", db=MagicMock())
 
-        assert lifecycle.last_fetch_result.min_score_applied == 0.0
+        assert result.fetch_result.min_score_applied == 0.0
 
     @pytest.mark.asyncio
     async def test_min_score_applied_zero_when_rerank_skipped_after_upstream_failure(
@@ -299,18 +297,15 @@ class TestStageExecutionOrder:
 
         statuses = {r["stage_name"]: r["status"] for r in result.stage_results}
         assert statuses["RerankStage"] == "skipped"
-        assert lifecycle.last_fetch_result.min_score_applied == 0.0
+        assert result.fetch_result.min_score_applied == 0.0
 
     @pytest.mark.asyncio
     async def test_max_chunks_per_doc_in_fetch_result(self, lifecycle, mock_cfg):
         """max_chunks_per_doc reflects config value."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
             mock_run_stage.return_value = None
-            await lifecycle.run(query="test query", db=MagicMock())
-            assert (
-                lifecycle.last_fetch_result.max_chunks_per_doc
-                == mock_cfg.max_chunks_per_doc
-            )
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            assert result.fetch_result.max_chunks_per_doc == mock_cfg.max_chunks_per_doc
 
     @pytest.mark.asyncio
     async def test_augment_stage_carries_own_status(self, lifecycle, mock_cfg):

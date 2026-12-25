@@ -1,5 +1,5 @@
 """tests/test_stage_observability.py
-Tests for RagPipeline stage-level observability (last_stage_results).
+Tests for RagPipeline stage-level observability.
 """
 
 from __future__ import annotations

@@ -66,3 +66,7 @@ Re-run the caller searches before deleting.
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170229
 - **Related target files**: `scripts/rag/db_connection.py`, `scripts/rag/stage_lifecycle.py`, `tests/rag/test_db_connection.py`, `tests/rag/test_stage_lifecycle.py`, `tests/rag/test_stage_observability.py`, `docs/23_agent/agent_10_06_operations-and-observability-rag-diagnostics-and-memory.md`
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: `rag/pipeline.py` is the only production constructor of both classes and passes no `db_config`; no production code reads the three attributes.
+- Fail-closed behavior stays: an empty path or missing connection values still raise `ValueError`, and no configuration fallback remains.
