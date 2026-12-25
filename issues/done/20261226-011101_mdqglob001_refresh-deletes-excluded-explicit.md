@@ -12,6 +12,10 @@ A file that matches `exclude_globs` can be indexed by naming it, and a refresh o
 ## Problem
 `Explicit in code`, reproduced on 2026-12-26 with `exclude_globs=["drafts/**"]`: `index_paths` of `drafts/d.md` reports `Indexing complete` and `stats` counts 1 document; `refresh_index` of the root reports `Deleted from index: 1` and the file still exists. A refresh that names the file itself keeps it, because the scan is rooted at its parent.
 
+Verified on 2026-12-26 against current source: the claim holds. Scan matching is also relative to the scanned directory, although the documentation says root-relative, so a refresh of `drafts` itself indexes files that `drafts/**` excludes. The fix has to cover this to meet the acceptance criterion.
+
+Decision (recorded): exclusion patterns also bind explicit file paths; the path is skipped and reported.
+
 ## Reason for Change
 Index content depends on which directory a later refresh names.
 

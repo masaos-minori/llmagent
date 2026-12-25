@@ -67,6 +67,8 @@ The outcome text is rendered from these counters, not from the absence of an exc
 
 `include_globs` / `exclude_globs` match against normalized root-relative POSIX paths with case-sensitive behavior, at any path depth: a pattern also matches a nested path segment, not only a path that starts at the root. Discovered files are deduplicated by their canonical (resolved) path, so two names for one file contribute one file. Symlinked directories are not traversed: a directory reached only through a symlink contributes no files. A symlinked file is discovered and is judged at read time by `allowed_dirs` path authorization like any other file, so a symlink cannot move a read outside the authorized roots.
 
+`exclude_globs` also binds a file that `index_paths` or `refresh_index` names explicitly: it is not indexed, and the reply names it (`Excluded by exclude_globs, not indexed: <paths>`). Exclusion is judged on the canonical path relative to the allowed root, so it does not depend on the directory a request names, and a symlink cannot bring an excluded target in. A refresh still deletes the rows of an excluded file under the directories it scans. `include_globs` applies to scans only. Proven by `tests/mcp_servers/mdq/test_mdq_excluded_explicit.py`.
+
 ### Path identity
 
 A file has one identity in the index: its canonical (resolved) path. `index_paths`, `refresh_index`, `outline`, and an explicit `grep_docs` path are resolved at the request boundary, so a relative path, a path containing `..`, and a path through a symlink name the same rows. Authorization is decided on the resolved path. Proven by `tests/mcp_servers/mdq/test_mdq_path_identity.py`.

@@ -29,6 +29,7 @@ from mcp_servers.mdq.index_counters import (
     RefreshSummary,
     _all_files_failed,
     _all_files_failed_error,
+    _excluded_lines,
     _PathTally,
     _tally_file_outcome,
     _tally_path_level,
@@ -321,15 +322,16 @@ async def index_paths(
     if _all_files_failed(tally):
         raise _all_files_failed_error(tally)
     duration_ms = (time.perf_counter() - t0) * 1000
+    header = outcome_text(
+        committed_files=tally.committed_files,
+        discovered_files=tally.discovered_files,
+        skipped_files=tally.skipped_files,
+        failed_files=tally.failed_files,
+        skipped_paths=tally.skipped,
+        failed_paths=tally.failed,
+    )
     return (
-        outcome_text(
-            committed_files=tally.committed_files,
-            discovered_files=tally.discovered_files,
-            skipped_files=tally.skipped_files,
-            failed_files=tally.failed_files,
-            skipped_paths=tally.skipped,
-            failed_paths=tally.failed,
-        ),
+        "\n".join([header, *_excluded_lines(tally.excluded_paths)]),
         IndexPathsMetadata(
             input_path_count=len(req.paths),
             indexed_count=tally.indexed,
@@ -585,6 +587,7 @@ async def refresh_paths(
             "failed_file_count": tally.failed_files,
             "unchanged_file_count": tally.unchanged_files,
             "elapsed_seconds": round(elapsed, 3),
+            "excluded_paths": tally.excluded_paths,
         }
     finally:
         conn.close()

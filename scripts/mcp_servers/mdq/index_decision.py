@@ -41,11 +41,12 @@ from typing import TYPE_CHECKING
 from mcp_servers.audit import path_identifier
 from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.index_counters import (
+    _excluded_lines,
     _PathTallyShape,
     _PlannedTally,
     _tally_planned_decision,
 )
-from mcp_servers.mdq.index_scan import iter_indexable_files
+from mcp_servers.mdq.index_scan import is_excluded, iter_indexable_files
 from mcp_servers.mdq.index_state import (
     index_state_key_for_path,
     is_stale_index_key,
@@ -139,7 +140,13 @@ def _validated_indexable_path(
         logger.warning(_NON_MARKDOWN_PATH_WARNING, path_str)
         tally.skipped += 1
         return None
-    return p.resolve()
+    resolved = p.resolve()
+    if resolved.is_file() and is_excluded(service, resolved):
+        logger.warning("Skipping path excluded by exclude_globs: %s", path_str)
+        tally.skipped += 1
+        tally.excluded_paths.append(_outcome_path(service, resolved))
+        return None
+    return resolved
 
 
 def _is_unchanged(
@@ -353,6 +360,7 @@ def planned_lines(
     return [
         header,
         "  Planned counts, not executed:",
+        *_excluded_lines(tally.excluded_paths),
         f"  Planned paths: {tally.path_count}",
         f"  Planned add: {tally.add_files}",
         f"  Planned update: {tally.update_files}",

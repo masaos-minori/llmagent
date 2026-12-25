@@ -19,6 +19,7 @@ from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.db_grep import fetch_grep_rows, grep_docs_bounded
 from mcp_servers.mdq.db_schema import create_production_tables
+from mcp_servers.mdq.index_counters import _excluded_lines
 from mcp_servers.mdq.index_decision import (
     preview_index_paths as _preview_index_paths,
 )
@@ -488,6 +489,7 @@ class MdqService:
             f"  Files skipped: {summary['skipped_file_count']}",
             f"  Files unchanged: {summary['unchanged_file_count']}",
             f"  Files failed: {summary['failed_file_count']}",
+            *_excluded_lines(summary["excluded_paths"]),
         ]
 
     async def stats(self, req: StatsRequest) -> tuple[str, StatsMetadata]:

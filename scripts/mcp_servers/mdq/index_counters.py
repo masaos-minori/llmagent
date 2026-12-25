@@ -9,7 +9,7 @@ index/refresh flow; this module owns only counting, so it reads no database and 
 nothing.
 
 Dependency direction: index_counters → none at runtime
-Import from here:  from mcp_servers.mdq.index_counters import RefreshSummary, _PathTally, _PlannedTally, _PathTallyShape, _tally_file_outcome, _tally_path_level, _tally_path_level_from_status, _tally_planned_decision, _all_files_failed, _all_files_failed_error
+Import from here:  from mcp_servers.mdq.index_counters import RefreshSummary, _PathTally, _PlannedTally, _PathTallyShape, _excluded_lines, _tally_file_outcome, _tally_path_level, _tally_path_level_from_status, _tally_planned_decision, _all_files_failed, _all_files_failed_error
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ class RefreshSummary(TypedDict):
     failed_file_count: int
     unchanged_file_count: int
     elapsed_seconds: float
+    excluded_paths: list[str]
 
 
 @dataclasses.dataclass
@@ -61,6 +62,7 @@ class _PathTally:
     skipped_files: int = 0
     failed_files: int = 0
     unchanged_files: int = 0
+    excluded_paths: list[str] = dataclasses.field(default_factory=list)
 
 
 class _PathTallyShape(Protocol):
@@ -72,6 +74,7 @@ class _PathTallyShape(Protocol):
 
     skipped: int
     failed: int
+    excluded_paths: list[str]
 
 
 @dataclasses.dataclass
@@ -94,6 +97,21 @@ class _PlannedTally:
     skip_files: int = 0
     warning_files: int = 0
     failed_files: int = 0
+    excluded_paths: list[str] = dataclasses.field(default_factory=list)
+
+
+# Bounds the reply so a long path list does not flood it.
+_EXCLUDED_SAMPLE_LIMIT = 10
+
+
+def _excluded_lines(excluded_paths: Sequence[str]) -> list[str]:
+    """The reply line naming the requested files that exclude_globs refused, if any."""
+    if not excluded_paths:
+        return []
+    shown = ", ".join(excluded_paths[:_EXCLUDED_SAMPLE_LIMIT])
+    hidden = len(excluded_paths) - _EXCLUDED_SAMPLE_LIMIT
+    more = f" (+{hidden} more)" if hidden > 0 else ""
+    return [f"  Excluded by exclude_globs, not indexed: {shown}{more}"]
 
 
 def _tally_planned_decision(

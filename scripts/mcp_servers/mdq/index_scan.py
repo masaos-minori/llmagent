@@ -14,7 +14,7 @@ it is judged later by authorize_path() in the indexer, and deduplication here ke
 by its canonical (resolved) path.
 
 Dependency direction: index_scan → none at runtime (MdqService is TYPE_CHECKING-only)
-Import from here:  from mcp_servers.mdq.index_scan import iter_indexable_files
+Import from here:  from mcp_servers.mdq.index_scan import is_excluded, iter_indexable_files
 """
 
 from __future__ import annotations
@@ -55,8 +55,27 @@ def _matches_any_glob(rel_posix: str, patterns: list[str]) -> bool:
     return False
 
 
+def is_excluded(service: MdqService, path: Path) -> bool:
+    """True when exclude_globs matches the canonical path below an allowed root.
+
+    Judged from the allowed root and not from the scanned directory, so the answer does
+    not depend on which path a request names.
+    """
+    resolved = path.resolve()
+    for root in service.allowed_dirs:
+        resolved_root = Path(root).resolve()
+        if resolved.is_relative_to(resolved_root) and _matches_any_glob(
+            resolved.relative_to(resolved_root).as_posix(), service.exclude_globs
+        ):
+            return True
+    return False
+
+
 def iter_indexable_files(service: MdqService, directory: Path) -> list[Path]:
     """Return indexable files under directory per service.include_globs/exclude_globs.
+
+    An exclude pattern applies to the name relative to `directory` and to the canonical
+    path relative to the allowed roots (`is_excluded`).
 
     Replaces hardcoded rglob("*.md") call sites so indexing honors the
     configured include_globs / exclude_globs (config/mdq_mcp_server.toml).
@@ -74,6 +93,8 @@ def iter_indexable_files(service: MdqService, directory: Path) -> list[Path]:
             rel_posix = f.relative_to(directory).as_posix()
             if _matches_any_glob(rel_posix, exclude_globs):
                 continue
-            canonical = f.resolve().as_posix()
-            matched[canonical] = Path(canonical)
+            resolved = f.resolve()
+            if is_excluded(service, resolved):
+                continue
+            matched[resolved.as_posix()] = resolved
     return sorted(matched.values())
