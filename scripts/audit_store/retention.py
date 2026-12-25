@@ -214,6 +214,61 @@ def emit_purge_event(
     return append(event)
 
 
+def _purge_stream(
+    conn: sqlite3.Connection,
+    stream: str,
+    *,
+    cutoff: float,
+    covered: bool,
+    allowance: int,
+) -> tuple[int, int]:
+    """Delete one stream's eligible prefix in one transaction; return (deleted, blocked).
+
+    `allowance` is what the run's batch bound still permits. The first protected row stops
+    the walk and counts as blocked. A failed transaction is rolled back, counted, and raised.
+    """
+    anchor = conn.execute(_SELECT_ANCHOR, (stream,)).fetchone()
+    after_seq = int(anchor[0]) if anchor is not None else 0
+    hashes, operations = _completion_keys(conn, stream, after_seq)
+    rows = [
+        dict(zip(_ROW_FIELDS, row))
+        for row in conn.execute(_SELECT_ROWS, (stream, after_seq, cutoff))
+    ]
+    deleted = 0
+    blocked = 0
+    last_anchor: tuple[int, str] | None = None
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        for row in rows:
+            key_hash = str(row["idempotency_key_hash"])
+            has_completion = key_hash in hashes or (
+                not key_hash and str(row["operation_id"]) in operations
+            )
+            reason = protected_row(
+                row,
+                covered_by_hold=covered,
+                has_completion=has_completion,
+            )
+            if reason is not None:
+                blocked += 1
+                break
+            if deleted >= allowance:
+                break
+            conn.execute(_DELETE_ROW, (stream, int(row["event_seq"])))
+            last_anchor = (int(row["event_seq"]), str(row["record_hash"]))
+            deleted += 1
+        if last_anchor is not None:
+            conn.execute(_UPSERT_ANCHOR, (stream, last_anchor[0], last_anchor[1]))
+        if deleted or blocked:
+            conn.execute(_UPSERT_COUNTERS, (deleted, blocked))
+        conn.execute("COMMIT")
+    except sqlite3.Error as exc:
+        conn.execute("ROLLBACK")
+        conn.execute(_UPSERT_FAILED)
+        raise RetentionError(f"batch for stream {stream!r} failed: {exc}") from exc
+    return deleted, blocked
+
+
 def run_purge(
     conn: sqlite3.Connection,
     *,
@@ -239,47 +294,14 @@ def run_purge(
     for stream in streams:
         if total_deleted >= batch_rows:
             break
-        anchor = conn.execute(_SELECT_ANCHOR, (stream,)).fetchone()
-        after_seq = int(anchor[0]) if anchor is not None else 0
-        hashes, operations = _completion_keys(conn, stream, after_seq)
-        covered = scope_covers(scopes, stream)
-        rows = [
-            dict(zip(_ROW_FIELDS, row))
-            for row in conn.execute(_SELECT_ROWS, (stream, after_seq, cutoff))
-        ]
-        deleted = 0
-        blocked = 0
-        last_anchor: tuple[int, str] | None = None
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            for row in rows:
-                key_hash = str(row["idempotency_key_hash"])
-                has_completion = key_hash in hashes or (
-                    not key_hash and str(row["operation_id"]) in operations
-                )
-                reason = protected_row(
-                    row,
-                    covered_by_hold=covered,
-                    has_completion=has_completion,
-                )
-                if reason is not None:
-                    blocked += 1
-                    break
-                if total_deleted >= batch_rows:
-                    break
-                conn.execute(_DELETE_ROW, (stream, int(row["event_seq"])))
-                last_anchor = (int(row["event_seq"]), str(row["record_hash"]))
-                deleted += 1
-                total_deleted += 1
-            if last_anchor is not None:
-                conn.execute(_UPSERT_ANCHOR, (stream, last_anchor[0], last_anchor[1]))
-            if deleted or blocked:
-                conn.execute(_UPSERT_COUNTERS, (deleted, blocked))
-            conn.execute("COMMIT")
-        except sqlite3.Error as exc:
-            conn.execute("ROLLBACK")
-            conn.execute(_UPSERT_FAILED)
-            raise RetentionError(f"batch for stream {stream!r} failed: {exc}") from exc
+        deleted, blocked = _purge_stream(
+            conn,
+            stream,
+            cutoff=cutoff,
+            covered=scope_covers(scopes, stream),
+            allowance=batch_rows - total_deleted,
+        )
+        total_deleted += deleted
         if deleted or blocked:
             results.append(
                 RetentionResult(
