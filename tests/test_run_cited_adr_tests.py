@@ -190,5 +190,7 @@ class TestRealMatrixRegression:
         # dedup and audit table access cases in tests/tools/test_check_db_separation.py.
         # 143 after 2026-12-24: the ADR directory review (commit 8ee905ac6) added four
         # token-redaction cases.
+        # 145 after 2026-12-25: the ADR-008 amendment (commit fbc6c071a, adramd001) added the two
+        # memory-model cases in tests/db/test_session_vector_mode.py.
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 143
+        assert len(helper.extract_cited_node_ids(lines)) == 145
