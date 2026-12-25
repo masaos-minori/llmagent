@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import orjson
+from shared.json_utils import format_iso_utc, now_iso
 
 from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, resolve_auto_lang, url_to_slug
 from rag.ingestion.pipeline_utils import (
@@ -101,9 +102,7 @@ class CrawlPersister:
         url = local_file_url(path)
         # File-mtime conversion for freshness detection in the ingester, not a "now" value
         stat = path.stat()
-        mtime_utc = datetime.fromtimestamp(stat.st_mtime, tz=UTC).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        )
+        mtime_utc = format_iso_utc(datetime.fromtimestamp(stat.st_mtime, tz=UTC))
         sha256 = hashlib.sha256(content.encode("utf-8", errors="ignore")).hexdigest()
         # Python files are stored as code blocks so the code chunker applies.
         is_python = path.suffix == ".py"
@@ -171,6 +170,6 @@ class CrawlPersister:
             code_blocks=code_blocks,
             etag=etag,
             last_modified=last_modified,
-            fetched_at=fetched_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            fetched_at=fetched_at or now_iso(),
         )
         return self._write_crawl_payload(payload, url, "saved", "http")

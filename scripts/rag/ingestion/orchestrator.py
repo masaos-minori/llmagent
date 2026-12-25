@@ -9,10 +9,10 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 import httpx
 from db.helper import SQLiteHelper
+from shared.json_utils import now_iso
 
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler_utils import (
@@ -337,7 +337,7 @@ class CrawlOrchestrator:
             logger.debug("lang=%r not supported: %s", resolved_lang, url)
             return
 
-        fetched_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fetched_at = now_iso()
         saved = self._persister.save_http(
             final_url,
             title,
