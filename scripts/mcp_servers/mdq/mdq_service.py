@@ -275,7 +275,11 @@ class MdqService:
         `stale_warning` stays display text; the state it describes is reported as metadata
         (REQ-003, AC-5).
         """
-        max_depth = req.max_depth or self.max_outline_depth
+        max_depth = (
+            min(req.max_depth, self.max_outline_depth)
+            if req.max_depth is not None
+            else self.max_outline_depth
+        )
         request_items = req.max_outline_items
         config_cap = self.max_outline_items
         max_items = (
@@ -580,7 +584,11 @@ class MdqService:
             if request_matches is not None
             else config_cap_matches
         )
-        max_chars = req.max_chars_per_match or self.max_chars_per_match
+        max_chars = (
+            min(req.max_chars_per_match, self.max_chars_per_match)
+            if req.max_chars_per_match is not None
+            else self.max_chars_per_match
+        )
         # Only an absent value selects the configured default: an explicit zero means no
         # context lines and must reach grep_docs() (REQ-006).
         ctx_before = (

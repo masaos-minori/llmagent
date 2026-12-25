@@ -116,6 +116,7 @@ The read paths report their consistency state as structured metadata, and the di
 - A section's `end_line` is the last source line before the next heading. A file indexed before this definition keeps its old value until it is indexed again.
 - Regex semantics are the plain defaults: no matching flags are added, `.` does not cross a line, and `^` / `$` anchor at the ends of the chunk text rather than at line boundaries.
 - Each chunk contributes every pattern hit up to the match cap, so one chunk can fill the cap and a truncated response is reported as truncated.
+- `context_before`, `context_after`, and `max_chars_per_match` use the configured values when a request omits them, and `outline` `max_depth` uses `max_outline_depth`. The configured `max_chars_per_match` and `max_outline_depth` are caps: a request can only lower them. Proven by `tests/mcp_servers/mdq/test_mdq_config_defaults.py`.
 - The requested context is returned with the match. An explicit zero context means no context lines; only an absent value selects the configured default.
 - The per-match character limit is applied to the context-inclusive text, not to the match alone: the match text is exact within the limit, context lines are returned whole, taken nearest the match first and alternating sides, so the lines furthest from the match are the ones dropped when the limit is tight, and the rendered match plus returned lines never exceed the limit.
 

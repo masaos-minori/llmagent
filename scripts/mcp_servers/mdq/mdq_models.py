@@ -332,10 +332,13 @@ class OutlineRequest(StrictRequestModel):
         description="Max outline items (default: use config value)",
     )
     max_depth: int | None = Field(
-        default=6,
+        default=None,
         ge=1,
         le=6,
-        description="Max heading depth to include (default: use config value)",
+        description=(
+            "Max heading depth to include; capped by the configured "
+            "max_outline_depth (default: use config value)"
+        ),
     )
 
 
@@ -391,20 +394,23 @@ class GrepDocsRequest(StrictRequestModel):
         description="Max grep matches (default: 200)",
     )
     max_chars_per_match: int | None = Field(
-        default=500,
+        default=None,
         ge=1,
         le=500,
-        description="Max chars per match snippet (default: 500)",
+        description=(
+            "Max chars per match snippet; capped by the configured "
+            "max_chars_per_match (default: use config value)"
+        ),
     )
     context_before: int | None = Field(
-        default=2,
+        default=None,
         ge=0,
-        description="Context lines before match (default: 2)",
+        description="Context lines before match (default: use config value)",
     )
     context_after: int | None = Field(
-        default=2,
+        default=None,
         ge=0,
-        description="Context lines after match (default: 2)",
+        description="Context lines after match (default: use config value)",
     )
 
 
