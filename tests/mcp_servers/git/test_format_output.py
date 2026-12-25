@@ -1193,3 +1193,58 @@ class TestRemoteIdentity:
     def test_unsupported_forms_return_none(self) -> None:
         for url in ("file:///tmp/repo", "/tmp/repo", "git://example.com/repo", ""):
             assert remote_identity(url) is None
+
+
+class TestAuthorizationPrecedesAnyGitProcess:
+    """A refused remote starts no `git` process, and the checks run in a fixed order.
+
+    The write runs through `subprocess.Popen`, so this is the call that must not happen.
+    """
+
+    @pytest.mark.parametrize(
+        ("remote_url", "allowed", "reason"),
+        [
+            (None, "https://other.example.com/repo.git", "resolves to no URL"),
+            (
+                "file:///tmp/repo",
+                "https://other.example.com/repo.git",
+                "is not an accepted remote form",
+            ),
+            (
+                REMOTE_URL,
+                "https://other.example.com/repo.git",
+                "is not an authorized remote",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("write", "request_type", "dry_run"),
+        [
+            (format_pull, GitPullRequest, False),
+            (format_push, GitPushRequest, False),
+            (format_push, GitPushRequest, True),
+        ],
+    )
+    def test_refused_remote_starts_no_process(
+        self,
+        write,
+        request_type,
+        dry_run: bool,
+        remote_url: str | None,
+        allowed: str,
+        reason: str,
+    ) -> None:
+        mock_repo = MagicMock()
+        if remote_url is None:
+            mock_repo.remotes = []
+        else:
+            _mock_remote(mock_repo, "origin", remote_url)
+        fields = {"repo_path": REPO_PATH, "remote": "origin", "branch": "main"}
+        if request_type is GitPushRequest:
+            fields["dry_run"] = dry_run
+        req = request_type(**fields)
+        with patch("subprocess.Popen") as popen:
+            with pytest.raises(GitPolicyError, match=reason) as raised:
+                write(_make_state(_repo=mock_repo), req, cfg=_authorized_cfg(allowed))
+        assert raised.value.code == "remote_not_allowed"
+        popen.assert_not_called()
