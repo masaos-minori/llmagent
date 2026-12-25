@@ -140,6 +140,10 @@ POST_SPAWN_FAILURE_CODES: frozenset[str] = frozenset(
 # so the carrier name has one owner (REQ-004).
 EXCEPTION_CODE_FIELD: str = "code"
 
+# The field a domain exception names its failed ledger row's value in, for a class whose
+# `code` is not a key of the reason-code table below.
+EXCEPTION_LEDGER_CODE_FIELD: str = "ledger_code"
+
 UNEXPECTED_ERROR: str = "unexpected_error"
 
 # Keyed by the reason code the exception records (`SECURITY_REASON_CODES`,

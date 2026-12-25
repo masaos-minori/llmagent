@@ -19,8 +19,9 @@ import pytest
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.git import git_server
-from mcp_servers.git.errors import GitPolicyError
+from mcp_servers.git.errors import GitPolicyError, Rejection
 from mcp_servers.git.git_models import GitConfig
+from mcp_servers.git.git_ref_validation import require_ok
 from mcp_servers.git.git_service import build_service
 from shared.mcp_dedup import DedupStore, DedupStoreConfig
 
@@ -117,12 +118,36 @@ def test_a_pipeline_rejection_is_rendered_and_audited_by_code(
     assert (event.outcome, event.error_code) == ("rejected", "protected_branch_denied")
     conn = sqlite3.connect(ledger)
     try:
-        statuses = [
-            row[0] for row in conn.execute("SELECT status FROM dedup_call_state")
-        ]
+        rows = list(conn.execute("SELECT status, result_code FROM dedup_call_state"))
     finally:
         conn.close()
-    assert statuses == ["failed"]
+    assert rows == [("failed", "validation_error")]
+
+
+async def test_a_require_ok_rejection_closes_the_row_as_validation_error(
+    ledger: Path,
+) -> None:
+    async def handler(_args: dict[str, object]) -> str:
+        require_ok((False, Rejection("refspec_not_allowed", "refspec form")))
+        return ""
+
+    context = dispatch.ExecutionContext(
+        request_id="",
+        session_id="",
+        idempotency_key="key-require-ok",
+        execution_mode="applied",
+    )
+    with pytest.raises(GitPolicyError):
+        await dispatch.dispatch_tool(
+            {"git_add": handler}, "git_add", {}, context=context
+        )
+
+    conn = sqlite3.connect(ledger)
+    try:
+        rows = list(conn.execute("SELECT status, result_code FROM dedup_call_state"))
+    finally:
+        conn.close()
+    assert rows == [("failed", "validation_error")]
 
 
 async def test_a_read_only_rejection_from_the_service_is_typed(

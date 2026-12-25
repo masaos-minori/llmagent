@@ -23,7 +23,11 @@ from hashlib import sha256
 from typing import Any, Literal
 
 from audit_store.client import AuditClient, AuditUnavailableError
-from shared.error_codes import EXCEPTION_CODE_FIELD, code_for_reason_code
+from shared.error_codes import (
+    EXCEPTION_CODE_FIELD,
+    EXCEPTION_LEDGER_CODE_FIELD,
+    code_for_reason_code,
+)
 from shared.execution_snapshot import build_execution_snapshot
 from shared.mcp_dedup import (
     DedupLeaseConflict,
@@ -379,12 +383,16 @@ def _normalize_handler_result(
 def _failed_row_code(exc: BaseException) -> str:
     """Return the value the failed ledger row records for a handler exception (REQ-012).
 
-    A code the exception carries is resolved through the shared reason-code table, the only place
+    An exception that names its own ledger value keeps it. Otherwise,
+    a code the exception carries is resolved through the shared reason-code table, the only place
     that maps a reason code to a vocabulary code, so the dispatcher reads no per-server module and
     the `agent-mcp-config-models` contract stays kept (owner decision on 2026-12-08). An exception
     that carries no code keeps the exception class name, since nothing can be resolved from it,
     and a code the table does not name resolves to the vocabulary's unclassified code.
     """
+    ledger_code: str | None = getattr(exc, EXCEPTION_LEDGER_CODE_FIELD, None)
+    if ledger_code is not None:
+        return ledger_code
     code: str | None = getattr(exc, EXCEPTION_CODE_FIELD, None)
     if code is None:
         return type(exc).__name__

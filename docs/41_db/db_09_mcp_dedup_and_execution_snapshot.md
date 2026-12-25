@@ -273,7 +273,8 @@ finalization. `result_class` is one of:
 - `replay_unavailable` — a failed row, where `result_code` is the code reported for the failure.
 
 `result_code` names the vocabulary value for the terminal state: the write outcome on a completed
-row, and the code on a failed row. A completed row for which no outcome was classified keeps
+row, and the code on a failed row (a git policy rejection records `validation_error` there, while its
+response and audit record carry the specific code). A completed row for which no outcome was classified keeps
 `NULL`, so the value is read together with the row state. Both vocabularies are defined once in
 [mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#common-error-formats). The ledger
 stores the value the caller reports without checking membership, so the closed-set refusal applies

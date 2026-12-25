@@ -65,7 +65,12 @@ class GitPolicyError(GitServiceError):
     The `code` field is the contract the response, the audit record, and the tests read
     (REQ-005); `detail` is the redacted human-readable text kept for logs, so message text
     stops being a contract.
+
+    `ledger_code` is what the failed dedup row records: a policy rejection refused the
+    request as given, and the git codes are not keys of the shared reason-code table.
     """
+
+    ledger_code = "validation_error"
 
     def __init__(self, code: str, detail: str) -> None:
         self.code = code
