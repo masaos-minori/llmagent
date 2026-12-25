@@ -621,6 +621,35 @@ class TestRun:
         assert "Maximum tool turns reached" in result.answer
 
     @pytest.mark.asyncio
+    async def test_guard_fallback_transport_error_fails_the_turn(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        tool_response = LLMResponse(
+            message={"role": "assistant", "content": "", "tool_calls": [{"id": "c1"}]},
+            finish_reason="tool_calls",
+        )
+        err = LLMTransportError(
+            "CONNECT_ERROR", "in_stream", "http://llm", partial_text="half"
+        )
+        runner._guard.check_all.return_value = "Blocked by guard"
+
+        with (
+            patch.object(runner, "_stream_llm", AsyncMock(return_value=tool_response)),
+            patch.object(
+                runner, "_stream_llm_final_answer", AsyncMock(side_effect=err)
+            ),
+        ):
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
+
+        assert result.action == "fail"
+        assert result.error_kind == "CONNECT_ERROR"
+        assert result.reason == "llm_transport_error"
+        assert result.exception is err
+        runner._ctx.diagnostics.save_partial_completion.assert_called_once()
+
+    @pytest.mark.asyncio
     async def test_guard_check_all_blocks(self, runner: LLMTurnRunner) -> None:
         tool_calls = [{"id": "c1"}]
         tool_response = LLMResponse(

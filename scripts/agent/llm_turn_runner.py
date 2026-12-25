@@ -136,7 +136,12 @@ class LLMTurnRunner:
             # blockio001 drain deferred guard hints before any return or continue.
             await self._guard.flush_guard_hints()
             if msg:
-                return await self._finalize_after_guard()
+                try:
+                    return await self._finalize_after_guard()
+                except LLMTransportError as e:
+                    return await self._handle_llm_error(
+                        e, turn, workflow_id=workflow_id, task_id=task_id
+                    )
 
             outcome = await self._run_tool_round(message, turn, state, boundary)
             if outcome is not None:
@@ -363,7 +368,7 @@ class LLMTurnRunner:
         llm_url: str,
         turn: int,
     ) -> LLMResponse:
-        """Stream one LLM response; raise on first-turn failure, inject on mid-turn."""
+        """Stream one LLM response; an `LLMTransportError` propagates to the caller."""
         ctx = self._ctx
         logger.debug("_stream_llm: turn=%d url=%s", turn, llm_url)
         registry = ctx.services_required.runtime_tools
