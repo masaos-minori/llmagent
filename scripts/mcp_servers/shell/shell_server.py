@@ -189,7 +189,7 @@ _security_posture: SecurityPosture = _build_security_posture()
 
 
 def _shell_prerequisites(
-    cfg: ShellConfig, dedup_details: Mapping[str, object]
+    checks: list[SecurityCheckResult], dedup_details: Mapping[str, object]
 ) -> dict[str, SecurityCheckResult]:
     """The prerequisite results the single derivation reads.
 
@@ -199,7 +199,7 @@ def _shell_prerequisites(
     a boundary that cannot be observed is `not_applicable`, and an observed denial is the code the
     vocabulary names. No policy rule is decided here.
     """
-    prerequisites = dict(prerequisites_by_name(_shell_checks(cfg)))
+    prerequisites = dict(prerequisites_by_name(checks))
     dedup_proven = bool(dedup_details)
     prerequisites["dedup_readiness"] = prerequisite_result(
         "dedup_readiness",
@@ -244,7 +244,7 @@ def _shell_tool_availability(cfg: ShellConfig, tool_name: str) -> tuple[bool, st
         return True, ""
     results = _shell_checks(cfg)
     derivation = derive_readiness(
-        _shell_prerequisites(cfg, dedup_health_details()), _shell_counts(cfg)
+        _shell_prerequisites(results, dedup_health_details()), _shell_counts(cfg)
     )
     failing = [
         result for result in results if result.status is SecurityCheckStatus.FAILED
@@ -323,7 +323,7 @@ async def health() -> JSONResponse:
         deps,
         details,
         security=_security_posture,
-        prerequisites=_shell_prerequisites(_cfg, dedup_details),
+        prerequisites=_shell_prerequisites(_shell_checks(_cfg), dedup_details),
         counts=_shell_counts(_cfg),
         declared_capabilities=(SHELL_CAPABILITY,),
     )

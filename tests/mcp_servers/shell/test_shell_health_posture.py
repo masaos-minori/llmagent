@@ -614,3 +614,23 @@ class TestStartupFailureVersusRuntimeDegradation:
 
         assert derivation.state == CAPABILITY_STATE_UNAVAILABLE
         assert derivation.codes == (REASON_SANDBOX_OPTION_UNSUPPORTED,)
+
+
+class TestAvailabilityEvaluatesChecksOnce:
+    """One availability decision reads one observation of the security checks."""
+
+    def test_shell_checks_called_once_per_decision(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[object] = []
+        real = shell_server._shell_checks
+
+        def counting(cfg: Any) -> Any:
+            calls.append(cfg)
+            return real(cfg)
+
+        monkeypatch.setattr(shell_server, "_shell_checks", counting)
+
+        shell_server._shell_tool_availability(shell_server._cfg, "shell_run")
+
+        assert len(calls) == 1

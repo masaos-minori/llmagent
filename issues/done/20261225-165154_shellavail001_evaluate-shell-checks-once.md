@@ -23,7 +23,7 @@ Compute the check list once per decision and pass it to the prerequisite builder
 
 ## Required Changes
 - Let `_shell_prerequisites()` receive the computed check results.
-- Compute them once in `_shell_tool_availability()` and in `health()`.
+- Compute them once in `_shell_tool_availability()`. `health()` already evaluates them once; it only passes its result to the new signature (verified: `health()` reaches `_shell_checks` only through `_shell_prerequisites`).
 
 ## Constraints
 Checks stay evaluated on every availability decision and health call (no caching across requests). Availability results, reason texts and health body are unchanged.
