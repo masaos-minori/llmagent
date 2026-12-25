@@ -10,11 +10,6 @@ from typing import cast
 
 logger = logging.getLogger(__name__)
 
-# Shared column constants
-from eventbus._constants import (  # noqa: PLC0415 — deferred import avoids a circular import with eventbus._constants
-    _COL_DLQ_AT,
-    _COL_EVENT_ID,
-)
 from eventbus.event_repo import get_seq
 from eventbus.json_utils import now_iso
 
@@ -86,9 +81,9 @@ def redeliver_event(
         # The conditional SELECT source (WHERE event_id = ? AND dlq_at IS NOT
         # NULL) is the guard: the INSERT itself refuses non-DLQ targets.
         cur = conn.execute(
-            f"INSERT INTO events ({_COL_EVENT_ID}, topic, payload, producer, published_at, redelivered_from) "
-            f"SELECT ?, topic, payload, producer, ?, ? "
-            f"FROM events WHERE {_COL_EVENT_ID} = ? AND {_COL_DLQ_AT} IS NOT NULL",  # nosec B608 — column names are module-level constants, values parameterized
+            "INSERT INTO events (event_id, topic, payload, producer, published_at, redelivered_from) "
+            "SELECT ?, topic, payload, producer, ?, ? "
+            "FROM events WHERE event_id = ? AND dlq_at IS NOT NULL",
             (new_event_id, ts, event_id, event_id),
         )
         if cur.rowcount == 0:
@@ -97,7 +92,7 @@ def redeliver_event(
             # exists but dlq_at IS NULL ("not_in_dlq"), or it never existed
             # ("not_found").
             row = conn.execute(
-                f"SELECT 1 FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
+                "SELECT 1 FROM events WHERE event_id = ?",
                 (event_id,),
             ).fetchone()
             if row is not None:

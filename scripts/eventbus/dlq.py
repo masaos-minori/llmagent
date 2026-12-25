@@ -16,7 +16,6 @@ from typing import Any
 import orjson
 from prometheus_client import Counter
 
-from eventbus._constants import _COL_CONSUMER_DELIVERY_FAILURE_COUNT
 from eventbus.config import EventBusConfig
 from eventbus.dlq_repo import (
     done_outbox_event_ids,
@@ -225,7 +224,7 @@ def reconcile_missing_dlq_files(
     """
     checked = rebuilt = failed = mismatch = 0
     rows = db.execute(
-        "SELECT e.seq, e.event_id, e.topic, e.payload, e.producer,"  # nosec B608 — constant SQL fragment, values parameterized
+        "SELECT e.seq, e.event_id, e.topic, e.payload, e.producer,"
         " e.published_at, e.dlq_at"
         " FROM events e"
         " WHERE e.dlq_at IS NOT NULL"
@@ -240,7 +239,7 @@ def reconcile_missing_dlq_files(
                 mismatch += 1
             continue
         consumer_row = db.execute(
-            f"SELECT MAX({_COL_CONSUMER_DELIVERY_FAILURE_COUNT}) FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
+            "SELECT MAX(consumer_delivery_failure_count) FROM consumer_delivery "
             "WHERE event_id = ?",
             (event_id,),
         ).fetchone()
@@ -385,7 +384,7 @@ def _rebuild_event_record(
     None when the event row is absent or not promoted.
     """
     row = db.execute(
-        "SELECT e.seq, e.event_id, e.topic, e.payload, e.producer,"  # nosec B608 — constant SQL fragment, values parameterized
+        "SELECT e.seq, e.event_id, e.topic, e.payload, e.producer,"
         " e.published_at, e.dlq_at"
         " FROM events e WHERE e.event_id = ? AND e.dlq_at IS NOT NULL",
         (event_id,),
@@ -393,7 +392,7 @@ def _rebuild_event_record(
     if row is None:
         return None
     consumer_row = db.execute(
-        f"SELECT MAX({_COL_CONSUMER_DELIVERY_FAILURE_COUNT}) FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
+        "SELECT MAX(consumer_delivery_failure_count) FROM consumer_delivery "
         "WHERE event_id = ?",
         (event_id,),
     ).fetchone()

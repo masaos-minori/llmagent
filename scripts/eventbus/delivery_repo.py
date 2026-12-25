@@ -9,14 +9,6 @@ from typing import Literal
 
 logger = logging.getLogger(__name__)
 
-# Shared column constants
-from eventbus._constants import (  # noqa: PLC0415 — deferred import avoids a circular import with eventbus._constants
-    _COL_CONSUMER_DELIVERY_FAILURE_COUNT,
-    _COL_CONSUMER_LAST_NACK_ATTEMPT,
-    _COL_DLQ_AT,
-    _COL_EVENT_ID,
-)
-
 
 @dataclass(frozen=True)
 class NackResult:
@@ -40,12 +32,12 @@ def _nack_rejection(
     """Return why the event cannot take a NACK from this consumer, or None."""
     # Check if event exists and is not DLQ'd
     existing = conn.execute(
-        f"SELECT {_COL_DLQ_AT} FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
+        "SELECT dlq_at FROM events WHERE event_id = ?",
         (event_id,),
     ).fetchone()
     if not existing:
         return NackResult("not_found")
-    if existing[_COL_DLQ_AT] is not None:
+    if existing["dlq_at"] is not None:
         return NackResult("invalid_state")
 
     # Per-consumer ACK guard: reject NACK if this consumer already ACKed
@@ -64,16 +56,14 @@ def _current_failure_count(
 ) -> NackResult:
     """Return the ok result carrying the stored per-consumer failure count."""
     consumer_row = conn.execute(
-        f"SELECT {_COL_CONSUMER_DELIVERY_FAILURE_COUNT} FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
-        f"WHERE consumer_id = ? AND event_id = ?",
+        "SELECT consumer_delivery_failure_count FROM consumer_delivery "
+        "WHERE consumer_id = ? AND event_id = ?",
         (consumer_id, event_id),
     ).fetchone()
     if consumer_row:
         return NackResult(
             "ok",
-            consumer_failure_count=int(
-                consumer_row[_COL_CONSUMER_DELIVERY_FAILURE_COUNT]
-            ),
+            consumer_failure_count=int(consumer_row["consumer_delivery_failure_count"]),
         )
     return NackResult("not_found")
 
@@ -114,13 +104,13 @@ def nack_event(
 
         # NACK idempotency: skip if same consumer already NACKed this attempt
         last_attempt = conn.execute(
-            f"SELECT {_COL_CONSUMER_LAST_NACK_ATTEMPT} FROM consumer_delivery "  # nosec B608 — column names are module-level constants, values parameterized
-            f"WHERE consumer_id = ? AND event_id = ?",
+            "SELECT consumer_last_nack_attempt FROM consumer_delivery "
+            "WHERE consumer_id = ? AND event_id = ?",
             (consumer_id, event_id),
         ).fetchone()
         if (
             last_attempt
-            and last_attempt[_COL_CONSUMER_LAST_NACK_ATTEMPT] == last_nack_attempt
+            and last_attempt["consumer_last_nack_attempt"] == last_nack_attempt
         ):
             # Idempotent: return current counts without incrementing
             return _current_failure_count(conn, event_id, consumer_id)
@@ -129,11 +119,11 @@ def nack_event(
         # DLQ promotion (ADR-006 INV-13); there is no events-level failure counter under
         # this model.
         conn.execute(
-            f"INSERT INTO consumer_delivery (consumer_id, event_id, {_COL_CONSUMER_DELIVERY_FAILURE_COUNT}, {_COL_CONSUMER_LAST_NACK_ATTEMPT}) "  # nosec B608 — column names are module-level constants, values parameterized
-            f"VALUES (?, ?, 1, ?) "
-            f"ON CONFLICT(consumer_id, event_id) DO UPDATE SET "
-            f"{_COL_CONSUMER_DELIVERY_FAILURE_COUNT} = {_COL_CONSUMER_DELIVERY_FAILURE_COUNT} + 1, "
-            f"{_COL_CONSUMER_LAST_NACK_ATTEMPT} = excluded.{_COL_CONSUMER_LAST_NACK_ATTEMPT}",
+            "INSERT INTO consumer_delivery (consumer_id, event_id, consumer_delivery_failure_count, consumer_last_nack_attempt) "
+            "VALUES (?, ?, 1, ?) "
+            "ON CONFLICT(consumer_id, event_id) DO UPDATE SET "
+            "consumer_delivery_failure_count = consumer_delivery_failure_count + 1, "
+            "consumer_last_nack_attempt = excluded.consumer_last_nack_attempt",
             (consumer_id, event_id, last_nack_attempt),
         )
 
@@ -224,7 +214,7 @@ def ack_event_for_consumer(
         # Verify event existence BEFORE writing consumer_delivery
         # This prevents orphan rows in consumer_delivery for nonexistent events
         event_exists = conn.execute(
-            f"SELECT 1 FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
+            "SELECT 1 FROM events WHERE event_id = ?",
             (event_id,),
         ).fetchone()
         if not event_exists:
@@ -232,10 +222,10 @@ def ack_event_for_consumer(
 
         # Reject ACK for DLQ events
         dlq_row = conn.execute(
-            f"SELECT {_COL_DLQ_AT} FROM events WHERE {_COL_EVENT_ID} = ?",  # nosec B608 — column names are module-level constants, values parameterized
+            "SELECT dlq_at FROM events WHERE event_id = ?",
             (event_id,),
         ).fetchone()
-        if dlq_row and dlq_row[_COL_DLQ_AT] is not None:
+        if dlq_row and dlq_row["dlq_at"] is not None:
             return True, False, None
 
         # Check if the delivery record exists and its ACK status
