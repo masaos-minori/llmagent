@@ -29,7 +29,7 @@ from typing import Any, NoReturn, TypeVar
 
 from audit_store.client import AuditUnavailableError
 from audit_store.events import DETAILS_ALLOW_LIST
-from github import GithubException
+from github import Github, GithubException
 from shared.repo_identity import is_canonical_repo_key, normalize_repo_key
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
@@ -49,7 +49,17 @@ from shared.write_outcome import (
 
 from mcp_servers.audit import append_event, build_event, count_and_report
 from mcp_servers.dispatch import audit_client
-from mcp_servers.github.github_models_config import GitHubConfig
+from mcp_servers.github.github_models_config import (
+    GitHubAppliedAuditError,
+    GitHubAuditError,
+    GitHubAuthorizationError,
+    GitHubConfig,
+    GitHubConflictError,
+    GitHubNotFoundError,
+    GitHubOutcomeUnknownError,
+    GitHubUpstreamError,
+    GitHubValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -108,9 +118,9 @@ def _is_balanced(text: str, *, backslash_escapes: bool) -> bool:
 class GitHubSecurityGuards:
     """Mixin providing security policy enforcement for GitHubService."""
 
-    def __init__(self, gh: Any, cfg: GitHubConfig) -> None:  # noqa: ANN401 — config type varies by server
+    def __init__(self, gh: Github, cfg: GitHubConfig) -> None:
         """Initialize with GitHub client and config for security guard operations."""
-        self._gh = gh
+        self._gh: Any = gh
         self._cfg = cfg
         self._default_per_page = cfg.default_per_page
         self._max_per_page = cfg.max_per_page
@@ -129,10 +139,6 @@ class GitHubSecurityGuards:
         that is not in canonical form can never equal a canonical key, so it is reported
         instead of silently matching nothing.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-        )
-
         allowed = self._cfg.allowed_repos
         key = normalize_repo_key(owner, repo)
         if not allowed:
@@ -156,10 +162,6 @@ class GitHubSecurityGuards:
         unescaped, and the HTTP stack then removes dot segments, so such a value can
         reach a repository other than the one the allowlist check accepted.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-        )
-
         if any(segment in (".", "..") for segment in value.split("/")):
             raise GitHubAuthorizationError(
                 f"{label} '{value}' is denied: '.' and '..' segments are not allowed"
@@ -167,10 +169,6 @@ class GitHubSecurityGuards:
 
     def _assert_allowed_path(self, path: str) -> None:
         """Raise GitHubAuthorizationError for a dot segment or a denied glob pattern."""
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-        )
-
         self._assert_no_dot_segments(path, "Path")
         for pattern in self._cfg.path_denylist:
             if fnmatch.fnmatch(path, pattern):
@@ -180,10 +178,6 @@ class GitHubSecurityGuards:
 
     def _assert_max_file_size(self, content: str, path: str) -> None:
         """Raise GitHubValidationError if file content exceeds max_file_size_kb."""
-        from mcp_servers.github.github_models_config import (
-            GitHubValidationError,
-        )
-
         max_kb = self._cfg.max_file_size_kb
         if max_kb <= 0:
             return  # 0 = disabled
@@ -200,10 +194,6 @@ class GitHubSecurityGuards:
         the check must run before decoding (REQ-006). 0 means unlimited, matching the
         `max_file_size_kb` convention.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubValidationError,
-        )
-
         max_kb = self._cfg.max_file_read_size_kb
         if max_kb <= 0:
             return  # 0 = unlimited
@@ -227,10 +217,6 @@ class GitHubSecurityGuards:
         consumer-visible error that carries it (REQ-002). Identifiers only — never log sensitive
         payloads (issue/pr/body contents).
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuditError,
-        )
-
         session_id, request_id, call_id = _CALL_IDENTITY.get()
         # A direct call without a phase is the pre-write (intent) record.
         phase = str(kwargs.get("phase", "intent"))
@@ -291,11 +277,6 @@ class GitHubSecurityGuards:
         through GitHubAppliedAuditError, counted through the shared best-effort counter, and the
         cause is chained. The counter is reporting only; it never decides the failure state.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAppliedAuditError,
-            GitHubAuditError,
-        )
-
         try:
             self._write_github_audit_log(op, phase="completion", **fields)
         except GitHubAuditError as e:
@@ -308,10 +289,6 @@ class GitHubSecurityGuards:
         Patterns follow fnmatch glob syntax: 'main' matches exactly, 'release/*'
         matches any release branch.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-        )
-
         self._assert_no_dot_segments(branch, "Branch")
         for pattern in self._cfg.protected_branches:
             if fnmatch.fnmatch(branch, pattern):
@@ -330,10 +307,6 @@ class GitHubSecurityGuards:
         caller query is returned unchanged (AC-3). The method never calls the client, so a
         refused query reaches the API in neither case.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-        )
-
         text = (query or "").strip()
         if self._cfg.allow_global_search:
             return text
@@ -395,14 +368,6 @@ class GitHubSecurityGuards:
 
         Declared as NoReturn so callers do not need to write their own raise.
         """
-        from mcp_servers.github.github_models_config import (
-            GitHubAuthorizationError,
-            GitHubConflictError,
-            GitHubNotFoundError,
-            GitHubUpstreamError,
-            GitHubValidationError,
-        )
-
         status_map: dict[int, type[BaseException]] = {
             HTTPStatus.NOT_FOUND: GitHubNotFoundError,
             HTTPStatus.FORBIDDEN: GitHubAuthorizationError,
@@ -435,8 +400,6 @@ class GitHubSecurityGuards:
         OSError subclasses, so OSError plus TimeoutError covers them without
         importing requests. Reads keep the existing behavior.
         """
-        from mcp_servers.github.github_models_config import GitHubOutcomeUnknownError
-
         try:
             return await asyncio.to_thread(func)
         except GithubException as e:

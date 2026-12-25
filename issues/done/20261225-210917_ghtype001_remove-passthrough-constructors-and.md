@@ -31,7 +31,7 @@ Delete the overrides and hoist the imports.
 - Move the `github_models_config` imports to the top of `github_service_security.py`.
 
 ## Constraints
-No runtime behaviour change. Keep `gh`'s effective type.
+No runtime behaviour change. Keep `gh`'s effective type: the base constructor takes `gh: Github` (what the removed overrides declared) and keeps `self._gh` typed `Any`.
 
 ## Acceptance Criteria
 - No GitHub service subclass defines an `__init__` that only calls `super()`.

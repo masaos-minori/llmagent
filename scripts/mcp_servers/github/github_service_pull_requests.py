@@ -9,9 +9,6 @@ Dependency direction: service_pull_requests → service_security, models
 from __future__ import annotations
 
 import itertools
-from typing import Any
-
-from github import Github
 
 from mcp_servers.github.github_models_config import GitHubAuthorizationError
 from mcp_servers.github.github_models_pull_requests import (
@@ -36,10 +33,6 @@ from mcp_servers.github.mapper import issue_to_info, pr_to_info
 
 class PullRequestOps(GitHubSecurityGuards):
     """Pull request management operations."""
-
-    def __init__(self, gh: Github, cfg: Any) -> None:  # noqa: ANN401 — config type varies by server
-        """Initialize with GitHub client and config, inheriting security guards."""
-        super().__init__(gh, cfg)
 
     async def list_pull_requests(
         self,

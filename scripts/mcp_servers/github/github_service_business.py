@@ -13,10 +13,6 @@ Import from here:  from mcp_servers.github.github_service_business import GitHub
 
 from __future__ import annotations
 
-from typing import Any
-
-from github import Github
-
 from mcp_servers.github.github_models_base import IssueInfo, PullRequestInfo
 from mcp_servers.github.github_service_file import FileOps
 from mcp_servers.github.github_service_issues import IssuesOps
@@ -31,10 +27,6 @@ class GitHubService(
     PullRequestOps,
 ):
     """GitHubService: security + all domain operations."""
-
-    def __init__(self, gh: Github, cfg: Any) -> None:  # noqa: ANN401 — config type varies by server
-        """Initialize with GitHub client and config, inheriting security guards and domain ops."""
-        super().__init__(gh, cfg)
 
     # ── Static formatters (defined on base class for dispatch access) ──
 

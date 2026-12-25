@@ -8,10 +8,6 @@ Dependency direction: service_file → service_security, models
 
 from __future__ import annotations
 
-from typing import Any
-
-from github import Github
-
 from mcp_servers.github.github_models_config import GitHubValidationError
 from mcp_servers.github.github_models_file import (
     CreateOrUpdateFileRequest,
@@ -28,10 +24,6 @@ from mcp_servers.github.github_service_security import GitHubSecurityGuards
 
 class FileOps(GitHubSecurityGuards):
     """File read/write/delete operations."""
-
-    def __init__(self, gh: Github, cfg: Any) -> None:  # noqa: ANN401 — config type varies by server
-        """Initialize with GitHub client and config, inheriting security guards."""
-        super().__init__(gh, cfg)
 
     async def get_file_contents(
         self,

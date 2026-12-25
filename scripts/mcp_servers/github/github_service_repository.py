@@ -9,9 +9,6 @@ Dependency direction: service_repository → service_security, models
 from __future__ import annotations
 
 import itertools
-from typing import Any
-
-from github import Github
 
 from mcp_servers.github.github_models_repository import (
     BranchInfo,
@@ -37,10 +34,6 @@ from mcp_servers.github.github_service_security import GitHubSecurityGuards
 
 class RepositoryOps(GitHubSecurityGuards):
     """Repository search, branch, commit, and code search operations."""
-
-    def __init__(self, gh: Github, cfg: Any) -> None:  # noqa: ANN401 — config type varies by server
-        """Initialize with GitHub client and config, inheriting security guards."""
-        super().__init__(gh, cfg)
 
     async def search_repositories(
         self,

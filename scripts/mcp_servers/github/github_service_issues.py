@@ -9,9 +9,6 @@ Dependency direction: service_issues → service_security, models
 from __future__ import annotations
 
 import itertools
-from typing import Any
-
-from github import Github
 
 from mcp_servers.github.github_models_issues import (
     AddIssueCommentRequest,
@@ -32,10 +29,6 @@ from mcp_servers.github.mapper import issue_to_info
 
 class IssuesOps(GitHubSecurityGuards):
     """Issues, comments, and search operations."""
-
-    def __init__(self, gh: Github, cfg: Any) -> None:  # noqa: ANN401 — config type varies by server
-        """Initialize with GitHub client and config, inheriting security guards."""
-        super().__init__(gh, cfg)
 
     async def list_issues(self, req: ListIssuesRequest) -> ListIssuesResponse:
         """Retrieve the list of issues for a repository."""
