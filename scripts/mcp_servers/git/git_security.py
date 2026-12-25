@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/mcp_servers/git/git_security.py
 
-Shared security guards for GitService — repo-path allowlist, read-only check, and protected-branch enforcement.
+git-mcp security checks — repo-path containment and startup posture.
 
 Each rejection is a `Rejection` (the registered condition code plus the redacted detail), so the
 caller reads the code instead of parsing message text (REQ-005). Path normalization is not owned
@@ -21,7 +21,6 @@ from pathlib import Path, PurePosixPath
 from shared.security.result_dto import (
     REASON_ALLOWED_DIR_INVALID,
     REASON_ALLOWLIST_EMPTY,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_NOT_APPLICABLE,
     REASON_OK,
     SecurityCheckResult,
@@ -130,9 +129,10 @@ def validate_git_security(
     bind, and never raises for a policy violation. The four check ids are always present, with
     not_applicable used instead of omitting a check.
 
-    The protected-branch rule is installed by construction in GitSecurityGuards, so the
-    config-only view reports it ok; GitSecurityGuards.validate_security() is where a missing
-    repository state source becomes a failed dependency_unreachable check.
+    The protected-branch check is always ok: GitConfig.load() rejects an empty
+    protected_branches, and the rule itself runs per request, in require_branch_refs()
+    (checkout, pull, push) and RepositoryState.verify_authorization() at pipeline Stage 3
+    (every write tool).
 
     Messages report counts only: configured repository roots are sensitive paths.
     """
@@ -195,84 +195,7 @@ def validate_git_security(
         "server.protected_branch_config",
         SecurityCheckStatus.OK,
         REASON_OK,
-        "protected-branch rule is installed in the git security guards",
+        "protected-branch rule is enforced per request by the write-protection pipeline",
     )
 
     return [allowlist_check, resolvable_check, read_only_check, protected_check]
-
-
-class GitSecurityGuards:
-    """Repository access and write-permission guards.
-
-    Used for the posture view (validate_security()): GitService holds its own
-    configuration and calls is_within_allowed_paths() directly, so these guards
-    are not an inheritance mixin.
-
-    A host service that installs this class provides _allowed_repo_paths; the class-level
-    default is empty so a guard set that was never installed reports the fail-closed reading.
-    """
-
-    _allowed_repo_paths: Sequence[str] = ()
-
-    def __init__(
-        self,
-        repo_state: repository_state.RepositoryState,
-        read_only: bool,
-    ) -> None:
-        """Initialize the security mixin with repository state and read-only flag."""
-        self._repo_state = repo_state
-        self._read_only = read_only
-
-    def validate_security(self) -> list[SecurityCheckResult]:
-        """The guards' own posture: the same four check ids, read from installed state.
-
-        A service that already holds its configuration calls this instead of re-reading
-        git_mcp_server.toml. The allowlist and read-only checks come from validate_git_security();
-        the protected-branch check reports dependency_unreachable when no repository state
-        source is wired, because _check_protected_branch() would then answer "not protected"
-        without evidence.
-        """
-        checks = validate_git_security(self._allowed_repo_paths, self._read_only)
-        if self._repo_state is not None:
-            return checks
-        return [
-            check
-            if check.check_id != "server.protected_branch_config"
-            else _check(
-                "server.protected_branch_config",
-                SecurityCheckStatus.FAILED,
-                REASON_DEPENDENCY_UNREACHABLE,
-                "no repository state source is wired so the protected-branch rule has no evidence",
-            )
-            for check in checks
-        ]
-
-    def _check_repo_path(self, repo_path: str) -> tuple[bool, Rejection, str]:
-        """Return (ok, rejection, resolved_path).
-
-        ok=True when repo_path is within an allowed path prefix.
-        When ok=True, resolved_path contains the canonical (symlink-resolved) path.
-        When ok=False, resolved_path is empty string.
-        """
-        # Resolve the canonical path first — used by callers for audit logging.
-        ok, rejection, resolved = _resolve_repo_path(repo_path)
-        if not ok:
-            return False, rejection, ""
-        # Allowlist check is delegated to subclasses that know the allowed paths.
-        return True, OK_REJECTION, resolved
-
-    def _check_write(self) -> tuple[bool, Rejection]:
-        """Return (ok, rejection); ok=True when write operations are permitted."""
-        if self._read_only:
-            return False, Rejection(
-                "read_only_denied", "git-mcp is configured with read_only=true"
-            )
-        return True, OK_REJECTION
-
-    def _check_protected_branch(self) -> tuple[bool, Rejection]:
-        """Return (ok, rejection); ok=True if branch is NOT protected."""
-        if self._repo_state.protected_branch:
-            return False, Rejection(
-                "protected_branch_denied", "branch is a protected branch"
-            )
-        return True, OK_REJECTION

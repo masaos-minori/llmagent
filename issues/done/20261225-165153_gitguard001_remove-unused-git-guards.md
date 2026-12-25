@@ -10,7 +10,7 @@ Delete `GitSecurityGuards`, which no production code instantiates, and make the 
 git-mcp builds its startup Security Posture with `validate_git_security()` (`git_server._build_security_posture`). `rg -n GitSecurityGuards scripts tests` finds the class definition and docstring mentions under `scripts/`, and instantiations only in `tests/mcp_servers/git/test_git_security_validation.py`.
 
 ## Problem
-`GitSecurityGuards` (`__init__`, `validate_security`, `_check_repo_path`, `_check_write`, `_check_protected_branch`) is dead in production. The `server.protected_branch_config` check message says the rule is "installed in the git security guards", and `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` says the check is `failed` with `dependency_unreachable` when no repository state source is wired. That path lives only in the unused class, so the running server can only report `ok`. Protected-branch enforcement is actually done by the write-protection pipeline and `git_ref_validation`.
+`GitSecurityGuards` (`__init__`, `validate_security`, `_check_repo_path`, `_check_write`, `_check_protected_branch`) is dead in production. The `server.protected_branch_config` check message says the rule is "installed in the git security guards", and `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` says the check is `failed` with `dependency_unreachable` when no repository state source is wired. That path lives only in the unused class, so the running server can only report `ok`. Protected-branch enforcement is actually done by `require_branch_refs()` (checkout, pull, push) and by `RepositoryState.verify_authorization()` at Stage 3 (every write tool; the only layer for add and commit). The existing `TestLiveCallToolAuthorization` tests mock the snapshot and `WriteProtectionPipeline.run`, so they do not prove this wiring; `test_git_live_enforcement.py` is added first, and it fails when the real checks are disabled.
 
 ## Reason for Change
 A security document and a posture message describe a guard that does not run, which misleads an operator or reviewer about where the control is.
@@ -22,6 +22,7 @@ Remove the class. Keep the four posture check ids and their statuses; reword the
 - `scripts/mcp_servers/git/git_security.py`
 - `scripts/mcp_servers/git/git_service.py`
 - `tests/mcp_servers/git/test_git_security_validation.py`
+- `tests/mcp_servers/git/test_git_live_enforcement.py`
 - `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`
 
 ## Required Changes

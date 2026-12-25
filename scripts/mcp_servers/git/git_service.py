@@ -5,7 +5,7 @@ GitService: local git operations via GitPython with repo-path allowlist and read
 
 Dependency direction: git_models -> git_security -> service
 Split layout:
-  git_security.py — GitSecurityGuards mixin (repo-path + read-only guards)
+  git_security.py — repo-path containment and startup posture checks
   git_ref_validation.py — ref/remote/protected-branch argument guards
   service.py      — GitService class + dispatch table factory + build_service
 """

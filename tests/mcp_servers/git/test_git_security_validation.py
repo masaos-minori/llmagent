@@ -1,20 +1,16 @@
 """tests/mcp_servers/git/test_git_security_validation.py
 
 Tests for scripts/mcp_servers/git/git_security.py: validate_git_security() reports Git's own
-configuration rules as posture checks before HTTP bind, and GitSecurityGuards.validate_security()
-reports the installed state of the guards.
+configuration rules as posture checks before HTTP bind.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
-from unittest.mock import MagicMock
 
 from mcp_servers.git import repository_state
 from mcp_servers.git.errors import OK_REJECTION
 from mcp_servers.git.git_security import (
-    GitSecurityGuards,
     is_within_allowed_paths,
     validate_git_security,
 )
@@ -22,7 +18,6 @@ from shared.security.posture_contract import COMMON_CHECK_IDS, REQUIRED_CHECK_ID
 from shared.security.result_dto import (
     REASON_ALLOWED_DIR_INVALID,
     REASON_ALLOWLIST_EMPTY,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_NOT_APPLICABLE,
     REASON_OK,
     SecurityCheckResult,
@@ -177,7 +172,7 @@ class TestReadOnlyMode:
 
 
 class TestProtectedBranchConfig:
-    """The config-only view reports the rule as installed; state absence is the guards' view."""
+    """The posture check is fixed ok; enforcement is covered by test_git_live_enforcement.py."""
 
     def test_config_view_is_ok(self, tmp_path: Path) -> None:
         result = _results((str(tmp_path),))["server.protected_branch_config"]
@@ -218,41 +213,3 @@ class TestCheckSet:
     def test_never_raises_for_a_policy_violation(self) -> None:
         produced = validate_git_security((), True)
         assert all(isinstance(result, SecurityCheckResult) for result in produced)
-
-
-class TestGuardsValidateSecurity:
-    """The instance view reports what the installed guards can actually prove."""
-
-    def test_installed_guards_report_the_same_check_ids(self, tmp_path: Path) -> None:
-        guards = GitSecurityGuards(
-            repo_state=MagicMock(spec=repository_state.RepositoryState),
-            read_only=True,
-        )
-        guards._allowed_repo_paths = (str(tmp_path),)
-        produced = guards.validate_security()
-        assert [result.check_id for result in produced] == list(GIT_SERVER_CHECK_IDS)
-        assert all(
-            result.status is not SecurityCheckStatus.FAILED for result in produced
-        )
-
-    def test_missing_repository_state_fails_the_protected_branch_check(self) -> None:
-        guards = GitSecurityGuards(
-            repo_state=cast(repository_state.RepositoryState, None),
-            read_only=True,
-        )
-        result = {check.check_id: check for check in guards.validate_security()}[
-            "server.protected_branch_config"
-        ]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_uninstalled_allowlist_is_fail_closed(self) -> None:
-        guards = GitSecurityGuards(
-            repo_state=MagicMock(spec=repository_state.RepositoryState),
-            read_only=True,
-        )
-        result = {check.check_id: check for check in guards.validate_security()}[
-            "server.repo_allowlist"
-        ]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_ALLOWLIST_EMPTY
