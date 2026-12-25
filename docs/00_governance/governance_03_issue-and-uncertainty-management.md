@@ -424,15 +424,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** the Classification of known paths list of the manual audit
 
-#### AAL-058
-
-- **ID:** AAL-058
-- **ADR:** ADR-013
-- **Decision:** Decision Detail 20 states that a grant is evaluated when a Subscribe is opened and that removal or expiry of the grant does not close an established SSE stream.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 20
-
 #### AAL-059
 
 - **ID:** AAL-059
