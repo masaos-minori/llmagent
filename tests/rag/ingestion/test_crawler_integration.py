@@ -11,6 +11,7 @@ import asyncio
 import asyncio.base_events
 import ipaddress
 import logging
+import sqlite3
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -1193,6 +1194,42 @@ class TestNotModifiedLinkDiscovery:
             assert not foreign_route.called
 
         assert self._saved_urls(config["rag_src_dir"]) == [self.CHILD]
+
+    @pytest.mark.asyncio
+    async def test_304_behind_a_redirect_resolves_links_against_the_final_url(
+        self, mock_config: dict, tmp_path: Path, stub_dns
+    ) -> None:
+        """Relative links of a re-fetched page use the redirect target as the base."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        db_path = str(tmp_path / "rag.db")
+        TestSessionConnectionLifecycle._seed_documents(db_path)
+        with sqlite3.connect(db_path) as conn:
+            conn.execute(
+                "UPDATE documents SET url = ?", ("http://example.com/dir/page",)
+            )
+        config = self._config(mock_config, tmp_path, max_depth=1)
+
+        with respx.mock:
+            respx.route(method="GET", path="/page").mock(
+                return_value=Response(302, headers={"location": "/dir/page"})
+            )
+            respx.route(method="GET", path="/dir/page").mock(
+                side_effect=self._start_route(("child",))
+            )
+            respx.route(method="GET", path="/dir/child").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Child")
+                )
+            )
+            wrong_route = respx.route(method="GET", path="/child").mock(
+                return_value=Response(404)
+            )
+            await WebCrawler(config=config).crawl_site(self.START, "en")
+            assert not wrong_route.called
+
+        assert self._saved_urls(config["rag_src_dir"]) == [
+            "http://example.com/dir/child"
+        ]
 
     @pytest.mark.asyncio
     async def test_304_at_depth_limit_makes_no_extra_request(

@@ -370,8 +370,13 @@ class CrawlOrchestrator:
             url, session.client, None, session.origin, self._robots_cache
         )
         if isinstance(result, Fetched):
+            session.visited.add(normalize_url(result.final_url))
             self._link_discovery.enqueue_links(
-                result.html, url, session.start_url, depth, session.queue
+                result.html,
+                result.final_url,
+                session.start_url,
+                depth,
+                session.queue,
             )
             return
         logger.warning("discovery fetch did not return a body: %s", url)
