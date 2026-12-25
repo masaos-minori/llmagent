@@ -60,6 +60,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 
 SERVER_NAME = "rag-pipeline-mcp"
@@ -252,9 +253,8 @@ async def health() -> JSONResponse:
 async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """List available RAG tools with server_key="rag_pipeline"."""
     annotated = [
-        {**t, "enabled": enabled, "disabled_reason": reason}
+        with_availability(t, *_rag_pipeline_tool_availability(_cfg, t["name"]))
         for t in TOOL_LIST
-        for enabled, reason in [_rag_pipeline_tool_availability(_cfg, t["name"])]
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),

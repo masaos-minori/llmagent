@@ -48,7 +48,7 @@ Not required: the response is unchanged.
 Availability rules, `build_tools_response()`, and `call_tool` handlers.
 
 ## Dependencies
-Edits the same server modules as `plans/done/20261224-144430_mcpsrv001_audit-skeleton-unification.md` (unimplemented, different functions) and the `shellavail001` issue; do `shellavail001` first.
+Edits the same server module as the `shellavail001` issue (different functions); do `shellavail001` first. The audit skeleton work of mcpsrv001 does not touch `list_tools` and imposes no order.
 
 ## Unresolved Questions
 N/A: none

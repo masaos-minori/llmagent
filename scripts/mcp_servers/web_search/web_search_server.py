@@ -41,6 +41,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 from mcp_servers.web_search import health, metrics
 from mcp_servers.web_search.formatters import dispatch_web_tool
@@ -276,9 +277,8 @@ def _build_audit_target_and_details(
 async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return tool names and descriptions for agent.json definition validation."""
     annotated = [
-        {**t, "enabled": enabled, "disabled_reason": reason}
+        with_availability(t, *_web_search_tool_availability(_cfg, t["name"]))
         for t in TOOL_LIST
-        for enabled, reason in [_web_search_tool_availability(_cfg, t["name"])]
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),

@@ -56,6 +56,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 
 # Log path is owned here; service module uses logging.getLogger(__name__)
@@ -246,9 +247,7 @@ async def _dispatch_github_tool(
 async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return tool names and descriptions for agent.json definition validation."""
     enabled, reason = _github_tool_availability("")
-    annotated = [
-        {**t, "enabled": enabled, "disabled_reason": reason} for t in TOOL_LIST
-    ]
+    annotated = [with_availability(t, enabled, reason) for t in TOOL_LIST]
     return build_tools_response(
         cast("list[McpTool]", annotated),
         GITHUB_SERVER_KEY,

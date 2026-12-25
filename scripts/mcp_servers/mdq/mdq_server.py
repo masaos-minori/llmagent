@@ -77,6 +77,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 
 SERVER_NAME = "mdq-mcp"
@@ -436,10 +437,9 @@ def _build_call_tool_audit_details(
 @app.get("/v1/tools")
 async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return the MCP tool list with schema_version and server_key appended."""
-    annotated: list[dict[str, Any]] = []
-    for tool in TOOL_LIST:
-        enabled, reason = _mdq_tool_availability(tool["name"])
-        annotated.append({**tool, "enabled": enabled, "disabled_reason": reason})
+    annotated = [
+        with_availability(t, *_mdq_tool_availability(t["name"])) for t in TOOL_LIST
+    ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
         MDQ_SERVER_KEY,

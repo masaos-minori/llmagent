@@ -61,6 +61,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 from mcp_servers.shell.shell_audit_details import (
     command_identity,
@@ -348,9 +349,8 @@ async def _dispatch_shell_tool(
 async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """List available shell tools with schema_version and server_key="shell"."""
     annotated = [
-        {**t, "enabled": enabled, "disabled_reason": reason}
+        with_availability(t, *_shell_tool_availability(_cfg, t["name"]))
         for t in TOOL_LIST
-        for enabled, reason in [_shell_tool_availability(_cfg, t["name"])]
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
