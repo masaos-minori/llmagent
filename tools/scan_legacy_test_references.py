@@ -22,6 +22,7 @@ Exit codes:
 
 from __future__ import annotations
 
+import ast
 import re
 import sys
 from pathlib import Path
@@ -50,20 +51,37 @@ def parse_args(argv: list[str]) -> tuple[tuple[str, ...], list[Path]]:
     return tuple(names), files
 
 
+def _docstring_range(text: str) -> range:
+    """Source line numbers of the module docstring; empty when absent or unparsable."""
+
+    try:
+        body = ast.parse(text).body
+    except SyntaxError:
+        return range(0)
+    first = body[0] if body else None
+    if (
+        isinstance(first, ast.Expr)
+        and isinstance(first.value, ast.Constant)
+        and isinstance(first.value.value, str)
+        and first.end_lineno is not None
+    ):
+        return range(first.lineno, first.end_lineno + 1)
+    return range(0)
+
+
 def classify(path: Path, names: tuple[str, ...]) -> tuple[int, int, int]:
     """Return (import-or-patch hits, executable name hits, docstring-only hits)."""
 
     text = path.read_text(encoding="utf-8", errors="utf-8")
     imports = len(IMPORT_RE.findall(text)) + len(PATCH_RE.findall(text))
-    docstring = text.split('"""', 2)[1] if text.count('"""') >= 2 else ""
-    doc_lines = set(docstring.splitlines())
+    doc_range = _docstring_range(text)
     exec_hits = 0
     prose_hits = 0
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         hits = sum(1 for name in names if name in line)
         if not hits:
             continue
-        if line.lstrip().startswith("#") or line in doc_lines:
+        if line.lstrip().startswith("#") or number in doc_range:
             prose_hits += hits
         else:
             exec_hits += hits

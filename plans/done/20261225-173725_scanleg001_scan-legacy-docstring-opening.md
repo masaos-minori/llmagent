@@ -114,9 +114,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the docstring detection in `classify` (`tools/scan_legacy_test_references.py`) | Pending | — | — | |
-| 2 | Add the pins and run the mutation (`tests/tools/test_scan_legacy_test_references.py`) | Pending | — | — | |
-| 3 | Run the suites, the fixtures, and the gates (both target files) | Pending | — | — | |
+| 1 | Replace the docstring detection in `classify` (`tools/scan_legacy_test_references.py`) | Completed | — | — |  |
+| 2 | Add the pins and run the mutation (`tests/tools/test_scan_legacy_test_references.py`) | Completed | — | — |  |
+| 3 | Run the suites, the fixtures, and the gates (both target files) | Completed | — | — | tests/tools 3948 passed; old rule fails 4 new pins |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

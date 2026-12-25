@@ -51,6 +51,32 @@ class TestClassify:
         assert (imports, executable) == (0, 1)
         assert prose == 3  # two docstring body lines and one comment
 
+    def test_docstring_text_on_the_opening_quote_line_is_prose(
+        self, tmp_path: Path
+    ) -> None:
+        path = _write(
+            tmp_path, "t.py", f'"""Module about {_NAME}.\nmore\n"""\ncall({_NAME})\n'
+        )
+        assert tool.classify(path, (_NAME,)) == (0, 1, 1)
+
+    def test_one_line_docstring_is_prose(self, tmp_path: Path) -> None:
+        path = _write(tmp_path, "t.py", f'"""{_NAME} only."""\ncall({_NAME})\n')
+        assert tool.classify(path, (_NAME,)) == (0, 1, 1)
+
+    def test_docstring_closing_quote_line_is_prose(self, tmp_path: Path) -> None:
+        path = _write(tmp_path, "t.py", f'"""\nabout\n{_NAME} end."""\ncall({_NAME})\n')
+        assert tool.classify(path, (_NAME,)) == (0, 1, 1)
+
+    def test_executable_line_equal_to_a_docstring_line_is_executable(
+        self, tmp_path: Path
+    ) -> None:
+        path = _write(tmp_path, "t.py", f'"""\ncall({_NAME})\n"""\ncall({_NAME})\n')
+        assert tool.classify(path, (_NAME,)) == (0, 1, 1)
+
+    def test_unparseable_file_still_counts_name_hits(self, tmp_path: Path) -> None:
+        path = _write(tmp_path, "t.py", f"def (:\n# {_NAME}\ncall({_NAME})\n")
+        assert tool.classify(path, (_NAME,)) == (0, 1, 1)
+
 
 class TestMain:
     def test_no_names_prints_usage_and_exits_one(
