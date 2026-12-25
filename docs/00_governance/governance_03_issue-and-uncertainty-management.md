@@ -460,6 +460,15 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** INV-10
 
+#### AAL-064
+
+- **ID:** AAL-064
+- **ADR:** ADR-021
+- **Decision:** Decision Detail 6 item 5 states that the oldest turns are dropped without a summary when a summary cannot be produced, until the payload is at or below the low watermark, and, after a summary was produced for the call, only as far as the payload needs to fit the input limit; the second case is the one point where assembly stops above the low watermark.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** Decision Detail 6 item 5
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:
