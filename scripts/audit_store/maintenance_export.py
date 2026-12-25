@@ -48,9 +48,6 @@ OP_EXPORT = "export"
 
 EXPORT_FORMATS = frozenset({"json", "jsonl", "csv"})
 
-# Extension per format. The file name is the generated run id, never an argument.
-EXTENSIONS = {"json": "json", "jsonl": "jsonl", "csv": "csv"}
-
 # The export projection: the reply contract's identification fields plus the row's
 # `details_json`, which the query reply does not carry.
 EXPORT_FIELDS = (*maintenance_query.ROW_FIELDS, "details_json")
@@ -106,7 +103,8 @@ def resolve_export_path(root: str, run_id: str, fmt: str) -> Path:
         raise ExportError(f"format outside the closed set: {fmt!r}")
     if not run_id:
         raise ExportError("run id cannot name a file")
-    name = f"{run_id}.{EXTENSIONS[fmt]}"
+    # The suffix is the format name; the file name is the generated run id, never an argument.
+    name = f"{run_id}.{fmt}"
     root_path = Path(root)
     target = root_path / name
     if target.parent != root_path:

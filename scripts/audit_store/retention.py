@@ -45,7 +45,6 @@ from audit_store.maintenance_protocol import SCOPE_ALL, SCOPE_STREAM_PREFIX
 # Source value the purge event carries; the identity fields are stamped by the append path.
 SOURCE = "retention"
 
-COMPLETION_OUTCOMES = frozenset({"ok", "error"})
 UNKNOWN_WRITE_OUTCOME = "outcome_unknown"
 
 # Fixed reason values.
