@@ -469,6 +469,15 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 23
 
+#### AAL-063
+
+- **ID:** AAL-063
+- **ADR:** ADR-021
+- **Decision:** INV-10 states that the compensation of a refused or failed turn removes only the rows that the turn appended, including the reduction rows appended during that turn, and restores the stored history and the reduction state to the turn start; that a turn that ran a side-effecting tool is kept as the record of that effect; that this compensation is neither a reduction nor a compression and is outside ADR-021 DD-01 and INV-01; and that the monotonicity of DD-09 does not extend to a reduction made inside a turn that was rolled back.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** INV-10
+
 ## Resolution Rules
 
 The following resolution criteria apply across the parts of this document:
