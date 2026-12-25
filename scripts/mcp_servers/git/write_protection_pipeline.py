@@ -65,10 +65,6 @@ class PipelineStage:
         return self.result is not None and self.result[0] is True
 
     @property
-    def failed(self) -> bool:
-        return self.result is not None and self.result[0] is False
-
-    @property
     def message(self) -> str:
         return "" if self.result is None else self.result[1]
 
@@ -430,17 +426,6 @@ class WriteProtectionPipeline:
     @property
     def stages(self) -> list[PipelineStage]:
         return list(self._stages)
-
-    @property
-    def all_stages_succeeded(self) -> bool:
-        return all(s.succeeded for s in self._stages) if self._stages else True
-
-    @property
-    def last_failed_stage(self) -> PipelineStage | None:
-        for stage in reversed(self._stages):
-            if stage.failed:
-                return stage
-        return None
 
 
 __all__ = [

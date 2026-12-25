@@ -95,10 +95,6 @@ class GitService:
         self._max_log_entries = max_log_entries
         self._config = _config
 
-    def _open_repo(self, repo_path: str) -> git.Repo:
-        """Open a git.Repo at repo_path; raises git.InvalidGitRepositoryError on failure."""
-        return git.Repo(repo_path, search_parent_directories=False)
-
     async def _validate_repo(
         self, req_repo_path: str, tool_name: str
     ) -> tuple[bool, Rejection]:

@@ -257,7 +257,6 @@ class TestGitSecurityCompliance:
     @pytest.mark.asyncio
     async def test_git_checkout_protected_branch(self, svc: GitService) -> None:
         # Mocking dependencies
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "branch": "main",
@@ -272,7 +271,6 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_push_protected_branch(self, svc: GitService) -> None:
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "remote": "origin",
@@ -286,7 +284,6 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_pull_protected_branch(self, svc: GitService) -> None:
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "remote": "origin",
@@ -299,7 +296,6 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_pull_unsafe_remote(self, svc: GitService) -> None:
-        svc._open_repo = MagicMock(return_value=MagicMock())
         # Use a non-protected branch so we reach the remote validation
         args = {
             "repo_path": "/tmp/repo",
@@ -313,7 +309,6 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_show_unsafe_ref(self, svc: GitService) -> None:
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {"repo_path": "/tmp/repo", "ref": "--help"}
 
         with pytest.raises(GitPolicyError) as excinfo:
@@ -353,7 +348,6 @@ class TestGitSecurityCompliance:
     async def test_write_tools_reject_shipped_protected_branches(
         self, svc_from_shipped_config: GitService, branch: str
     ) -> None:
-        svc_from_shipped_config._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "branch": branch,
@@ -625,7 +619,6 @@ class TestGitSecurityCompliance:
     ) -> None:
         """git_push with an empty branch argument is refused as an argument-validation
         rejection (REQ-002), read through the code rather than the message text."""
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "remote": "origin",
@@ -642,7 +635,6 @@ class TestGitSecurityCompliance:
     ) -> None:
         """git_pull with an empty branch argument is refused as an argument-validation
         rejection (REQ-003), read through the code rather than the message text."""
-        svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
             "remote": "origin",
@@ -745,13 +737,7 @@ class TestPreDispatchRejectionAudit:
             max_log_entries=50,
             protected_branches=["main"],
         )
-        mock_repo = MagicMock()
-        mock_repo.active_branch.name = "develop"
-        mock_repo.is_dirty.return_value = False
-        with (
-            patch.object(svc, "_open_repo", return_value=mock_repo),
-            pytest.raises(GitPolicyError) as excinfo,
-        ):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",

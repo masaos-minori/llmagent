@@ -51,7 +51,7 @@ Overlaps test files with `issues/20261225-203646_tmmcp003_clear-mypy-errors-in.m
 Whether a test starts failing for an unrelated reason once an inert mock is removed; report it instead of weakening the test.
 
 ## AI Implementation Instruction
-Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Behavior-preserving.
+Verified 2026-12-25: each cited fact holds (`PipelineStage.failed` is read only by `last_failed_stage`). Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Behavior-preserving.
 
 ## Traceability
 - **Workflow phase**: python-code-review

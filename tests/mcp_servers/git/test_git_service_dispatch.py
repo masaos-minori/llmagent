@@ -2,8 +2,7 @@
 
 Characterization tests for GitService dispatch paths not covered by
 test_mcp_git.py: git_log, git_diff, git_branch, git_show, git_pull,
-the git_checkout denied branch, the _wrap_git_op error-wrap branch, and
-the real (unpatched) _open_repo body.
+the git_checkout denied branch, and the _wrap_git_op error-wrap branch.
 
 These lock current behavior ahead of a structural refactor of
 scripts/mcp_servers/git/git_service.py (extraction of the shared
@@ -663,20 +662,6 @@ class TestWrapGitOp:
     def test_passes_through_on_success(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
         assert svc._wrap_git_op("ok_tool", lambda: "result") == "result"
-
-
-# ── _open_repo (real, unpatched) ─────────────────────────────────────────────
-
-
-class TestOpenRepoReal:
-    def test_opens_real_repo(self, tmp_path: object) -> None:
-        import pathlib
-
-        repo_dir = pathlib.Path(str(tmp_path))
-        git.Repo.init(repo_dir)
-        svc = _svc(allowed=[str(repo_dir)])
-        repo = svc._open_repo(str(repo_dir))
-        assert isinstance(repo, git.Repo)
 
 
 # ── Audit record verification (NC-020 Row 6) ─────────────────────────────────
