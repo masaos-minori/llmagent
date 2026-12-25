@@ -397,15 +397,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Date:** Not recorded
 - **Scope:** Decision Detail 5, INV-04, and the Implementation Notes sentence
 
-#### AAL-057
-
-- **ID:** AAL-057
-- **ADR:** ADR-004
-- **Decision:** The Group 10 manual audit classification lists the MDQ-to-RAG hint downgrade in mode_classification.py as not a Destination substitution.
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** the Classification of known paths list of the manual audit
-
 #### AAL-059
 
 - **ID:** AAL-059
