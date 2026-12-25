@@ -17,9 +17,7 @@ from shared.token_counter import (
     TokenizerUnavailableError,
     _extract_n_tokens,
     _serialise_for_tokenize,
-    _WarnOnce,
     get_exact_token_count,
-    get_token_count,
 )
 from shared.token_estimation import estimate_tokens as _estimate_tokens
 from shared.types import LLMMessage
@@ -86,144 +84,6 @@ def test_extract_n_tokens_zero_with_tokens_list_uses_list_length() -> None:
 def test_extract_n_tokens_returns_zero_when_neither_field_usable() -> None:
     assert _extract_n_tokens({}) == 0
     assert _extract_n_tokens({"n_tokens": 0, "tokens": "not-a-list"}) == 0
-
-
-# ── get_token_count — tokenize_url="" (disabled) ───────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_empty_url_returns_fallback() -> None:
-
-    http = AsyncMock(spec=httpx.AsyncClient)
-    msgs = _history(("user", "1234"))  # 4 chars → 1 token
-    count, is_exact = await get_token_count(msgs, "", http, timeout=1.0)
-    assert count == 1
-    assert is_exact is False
-    http.post.assert_not_called()
-
-
-# ── get_token_count — normal response ─────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_successful_tokenize_n_tokens() -> None:
-
-    http = _make_http(body={"n_tokens": 42, "tokens": list(range(42))})
-    msgs = _history(("user", "test"))
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 42
-    assert is_exact is True
-
-
-@pytest.mark.asyncio
-async def test_successful_tokenize_tokens_list_fallback() -> None:
-    """When n_tokens is absent, len(tokens) is used."""
-
-    http = _make_http(body={"tokens": [1, 2, 3]})
-    msgs = _history(("user", "abc"))
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 3
-    assert is_exact is True
-
-
-# ── get_token_count — error handling ─────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_http_error_falls_back_to_chars4() -> None:
-
-    http = _make_http(status=503)
-    msgs = _history(("user", "abcd"))  # 4 chars → 1 token
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 1
-    assert is_exact is False
-
-
-@pytest.mark.asyncio
-async def test_timeout_falls_back_to_chars4() -> None:
-
-    http = AsyncMock(spec=httpx.AsyncClient)
-    http.post.side_effect = httpx.TimeoutException("timed out")
-    msgs = _history(("user", "abcd"))
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 1
-    assert is_exact is False
-
-
-@pytest.mark.asyncio
-async def test_n_tokens_zero_falls_back() -> None:
-    """n_tokens=0 with empty tokens list should fall back."""
-
-    http = _make_http(body={"n_tokens": 0, "tokens": []})
-    msgs = _history(("user", "abcd"))
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 1
-    assert is_exact is False
-
-
-@pytest.mark.asyncio
-async def test_response_missing_both_fields_falls_back() -> None:
-    """Neither n_tokens nor tokens present -> _fetch_token_count returns 0, falls back."""
-
-    http = _make_http(body={})
-    msgs = _history(("user", "abcd"))  # 4 chars -> 1 token
-    count, is_exact = await get_token_count(msgs, "http://host/tokenize", http)
-    assert count == 1
-    assert is_exact is False
-
-
-# ── get_token_count — warn-once behaviour ─────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_warn_only_once_on_repeated_failure(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    http = AsyncMock(spec=httpx.AsyncClient)
-    http.post.side_effect = httpx.ConnectError("refused")
-    msgs = _history(("user", "x" * 8))
-    warn_once = _WarnOnce()
-    import logging
-
-    with caplog.at_level(logging.WARNING, logger="shared.token_counter"):
-        await get_token_count(msgs, "http://host/tokenize", http, warn_once=warn_once)
-        await get_token_count(msgs, "http://host/tokenize", http, warn_once=warn_once)
-    warnings = [r for r in caplog.records if "unavailable" in r.message]
-    assert len(warnings) == 1
-
-
-@pytest.mark.asyncio
-async def test_warn_once_resets_after_subsequent_success(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """A successful call after a failure resets warn_once so the next failure warns again."""
-    import logging
-
-    http = AsyncMock(spec=httpx.AsyncClient)
-    msgs = _history(("user", "x" * 8))
-    warn_once = _WarnOnce()
-
-    with caplog.at_level(logging.WARNING, logger="shared.token_counter"):
-        http.post.side_effect = httpx.ConnectError("refused")
-        await get_token_count(msgs, "http://host/tokenize", http, warn_once=warn_once)
-
-        success_response = MagicMock()
-        success_response.status_code = 200
-        success_response.content = orjson.dumps({"n_tokens": 5})
-        success_response.raise_for_status.return_value = None
-        http.post.side_effect = None
-        http.post.return_value = success_response
-        count, is_exact = await get_token_count(
-            msgs, "http://host/tokenize", http, warn_once=warn_once
-        )
-        assert count == 5
-        assert is_exact is True
-
-        http.post.side_effect = httpx.ConnectError("refused")
-        await get_token_count(msgs, "http://host/tokenize", http, warn_once=warn_once)
-
-    warnings = [r for r in caplog.records if "unavailable" in r.message]
-    assert len(warnings) == 2
 
 
 # ── _estimate_tokens ───────────────────────────────────────────────────────────
@@ -329,22 +189,6 @@ def test_estimate_tokens_ratio_text_vs_tool_call() -> None:
     assert tool_ratio < text_ratio
 
 
-@pytest.mark.asyncio
-async def test_get_token_count_uses_estimate_tokens() -> None:
-    """Verify get_token_count falls back to _estimate_tokens when URL is empty."""
-
-    http = AsyncMock(spec=httpx.AsyncClient)
-    msgs: list[LLMMessage] = [
-        {"role": "system", "content": "sys"},
-        {"role": "user", "content": "hello"},
-    ]
-    count, is_exact = await get_token_count(msgs, "", http, timeout=1.0)
-    assert is_exact is False
-    expected_total, _ = _estimate_tokens(msgs)
-    assert count == expected_total
-    http.post.assert_not_called()
-
-
 # ── get_exact_token_count — fail closed for a budget decision ──────────────────
 
 # The reason code is supplied by the caller, so the leaf module does not name the
@@ -438,13 +282,28 @@ async def test_the_failure_signal_holds_aggregate_values_only() -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_display_path_still_falls_back_to_the_estimate() -> None:
-    """The same empty URL is a display fallback and a decision failure: two contracts."""
+async def test_exact_count_uses_the_tokens_list_without_n_tokens() -> None:
+    http = _make_http(body={"tokens": [1, 2, 3]})
+    count = await get_exact_token_count(
+        _TEXT_WITH_CONTENT, "http://host/tokenize", http, reason=_REASON
+    )
+    assert count == 3
 
-    http = AsyncMock(spec=httpx.AsyncClient)
-    msgs = _history(("user", "abcd"))
-    count, is_exact = await get_token_count(msgs, "", http, timeout=1.0)
-    assert is_exact is False
-    assert count == _estimate_tokens(msgs)[0]
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_response_missing_both_fields() -> None:
+    http = _make_http(body={})
     with pytest.raises(TokenizerUnavailableError):
-        await get_exact_token_count("", "", http, timeout=1.0, reason=_REASON)
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT, "http://host/tokenize", http, reason=_REASON
+        )
+
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_timeout() -> None:
+    http = AsyncMock(spec=httpx.AsyncClient)
+    http.post.side_effect = httpx.TimeoutException("timed out")
+    with pytest.raises(TokenizerUnavailableError):
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT, "http://host/tokenize", http, reason=_REASON
+        )

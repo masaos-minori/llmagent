@@ -1,30 +1,11 @@
-"""scripts/shared/token_counter.py
+"""scripts/shared/token_counter.py — Exact token counting through llamacpp /tokenize.
 
-Accurate token counting via llamacpp /tokenize endpoint.
-
-Priority:
-  1. LLM usage.prompt_tokens (passed as last_input_tokens) — exact
-  2. POST /tokenize endpoint   (llamacpp standard API)      — exact
-  3. Category-aware estimate                               — estimated
-
-The priority order above applies to the display path only. A budget decision reads the
-exact count through `get_exact_token_count()`, which fails closed instead of estimating,
-so the estimate below is never a decision source.
-
-The display path uses category-aware estimation with different character-to-token ratios
-per content type:
-
-  - Natural language text (user/assistant/tool):   4.0 chars/token
-  - Structured JSON (assistant tool_calls):        2.5 chars/token
-  - System messages (mixed format):                3.5 chars/token
-
-This is more accurate than a simple ``chars // 4`` heuristic, especially for
-multilingual text and structured tool payloads.  The count is marked
-``is_exact=False`` to distinguish it from LLM-provided or /tokenize-derived
-counts.
+A budget decision reads the count through `get_exact_token_count()` or
+`get_exact_request_token_count()`. Both fail closed: they raise
+`TokenizerUnavailableError` and never substitute an estimate. Display estimates live in
+`shared/token_estimation.py`.
 """
 
-import logging
 from collections.abc import Sequence
 from typing import Any, Final
 
@@ -37,28 +18,7 @@ from shared.json_utils import (
 from shared.json_utils import (
     parse_http_json,
 )
-from shared.token_estimation import estimate_tokens
 from shared.types import LLMMessage
-
-logger = logging.getLogger(__name__)
-
-
-class _WarnOnce:
-    """Module-level warn-once helper that suppresses repeated messages per session."""
-
-    def __init__(self) -> None:
-        """Initialize with no warnings emitted yet."""
-        self._warned: bool = False
-
-    def log(self, msg: str, *args: object) -> None:
-        """Emit a warning message only once per session instance."""
-        if not self._warned:
-            logger.warning(msg, *args)
-            self._warned = True
-
-    def reset(self) -> None:
-        """Reset the warn-once flag after a successful call."""
-        self._warned = False
 
 
 def _serialise_for_tokenize(history: list[LLMMessage]) -> str:
@@ -72,31 +32,6 @@ def _serialise_for_tokenize(history: list[LLMMessage]) -> str:
             parts.append(f"{role}: {content}")
         parts.extend(_json_dumps(tc) for tc in msg.get("tool_calls") or [])
     return "\n".join(parts)
-
-
-async def get_token_count(
-    history: list[LLMMessage],
-    tokenize_url: str,
-    http: httpx.AsyncClient,
-    timeout: float = 3.0,
-    warn_once: _WarnOnce | None = None,
-) -> tuple[int, bool]:
-    """Return (token_count, is_exact) for the given history."""
-    if not tokenize_url:
-        return estimate_tokens(history)[0], False
-
-    text = _serialise_for_tokenize(history)
-    try:
-        n_tokens = await _fetch_token_count(text, tokenize_url, http, timeout)
-        if n_tokens > 0:
-            if warn_once is not None:
-                warn_once.reset()
-            return n_tokens, True
-        logger.warning("token_counter: /tokenize returned n_tokens=0, falling back")
-    except (TimeoutError, httpx.HTTPStatusError, httpx.RequestError, ValueError) as exc:
-        _warn_tokenize_unavailable(exc, warn_once)
-
-    return estimate_tokens(history)[0], False
 
 
 async def _fetch_token_count(
@@ -126,18 +61,6 @@ def _extract_n_tokens(data: dict[str, object]) -> int:
     if isinstance(tokens_raw, list):
         return len(tokens_raw)
     return 0
-
-
-def _warn_tokenize_unavailable(
-    exc: Exception,
-    warn_once: _WarnOnce | None = None,
-) -> None:
-    """Log a warning when /tokenize is unavailable."""
-    msg = "token_counter: /tokenize unavailable (%s), using category-aware estimate"
-    if warn_once is not None:
-        warn_once.log(msg, exc)
-    else:
-        logger.warning(msg, exc)
 
 
 # Config field path named by the fail-closed message. The failure signal carries this
@@ -191,9 +114,8 @@ async def get_exact_token_count(
 ) -> int:
     """Return an exact token count for a decision, or fail closed.
 
-    Unlike `get_token_count()` this never falls back to the display estimate: an empty
-    `tokenize_url`, an unreachable endpoint, or a zero and unusable response raises
-    `TokenizerUnavailableError`.
+    No estimate is substituted: an empty `tokenize_url`, an unreachable endpoint, or a
+    zero and unusable response raises `TokenizerUnavailableError`.
 
     Args:
         payload: Messages to count, or text already serialized, such as a tool schema.

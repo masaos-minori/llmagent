@@ -80,12 +80,14 @@ Resolves `tool_name` → `server_key` using `RuntimeToolRegistry` as sole author
 
 ## 5. `token_counter` (`shared/token_counter.py`)
 
-Calls `POST {tokenize_url}` (the configured value is the full endpoint URL, including `/tokenize`) for exact counts (`is_exact=True`); otherwise, it falls back to category-based character-to-token estimation (per-category ratios defined in the token counter implementation), returning an estimated count (`is_exact=False`). Connection errors fail silently to the fallback.
+`get_exact_token_count()` and `get_exact_request_token_count()` call `POST {tokenize_url}` (the configured value is
+the full endpoint URL, including `/tokenize`) for a budget decision. Both fail closed: they raise
+`TokenizerUnavailableError` and never substitute an estimate.
 
-`get_exact_request_token_count()` counts one whole request for a budget decision. It renders the messages and tool
-definitions with the server's chat template and fails closed instead of estimating.
+`get_exact_request_token_count()` counts one whole request. It renders the messages and tool definitions with the
+server's chat template.
 
-Category-based estimation improves accuracy for multilingual text and structured tool payloads. Token estimation returns `(total_tokens, breakdown: dict[str, int])` including category-specific counts.
+Character-based estimates for display live in `shared/token_estimation.py`.
 
 ---
 

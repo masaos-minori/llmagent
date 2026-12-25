@@ -63,3 +63,7 @@ Re-run the zero-caller search before deleting. Do not add a replacement fallback
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-170228
 - **Related target files**: `scripts/shared/token_counter.py`, `tests/shared/test_token_counter.py`, `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md` (token counter section)
+
+## Verification (adversarial, 2026-12-25)
+- Confirmed: `rg -n -w get_token_count` finds only the definition, one docstring and `tests/shared/test_token_counter.py`. `_WarnOnce`, `_warn_tokenize_unavailable()`, `estimate_tokens`, `logging` and `logger` are used only by it.
+- The fail-closed control (`get_exact_token_count`, `get_exact_request_token_count`) is untouched.
