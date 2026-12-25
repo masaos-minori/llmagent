@@ -78,10 +78,14 @@ class RagPipelineConfig:
     def from_dict(cls, d: dict[str, Any]) -> RagPipelineConfig:
         """Construct from a raw config dict (e.g. loaded from TOML)."""
         return cls(
-            llm_url=str(d.get("llm_url", cls.llm_url)),
-            embed_url=str(d.get("embed_url", cls.embed_url)),
-            rag_db_path=str(d.get("rag_db_path", cls.rag_db_path)),
-            sqlite_vec_so=str(d.get("sqlite_vec_so", cls.sqlite_vec_so)),
+            llm_url=get_typed(d, "llm_url", str, "a string", default=cls.llm_url),
+            embed_url=get_typed(d, "embed_url", str, "a string", default=cls.embed_url),
+            rag_db_path=get_typed(
+                d, "rag_db_path", str, "a string", default=cls.rag_db_path
+            ),
+            sqlite_vec_so=get_typed(
+                d, "sqlite_vec_so", str, "a string", default=cls.sqlite_vec_so
+            ),
             sqlite_timeout=get_typed(
                 d, "sqlite_timeout", int, "an integer", default=cls.sqlite_timeout
             ),
@@ -95,11 +99,19 @@ class RagPipelineConfig:
             mqe_n_queries=get_typed(
                 d, "mqe_n_queries", int, "an integer", default=cls.mqe_n_queries
             ),
-            mqe_prompt_template=str(
-                d.get("mqe_prompt_template", cls.mqe_prompt_template)
+            mqe_prompt_template=get_typed(
+                d,
+                "mqe_prompt_template",
+                str,
+                "a string",
+                default=cls.mqe_prompt_template,
             ),
-            rerank_prompt_template=str(
-                d.get("rerank_prompt_template", cls.rerank_prompt_template)
+            rerank_prompt_template=get_typed(
+                d,
+                "rerank_prompt_template",
+                str,
+                "a string",
+                default=cls.rerank_prompt_template,
             ),
             use_mqe=get_strict_bool(d, "use_mqe", cls.use_mqe),
             use_rrf=get_strict_bool(d, "use_rrf", cls.use_rrf),

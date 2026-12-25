@@ -8,6 +8,8 @@ directly via its dataclass __init__, never through from_dict/load).
 
 from __future__ import annotations
 
+import tomllib
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -176,13 +178,28 @@ class TestRagPipelineConfigTypeValidation:
 
     @pytest.mark.parametrize(
         ("key", "expected"),
-        [("sqlite_timeout", 30), ("llm_url", "None"), ("auth_token", "")],
+        [("sqlite_timeout", 30), ("llm_url", ""), ("auth_token", "")],
     )
     def test_a_present_none_keeps_its_per_idiom_result(
         self, key: str, expected: object
     ) -> None:
-        """get_typed and get_str treat None as absent; the str() keys coerce it."""
+        """get_typed and get_str treat None as absent."""
         assert getattr(RagPipelineConfig.from_dict({key: None}), key) == expected
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "llm_url",
+            "embed_url",
+            "rag_db_path",
+            "sqlite_vec_so",
+            "mqe_prompt_template",
+            "rerank_prompt_template",
+        ],
+    )
+    def test_wrong_type_string_field_raises(self, key: str) -> None:
+        with pytest.raises(ValueError, match=f"'{key}' must be a string, got list"):
+            RagPipelineConfig.from_dict({key: ["x"]})
 
     def test_wrong_type_int_field_raises(self) -> None:
         with pytest.raises(ValueError):
@@ -400,3 +417,18 @@ class TestRequestModels:
         """The models are not strict: an extra argument stays accepted, as before."""
         extra: dict[str, Any] = {"extra": "x"}
         assert RagDeleteDocumentRequest(url="u", **extra).url == "u"
+
+
+def test_the_shipped_config_loads_its_strings_unchanged() -> None:
+    path = Path(__file__).parents[3] / "config" / "rag_pipeline_mcp_server.toml"
+    raw = tomllib.loads(path.read_text())
+    cfg = RagPipelineConfig.from_dict({**raw, "auth_token": "t"})
+    for key in (
+        "llm_url",
+        "embed_url",
+        "rag_db_path",
+        "sqlite_vec_so",
+        "mqe_prompt_template",
+        "rerank_prompt_template",
+    ):
+        assert getattr(cfg, key) == raw[key]

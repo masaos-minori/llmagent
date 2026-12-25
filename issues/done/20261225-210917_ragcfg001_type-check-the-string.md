@@ -59,3 +59,7 @@ Re-verify each cited fact with `rg` or a test before editing. Keep the diff to t
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261225-210917
 - **Related target files**: `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `tests/mcp_servers/rag_pipeline`
+
+## Verification (2026-12-25)
+- Confirmed: six `str()` coercions; the validator checks only the template types.
+- Decision: `get_typed` as the issue says, so None means absent; the existing test expecting the text `None` for llm_url is updated.
