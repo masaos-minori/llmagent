@@ -48,6 +48,9 @@ N/A: none
 ## Unresolved Questions
 N/A: none
 
+## Verification (20261225)
+- Confirmed in current code (`read_single_file` calls `stat()` outside `try`).
+
 ## AI Implementation Instruction
 Re-verify each cited fact with `rg` or a test before editing. Keep the diff to the listed files and their tests. Fix only the batch path.
 

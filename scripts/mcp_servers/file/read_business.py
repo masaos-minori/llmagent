@@ -194,7 +194,10 @@ class ReadFileService(ReadSecurityGuards):
             target = self._resolve_safe(raw_path)
         except (FileAuthorizationError, FileValidationError) as e:
             return FileResult(path=raw_path, content=None, error=str(e))
-        size = target.stat().st_size
+        try:
+            size = target.stat().st_size
+        except OSError as e:
+            return FileResult(path=raw_path, content=None, error=str(e))
         if size > self._max_read_bytes:
             # FileResult has no truncation_reason field (seq 01 added the field only to
             # traversal responses), so the structured reason is reported in the error text.

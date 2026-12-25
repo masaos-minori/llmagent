@@ -682,6 +682,22 @@ class TestReadMultipleFiles:
         assert result.results[0].content is not None
         assert result.results[1].error is not None
 
+    def test_read_multiple_missing_path_inside_root(self, service):
+        svc, tmp_workspace = service
+        from mcp_servers.file.read_models import ReadMultipleFilesRequest
+
+        result = svc.read_multiple_files(
+            ReadMultipleFilesRequest(
+                paths=[
+                    str(tmp_workspace / "file_a.py"),
+                    str(tmp_workspace / "ghost"),
+                ]
+            )
+        )
+        assert result.results[0].content is not None
+        assert result.results[1].content is None
+        assert result.results[1].error is not None
+
     def test_read_multiple_empty_paths(self, service):
         svc, _ = service
         from mcp_servers.file.read_models import ReadMultipleFilesRequest
