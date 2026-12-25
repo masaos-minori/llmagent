@@ -26,6 +26,7 @@ from agent.tool_audit import (
     audit_stage_completed,
     audit_workflow_start,
 )
+from agent.turn_persistence import ConversationPersistenceError
 from agent.workflow import (
     StateStore,
     TaskRecord,
@@ -290,6 +291,8 @@ class WorkflowEngineAdapter:
                         task.task_id,
                         write_exc,
                     )
+            if isinstance(prepared_exc, ConversationPersistenceError):
+                raise
             raise WorkflowHaltError(
                 f"Turn-entry preparation failed: {prepared_exc}"
             ) from prepared_exc
@@ -467,6 +470,15 @@ class WorkflowEngineAdapter:
                 turn_started_at,
                 boundary=boundary,
             )
+        except ConversationPersistenceError:
+            if self._ctx.turn.attempt_side_effect:
+                # The turn is rolled back, so the persistence failure is what the
+                # operator must see; keep the side effect traceable in the log.
+                logger.warning(
+                    "Task %s: persistence failed after a side-effecting tool was attempted",
+                    task_id,
+                )
+            raise
         except Exception as exc:
             if self._ctx.turn.attempt_side_effect:
                 # A failed attempt that already attempted a side effect is

@@ -39,7 +39,7 @@ from agent.workflow import (
 )
 from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.state_store import StateStore
-from agent.workflow.workflow_engine import TurnControl, WorkflowEngine
+from agent.workflow.workflow_engine import WorkflowEngine
 from agent.workflow_engine_adapter import WorkflowEngineAdapter, _status_for_exit
 from audit_store.client import AuditUnavailableError
 from db.config import CapacityThresholds, DbConfig
@@ -4168,61 +4168,16 @@ class _RealTurnDB:
             yield
 
 
-class _RetryThenHaltEngine:
-    """Minimal faithful stand-in for ``WorkflowEngine``.
-
-    Mirrors ``workflow_engine._run_stage_with_retry``'s core contract -- retry
-    ``execute_fn`` up to ``max_attempts``, then raise ``WorkflowHaltError`` --
-    without the DB idempotency machinery (which is irrelevant to the
-    persistence-behavior this test asserts). Lets the test drive the real turn
-    flow end-to-end while exercising the engine's retry-then-halt conversion."""
-
-    def __init__(self, wdef: Any) -> None:
-        self._wdef = wdef
-
-    @property
-    def version(self) -> str:
-        """Expose the definition version the adapter reads (mirrors WorkflowEngine)."""
-        return self._wdef.version
-
-    def build_turn_control_message(self, task_id: str) -> TurnControl | None:
-        """Mirror the WorkflowEngine turn-entry detection contract (toolexec001 row 08); no state here."""
-        return None
-
-    async def run(
-        self, task: Any, plan_fn: Any, execute_fn: Any, verify_fn: Any
-    ) -> None:
-        await plan_fn()
-        policy = self._wdef.retry_policy
-        attempt = 0
-        while True:
-            attempt += 1
-            try:
-                await execute_fn()
-                break
-            except Exception as exc:
-                if attempt >= policy.max_attempts:
-                    raise WorkflowHaltError(
-                        f"execute stage halted after {attempt} attempts"
-                    ) from exc
-                await asyncio.sleep(policy.retry_wait_sec)
-        await verify_fn()
-
-
 class TestTurnLevelPersistenceFailureRealFlow:
     """Drive a full turn through ``Orchestrator._execute_turn`` with a real
     boundary bound to a real in-memory DB, and assert how a genuine DB-write
     failure is compensated, memory-restored, and propagated.
 
-    Entry-prep writes (user-append, history compression) run inside
-    ``execute_turn``'s single ``_prepare_turn_input`` try/except, which wraps
-    their ``ConversationPersistenceError`` in a ``WorkflowHaltError`` routed to
-    ``on_error`` -- the turn halts and ``_execute_turn`` returns normally. An
-    execute-stage write (the final assistant save) raises inside the engine's
-    retry loop, which converts it to a ``WorkflowHaltError`` after
-    ``max_attempts`` -- also routed to ``on_error``. In every case the boundary
-    compensates every row after the turn-start marker and restores memory to
-    the snapshot."""
+    A failed write at entry preparation propagates out of ``execute_turn`` as
+    ``ConversationPersistenceError``; the boundary compensates every row after
+    the turn-start marker and restores memory to the snapshot. The
+    execute-stage case over the real engine is covered by
+    ``tests/agent/workflow/test_persistence_failure_terminal.py``."""
 
     def _wire(
         self,
@@ -4254,7 +4209,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
         ).fetchone()[0]
 
     @pytest.mark.asyncio
-    async def test_entry_prep_user_append_failure_halts_and_compensates(
+    async def test_entry_prep_user_append_failure_propagates_and_compensates(
         self, monkeypatch
     ) -> None:
         db = _RealTurnDB()
@@ -4266,66 +4221,18 @@ class TestTurnLevelPersistenceFailureRealFlow:
         # Fail the first turn write (the user-append INSERT).
         db.state["fail_inserts"] = True
         with db.patched():
-            await orch._execute_turn("hello")  # entry-prep halt: no raise
+            with pytest.raises(ConversationPersistenceError):
+                await orch._execute_turn("hello")
 
-        # AC-003 (entry path): the wrapped failure surfaces via on_error as a
-        # WorkflowHaltError, and _execute_turn returns normally (REQ-003).
-        assert on_error.call_count == 1
-        assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
+        # The persistence error reaches the caller unwrapped, so the halt
+        # handler is not involved.
+        assert on_error.call_count == 0
 
         # AC-002: the failed turn left zero rows (marker was 0 for this fresh
         # session, so compensation deletes everything).
         assert self._turn_rows(db.conn) == 0
 
         # AC-004: memory restored element-wise to the turn-start snapshot.
-        assert conv.history == [{"role": "user", "content": "before"}]
-
-    @pytest.mark.asyncio
-    async def test_execute_stage_final_save_failure_retries_then_halts(
-        self, monkeypatch
-    ) -> None:
-        db = _RealTurnDB()
-
-        # Real engine retries execute-stage failures up to max_attempts before
-        # halting; force retry_wait_sec=0 so the retries are instant.
-        orch, conv = self._wire(
-            db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
-        )
-        on_error = orch._on_error
-        orch._workflow_def.retry_policy = RetryPolicy(
-            max_attempts=3, retry_wait_sec=0, retry_on=("exception",)
-        )
-        monkeypatch.setattr(
-            orch._workflow_adapter,
-            "_workflow_engine",
-            _RetryThenHaltEngine(orch._workflow_def),
-        )
-
-        async def _llm_side(llm_url: str, **kwargs: Any) -> Any:
-            # User-append already committed; fail only the final assistant save.
-            db.state["fail_inserts"] = True
-            return TurnResult(action="continue", answer="hi")
-
-        llm_handle = AsyncMock(side_effect=_llm_side)
-        monkeypatch.setattr(orch._llm_executor, "handle_llm_turn", llm_handle)
-
-        with db.patched():
-            await orch._execute_turn("hello")
-
-        # The execute-stage save fails on every attempt; the engine retries
-        # max_attempts times before halting (REQ-003).
-        assert llm_handle.await_count == 3
-
-        # AC-003: the halted stage surfaces via on_error as a WorkflowHaltError;
-        # _execute_turn returns normally.
-        assert on_error.call_count == 1
-        assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
-
-        # AC-002: the whole turn rolled back -- the earlier user row too --
-        # leaving zero rows despite the retries.
-        assert self._turn_rows(db.conn) == 0
-
-        # AC-004: memory restored to the turn-start snapshot.
         assert conv.history == [{"role": "user", "content": "before"}]
 
     @pytest.mark.asyncio
@@ -4341,16 +4248,6 @@ class TestTurnLevelPersistenceFailureRealFlow:
         orch, conv = self._wire(
             db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
         )
-        on_error = orch._on_error
-        orch._workflow_def.retry_policy = RetryPolicy(
-            max_attempts=3, retry_wait_sec=0, retry_on=("exception",)
-        )
-        monkeypatch.setattr(
-            orch._workflow_adapter,
-            "_workflow_engine",
-            _RetryThenHaltEngine(orch._workflow_def),
-        )
-
         # Neutralize TurnPersistence._compensate: delete_messages_from removes
         # nothing, so a committed row survives a failed later write.
         monkeypatch.setattr(
@@ -4370,12 +4267,11 @@ class TestTurnLevelPersistenceFailureRealFlow:
         )
 
         with db.patched():
-            await orch._execute_turn("hello")
+            with pytest.raises(ConversationPersistenceError):
+                await orch._execute_turn("hello")
 
-        # The turn still halts, but without compensation the committed user row
-        # persists -- the control proves the positive assertion is non-trivial.
-        assert on_error.call_count == 1
-        assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
+        # Without compensation the committed user row persists -- the control
+        # proves the zero-rows assertion is non-trivial.
         assert self._turn_rows(db.conn) >= 1
 
 

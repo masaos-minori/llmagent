@@ -29,6 +29,7 @@ from agent.tool_round_completion import (
     _merge_in_declared_order,
     complete_round,
 )
+from agent.tool_runner import execute_all_tool_calls
 from agent.turn_persistence import ConversationPersistenceError
 from shared.types import LLMMessage
 
@@ -162,6 +163,36 @@ class TestCompleteRoundPersistence:
         )
         ctx.session.save_phase_grouped.assert_not_called()
         ctx.session.save.assert_not_called()
+
+
+class TestCompletionFailureWhileRoundRaises:
+    """A persistence error from completion replaces the round's own exception."""
+
+    async def test_persistence_error_propagates_with_round_error_as_context(
+        self,
+    ) -> None:
+        round_error = RuntimeError("approval gate failed")
+        with (
+            patch("agent.tool_runner.prepare_tool_calls", return_value=([], [])),
+            patch(
+                "agent.tool_runner._run_approval_gate",
+                AsyncMock(side_effect=round_error),
+            ),
+            patch(
+                "agent.tool_runner.complete_round",
+                AsyncMock(side_effect=ConversationPersistenceError("write failed")),
+            ),
+        ):
+            with pytest.raises(ConversationPersistenceError) as raised:
+                await execute_all_tool_calls(
+                    MagicMock(),
+                    [{"id": "c1"}],
+                    0,
+                    guard=MagicMock(),
+                    boundary=AsyncMock(),
+                )
+
+        assert raised.value.__context__ is round_error
 
 
 class TestCompleteRoundDispatchPartition:

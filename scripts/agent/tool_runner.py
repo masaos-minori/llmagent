@@ -67,6 +67,7 @@ from agent.tool_state_rows import (
     _finalize_state,
     _record_pending_state,
 )
+from agent.turn_persistence import ConversationPersistenceError
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -565,6 +566,10 @@ async def execute_all_tool_calls(
     except BaseException:
         try:
             await finish(ToolCallStopReason.ROUND_NOT_COMPLETED)
+        except ConversationPersistenceError:
+            # The turn is already rolled back: this replaces the round's own
+            # exception so that no further attempt runs on the restored history.
+            raise
         except Exception:  # noqa: BLE001 — completion must never replace the round's own exception
             logger.exception("tool round completion failed")
         raise

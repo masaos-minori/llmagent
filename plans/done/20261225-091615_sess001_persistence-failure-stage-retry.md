@@ -75,7 +75,7 @@ Treat the persistence error as terminal for the turn at every layer that current
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Three tests in `tests/agent/test_tool_runner.py` fail at the evidence revision, before any change. | Cause was not investigated; they are not in `tools/known_test_failures_baseline.txt`. | Re-run before implementation; treat as pre-existing and file a separate issue if still failing. | False |
+| UNK-01 | Three tests in `tests/agent/test_tool_runner.py` failed at the evidence revision. | None. | Resolved at procedure time: all 124 tests of the file pass at HEAD `de3c2d683`. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -143,11 +143,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Engine re-raise | Pending | — | — | |
-| 2 | Adapter passthrough | Pending | — | — | |
-| 3 | Tool-round passthrough | Pending | — | — | |
-| 4 | Regression tests | Pending | — | — | |
-| 5 | Documentation and verification | Pending | — | — | |
+| 1 | Engine re-raise | In Progress | — | — |  |
+| 2 | Adapter passthrough | In Progress | — | — |  |
+| 3 | Tool-round passthrough | In Progress | — | — |  |
+| 4 | Regression tests | In Progress | — | — |  |
+| 5 | Documentation and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -157,7 +157,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261225-102333_01_scripts_agent_workflow_workflow_engine.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261225-102333_02_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261225-102333_03_scripts_agent_tool_runner.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261225-102333_04_tests_agent_workflow_test_persistence_failure_terminal.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261225-102333_06_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -182,3 +186,5 @@ N/A: no release unit
 | REQ-004 | Constraints | `tests/agent/workflow/test_persistence_failure_terminal.py` | 4 | AC-1, AC-2, AC-3 | `tests/agent/workflow/test_persistence_failure_terminal.py` | Explicit in issue |
 | REQ-003 | tool_runner failed-round path (Step 3) | `tests/agent/test_tool_round_completion.py` | 4 | AC-5 | `tests/agent/test_tool_round_completion.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | 5 | AC-6 | `tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261225-102333 -->

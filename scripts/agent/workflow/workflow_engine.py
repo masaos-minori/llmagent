@@ -20,6 +20,7 @@ from shared.store_offload import run_store_call
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.tool_preparation import ReplayDirective
+from agent.turn_persistence import ConversationPersistenceError
 from agent.workflow.models import (
     RETRY_KIND_EXCEPTION,
     RETRY_KIND_LLM_FAILURE,
@@ -290,6 +291,10 @@ class WorkflowEngine:
                 return
             except WorkflowHaltError:
                 # Halts raised by the stage callback itself are terminal (AC-6).
+                raise
+            except ConversationPersistenceError:
+                # The turn boundary already removed the turn's rows, so another
+                # attempt would run without the user message.
                 raise
             except Exception as exc:  # noqa: BLE001 — catch-all to apply retry/halt logic before re-raising
                 if isinstance(exc, WorkflowTimeoutError):
