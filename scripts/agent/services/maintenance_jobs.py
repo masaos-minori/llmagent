@@ -1,8 +1,8 @@
 """scripts/agent/services/maintenance_jobs.py
 
-MaintenanceJobRegistry — the in-process record of every Session, RAG, and Memory
+MaintenanceJobRegistry — the in-process record of every Session and RAG
 maintenance run: job id, operation, target store, approval level, cancelability,
-state, progress, recorded grants, and terminal outcome (REQ-001).
+state, progress, and terminal outcome (REQ-001).
 
 Data and transitions only. The module holds no database connection, runs no SQL,
 formats no command output, and does not import `agent.commands`; the command layer
@@ -91,9 +91,6 @@ class MaintenanceJob:
     progress: int = 0
     outcome: str = ""
     verified: bool = False
-    # Grants the caller observed for this run, recorded as provenance. They are not the
-    # authority that permits the run; `approval_level` is (REQ-003).
-    grants: list[str] = field(default_factory=list)
     session_target: str = ""
     stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
     precondition: Callable[[], bool] | None = field(default=None, repr=False)
@@ -162,20 +159,11 @@ OPERATION_PROFILES: dict[str, OperationProfile] = {
     "retention": OperationProfile(
         "retention", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
     ),
-    "reindex": OperationProfile(
-        "reindex", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
-    ),
     "rebuild": OperationProfile(
         "rebuild", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
     ),
     "prune": OperationProfile(
         "prune", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
-    ),
-    "delete": OperationProfile(
-        "delete", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
-    ),
-    "import": OperationProfile(
-        "import", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
     ),
 }
 
@@ -202,9 +190,6 @@ class MaintenanceJobRegistry:
         *,
         operation: str,
         store: StoreTarget,
-        approval_level: ApprovalLevel | None = None,
-        cancelability: Cancelability | None = None,
-        is_write: bool | None = None,
         session_target: str = "",
         precondition: Callable[[], bool] | None = None,
     ) -> MaintenanceJob:
@@ -215,19 +200,16 @@ class MaintenanceJobRegistry:
         Read-only runs do not take the writer slot.
         """
         profile = profile_for(operation)
-        level = approval_level or profile.approval_level
-        cancelability_value = cancelability or profile.cancelability
-        write = profile.is_write if is_write is None else is_write
         running = self._running_writer.get(store)
-        if write and running is not None:
+        if profile.is_write and running is not None:
             raise JobConflictError(running, store)
         job = MaintenanceJob(
             job_id=uuid.uuid4().hex[:8],
             operation=operation,
             store=store,
-            approval_level=level,
-            cancelability=cancelability_value,
-            is_write=write,
+            approval_level=profile.approval_level,
+            cancelability=profile.cancelability,
+            is_write=profile.is_write,
             session_target=session_target,
             precondition=precondition,
         )
@@ -237,10 +219,6 @@ class MaintenanceJobRegistry:
     def lookup(self, job_id: str) -> MaintenanceJob | None:
         """Return the job record for one id, or None when the id is unknown."""
         return self._jobs.get(job_id)
-
-    def running_writer(self, store: StoreTarget) -> str | None:
-        """Return the job id of the running write job on a store, if any."""
-        return self._running_writer.get(store)
 
     def running_jobs(self) -> list[MaintenanceJob]:
         """Return the job records that are currently running, in registration order."""
@@ -257,9 +235,7 @@ class MaintenanceJobRegistry:
         `none` needs no grant; `confirm` needs a request-bound confirmation bound to
         this run; `guard` needs the confirmation plus the stored precondition, whose
         result is recorded on the decision. `confirmed` is the caller's statement that a
-        grant was obtained for this run, through the input controller or through a grant
-        recorded on the job with `record_grant`. A flag the caller read without recording
-        it grants nothing here.
+        grant was obtained for this run through the input controller.
         """
         if job.approval_level is ApprovalLevel.NONE:
             decision = ApprovalDecision(job.job_id, job.approval_level, True)
@@ -291,20 +267,6 @@ class MaintenanceJobRegistry:
         self._grants[job.job_id] = decision
         return decision
 
-    def grant(self, job_id: str) -> ApprovalDecision | None:
-        """Return the approval decision recorded for one run, if any."""
-        return self._grants.get(job_id)
-
-    def record_grant(self, job: MaintenanceJob, grant: str) -> MaintenanceJob:
-        """Record one grant the caller observed for a run on the job record.
-
-        The grant is provenance: it says how the run was approved, so a later read of the
-        record can distinguish a granted run from one that decided itself (REQ-003).
-        Recording it does not approve the run; `authorize` does.
-        """
-        job.grants.append(grant)
-        return job
-
     def start(self, job: MaintenanceJob) -> MaintenanceJob:
         """Move a pending job to running once its approval level is satisfied.
 
@@ -332,10 +294,6 @@ class MaintenanceJobRegistry:
         job.started_at = time.time()
         return job
 
-    def record_progress(self, job: MaintenanceJob, progress: int) -> None:
-        """Record the worker's progress count for a running job."""
-        job.progress = progress
-
     def finish(
         self,
         job: MaintenanceJob,
@@ -349,12 +307,7 @@ class MaintenanceJobRegistry:
         `verified` is the postcondition result, so a caller cannot report success
         without having measured it (REQ-004).
         """
-        if state not in {
-            JobState.COMPLETED,
-            JobState.FAILED,
-            JobState.CANCELLED,
-            JobState.OUTCOME_UNKNOWN,
-        }:
+        if not state.is_terminal:
             raise RuntimeError(f"job {job.job_id} cannot finish in state '{state}'")
         if job.state is JobState.OUTCOME_UNKNOWN:
             raise RuntimeError(f"job {job.job_id} already ended in 'outcome_unknown'")

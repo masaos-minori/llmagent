@@ -37,18 +37,12 @@ def _register(
     *,
     operation: str = "checkpoint",
     store: StoreTarget = StoreTarget.SESSION,
-    level: ApprovalLevel = ApprovalLevel.NONE,
-    cancelability: Cancelability = Cancelability.COOPERATIVE,
-    is_write: bool = True,
     precondition=None,
 ) -> MaintenanceJob:
-    """Register one job with the default single-operation shape."""
+    """Register one job with the profile the operation declares."""
     return registry.register(
         operation=operation,
         store=store,
-        approval_level=level,
-        cancelability=cancelability,
-        is_write=is_write,
         precondition=precondition,
     )
 
@@ -60,8 +54,6 @@ class TestJobRecord:
             registry,
             operation="vacuum",
             store=StoreTarget.RAG,
-            level=ApprovalLevel.GUARD,
-            cancelability=Cancelability.NOT_CANCELABLE,
         )
         assert job.job_id
         assert job.operation == "vacuum"
@@ -76,10 +68,8 @@ class TestJobRecord:
     def test_session_target_is_passed_in_by_the_caller(self):
         registry = MaintenanceJobRegistry()
         job = registry.register(
-            operation="reindex",
+            operation="rebuild",
             store=StoreTarget.SESSION,
-            approval_level=ApprovalLevel.NONE,
-            cancelability=Cancelability.COOPERATIVE,
             session_target="gen-7",
         )
         assert job.session_target == "gen-7"
@@ -105,8 +95,6 @@ class TestStateTransitions:
         registry.start(job)
         assert job.state is JobState.RUNNING
         assert job.started_at is not None
-        registry.record_progress(job, 250)
-        assert job.progress == 250
         registry.finish(job, outcome="completed", verified=True)
         assert job.state is JobState.COMPLETED
         assert job.outcome == "completed"
@@ -156,7 +144,7 @@ class TestStateTransitions:
 class TestOneWriterPerStore:
     def test_second_write_job_is_refused_naming_the_running_job(self):
         registry = MaintenanceJobRegistry()
-        first = _register(registry, operation="vacuum")
+        first = _register(registry, operation="checkpoint")
         registry.start(first)
         with pytest.raises(JobConflictError) as excinfo:
             _register(registry, operation="purge")
@@ -165,31 +153,30 @@ class TestOneWriterPerStore:
 
     def test_read_only_runs_do_not_take_the_writer_slot(self):
         registry = MaintenanceJobRegistry()
-        writer = _register(registry, operation="vacuum")
+        writer = _register(registry, operation="checkpoint")
         registry.start(writer)
-        reader = _register(
-            registry,
-            operation="health",
-            level=ApprovalLevel.NONE,
-            is_write=False,
-        )
+        reader = _register(registry, operation="health")
         registry.start(reader)
         assert reader.state is JobState.RUNNING
-        assert registry.running_writer(StoreTarget.SESSION) == writer.job_id
+        # The writer still holds the slot: a further writer is refused by its id.
+        with pytest.raises(JobConflictError) as excinfo:
+            _register(registry, operation="purge")
+        assert excinfo.value.running_job_id == writer.job_id
 
     def test_a_second_read_only_run_is_allowed_against_the_same_store(self):
         registry = MaintenanceJobRegistry()
-        first = _register(registry, operation="stats", is_write=False)
+        first = _register(registry, operation="stats")
         registry.start(first)
-        second = _register(registry, operation="health", is_write=False)
+        second = _register(registry, operation="health")
         registry.start(second)
         assert first.job_id != second.job_id
 
     def test_other_stores_are_not_blocked(self):
         registry = MaintenanceJobRegistry()
-        session_writer = _register(registry, operation="vacuum")
+        session_writer = _register(registry, operation="checkpoint")
         registry.start(session_writer)
-        rag_writer = _register(registry, operation="reindex", store=StoreTarget.RAG)
+        rag_writer = _register(registry, operation="rebuild", store=StoreTarget.RAG)
+        registry.authorize(rag_writer, confirmed=True)
         registry.start(rag_writer)
         assert rag_writer.state is JobState.RUNNING
 
@@ -197,7 +184,7 @@ class TestOneWriterPerStore:
 class TestApprovalLevels:
     def test_none_level_needs_no_grant(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="stats", is_write=False)
+        job = _register(registry, operation="stats")
         decision = registry.authorize(job, confirmed=False)
         assert decision.approved is True
         registry.start(job)
@@ -205,7 +192,7 @@ class TestApprovalLevels:
 
     def test_confirm_level_requires_a_recorded_grant(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="reindex", level=ApprovalLevel.CONFIRM)
+        job = _register(registry, operation="rebuild")
         refused = registry.authorize(job, confirmed=False)
         assert refused.approved is False
         with pytest.raises(RuntimeError, match=job.job_id):
@@ -217,9 +204,9 @@ class TestApprovalLevels:
 
     def test_grant_is_bound_to_the_run_that_requested_it(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="delete", level=ApprovalLevel.CONFIRM)
+        job = _register(registry, operation="purge")
         registry.authorize(job, confirmed=True)
-        other = _register(registry, operation="prune", level=ApprovalLevel.CONFIRM)
+        other = _register(registry, operation="prune", store=StoreTarget.RAG)
         assert registry.authorize(other, confirmed=False).approved is False
 
     def test_guard_level_requires_the_stored_precondition(self):
@@ -227,7 +214,6 @@ class TestApprovalLevels:
         job = _register(
             registry,
             operation="vacuum",
-            level=ApprovalLevel.GUARD,
             precondition=lambda: True,
         )
         decision = registry.authorize(job, confirmed=True)
@@ -241,7 +227,6 @@ class TestApprovalLevels:
         job = _register(
             registry,
             operation="vacuum",
-            level=ApprovalLevel.GUARD,
             precondition=lambda: False,
         )
         decision = registry.authorize(job, confirmed=True)
@@ -257,8 +242,7 @@ class TestApprovalLevels:
         assert profile.cancelability is Cancelability.COOPERATIVE
         assert profile.is_write is True
 
-        # `_register()` passes its own defaults, so the profile-derived record is built
-        # through `register()`; the record carries what the profile declares.
+        # The record carries what the profile declares.
         job = registry.register(operation="retention", store=StoreTarget.SESSION)
         assert job.operation == "retention"
         assert job.store is StoreTarget.SESSION
@@ -278,7 +262,8 @@ class TestApprovalLevels:
 class TestCancellation:
     def test_cooperative_job_is_interrupted_through_the_event(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="reindex")
+        job = _register(registry, operation="purge")
+        registry.authorize(job, confirmed=True)
         registry.start(job)
         result = registry.cancel(job.job_id)
         assert result.interrupted is True
@@ -293,11 +278,7 @@ class TestCancellation:
 
     def test_not_cancelable_job_refuses_with_a_stated_reason(self):
         registry = MaintenanceJobRegistry()
-        job = _register(
-            registry,
-            operation="vacuum",
-            cancelability=Cancelability.NOT_CANCELABLE,
-        )
+        job = _register(registry, operation="checkpoint")
         registry.start(job)
         result = registry.cancel(job.job_id)
         assert result.interrupted is False
@@ -317,13 +298,13 @@ class TestCancellation:
 class TestRunningSurface:
     def test_running_jobs_are_listed_for_the_status_command(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="vacuum")
+        job = _register(registry, operation="checkpoint")
         registry.start(job)
         assert [record.job_id for record in registry.running_jobs()] == [job.job_id]
 
     def test_completed_runs_are_not_listed_as_running(self):
         registry = MaintenanceJobRegistry()
-        job = _register(registry, operation="vacuum")
+        job = _register(registry, operation="checkpoint")
         registry.start(job)
         registry.finish(job, outcome="completed", verified=True)
         assert registry.running_jobs() == []
