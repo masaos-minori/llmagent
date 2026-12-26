@@ -109,8 +109,8 @@ Deployment documents and the deploy skill. No file trees or port numbers (`skill
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Total memory and tmpfs use with all services running. | A deployment on the host. | The user deploys after Phase 3 and records them; gates Phase 4. | False |
-| UNK-02 | What happens to `bin.prev`, `bin.onefile`, and `/opt/llm/scripts` on existing hosts. | A user decision. | Ask with the measurements; no file is removed by this Plan. | False |
+| UNK-01 | Total memory and tmpfs use with all services running. | A deployment on the host. | Recorded 20261227 on the deployment host after the module cutover with all services running: 13 program processes (agent, eventbus, llmctl, 10 MCP servers), total RSS 957 MiB, total PSS 637 MiB (shared interpreter); no `/tmp/onefile_*` extraction remains (21 dirs / 6.1 GB before the restart, 0 after, cleaned). Pre-cutover one-file baseline: 11 processes, total RSS 58 MB, `/tmp/onefile_*` 21 dirs / 6.1 GB. Module set 41 MB on disk, build wall time 628 s for 8 packages. Caveat: this host's `/tmp` is on disk, not tmpfs; the tmpfs gain is for the production host where 263 MB per-process extraction exhausted its 1.9 GB tmpfs. Gates Phase 4, confirmed by the user. | False |
+| UNK-02 | What happens to `bin.prev`, `bin.onefile`, and `/opt/llm/scripts` on existing hosts. | A user decision. | Recorded 20261227: the swap saved the previous `bin` contents to `/opt/llm/bin.onefile` (802 MB, kept); no `bin.prev` was created (first swap, previous set none); `/opt/llm/scripts`, `/opt/llm/tests`, and the old `/opt/llm/.venv` remain untouched and are no longer read by the deploy path. Nothing removed; disposal is a separate owner decision. Ask with the measurements; no file is removed by this Plan. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -190,7 +190,7 @@ N/A: no release unit
 | 1 | Add the staged-set check | Completed | — | 20261227-011124 |  |
 | 2 | Switch the deploy and service scripts | Completed | — | 20261227-011124 |  |
 | 3 | Update documents and skills | Completed | — | 20261227-011124 |  |
-| 4 | Retire the onefile builds | Pending | — | — | waits for the user's confirmation |
+| 4 | Retire the onefile builds | Completed | — | 20261227-071409 | waits for the user's confirmation host cutover 20261227; measurements recorded in Unknowns; user confirmed the gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -220,20 +220,20 @@ N/A: no release unit
 | implementations/20261227-002143_18_skills_mcp-server-add_workflow.md.md | 3 | Procedure | Completed | — | — |
 | implementations/20261227-002143_19_skills_python-refactoring_workflow.md.md | 3 | Procedure | Completed | — | — |
 | implementations/20261227-002143_20_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
-| implementations/20261227-002143_21_tests_tools_test_manage_binaries.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_22_tests_entrypoints_test_entrypoints_programs.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_23_tests_entrypoints_test_entrypoints_llmctl.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_24_tests_mcp_servers_test_server_inventory_drift.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_25_tests_mcp_servers_test_config_isolation_import.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_26_tests_deploy_test_binary_data_files.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_27_tests_tools_test_build_binaries_script.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_28_deploy_build_binaries.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_29_deploy_build_eventbus_binary.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_30_deploy_build_llmctl_binary.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_31_scripts_entrypoints_programs.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_32_scripts_entrypoints_llmctl.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_33_scripts_agent_repl.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261227-002143_34_tests_agent_test_mcp_server_cmd_paths.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_21_tests_tools_test_manage_binaries.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_22_tests_entrypoints_test_entrypoints_programs.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_23_tests_entrypoints_test_entrypoints_llmctl.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_24_tests_mcp_servers_test_server_inventory_drift.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_25_tests_mcp_servers_test_config_isolation_import.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_26_tests_deploy_test_binary_data_files.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_27_tests_tools_test_build_binaries_script.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_28_deploy_build_binaries.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_29_deploy_build_eventbus_binary.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_30_deploy_build_llmctl_binary.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_31_scripts_entrypoints_programs.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_32_scripts_entrypoints_llmctl.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_33_scripts_agent_repl.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_34_tests_agent_test_mcp_server_cmd_paths.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

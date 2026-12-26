@@ -1,13 +1,13 @@
 ## Goal
-Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Phase 4.
+Compare the server inventory with `scripts/entrypoints/programs.py` instead of the removed `ENTRIES` table (REQ-005, AC-5). Phase 4.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `build_binaries.sh` `ENTRIES` reads in the file.
+- In scope: the `ENTRIES` parsing and its agreement assertions.
 
 ## Assumptions
-- The config-isolation cases themselves stay.
+- The synthetic `tmp_path` negative shapes (extra server, unreadable server) stay.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Pha
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- N/A: per the shared record; same replacement as the drift test.
+- The launcher-discovery side of the agreement becomes `PROGRAMS` filtered to `server = True`; the discovery-versus-sources comparison already provided by `_server_inventory` helpers is unchanged.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,16 +36,16 @@ Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Pha
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/test_config_isolation_import.py`
+`tests/mcp_servers/test_server_inventory_drift.py`
 
 ### Procedure
-1. Execute only in Phase 4: replace the two `ENTRIES` block extractions with `PROGRAMS` server-entry lookups (name to config file).
+1. Execute only in Phase 4: replace the `build_binaries.sh` `ENTRIES` block extraction with `PROGRAMS` server-entry names, and rename the docstring's agreement sentence to the dispatcher table.
 
 ### Method
-- Import `PROGRAMS` and use its entries where the script text was parsed.
+- Import `entrypoints.programs.PROGRAMS` (test layer may import scripts layers) and compare name sets.
 
 ### Details
-- N/A: none beyond the replacement.
+- The docstring's `Source plan` citation line stays.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -57,7 +57,7 @@ Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Pha
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/mcp_servers/test_config_isolation_import.py -q` (passes after the Phase 4 script removals).
+- `uv run pytest tests/mcp_servers/test_server_inventory_drift.py -q` (passes after the Phase 4 script removals).
 
 ## Completion criteria
 - The file reads no removed script (AC-5).
@@ -74,10 +74,10 @@ Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Pha
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the script-text reads | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Phase 4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Switch the source of truth to the dispatcher table | Completed | 2026-12-27 | 2026-12-27 | Phase 4; gate confirmed 20261227 with the recorded host measurements |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,4 +97,4 @@ Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Pha
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tests/mcp_servers/test_config_isolation_import.py`
+- **Related target files**: `tests/mcp_servers/test_server_inventory_drift.py`

@@ -1,13 +1,13 @@
 ## Goal
-Remove the comparison with the removed `llmctl` build script (REQ-005, AC-5). Phase 4.
+Drop the comparison with the one-file scripts so the dispatcher table stands on its own (REQ-005, AC-5). Phase 4.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `SCRIPT` text read and its comparison cases.
+- In scope: the `BUILD` / build-script text reads in the file.
 
 ## Assumptions
-- The target table says Modify and the affected-areas table says Delete: the target-table row governs (Reason for Modification is "Remove the comparison with the onefile script"), so the file stays with its `COMMANDS`-internal cases (dispatch, unknown module, `--list`) and only the script-comparison cases are deleted.
+- The PROGRAMS-versus-`config/agent.toml` consistency cases stay.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Remove the comparison with the removed `llmctl` build script (REQ-005, AC-5). Ph
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The launcher-reproduction assertion (COMMANDS covers what the removed heredoc covered) becomes the COMMANDS table's own completeness assertion against `entrypoints.llmctl.COMMANDS` import targets.
+- The launcher-table agreement cases become PROGRAMS-internal: every `server = True` entry has a config file and its module and attribute import (the import-targets case already does this); the removed-script cross-checks are deleted.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,13 +36,13 @@ Remove the comparison with the removed `llmctl` build script (REQ-005, AC-5). Ph
 
 ## Implementation
 ### Target file
-`tests/entrypoints/test_entrypoints_llmctl.py`
+`tests/entrypoints/test_entrypoints_programs.py`
 
 ### Procedure
-1. Execute only in Phase 4: delete the `SCRIPT` constant and the script-text cases; keep and, if needed, extend the COMMANDS dispatch/import cases.
+1. Execute only in Phase 4: delete the `BUILD` constant, the `build_binaries.sh` ENTRIES parsing, and the `build_eventbus_binary.sh` text comparison; keep the PROGRAMS content, import-targets, and agent.toml cases.
 
 ### Method
-- Case deletion.
+- Case deletion with no replacement (PROGRAMS is the single list).
 
 ### Details
 - N/A: none beyond the deletions.
@@ -74,10 +74,10 @@ Remove the comparison with the removed `llmctl` build script (REQ-005, AC-5). Ph
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the script-comparison cases | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Phase 4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Remove the script-comparison cases | Completed | 2026-12-27 | 2026-12-27 | Phase 4; gate confirmed 20261227 with the recorded host measurements |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,4 +97,4 @@ Remove the comparison with the removed `llmctl` build script (REQ-005, AC-5). Ph
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tests/entrypoints/test_entrypoints_llmctl.py`
+- **Related target files**: `tests/entrypoints/test_entrypoints_programs.py`

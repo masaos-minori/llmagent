@@ -1,13 +1,13 @@
 ## Goal
-Update the module docstring so it no longer cites the removed build script (REQ-005, AC-5). Phase 4.
+Read the server list from `scripts/entrypoints/programs.py` (REQ-005, AC-5). Phase 4.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the docstring sentence naming `deploy/build_binaries.sh`.
+- In scope: the `build_binaries.sh` `ENTRIES` reads in the file.
 
 ## Assumptions
-- Nothing else in `repl.py` changes.
+- The config-isolation cases themselves stay.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Update the module docstring so it no longer cites the removed build script (REQ-
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The sentence becomes: `main()` in this module is the process entry point reached through the `/opt/llm/bin/agent` program name (the launcher stub dispatching to the compiled `agent` module).
+- N/A: per the shared record; same replacement as the drift test.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,16 +36,16 @@ Update the module docstring so it no longer cites the removed build script (REQ-
 
 ## Implementation
 ### Target file
-`scripts/agent/repl.py`
+`tests/mcp_servers/test_config_isolation_import.py`
 
 ### Procedure
-1. Execute only in Phase 4: replace the docstring sentence "compiled into /opt/llm/bin/agent by deploy/build_binaries.sh" with the program-name phrasing.
+1. Execute only in Phase 4: replace the two `ENTRIES` block extractions with `PROGRAMS` server-entry lookups (name to config file).
 
 ### Method
-- Docstring edit only.
+- Import `PROGRAMS` and use its entries where the script text was parsed.
 
 ### Details
-- N/A: none beyond the edit.
+- N/A: none beyond the replacement.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -57,13 +57,13 @@ Update the module docstring so it no longer cites the removed build script (REQ-
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- The gate sequence (docstring path checker); `uv run pytest tests/entrypoints/test_entrypoints_programs.py -q` stays green.
+- `uv run pytest tests/mcp_servers/test_config_isolation_import.py -q` (passes after the Phase 4 script removals).
 
 ## Completion criteria
-- The docstring cites no removed script (AC-5).
+- The file reads no removed script (AC-5).
 
 ## Out of Scope
-- Any behavior change.
+- Phase 1-3 execution.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -74,10 +74,10 @@ Update the module docstring so it no longer cites the removed build script (REQ-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the module docstring | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 2 | Add or update tests per Validation plan | Pending | — | — | row 22 covers the pins |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Replace the script-text reads | Completed | 2026-12-27 | 2026-12-27 | Phase 4; gate confirmed 20261227 with the recorded host measurements |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,4 +97,4 @@ Update the module docstring so it no longer cites the removed build script (REQ-
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `scripts/agent/repl.py`
+- **Related target files**: `tests/mcp_servers/test_config_isolation_import.py`

@@ -74,10 +74,10 @@ Remove the `llmctl` one-file build script after the user confirms the recorded m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the script | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Phase 4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: handled by the document rows |
+| 1 | Remove the script | Completed | 2026-12-27 | 2026-12-27 | Phase 4; gate confirmed 20261227 with the recorded host measurements |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: handled by the document rows |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

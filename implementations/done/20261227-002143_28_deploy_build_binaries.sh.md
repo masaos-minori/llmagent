@@ -1,13 +1,13 @@
 ## Goal
-Remove the cases that read or run the one-file build scripts once those scripts are removed (REQ-005, AC-5). Phase 4.
+Remove the one-file build script after the user confirms the recorded measurements (REQ-005, AC-5). Phase 4.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the build-script-reading and build-script-running cases in `tests/tools/test_manage_binaries.py`.
+- In scope: the file, deleted.
 
 ## Assumptions
-- The freshness, swap, record-revision, and module-set cases the file also holds stay untouched.
+- Nothing in the repository reads or runs it once the Phase 4 test rows are applied and the Phase 3 documents stopped naming it.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,8 +18,7 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- Cases to remove: the `build_binaries.sh` text read and its `deploy.sh` parametrization, the rollback-option run, the UV_SYSTEM_CERTS export cases, the ccache-fallback family, and the `build_llmctl_binary.sh` / `build_eventbus_binary.sh` text cases — all pinned to removed files.
-- Coverage they uniquely provide (one-file rollback) disappears with the one-file path; the module-set rollback coverage already exists in `tests/tools/test_module_set.py`.
+- N/A: single-file deletion (Execution policy: single-target destructive operations need no confirmation; the gate here is the Phase 4 user confirmation, not the deletion rule).
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -37,21 +36,19 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 
 ## Implementation
 ### Target file
-`tests/tools/test_manage_binaries.py`
+`deploy/build_binaries.sh`
 
 ### Procedure
-1. Execute only in Phase 4, after the user confirms the recorded measurements: delete the listed cases and their now-unused helpers.
-2. Run the full file to confirm no other case depended on the removed helpers.
+1. Execute only in Phase 4: `git rm deploy/build_binaries.sh`, then run the AC-5 search (`rg -l "build_binaries"`) and fix any remaining reader among the Phase 4 rows' files.
 
 ### Method
-- Case deletion; no replacement needed (module-set forms are already tested).
+- `git rm` (no `rm -rf`).
 
 ### Details
-- N/A: none beyond the deletion list.
+- Its dictionary-building side effect is already replaced in `deploy/deploy.sh` (row 04 fallback order).
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
-- Phase 2 already rewrote `deploy/deploy.sh` (row 04), which removed the `BINARY_NAMES` and `TOOL_BINARY_NAMES` blocks this test parsed. `test_binary_sources_cover_entries_and_binary_names` was replaced during Phase 2 with `test_binary_sources_cover_build_entries` (build-script entries plus the `llmctl`/`eventbus` names against `BINARY_SOURCES`) so the suite stayed green; the rest of this row's Procedure (dropping the onefile-table expectations) is still open.
 
 ## Security considerations
 - The row changes no trust boundary: the module-layout checks in `tools/_module_set.py` (ELF form, stub executability, no group- or world-writable entries under the install root, program names hard-linked to the current stub) stay enforced.
@@ -60,13 +57,13 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/tools/test_manage_binaries.py -q` (passes after the Phase 4 script removals).
+- `uv run pytest tests/deploy tests/tools -q` and `run_validation_gates.py` report no Fail (AC-5).
 
 ## Completion criteria
-- No case in the file reads or runs a removed script (AC-5).
+- The script is gone and no file reads or runs it (AC-5).
 
 ## Out of Scope
-- Phase 1-3 execution (this row runs only in Phase 4).
+- `deploy/nuitka_ccache_wrapper.sh` and the helpers toolchain (follow-up decision).
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -77,10 +74,10 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the one-file script cases | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Phase 4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Remove the script | Completed | 2026-12-27 | 2026-12-27 | Phase 4; gate confirmed 20261227 with the recorded host measurements |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 | Phase 4 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: handled by the document rows |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -100,4 +97,4 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tests/tools/test_manage_binaries.py`
+- **Related target files**: `deploy/build_binaries.sh`
