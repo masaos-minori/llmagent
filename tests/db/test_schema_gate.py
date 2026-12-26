@@ -99,11 +99,14 @@ def test_main_dispatches_both_targets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[str] = []
+
+    def _record(tag: str, p: Path, code: int) -> int:
+        calls.append(f"{tag}:{p.name}")
+        return code
+
+    monkeypatch.setattr(schema_gate, "check_workflow", lambda p: _record("w", p, 0))
     monkeypatch.setattr(
-        schema_gate, "check_workflow", lambda p: calls.append(f"w:{p.name}") or 0
-    )
-    monkeypatch.setattr(
-        schema_gate, "check_agent_databases", lambda p: calls.append(f"a:{p.name}") or 3
+        schema_gate, "check_agent_databases", lambda p: _record("a", p, 3)
     )
     assert schema_gate.main(["workflow", str(tmp_path / "x.sqlite")]) == 0
     assert schema_gate.main(["agent", str(tmp_path / "dbdir")]) == 3
