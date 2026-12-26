@@ -167,12 +167,12 @@ cp "${REPO_ROOT}/config/eventbus.toml"                  "${DEPLOY_CONFIG}/"
 # ── Event Bus スキーマ配置 ────────────────────────────────────────────────────
 echo "--- schemas/ → /opt/llm/schemas/ ---"
 mkdir -p /opt/llm/schemas
-cp -r "${REPO_ROOT}/schemas/." /opt/llm/schemas/
+cp -R "${REPO_ROOT}/schemas/." /opt/llm/schemas/
 
 # ── ワークフロー定義 ──────────────────────────────────────────────────────────
 echo "--- config/workflows/ → ${DEPLOY_CONFIG}/workflows/ ---"
 mkdir -p "${DEPLOY_CONFIG}/workflows"
-cp -r "${REPO_ROOT}/config/workflows/." "${DEPLOY_CONFIG}/workflows/"
+cp -R "${REPO_ROOT}/config/workflows/." "${DEPLOY_CONFIG}/workflows/"
 
 DEPLOYED_SHA256=$(sha256sum "${DEPLOY_CONFIG}/workflows/default.json" | awk '{print $1}')
 echo "SHA256 (deployed) : ${DEPLOYED_SHA256}"
