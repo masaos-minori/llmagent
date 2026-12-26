@@ -253,3 +253,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Required Changes (remove after measurements and confirmation) | `scripts/entrypoints/llmctl.py` | 4 | AC-5 | `tests/entrypoints/test_entrypoints_llmctl.py` | Explicit in issue |
 | REQ-005 | Issue Required Changes (remove after measurements and confirmation) | `scripts/agent/repl.py` | 4 | AC-5 | `tests/entrypoints/test_entrypoints_programs.py` | Explicit in issue |
 | REQ-005 | Issue Required Changes (remove after measurements and confirmation) | `tests/agent/test_mcp_server_cmd_paths.py` | 4 | AC-5 | `tests/agent/test_mcp_server_cmd_paths.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261227-002143 -->
