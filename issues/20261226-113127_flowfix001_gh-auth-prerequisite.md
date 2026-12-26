@@ -51,7 +51,7 @@ N/A: none
 
 ## Unresolved Questions
 - `Needs confirmation`: why `gh auth status` does not return on this host.
-- `Needs confirmation`: whether the current token may create pull requests.
+- `Operationally observed` on 2026-12-26: `gh pr create` answered `Resource not accessible by personal access token (createPullRequest)`. The owner has to grant the token pull request write permission; the route cannot work before that.
 
 ## AI Implementation Instruction
 Change steps 1 and 3 only. Do not add a fallback that pushes directly to `master`.
