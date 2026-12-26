@@ -295,3 +295,5 @@ N/A: no release unit
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-232019 -->
