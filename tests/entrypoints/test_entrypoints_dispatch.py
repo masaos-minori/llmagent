@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 from entrypoints import dispatch
 
@@ -80,3 +82,18 @@ def test_main_check_imports(
 def test_main_runs_a_program(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(dispatch, "run", lambda program, args: len(args))
     assert dispatch.main(["agent", "a", "b"]) == 2
+
+
+def test_launch_keeps_the_invocation_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[object] = []
+
+    def fake_run(program: str, args: list[str]) -> int:
+        calls.append((program, list(args)))
+        return 4
+
+    monkeypatch.setattr(sys, "argv", ["x"])
+    monkeypatch.setattr(dispatch.importlib, "import_module", calls.append)
+    monkeypatch.setattr(dispatch, "run", fake_run)
+    assert dispatch.launch(["/x/bin/mcp_git", "--a"]) == 4
+    assert calls == ["shared.runtime_paths", ("mcp_git", ["--a"])]
+    assert sys.argv[0] == "/x/bin/mcp_git"

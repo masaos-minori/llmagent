@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from entrypoints import llmctl, programs
 
@@ -22,6 +23,18 @@ def run(program: str, args: Sequence[str]) -> int:
         return programs.run_program(program, args)
     sys.stderr.write(f"entrypoints: unknown program {program!r}\n")
     return 2
+
+
+def launch(argv: Sequence[str]) -> int:
+    """Entry for the launcher stub: `[invocation path, *args]`.
+
+    A compiled module finds `config/` and `registry/` from `sys.argv[0]` at
+    import, so the full path is set and `shared.runtime_paths` is imported before
+    a program can rewrite `sys.argv`.
+    """
+    sys.argv = list(argv)
+    importlib.import_module("shared.runtime_paths")
+    return run(Path(argv[0]).name, argv[1:])
 
 
 def _targets() -> list[str]:
