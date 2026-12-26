@@ -121,6 +121,9 @@ record-and-continue) has been taken.
 - Batch independent tool calls into one request instead of issuing them one at a time.
   Independent Read, Grep, Glob, and read-only state-check calls MUST be issued as one parallel batch.
 - Use verbose, debug, or trace output only when diagnosing a problem.
+- Search the repository with `rg` or `git ls-files`; do not name `.git` in a `find` or `grep` exclusion, which the permission deny rules refuse.
+- Runtime logs under `/opt/llm/logs/` may be read. Report a refused call; do not retry it in another form or through another tool.
+- Change a file with the edit or write tool; a bulk or repeated change goes through a `tools/` script, not inline code.
 - Do not repeat a command when neither its input nor the environment has changed, across target-file cycles too: a side-effect-free command on a file confirmed unchanged (same path, same git blob hash or bytes, same command string) MAY be skipped, and a Read or read-only `git status`/`diff`/`log`/`show` whose state cannot have changed MUST NOT be re-issued (a re-run as independent evidence per Repository Tool Usage item 8 stays allowed). Only the execution may be skipped: a workflow's cycle-isolation rule still forbids reusing a prior cycle's conclusion, and an output is still verified as evidence per item 8.
 
 **Completed when**: no available information already answers the question, calls
@@ -210,13 +213,6 @@ with an ad hoc script or a generic command.
     confirmed).
 12. Unavailable, unexecuted, partial, blocked, or failed tool execution MUST NOT be
     reported as successful.
-
-**Ordering**: item 1 (inspect `tools/` first) logically precedes items 2-7 (tool
-selection and pre-execution judgment, which assume a candidate tool has already been
-found); items 8-12 (evidence verification, recording, classification, and
-non-success reporting) logically follow tool execution and so come after items 2-7 in
-effect. Within each of these three groups (1; 2-7; 8-12), items have no further
-ordering dependency on each other and may be checked in any order.
 
 If `tools/` does not exist, the workflow MUST continue only when a safe,
 repository-approved fallback exists, and the absence MUST be recorded accurately. If
