@@ -605,6 +605,9 @@ class MdqService:
             rows = fetch_grep_rows(conn, authorized_paths)
         finally:
             conn.close()
+        # The state describes the index the rows were read from, so take it before the
+        # worker process runs: a refresh can finish while the pattern is being matched.
+        read_state = self._read_consistency()
         text, metadata = await grep_docs_bounded(
             rows,
             compiled,
@@ -616,4 +619,4 @@ class MdqService:
             max_file_bytes=self.max_file_bytes,
             timeout_sec=self.search_timeout_sec,
         )
-        return text, self._with_consistency(metadata)
+        return text, cast(GrepDocsMetadata, {**metadata, **read_state})

@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
+from typing import Any
 from tempfile import mkstemp
 
 import pytest
@@ -147,6 +148,28 @@ async def test_grep_docs_reports_state_during_refresh(
     assert metadata["index_generation"] == 1
 
     await task
+
+
+@pytest.mark.asyncio
+async def test_grep_docs_reports_the_read_time_state_when_matching_is_slow(
+    service: MdqService, md_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refresh that finishes while the pattern is matched does not change the state."""
+    import mcp_servers.mdq.mdq_service as service_module
+
+    original_grep = service_module.grep_docs_bounded
+    task = await _hold_refresh_open(service, md_file, monkeypatch)
+
+    async def slow_grep(*args: Any, **kwargs: Any) -> Any:
+        await task
+        return await original_grep(*args, **kwargs)
+
+    monkeypatch.setattr(service_module, "grep_docs_bounded", slow_grep)
+
+    _text, metadata = await service.grep_docs(GrepDocsRequest(pattern="Content"))
+
+    assert metadata["refresh_in_progress"] is True
+    assert metadata["index_generation"] == 1
 
 
 @pytest.mark.asyncio
