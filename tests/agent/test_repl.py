@@ -15,7 +15,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Iterator
-from typing import BinaryIO, cast
+from typing import Any, BinaryIO, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -54,6 +54,12 @@ def _isolate_shared_reader() -> Iterator[None]:
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+
+def _rp(obj: Any) -> Any:
+    """The REPL under test as an untyped handle: the same object, read
+    and written through its stubbed private slots."""
+    return obj
 
 
 def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
@@ -115,8 +121,8 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
     )
     repl._banner = StartupBanner(ctx, view)
     repl._persister = SessionPersister(ctx, MagicMock(), view)
-    repl._persister.persist_session_diagnostics = AsyncMock()
-    repl._persister.persist_session_memories = AsyncMock()
+    _rp(repl)._persister.persist_session_diagnostics = AsyncMock()
+    _rp(repl)._persister.persist_session_memories = AsyncMock()
     repl._input_loop = ReplInputLoop(
         ctx, view, repl._shutdown_event, budget=repl._shutdown_budget
     )
@@ -148,15 +154,15 @@ class TestPersistSessionStateSnapshot:
     async def test_the_persist_call_receives_the_one_captured_snapshot(self) -> None:
         repl = _make_bare_repl()
         snapshot = MagicMock(name="snapshot")
-        repl._persister.capture_snapshot = MagicMock(return_value=snapshot)
+        _rp(repl)._persister.capture_snapshot = MagicMock(return_value=snapshot)
 
         await repl._persist_session_state()
 
-        repl._persister.capture_snapshot.assert_called_once_with()
-        repl._persister.persist_session_diagnostics.assert_awaited_once_with(
+        _rp(repl)._persister.capture_snapshot.assert_called_once_with()
+        _rp(repl)._persister.persist_session_diagnostics.assert_awaited_once_with(
             snapshot, deadline=None
         )
-        repl._persister.persist_session_memories.assert_awaited_once_with(
+        _rp(repl)._persister.persist_session_memories.assert_awaited_once_with(
             snapshot, deadline=None
         )
 
@@ -166,37 +172,41 @@ class TestPersistSessionStateSnapshot:
     ) -> None:
         repl = _make_bare_repl()
         snapshot = MagicMock(name="snapshot")
-        repl._persister.capture_snapshot = MagicMock(return_value=snapshot)
+        _rp(repl)._persister.capture_snapshot = MagicMock(return_value=snapshot)
         order = MagicMock()
-        order.attach_mock(repl._persister.persist_session_diagnostics, "diagnostics")
-        order.attach_mock(repl._persister.persist_session_memories, "memories")
+        order.attach_mock(
+            _rp(repl)._persister.persist_session_diagnostics, "diagnostics"
+        )
+        order.attach_mock(_rp(repl)._persister.persist_session_memories, "memories")
 
         await repl._persist_session_state(window=5.0)
 
         names = [c[0] for c in order.mock_calls]
         assert names == ["diagnostics", "memories"]
-        d_deadline = repl._persister.persist_session_diagnostics.await_args.kwargs[
+        d_deadline = _rp(repl)._persister.persist_session_diagnostics.await_args.kwargs[
             "deadline"
         ]
-        m_deadline = repl._persister.persist_session_memories.await_args.kwargs[
+        m_deadline = _rp(repl)._persister.persist_session_memories.await_args.kwargs[
             "deadline"
         ]
         assert d_deadline == m_deadline
-        assert repl._persister.persist_session_memories.await_args.args == (snapshot,)
+        assert _rp(repl)._persister.persist_session_memories.await_args.args == (
+            snapshot,
+        )
 
     @pytest.mark.asyncio
     async def test_a_memory_failure_propagates_to_the_coordinator(self) -> None:
         """The persist step does not swallow it: the coordinator records `FAILED` for the step
         (`test_resource_shutdown_coordinator.py` pins that mapping)."""
         repl = _make_bare_repl()
-        repl._persister.persist_session_memories = AsyncMock(
+        _rp(repl)._persister.persist_session_memories = AsyncMock(
             side_effect=RuntimeError("boom")
         )
 
         with pytest.raises(RuntimeError, match="boom"):
             await repl._persist_session_state()
 
-        repl._persister.persist_session_diagnostics.assert_awaited_once()
+        _rp(repl)._persister.persist_session_diagnostics.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_the_window_becomes_the_deadline_the_persist_call_receives(
@@ -204,12 +214,12 @@ class TestPersistSessionStateSnapshot:
     ) -> None:
         """REQ-008: the window is converted once, so the persist step reads against one deadline."""
         repl = _make_bare_repl()
-        repl._persister.persist_session_diagnostics = AsyncMock()
+        _rp(repl)._persister.persist_session_diagnostics = AsyncMock()
 
         before = time.monotonic()
         await repl._persist_session_state(window=5.0)
 
-        deadline = repl._persister.persist_session_diagnostics.await_args.kwargs[
+        deadline = _rp(repl)._persister.persist_session_diagnostics.await_args.kwargs[
             "deadline"
         ]
         assert before < deadline <= time.monotonic() + 5.0
@@ -234,7 +244,7 @@ class TestPersistSessionStateSnapshot:
             ctx.session.generation = 2  # a transition lands right after the capture
             return snap
 
-        repl._persister.capture_snapshot = capture_then_transition
+        _rp(repl)._persister.capture_snapshot = capture_then_transition
 
         await repl._persist_session_state()
 
@@ -245,19 +255,19 @@ class TestPersistSessionStateSnapshot:
 class TestGetWorkflowStatus:
     def test_returns_unknown_when_orchestrator_is_none(self) -> None:
         repl = _make_bare_repl()
-        repl._orchestrator = None
+        _rp(repl)._orchestrator = None
         assert repl._banner._get_workflow_status(repl._orchestrator) == "unknown"
 
     def test_returns_enabled_when_tracking_enabled(self) -> None:
         repl = _make_bare_repl()
-        repl._orchestrator.workflow_status = MagicMock(
+        _rp(repl)._orchestrator.workflow_status = MagicMock(
             return_value={"tracking": "enabled"}
         )
         assert repl._banner._get_workflow_status(repl._orchestrator) == "enabled"
 
     def test_returns_running_when_tracking_running(self) -> None:
         repl = _make_bare_repl()
-        repl._orchestrator.workflow_status = MagicMock(
+        _rp(repl)._orchestrator.workflow_status = MagicMock(
             return_value={"tracking": "running"}
         )
         assert repl._banner._get_workflow_status(repl._orchestrator) == "running"
@@ -321,26 +331,26 @@ class TestReplLoop:
         with patch("builtins.input", side_effect=KeyboardInterrupt):
             await repl._input_loop.run(mock_banner)
         # Verify KeyboardInterrupt routed through _abort_input, not an uncaught escape
-        repl._view.write_turn_end.assert_called_once()
+        _rp(repl)._view.write_turn_end.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_slash_command_dispatched_to_cmds(self) -> None:
         repl = _make_bare_repl()
-        repl._cmds.dispatch = AsyncMock(return_value=True)
+        _rp(repl)._cmds.dispatch = AsyncMock(return_value=True)
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["/help", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        repl._cmds.dispatch.assert_called_once_with("/help")
+        _rp(repl)._cmds.dispatch.assert_called_once_with("/help")
 
     @pytest.mark.asyncio
     async def test_unknown_slash_command_prints_hint(self) -> None:
         repl = _make_bare_repl()
-        repl._cmds.dispatch = AsyncMock(return_value=False)
+        _rp(repl)._cmds.dispatch = AsyncMock(return_value=False)
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["/unknown_cmd", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        repl._view.write_warning.assert_called_once()
-        msg = repl._view.write_warning.call_args[0][0]
+        _rp(repl)._view.write_warning.assert_called_once()
+        msg = _rp(repl)._view.write_warning.call_args[0][0]
         assert "Unknown command" in msg
         assert "/unknown_cmd" in msg
 
@@ -348,12 +358,12 @@ class TestReplLoop:
     async def test_unknown_command_does_not_echo_arguments(self) -> None:
         """REQ-006: only the command token is echoed, never the arguments."""
         repl = _make_bare_repl()
-        repl._cmds.dispatch = AsyncMock(return_value=False)
+        _rp(repl)._cmds.dispatch = AsyncMock(return_value=False)
         mock_banner = MagicMock()
         argument = "/opt/llm/secret.json"
         with patch("builtins.input", side_effect=[f"/unknown_cmd {argument}", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        msg = repl._view.write_warning.call_args[0][0]
+        msg = _rp(repl)._view.write_warning.call_args[0][0]
         assert msg == "Unknown command: /unknown_cmd  (type /help for commands)"
         assert argument not in msg
 
@@ -366,17 +376,17 @@ class TestReplLoop:
     ) -> None:
         repl = _make_bare_repl()
         # The real registry, not a mock: the removed names must reach the unknown-command path.
-        repl._ctx.cfg.tool.tool_definitions = []
+        _rp(repl)._ctx.cfg.tool.tool_definitions = []
         repl._ctx.cfg.llm.llm_url = "http://localhost/v1"
         repl._cmds = CommandRegistry(repl._ctx, MagicMock())
         repl._input_loop._cmds = repl._cmds
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=[removed_name, "/exit"]):
             await repl._input_loop.run(mock_banner)
-        repl._view.write_warning.assert_called_once()
-        msg = repl._view.write_warning.call_args[0][0]
+        _rp(repl)._view.write_warning.assert_called_once()
+        msg = _rp(repl)._view.write_warning.call_args[0][0]
         assert msg.startswith(f"Unknown command: {removed_name}")
-        repl._orchestrator.handle_turn.assert_not_called()
+        _rp(repl)._orchestrator.handle_turn.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_memory_disabled_warning_is_shown_once(self) -> None:
@@ -384,19 +394,19 @@ class TestReplLoop:
         repl._ctx.conv.memory_disabled = True
         with patch("builtins.input", side_effect=["first", "second", "/exit"]):
             await repl._input_loop.run(MagicMock())
-        warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
+        warnings = [c.args[0] for c in _rp(repl)._view.write_warning.call_args_list]
         assert warnings == [
             f"{OutputTag.NON_FATAL} Memory is disabled for this session."
         ]
         assert repl._ctx.conv.memory_warning_shown is True
-        assert repl._orchestrator.handle_turn.await_count == 2
+        assert _rp(repl)._orchestrator.handle_turn.await_count == 2
 
     @pytest.mark.asyncio
     async def test_no_memory_warning_when_memory_is_not_disabled(self) -> None:
         repl = _make_bare_repl()
         with patch("builtins.input", side_effect=["hello", "/exit"]):
             await repl._input_loop.run(MagicMock())
-        repl._view.write_warning.assert_not_called()
+        _rp(repl)._view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_regular_text_dispatched_to_orchestrator(self) -> None:
@@ -404,7 +414,7 @@ class TestReplLoop:
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["hello world", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        repl._orchestrator.handle_turn.assert_called_once_with("hello world")
+        _rp(repl)._orchestrator.handle_turn.assert_called_once_with("hello world")
 
     @pytest.mark.asyncio
     async def test_empty_line_skipped(self) -> None:
@@ -412,8 +422,8 @@ class TestReplLoop:
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["", "  ", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        repl._orchestrator.handle_turn.assert_not_called()
-        repl._cmds.dispatch.assert_not_called()
+        _rp(repl)._orchestrator.handle_turn.assert_not_called()
+        _rp(repl)._cmds.dispatch.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_shutdown_requested_breaks_loop(self) -> None:
@@ -433,14 +443,14 @@ class TestReplLoop:
         with patch("builtins.input", side_effect=_input_with_shutdown):
             await repl._input_loop.run(mock_banner)
         # handle_turn called once (for "first line"); shutdown breaks before second
-        repl._orchestrator.handle_turn.assert_called_once_with("first line")
+        _rp(repl)._orchestrator.handle_turn.assert_called_once_with("first line")
 
     @pytest.mark.asyncio
     async def test_cmds_none_raises_runtime_error(self) -> None:
         """After refactor: assert → RuntimeError guard."""
         repl = _make_bare_repl()
         repl._cmds = None  # type: ignore[assignment]
-        repl._input_loop._cmds = None  # type: ignore[assignment]
+        _rp(repl)._input_loop._cmds = None
         mock_banner = MagicMock()
         with patch.object(
             repl._input_loop, "_read_input", new=AsyncMock(return_value="/exit")
@@ -453,7 +463,7 @@ class TestReplLoop:
         """After refactor: assert → RuntimeError guard."""
         repl = _make_bare_repl()
         repl._orchestrator = None  # type: ignore[assignment]
-        repl._input_loop._orchestrator = None  # type: ignore[assignment]
+        _rp(repl)._input_loop._orchestrator = None
         mock_banner = MagicMock()
         with patch.object(
             repl._input_loop, "_read_input", new=AsyncMock(return_value="/exit")
@@ -465,7 +475,7 @@ class TestReplLoop:
     async def test_dispatch_line_unbound_raises_runtime_error(self) -> None:
         """Unbound _dispatch_line raises RuntimeError naming bind()."""
         repl = _make_bare_repl()
-        repl._input_loop._orchestrator = None  # type: ignore[assignment]
+        _rp(repl)._input_loop._orchestrator = None
         with pytest.raises(RuntimeError, match="_dispatch_line called before bind"):
             await repl._input_loop._dispatch_line("x", repl._ctx)
 
@@ -479,10 +489,10 @@ class TestReplLoop:
         def _increment_partial(*_args, **_kwargs):
             repl._ctx.stats.stat_partial_completions += 1
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_increment_partial)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_increment_partial)
         with patch("builtins.input", side_effect=["hello", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        write_warning_calls = repl._view.write_warning.call_args_list
+        write_warning_calls = _rp(repl)._view.write_warning.call_args_list
         partial_warnings = [c for c in write_warning_calls if "Partial" in str(c)]
         assert partial_warnings, "Expected partial completion warning"
 
@@ -494,7 +504,7 @@ class TestReplLoop:
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["hello", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        write_warning_calls = repl._view.write_warning.call_args_list
+        write_warning_calls = _rp(repl)._view.write_warning.call_args_list
         partial_warnings = [c for c in write_warning_calls if "Partial" in str(c)]
         assert not partial_warnings
 
@@ -502,11 +512,11 @@ class TestReplLoop:
     async def test_partial_completion_warning_when_llm_is_none(self) -> None:
         """No crash when ctx.services_required.llm is None."""
         repl = _make_bare_repl()
-        repl._ctx.services_required.llm = None
+        _rp(repl)._ctx.services_required.llm = None
         mock_banner = MagicMock()
         with patch("builtins.input", side_effect=["hello", "/exit"]):
             await repl._input_loop.run(mock_banner)
-        write_warning_calls = repl._view.write_warning.call_args_list
+        write_warning_calls = _rp(repl)._view.write_warning.call_args_list
         partial_warnings = [c for c in write_warning_calls if "Partial" in str(c)]
         assert not partial_warnings
 
@@ -519,9 +529,9 @@ class TestReplLoop:
         def _increment_partial(*_args, **_kwargs):
             repl._ctx.stats.stat_partial_completions += 1
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_increment_partial)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_increment_partial)
         await repl._input_loop._dispatch_line("hello", repl._ctx)
-        write_warning_calls = repl._view.write_warning.call_args_list
+        write_warning_calls = _rp(repl)._view.write_warning.call_args_list
         partial_warnings = [c for c in write_warning_calls if "Partial" in str(c)]
         assert len(partial_warnings) == 1
 
@@ -531,7 +541,7 @@ class TestReplLoop:
         repl = _make_bare_repl()
         repl._ctx.stats = RuntimeStats()
         await repl._input_loop._dispatch_line("hello", repl._ctx)
-        write_warning_calls = repl._view.write_warning.call_args_list
+        write_warning_calls = _rp(repl)._view.write_warning.call_args_list
         partial_warnings = [c for c in write_warning_calls if "Partial" in str(c)]
         assert not partial_warnings
 
@@ -554,7 +564,7 @@ class TestReplLoop:
                 dispatch_cancelled.set()
                 raise
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_hang_dispatch)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_hang_dispatch)
 
         async def _set_shutdown_after_delay():
             await asyncio.sleep(0.02)
@@ -587,7 +597,7 @@ class TestReplLoop:
         async def _hang_dispatch(*args, **kwargs):
             await dispatch_hang.wait()
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_hang_dispatch)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_hang_dispatch)
 
         start = time.time()
 
@@ -614,7 +624,7 @@ class TestReplLoop:
     async def test_normal_completion_without_signal_works_unchanged(self) -> None:
         """Normal turn completion without shutdown signal works unchanged."""
         repl = _make_bare_repl()
-        repl._orchestrator.handle_turn = AsyncMock(return_value=None)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(return_value=None)
         mock_banner = MagicMock()
 
         call_count = 0
@@ -629,7 +639,7 @@ class TestReplLoop:
         with patch("builtins.input", side_effect=_input_with_exit):
             await repl._input_loop.run(mock_banner)
 
-        repl._orchestrator.handle_turn.assert_called_once_with("hello world")
+        _rp(repl)._orchestrator.handle_turn.assert_called_once_with("hello world")
 
     @pytest.mark.asyncio
     async def test_shutdown_during_input_cancels_input_coro(self) -> None:
@@ -656,7 +666,7 @@ class TestReplLoop:
             input_tasks.append(task)
             return await original_submit(request)
 
-        repl._input_loop._input.submit = capture_submit
+        _rp(repl)._input_loop._input.submit = capture_submit
 
         # Fire shutdown event while input is blocked
         async def fire_shutdown() -> None:
@@ -665,9 +675,13 @@ class TestReplLoop:
 
         asyncio.ensure_future(fire_shutdown())
 
-        with patch("builtins.input", side_effect=lambda p: (time.sleep(5), "never")[1]):
+        def _slow_input(_p: str) -> str:
+            time.sleep(5)
+            return "never"
+
+        with patch("builtins.input", side_effect=_slow_input):
             result = await asyncio.wait_for(
-                repl._input_loop.run(mock_banner), timeout=5.0
+                _rp(repl)._input_loop.run(mock_banner), timeout=5.0
             )
 
         # Assert the input task was cancelled and read returned None
@@ -975,7 +989,7 @@ class TestPromptInterruptAndEofUnchanged:
         repl._input_loop._shutdown_event = None
         with patch("builtins.input", side_effect=error):
             assert await repl._input_loop._read_input() is None
-        repl._view.write_turn_end.assert_called_once()
+        _rp(repl)._view.write_turn_end.assert_called_once()
 
 
 # ── AgentREPL owns one shutdown event shared with its consumers ───────────────
@@ -1103,7 +1117,7 @@ class TestSignalDuringPromptEndsLoop:
             release.set()
             await signal_task
 
-        repl._view.write_turn_end.assert_called_once()
+        _rp(repl)._view.write_turn_end.assert_called_once()
 
 
 class TestMidTurnSignalIsBounded:
@@ -1130,7 +1144,7 @@ class TestMidTurnSignalIsBounded:
                     raise
                 await asyncio.sleep(0.8)  # ignores the cancellation for a while
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
         repl._input_loop._orchestrator = repl._orchestrator
         answers = iter(["hello"])
 
@@ -1151,7 +1165,7 @@ class TestMidTurnSignalIsBounded:
             await asyncio.wait_for(repl._input_loop.run(MagicMock()), timeout=3.0)
         elapsed = time.monotonic() - start
         await signal_task
-        return repl._view, elapsed, tasks
+        return _rp(repl)._view, elapsed, tasks
 
     @pytest.mark.asyncio
     async def test_non_cooperative_turn_is_abandoned_after_the_bound(
@@ -1190,8 +1204,8 @@ class TestRunBindsStartupResultsToInputLoop:
     @pytest.mark.asyncio
     async def test_startup_results_reach_the_input_loop(self) -> None:
         repl = _make_bare_repl()
-        repl._input_loop._cmds = None  # type: ignore[assignment]
-        repl._input_loop._orchestrator = None  # type: ignore[assignment]
+        _rp(repl)._input_loop._cmds = None
+        _rp(repl)._input_loop._orchestrator = None
         cmds, orchestrator = MagicMock(), MagicMock()
 
         with patch("agent.repl.StartupOrchestrator") as MockStartup:
@@ -1221,11 +1235,11 @@ class TestShutdownHookRegistration:
 
         # The audit flush hook is registered in the coordinator constructor, so it is always the
         # first entry; the store hook is the second.
-        names = [name for name, _hook in repl._shutdown._close_hooks]
+        names = [name for name, _hook in _rp(repl)._shutdown._close_hooks]
         assert names == ["audit_client", "workflow_store"]
-        assert repl._shutdown._close_hooks[1][1] is orchestrator.close
+        assert _rp(repl)._shutdown._close_hooks[1][1] is orchestrator.close
         # The store itself is the tracked writer, not a derived handle.
-        writers = repl._shutdown._tracked_writers
+        writers = _rp(repl)._shutdown._tracked_writers
         assert writers == [("workflow_store", orchestrator.state_store)]
         # The finally's close_resources executed it exactly once.
         orchestrator.close.assert_called_once()
@@ -1274,7 +1288,7 @@ class TestRunSqliteErrorMessage:
                 except RuntimeError:
                     pass
 
-        fatal_calls = repl._view.write_fatal.call_args_list
+        fatal_calls = _rp(repl)._view.write_fatal.call_args_list
         assert len(fatal_calls) == 1
         last_fatal = str(fatal_calls[-1][0][0])
         assert "OperationalError" in last_fatal
@@ -1296,7 +1310,7 @@ class TestRunSqliteErrorMessage:
                 with pytest.raises(SchemaMissingError):
                     await repl.run()
 
-        fatal_calls = repl._view.write_fatal.call_args_list
+        fatal_calls = _rp(repl)._view.write_fatal.call_args_list
         assert len(fatal_calls) == 1
         assert "no schema" in str(fatal_calls[0][0][0])
 
@@ -1384,7 +1398,7 @@ class TestMainEntry:
             MockREPL.return_value.run = AsyncMock(
                 side_effect=StartupInterrupted("shutdown requested")
             )
-            assert main() is None
+            main()
 
     def test_genuine_startup_failure_propagates(self) -> None:
         """REQ-003: a real startup failure still raises out of main()."""
@@ -1568,7 +1582,7 @@ class TestCloseResourcesWALCheckpoint:
             checkpoint_completed.set()
             return True, []
 
-        repl._wal.checkpoint_sync = _checkpoint_with_flag
+        _rp(repl)._wal.checkpoint_sync = _checkpoint_with_flag
 
         await repl._shutdown.close_resources()
 
@@ -1804,28 +1818,28 @@ class TestCloseResourcesServiceCleanupGuards:
         """A failure in lifecycle.shutdown_all() must not prevent http.aclose()
         from being called — the two cleanup calls are independently guarded."""
         repl = _make_bare_repl()
-        repl._ctx.services.lifecycle.shutdown_all = AsyncMock(
+        _rp(repl)._ctx.services.lifecycle.shutdown_all = AsyncMock(
             side_effect=RuntimeError("lifecycle boom")
         )
         mock_ctx_manager = self._patch_wal_non_wal_mode()
         with patch("agent.wal_checkpoint_manager.SQLiteHelper") as MockHelper:
             MockHelper.return_value.open = MagicMock(return_value=mock_ctx_manager)
             await repl._shutdown.close_resources()
-        repl._ctx.services.http.aclose.assert_called_once()
+        _rp(repl)._ctx.services.http.aclose.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_lifecycle_shutdown_runs_when_http_aclose_raises(self) -> None:
         """A failure in http.aclose() does not affect lifecycle.shutdown_all(),
         which already ran independently above it."""
         repl = _make_bare_repl()
-        repl._ctx.services.http.aclose = AsyncMock(
+        _rp(repl)._ctx.services.http.aclose = AsyncMock(
             side_effect=RuntimeError("http boom")
         )
         mock_ctx_manager = self._patch_wal_non_wal_mode()
         with patch("agent.wal_checkpoint_manager.SQLiteHelper") as MockHelper:
             MockHelper.return_value.open = MagicMock(return_value=mock_ctx_manager)
             await repl._shutdown.close_resources()
-        repl._ctx.services.lifecycle.shutdown_all.assert_called_once()
+        _rp(repl)._ctx.services.lifecycle.shutdown_all.assert_called_once()
 
 
 # ── run() _sigterm_handler shutdown coordination ───────────────────────────────
@@ -1861,7 +1875,7 @@ class TestSigtermHandlerShutdownCoordination:
             ),
         ):
             # Patch _shutdown.close_resources to prevent cleanup errors
-            repl._shutdown.close_resources = AsyncMock()
+            _rp(repl)._shutdown.close_resources = AsyncMock()
             MockStartup.return_value.run = AsyncMock(
                 side_effect=RuntimeError("stop-after-registration")
             )
@@ -1985,7 +1999,7 @@ class TestAgentREPLRunSubprocessTermination:
             mock_startup_instance = MagicMock()
 
             async def _run_then_rollback(*_args, **_kwargs) -> None:
-                await repl._ctx.services.lifecycle.shutdown_all()
+                await _rp(repl)._ctx.services.lifecycle.shutdown_all()
                 raise RuntimeError("startup failed")
 
             mock_startup_instance.run = AsyncMock(side_effect=_run_then_rollback)
@@ -1994,7 +2008,7 @@ class TestAgentREPLRunSubprocessTermination:
             with pytest.raises(RuntimeError, match="startup failed"):
                 await repl.run()
 
-        repl._ctx.services.lifecycle.shutdown_all.assert_awaited()
+        _rp(repl)._ctx.services.lifecycle.shutdown_all.assert_awaited()
 
 
 # ── run(): resource cleanup ordering ─────────────────────────────────────────
@@ -2039,9 +2053,9 @@ class TestRunResourceCleanup:
             await real_close()
             calls.append("close_resources_done")
 
-        repl._persister.persist_session_diagnostics = spy_diagnostics
-        repl._persister.persist_session_memories = spy_memories
-        repl._shutdown.close_resources = spy_close
+        _rp(repl)._persister.persist_session_diagnostics = spy_diagnostics
+        _rp(repl)._persister.persist_session_memories = spy_memories
+        _rp(repl)._shutdown.close_resources = spy_close
         # The WAL work has its own tests; here it is stubbed so the records show the
         # sequence, not a real database that this REPL never opened.
         repl._shutdown._wal = MagicMock()
@@ -2051,7 +2065,7 @@ class TestRunResourceCleanup:
         repl._input_loop.run = spy_loop
 
     @staticmethod
-    def _startup_patch(MockStartup) -> None:  # type: ignore[no-untyped-def]
+    def _startup_patch(MockStartup) -> None:
         MockStartup.return_value.run = AsyncMock(
             return_value=(MagicMock(), MagicMock())
         )
@@ -2102,7 +2116,7 @@ class TestRunResourceCleanup:
         assert _step_record(repl._shutdown, STEP_PERSIST_SNAPSHOT).outcome is (
             ShutdownOutcome.COMPLETED
         )
-        repl._view.write_fatal.assert_called_once()
+        _rp(repl)._view.write_fatal.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_cleanup_runs_once_when_input_loop_raises(self) -> None:
@@ -2149,7 +2163,9 @@ class TestRunResourceCleanup:
         persist = _step_record(repl._shutdown, STEP_PERSIST_SNAPSHOT)
         assert persist.outcome is ShutdownOutcome.FAILED
         assert "persist_snapshot_error" in persist.detail
-        warnings = [str(c.args[0]) for c in repl._view.write_warning.call_args_list]
+        warnings = [
+            str(c.args[0]) for c in _rp(repl)._view.write_warning.call_args_list
+        ]
         assert any("persist_snapshot" in w for w in warnings), warnings
 
     @pytest.mark.asyncio
@@ -2159,7 +2175,7 @@ class TestRunResourceCleanup:
         repl = _make_real_wired_repl()
         calls: list[str] = []
         self._install_spies(repl, calls)
-        repl._persister.persist_session_memories = AsyncMock(
+        _rp(repl)._persister.persist_session_memories = AsyncMock(
             side_effect=RuntimeError("memory failed")
         )
 
@@ -2232,8 +2248,8 @@ class TestInterruptByState:
         with patch("builtins.input", side_effect=_input):
             await asyncio.wait_for(repl._input_loop.run(MagicMock()), timeout=3.0)
         await task
-        repl._orchestrator.handle_turn.assert_not_called()
-        warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
+        _rp(repl)._orchestrator.handle_turn.assert_not_called()
+        warnings = [c.args[0] for c in _rp(repl)._view.write_warning.call_args_list]
         assert any("Input discarded" in w for w in warnings)
         assert repl._ctx.conv.shutdown_requested is False
 
@@ -2246,7 +2262,7 @@ class TestInterruptByState:
             started.set()
             await asyncio.sleep(30)
 
-        repl._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+        _rp(repl)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
         repl._input_loop._orchestrator = repl._orchestrator
         answers = iter(["hello", "/exit"])
 
@@ -2258,7 +2274,7 @@ class TestInterruptByState:
         with patch("builtins.input", side_effect=lambda _p: next(answers)):
             await asyncio.wait_for(repl._input_loop.run(MagicMock()), timeout=3.0)
         await task
-        warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
+        warnings = [c.args[0] for c in _rp(repl)._view.write_warning.call_args_list]
         assert any("Turn cancelled" in w for w in warnings)
         assert repl._ctx.conv.shutdown_requested is False
 
@@ -2267,7 +2283,7 @@ class TestInterruptByState:
         repl = _make_bare_repl()
         with patch("builtins.input", side_effect=EOFError):
             await asyncio.wait_for(repl._input_loop.run(MagicMock()), timeout=2.0)
-        repl._view.write_turn_end.assert_called()
+        _rp(repl)._view.write_turn_end.assert_called()
 
 
 class TestMultilineTimeoutThenNextPrompt:
@@ -2301,6 +2317,6 @@ class TestMultilineTimeoutThenNextPrompt:
         ):
             await asyncio.wait_for(repl._input_loop.run(MagicMock()), timeout=3.0)
         await task
-        repl._orchestrator.handle_turn.assert_not_called()
-        warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
+        _rp(repl)._orchestrator.handle_turn.assert_not_called()
+        warnings = [c.args[0] for c in _rp(repl)._view.write_warning.call_args_list]
         assert any("discarded" in w for w in warnings)

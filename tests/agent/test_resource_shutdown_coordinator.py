@@ -16,7 +16,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import agent.resource_shutdown_coordinator as coordinator_module
@@ -67,6 +67,11 @@ def _record(report: ShutdownReport, name: str) -> Any:
     return matches[0]
 
 
+def _rc(obj: Any) -> Any:
+    """The shutdown coordinator under test as an untyped handle."""
+    return obj
+
+
 def _warnings(view: MagicMock) -> list[str]:
     """Every console warning line the sequence printed, in order."""
     return [c.args[0] for c in view.write_warning.call_args_list]
@@ -89,7 +94,7 @@ async def _register_first_turn_task(ctx: MagicMock) -> set[asyncio.Task[object]]
     # append_user_message() persists through the turn's atomic boundary (SEQ-06);
     # give this non-turn test an awaitable stand-in handle.
     await manager.append_user_message("first", boundary=AsyncMock())
-    return ctx.turn.background_tasks
+    return cast("set[asyncio.Task[object]]", ctx.turn.background_tasks)
 
 
 def _registry_ctx() -> MagicMock:
@@ -131,7 +136,7 @@ class TestStepSequenceContract:
         assert [r.outcome for r in report.records] == [ShutdownOutcome.COMPLETED] * len(
             SHUTDOWN_STEPS
         )
-        coordinator._view.write_warning.assert_not_called()
+        _rc(coordinator)._view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_healthy_shutdown_completes_promptly(self) -> None:
@@ -173,7 +178,7 @@ class TestStepSequenceContract:
         second = await coordinator.close_resources()
 
         assert second is first
-        coordinator._wal.checkpoint_sync.assert_awaited_once()
+        _rc(coordinator)._wal.checkpoint_sync.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_deadline_exhausted_records_not_started_and_still_reports(
@@ -187,8 +192,8 @@ class TestStepSequenceContract:
         assert [r.outcome for r in report.records] == [ShutdownOutcome.NOT_STARTED] * (
             len(SHUTDOWN_STEPS) - 1
         ) + [ShutdownOutcome.COMPLETED]
-        coordinator._wal.checkpoint_sync.assert_not_awaited()
-        summary = _warnings(coordinator._view)[-1]
+        _rc(coordinator)._wal.checkpoint_sync.assert_not_awaited()
+        summary = _warnings(_rc(coordinator)._view)[-1]
         assert "Shutdown completed with errors" in summary
         assert "checkpoint: not_started" in summary
 
@@ -340,7 +345,7 @@ class TestSettleBeforeCheckpoint:
         report = await coordinator.close_resources()
 
         assert _record(report, STEP_CHECKPOINT).outcome is ShutdownOutcome.COMPLETED
-        coordinator._wal.checkpoint_sync.assert_awaited_once()
+        _rc(coordinator)._wal.checkpoint_sync.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_settle_window_is_bounded_by_the_configured_seconds(self) -> None:
@@ -417,8 +422,8 @@ class TestHttpTerminationReported:
         assert "a (exit_unconfirmed)" in record.detail
         assert "b (signal_not_delivered)" in record.detail
         # The other steps still ran.
-        coordinator._ctx.services.http.aclose.assert_awaited_once()
-        coordinator._wal.checkpoint_sync.assert_awaited_once()
+        _rc(coordinator)._ctx.services.http.aclose.assert_awaited_once()
+        _rc(coordinator)._wal.checkpoint_sync.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_clean_shutdown_adds_no_entry(self) -> None:
@@ -426,7 +431,7 @@ class TestHttpTerminationReported:
 
         await coordinator.close_resources()
 
-        coordinator._view.write_warning.assert_not_called()
+        _rc(coordinator)._view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_only_unconfirmed_servers_record_timed_out(self) -> None:
@@ -464,7 +469,7 @@ class TestHttpTerminationReported:
         coordinator = self._coordinator_with_services(
             [("a", TerminationOutcome.EXIT_UNCONFIRMED)]
         )
-        coordinator._ctx.services.http.aclose = AsyncMock(
+        _rc(coordinator)._ctx.services.http.aclose = AsyncMock(
             side_effect=RuntimeError("close failed")
         )
 
@@ -656,7 +661,9 @@ class TestCloseHooks:
         assert any(
             "close_hook" in msg and "store boom" in msg for msg in error_messages
         )
-        assert not any("store boom" in line for line in _warnings(coordinator._view))
+        assert not any(
+            "store boom" in line for line in _warnings(_rc(coordinator)._view)
+        )
 
     @pytest.mark.asyncio
     async def test_hook_runs_after_services_shutdown(self) -> None:
@@ -668,7 +675,7 @@ class TestCloseHooks:
             order.append("services")
             return []
 
-        coordinator._ctx.services.lifecycle.shutdown_all = AsyncMock(
+        _rc(coordinator)._ctx.services.lifecycle.shutdown_all = AsyncMock(
             side_effect=_shutdown_all
         )
         coordinator.register_close_hook("wf", lambda: order.append("hook"))
@@ -735,7 +742,7 @@ class TestPersistSnapshotStep:
         record = _record(report, STEP_PERSIST_SNAPSHOT)
         assert record.outcome is ShutdownOutcome.TIMED_OUT
         assert re.search(r"bound of 0\.\d+s expired", record.detail), record.detail
-        coordinator._wal.checkpoint_sync.assert_not_awaited()
+        _rc(coordinator)._wal.checkpoint_sync.assert_not_awaited()
         assert _record(report, STEP_CHECKPOINT).outcome is ShutdownOutcome.NOT_STARTED
 
     @pytest.mark.asyncio
@@ -754,7 +761,7 @@ class TestPersistSnapshotStep:
         record = _record(report, STEP_CLOSE_HOOKS)
         assert record.outcome is ShutdownOutcome.FAILED
         assert "late_writer" in record.detail
-        assert "refused_writes: 1" in _warnings(coordinator._view)[-1]
+        assert "refused_writes: 1" in _warnings(_rc(coordinator)._view)[-1]
 
 
 class TestWALStepsShareTheBudget:

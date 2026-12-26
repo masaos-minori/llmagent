@@ -10,7 +10,7 @@ import logging
 import time
 from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -50,7 +50,7 @@ def _make_gateway(
     return RepositoryGateway(executor=executor, cfg=cfg)
 
 
-def _make_ctx():
+def _make_ctx() -> Any:
     workflow = SimpleNamespace(workflow_id=None)
     ctx = SimpleNamespace(
         cfg=MagicMock(),
@@ -78,7 +78,7 @@ def _context(
         tool=name,
         args_hash=_canonical_args_hash(args),
         operation="call_tool",
-        execution_mode=execution_mode,
+        execution_mode=cast("Any", execution_mode),
     )
 
 
@@ -238,7 +238,7 @@ class TestAudit:
         assert audit.events == []
 
 
-def _make_denial_ctx(executor: AsyncMock) -> SimpleNamespace:
+def _make_denial_ctx(executor: AsyncMock) -> Any:
     """Extend `_make_ctx` per test (never mutate the shared helper) with the
     fields the tool_runner -> audit_tool_exec wiring needs (Scope)."""
     ctx = _make_ctx()
@@ -426,7 +426,7 @@ class TestDenialAuditEndToEnd:
             """Acknowledge every record but the completion (AC-4)."""
             if event.outcome == "ok":
                 raise AuditUnavailableError("audit Writer is unavailable")
-            return real_append(event)
+            return cast("str", real_append(event))
 
         recorded_outcomes: list[Any] = []
         real_record = guard.record_no_auto_retry
@@ -712,7 +712,7 @@ def _make_seam_executor(
     cfg = McpServerConfig(
         transport=TransportType.HTTP,
         url=_SEAM_URL,
-        startup_mode=None,
+        startup_mode=cast("Any", None),
         auth_token="test-token",
     )
     executor = ToolExecutor(
@@ -720,7 +720,7 @@ def _make_seam_executor(
         server_configs={_SEAM_KEY: cfg},
         health_registry=McpServerHealthRegistry(),
     )
-    executor._resolver.resolve = lambda _: _SEAM_KEY
+    setattr(executor._resolver, "resolve", lambda _server: _SEAM_KEY)
     return executor
 
 

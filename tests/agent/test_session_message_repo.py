@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -41,7 +42,7 @@ class _ClosingFakeSQLiteHelper(_FakeSQLiteHelper):
     def fetchall(self, sql: str, params: tuple | dict = ()) -> list:
         if self._closed:
             raise RuntimeError("DB not open — call open() first")
-        return super().fetchall(sql, params)
+        return cast("list[Any]", super().fetchall(sql, params))
 
     def __exit__(self, *_: object) -> None:
         self._closed = True
@@ -115,7 +116,7 @@ class TestSave:
 
 class TestSavePhaseGroupedRows:
     def test_saves_multiple_messages(self, repo: SessionMessageRepository) -> None:
-        messages = [
+        messages: list[Any] = [
             ("user", "Hello", None, None),
             ("assistant", "Hi", None, None),
             ("tool", "data", None, "call_1"),
@@ -126,7 +127,7 @@ class TestSavePhaseGroupedRows:
         assert len(msgs) == 3
 
     def test_skips_invalid_roles(self, repo: SessionMessageRepository) -> None:
-        messages = [
+        messages: list[Any] = [
             ("user", "valid", None, None),
             ("bad_role", "invalid", None, None),
         ]
@@ -160,7 +161,7 @@ class TestSavePhaseGroupedRows:
     def test_handles_db_exception_gracefully(
         self, repo: SessionMessageRepository
     ) -> None:
-        messages = [("user", "data", None, None)]
+        messages: list[Any] = [("user", "data", None, None)]
         with patch("agent.session_message_repo.SQLiteHelper") as mock:
             mock.return_value.open.return_value.__enter__.return_value.executemany.side_effect = sqlite3.OperationalError(
                 "DB fail"
@@ -266,7 +267,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """save_phase_grouped with one message having content=None normalizes it to empty string."""
-        messages = [
+        messages: list[Any] = [
             ("user", "Hello", None, None),
             ("assistant", None, [{"id": "call_1"}], None),
             ("tool", "result", None, "call_1"),
@@ -283,7 +284,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """save_phase_grouped where all messages have content=None normalizes all to empty strings."""
-        messages = [
+        messages: list[Any] = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("assistant", None, [{"id": "call_2"}], None),
         ]
@@ -318,7 +319,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """save_phase_grouped with mix of None and string contents preserves strings, normalizes None."""
-        messages = [
+        messages: list[Any] = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("assistant", "response", None, None),
             ("user", "Follow-up", None, None),
@@ -345,7 +346,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """None content in save_phase_grouped is normalized to empty string."""
-        messages = [
+        messages: list[Any] = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("user", "Hello", None, None),
         ]
@@ -518,7 +519,7 @@ class TestDeleteMessagesFrom:
     def test_returns_zero_when_session_none(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.delete_messages_from(None, 1) == 0
+        assert cast("Any", repo).delete_messages_from(None, 1) == 0
 
 
 class TestSavePhaseGrouped:

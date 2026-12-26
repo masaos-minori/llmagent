@@ -9,6 +9,7 @@ import json
 import logging
 import sqlite3
 from collections.abc import Generator
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -69,7 +70,9 @@ class TestRestoreFromDatabase:
             ctx.session = session
             ctx.conv = ConversationState()
 
-            state = await restore_session(ctx, session_id=session.session_id)
+            state = await restore_session(
+                ctx, session_id=cast("int", session.session_id)
+            )
 
         assert [(m["role"], m["content"]) for m in state.history] == [
             ("user", "hello"),
@@ -268,7 +271,7 @@ class TestRestoreSession:
         assert roles == ["user", "assistant", "tool", "tool"]
         tool_rows = [m for m in state.history if m["role"] == "tool"]
         assert [m["tool_call_id"] for m in tool_rows] == ["call_a", "call_b"]
-        assert all("interrupted" in m["content"] for m in tool_rows)
+        assert all("interrupted" in cast("str", m["content"]) for m in tool_rows)
 
     async def test_restore_is_idempotent_for_orphan_session(self) -> None:
         """AC-003: two independent restores over the same orphaned rows produce
@@ -309,7 +312,7 @@ class TestRestoreSession:
         synthesized = [
             m
             for m in state1.history
-            if m["role"] == "tool" and "interrupted" in m["content"]
+            if m["role"] == "tool" and "interrupted" in cast("str", m["content"])
         ]
         assert len(synthesized) == 1
         assert synthesized[0]["tool_call_id"] == "call_b"
@@ -317,7 +320,7 @@ class TestRestoreSession:
         answered = [
             m
             for m in state1.history
-            if m["role"] == "tool" and "interrupted" not in m["content"]
+            if m["role"] == "tool" and "interrupted" not in cast("str", m["content"])
         ]
         assert answered == [
             {
@@ -392,7 +395,7 @@ class TestRestoreCounts:
         assert (r.fetched, r.synthesized, r.dropped, r.restored) == (2, 2, 0, 4)
 
     async def test_unusable_rows_are_counted_as_dropped(self) -> None:
-        msgs = [
+        msgs: list[Any] = [
             {"role": "user", "content": "q1"},
             {"role": "user", "_memory_injected": True},
             {"role": "assistant", "content": "a1"},
@@ -402,7 +405,7 @@ class TestRestoreCounts:
         assert (r.fetched, r.synthesized, r.dropped, r.restored) == (3, 0, 1, 2)
 
     async def test_all_four_counts_differ_in_one_fixture(self) -> None:
-        msgs = [
+        msgs: list[Any] = [
             {"role": "user", "content": "q"},
             {"role": "user", "_memory_injected": True},
             self._orphan_assistant(),
@@ -539,4 +542,4 @@ class TestRestorePersistenceRealDB:
         # The synthesized pairing exists only in the restored memory history.
         tool_rows = [m for m in state.history if m["role"] == "tool"]
         assert [m["tool_call_id"] for m in tool_rows] == ["call_orphan"]
-        assert "interrupted" in tool_rows[0]["content"]
+        assert "interrupted" in cast("str", tool_rows[0]["content"])

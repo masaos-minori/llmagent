@@ -14,6 +14,7 @@ import sqlite3
 import threading
 from collections.abc import Generator
 from contextlib import contextmanager
+from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -55,7 +56,7 @@ def _ddl_table_names(ddl: str) -> set[str]:
 
 def _plain_ddl(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return cast("str", plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES))
 
 
 def _memory_names(ddl: str) -> set[str]:

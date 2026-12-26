@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-173154 | 20261226-173154 |  |
+| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Completed | 20261226-173154 | 20261226-173154 | end-of-batch full suite 2026-12-26: ========= 21164 passed, 12 skipped, 82 warnings in 1240.42s (0:20:40) ========== (unfiltered serial run, equal to the standing 21164 passed 12 skipped baseline, no new tests in this batch; the filtered gate run over the same tree reported 20915 passed with 261 deselected); the 15 named tests/agent files pytest 410 passed, equal to the HEAD baseline 410 passed (type-only edits); the 15 named files mypy 198 -> 0 errors; primary mypy Success (1398 files, the 15 files now individual gate entries); drift, skill-size, suppression and docs gates Pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-173154 | 20261226-173154 | end-of-batch full suite 2026-12-26: ========= 21164 passed, 12 skipped, 82 warnings in 1240.42s (0:20:40) ========== (unfiltered serial run, equal to the standing 21164 passed 12 skipped baseline, no new tests in this batch; the filtered gate run over the same tree reported 20915 passed with 261 deselected); the 15 named tests/agent files pytest 410 passed, equal to the HEAD baseline 410 passed (type-only edits); the 15 named files mypy 198 -> 0 errors; primary mypy Success (1398 files, the 15 files now individual gate entries); drift, skill-size, suppression and docs gates Pass; gate-entry proof: the 15 named tests/agent top-level files join the mypy gate as individual entries in the pyproject.toml files list, the CI command, the tox typecheck env and the gate toolchain tuple, and an injected int return mismatch in tests/agent/test_shutdown_budget.py is reported by the bare CI mypy command (Found 1 error, 1398 source files); removed, Success |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

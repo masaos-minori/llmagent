@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
+from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -35,7 +36,7 @@ class _NoInitFakeSQLiteHelper(FakeSQLiteHelper):
     """Fake whose connection is never schema-initialized (schema-missing path)."""
 
     def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
-        return self._conn.execute(sql, params)
+        return cast("sqlite3.Cursor", self._conn.execute(sql, params))
 
 
 class _VanishedTableFakeSQLiteHelper(FakeSQLiteHelper):
@@ -44,7 +45,9 @@ class _VanishedTableFakeSQLiteHelper(FakeSQLiteHelper):
 
     def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
         if "sqlite_master" in sql:
-            return self._conn.execute("SELECT 'sessions' AS name")
+            return cast(
+                "sqlite3.Cursor", self._conn.execute("SELECT 'sessions' AS name")
+            )
         error = sqlite3.OperationalError("no such table: sessions")
         error.sqlite_errorcode = 1
         error.sqlite_errorname = "SQLITE_ERROR"

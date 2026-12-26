@@ -175,9 +175,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 15 files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 15 files | Completed | — | 20261226-173209 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-173209 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-173200 | 20261226-173200 | plan-level gate: all 22 procedure docs closed with per-doc proofs; the 15 named tests/agent top-level files went mypy 198 -> 0 and joined the mypy gate as individual entries in pyproject.toml, CI, tox and the gate toolchain; the seven naming places agree (coding.md and toolchain.md enumerate the full scope, workflow.md points its prose lists, Step 0 Type check row and Step 6 command to the full enumeration in the canonical primary mypy command row in rules/toolchain.md section 2 per the Plan headroom assumption and the tmagent002 UNK-03 compress path); backlog re-measured 198 remaining across 19 files; primary mypy Success (1398 source files); gate-entry injection probe: an injected error in the newly gated test_shutdown_budget.py is reported by the bare CI mypy command and disappears when removed; drift, skill-size, suppression and docs-consistency gates Pass; the REQ-006 scripts-gate set reduces to the pytest gate (no scripts/ file changed, diff-cover skipped per rules/toolchain.md section 7) and the end-of-batch full suite run covers it; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -187,28 +187,28 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-002928_01_tests_agent_test_repl.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_02_tests_agent_test_repl_shutdown_machine.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_03_tests_agent_test_resource_shutdown_coordinator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_04_tests_agent_test_repository_gateway.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_05_tests_agent_test_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_06_tests_agent_test_session_restore.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_07_tests_agent_test_signal_handler.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_08_tests_agent_test_repl_input_controller.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_09_tests_agent_test_session_persister.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_10_tests_agent_test_shutdown_budget.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_11_tests_agent_test_session_store_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_12_tests_agent_test_session_memory_boundary.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_13_tests_agent_test_session_title_preservation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_14_tests_agent_test_removed_config_keys_rejected.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_15_tests_agent_test_security_audit_config_isolation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002928_16_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_17_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_18_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_19_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_20_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_21_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002928_22_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-002928_01_tests_agent_test_repl.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_02_tests_agent_test_repl_shutdown_machine.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_03_tests_agent_test_resource_shutdown_coordinator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_04_tests_agent_test_repository_gateway.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_05_tests_agent_test_session_message_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_06_tests_agent_test_session_restore.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_07_tests_agent_test_signal_handler.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_08_tests_agent_test_repl_input_controller.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_09_tests_agent_test_session_persister.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_10_tests_agent_test_shutdown_budget.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_11_tests_agent_test_session_store_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_12_tests_agent_test_session_memory_boundary.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_13_tests_agent_test_session_title_preservation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_14_tests_agent_test_removed_config_keys_rejected.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_15_tests_agent_test_security_audit_config_isolation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002928_16_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_17_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_18_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_19_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_20_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_21_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002928_22_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

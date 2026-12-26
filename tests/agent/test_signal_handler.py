@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import os
 import signal
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -141,7 +141,11 @@ def _handler(
     if configured_force_exit is not None:
         ctx.cfg.shutdown_force_exit_on_second_sigint = configured_force_exit
     stub = _StubController(action)
-    return SignalHandler(ctx, asyncio.Event(), controller=stub, **kwargs), stub, ctx  # type: ignore[arg-type] — stub mirrors the two controller methods used
+    return (
+        SignalHandler(ctx, asyncio.Event(), controller=cast("Any", stub), **kwargs),
+        stub,
+        ctx,
+    )
 
 
 class TestInterruptByState:
@@ -155,13 +159,13 @@ class TestInterruptByState:
             handler._sigint_handler()
             assert stub.interrupts == 1
             assert ctx.conv.shutdown_requested is False
-            assert not handler._shutdown_event.is_set()  # type: ignore[union-attr] — the event is set by _handler
+            assert not cast("asyncio.Event", handler._shutdown_event).is_set()
 
     def test_sigterm_begins_graceful_shutdown_and_marks_the_controller(self) -> None:
         handler, stub, ctx = _handler()
         handler._sigterm_handler()
         assert ctx.conv.shutdown_requested is True
-        assert handler._shutdown_event.is_set()  # type: ignore[union-attr] — the event is set by _handler
+        assert cast("asyncio.Event", handler._shutdown_event).is_set()
         assert stub.shutdowns == 1
         assert stub.interrupts == 0
 

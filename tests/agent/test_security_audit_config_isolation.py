@@ -77,7 +77,10 @@ def test_audit_dtos_hold_no_secret_fields() -> None:
     assert dto_classes, "the security DTO modules expose no dataclasses"
     for cls in dto_classes:
         names = {field.name for field in dataclasses.fields(cls)}
-        assert not names & secret_fields, (cls.__name__, names & secret_fields)
+        assert not names & secret_fields, (
+            getattr(cls, "__name__", ""),
+            names & secret_fields,
+        )
 
 
 def _run_config_stage(mcp_servers: dict[str, object]) -> StartupValidationResult:

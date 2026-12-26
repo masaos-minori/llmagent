@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable, Generator
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
@@ -73,7 +74,7 @@ def _title(conn: sqlite3.Connection, session: AgentSession) -> str | None:
     row = conn.execute(
         "SELECT title FROM sessions WHERE session_id = ?", (session.session_id,)
     ).fetchone()
-    return row[0]
+    return cast("str | None", row[0])
 
 
 @pytest.mark.parametrize("stored", [None, "", "(New Session)"])

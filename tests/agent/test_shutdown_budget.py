@@ -158,7 +158,7 @@ class TestStepRecordAndReport:
             name="backup", outcome=ShutdownOutcome.COMPLETED, elapsed_s=1.0
         )
         with pytest.raises(dataclasses.FrozenInstanceError):
-            record.outcome = ShutdownOutcome.FAILED
+            setattr(record, "outcome", ShutdownOutcome.FAILED)
 
     def test_report_carries_records_and_the_counts_the_report_step_prints(self) -> None:
         record = ShutdownStepRecord(
@@ -177,4 +177,4 @@ class TestStepRecordAndReport:
     def test_report_is_frozen(self) -> None:
         report = ShutdownReport()
         with pytest.raises(dataclasses.FrozenInstanceError):
-            report.refused_write_count = 1
+            setattr(report, "refused_write_count", 1)

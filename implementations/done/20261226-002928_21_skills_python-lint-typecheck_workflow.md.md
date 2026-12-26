@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-173154 | 20261226-173154 |  |
+| 2 | Verify the quoted scope stays in step across the gate places (Validation plan) | Completed | 20261226-173154 | 20261226-173154 | end-of-batch full suite 2026-12-26: ========= 21164 passed, 12 skipped, 82 warnings in 1240.42s (0:20:40) ========== (unfiltered serial run, equal to the standing 21164 passed 12 skipped baseline, no new tests in this batch; the filtered gate run over the same tree reported 20915 passed with 261 deselected); the 15 named tests/agent files pytest 410 passed, equal to the HEAD baseline 410 passed (type-only edits); the 15 named files mypy 198 -> 0 errors; primary mypy Success (1398 files, the 15 files now individual gate entries); drift, skill-size, suppression and docs gates Pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-173154 | 20261226-173154 | end-of-batch full suite 2026-12-26: ========= 21164 passed, 12 skipped, 82 warnings in 1240.42s (0:20:40) ========== (unfiltered serial run, equal to the standing 21164 passed 12 skipped baseline, no new tests in this batch; the filtered gate run over the same tree reported 20915 passed with 261 deselected); the 15 named tests/agent files pytest 410 passed, equal to the HEAD baseline 410 passed (type-only edits); the 15 named files mypy 198 -> 0 errors; primary mypy Success (1398 files, the 15 files now individual gate entries); drift, skill-size, suppression and docs gates Pass; scope-quote edits at four quoted places; per the Plan assumption and the tmagent002 UNK-03 compress path the two prose path lists and the Step 6 command point to the full enumeration in the canonical primary mypy command row in rules/toolchain.md section 2, which names all 15 files, so all seven naming places stay semantically identical; the Step 0 table Type check row enumeration was compressed to the same pointer because adding 15 paths to it would have exceeded the ceiling by 98 B; headroom 1822 B stays positive and no ceiling is exceeded; docs-consistency gate Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

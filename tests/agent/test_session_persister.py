@@ -13,6 +13,7 @@ import logging
 import sqlite3
 import time
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
@@ -327,7 +328,7 @@ class TestPersistSessionDiagnosticsRoundTrip:
         (content,) = db.conn.execute(
             "SELECT content FROM session_diagnostics WHERE kind='session_summary'"
         ).fetchone()
-        return content
+        return cast("str", content)
 
     @pytest.mark.asyncio
     async def test_stored_content_parses_with_orjson_and_preserves_keys(
@@ -385,7 +386,7 @@ class TestSessionPersistenceSnapshot:
         persister = SessionPersister(_ctx(7), MagicMock(), MagicMock())
         snap = persister.capture_snapshot()
         with pytest.raises(AttributeError):
-            snap.generation = 1  # type: ignore[misc] — frozen dataclass write is the assertion
+            setattr(snap, "generation", 1)
 
     @pytest.mark.asyncio
     async def test_persist_step_uses_the_snapshot_state(self, db) -> None:
@@ -833,7 +834,7 @@ class TestPersistSessionDiagnosticsReadFailure:
         (content,) = db.conn.execute(
             "SELECT content FROM session_diagnostics WHERE kind='session_summary'"
         ).fetchone()
-        return orjson.loads(content)
+        return cast("dict[Any, Any]", orjson.loads(content))
 
     @pytest.mark.asyncio
     async def test_operational_error_labels_workflow_counts_and_logs_once(
@@ -889,7 +890,7 @@ class TestSessionResetSummaryContract:
         (content,) = db.conn.execute(
             "SELECT content FROM session_diagnostics WHERE kind='session_summary'"
         ).fetchone()
-        return orjson.loads(content)
+        return cast("dict[Any, Any]", orjson.loads(content))
 
     @pytest.mark.asyncio
     async def test_reset_then_persist_fresh_per_session_carried_process_lifetime(

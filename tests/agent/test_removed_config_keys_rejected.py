@@ -89,7 +89,7 @@ def test_all_three_removed_keys_rejected() -> None:
     """All three removed keys together also raise ValueError."""
     merged = {**_MIN_CFG_EQUIVALENT}
     for k in REMOVED_KEYS:
-        merged[k] = True  # type: ignore[literal-required] — literal-required false positive on dynamic dict assignment in loop
+        merged[k] = True
     with pytest.raises(ValueError):
         build_agent_config(merged)
 

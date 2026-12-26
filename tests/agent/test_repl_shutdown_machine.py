@@ -12,6 +12,7 @@ import re
 import threading
 import time
 from collections.abc import Iterator
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -32,6 +33,11 @@ def _fresh_input_controller() -> Iterator[None]:
     reset_input_controller()
     yield
     reset_input_controller()
+
+
+def _rl(obj: Any) -> Any:
+    """The input loop under test as an untyped handle (stubbed or real)."""
+    return obj
 
 
 def _make_loop(
@@ -86,8 +92,8 @@ async def test_command_after_draining_is_refused_before_the_router(
 
     await loop._repl_loop()
 
-    loop._cmds.dispatch.assert_not_called()
-    loop._orchestrator.handle_turn.assert_not_called()
+    _rl(loop)._cmds.dispatch.assert_not_called()
+    _rl(loop)._orchestrator.handle_turn.assert_not_called()
     assert any("draining" in w and "refused" in w for w in _warnings(view))
 
 
@@ -103,7 +109,7 @@ async def test_turn_after_draining_is_refused_before_the_orchestrator(
 
     await loop._repl_loop()
 
-    loop._orchestrator.handle_turn.assert_not_called()
+    _rl(loop)._orchestrator.handle_turn.assert_not_called()
     assert any("closed" in w and "refused" in w for w in _warnings(view))
 
 
@@ -116,8 +122,8 @@ async def test_dispatch_gate_refuses_a_line_that_was_already_read() -> None:
     await loop._dispatch_line("/help", ctx)
     await loop._dispatch_line("hello", ctx)
 
-    loop._cmds.dispatch.assert_not_called()
-    loop._orchestrator.handle_turn.assert_not_called()
+    _rl(loop)._cmds.dispatch.assert_not_called()
+    _rl(loop)._orchestrator.handle_turn.assert_not_called()
     refusals = [w for w in _warnings(view) if "refused" in w]
     assert len(refusals) == 1, "the refusal is reported once, not per line"
 
@@ -132,12 +138,12 @@ async def test_refusal_is_reported_once_per_shutdown(
     async def _handle_turn(_line: str) -> None:
         budget.arm()
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello", "second line")
 
     await loop._repl_loop()
 
-    assert loop._orchestrator.handle_turn.await_count == 1
+    assert _rl(loop)._orchestrator.handle_turn.await_count == 1
     assert len([w for w in _warnings(view) if "refused" in w]) == 1
 
 
@@ -204,7 +210,7 @@ async def test_uncooperative_turn_is_bounded_by_the_budget(
         except asyncio.CancelledError:
             await asyncio.sleep(0.8)
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello")
 
     async def _signal_once_turn_runs() -> None:
@@ -225,7 +231,11 @@ async def test_uncooperative_turn_is_bounded_by_the_budget(
     )
     timed_out = [w for w in _warnings(view) if "timed out after" in w]
     assert timed_out
-    reported = float(re.search(r"timed out after ([0-9.]+)s", timed_out[0]).group(1))
+    reported = float(
+        cast(
+            "re.Match[str]", re.search(r"timed out after ([0-9.]+)s", timed_out[0])
+        ).group(1)
+    )
     assert 0.0 < reported <= 0.3
 
 
@@ -241,7 +251,7 @@ async def test_second_interrupt_during_draining_ends_the_input_loop(
         turn_started.set()
         await asyncio.sleep(30)
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello")
 
     async def _interrupt_once_turn_runs() -> None:
@@ -274,7 +284,7 @@ async def test_second_interrupt_without_a_shutdown_event_ends_the_input_loop(
         turn_started.set()
         await asyncio.sleep(30)
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello")
 
     async def _interrupt_once_turn_runs() -> None:
@@ -306,7 +316,7 @@ async def test_interrupt_while_accepting_keeps_the_loop_prompting(
         turn_started.set()
         await asyncio.sleep(30)
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello")
 
     async def _interrupt_once_turn_runs() -> None:
@@ -321,7 +331,7 @@ async def test_interrupt_while_accepting_keeps_the_loop_prompting(
 
     assert budget.interrupt_requested is False
     assert not any("ending the input loop" in w for w in _warnings(view))
-    assert loop._orchestrator.handle_turn.await_count == 1
+    assert _rl(loop)._orchestrator.handle_turn.await_count == 1
 
 
 async def test_phase_check_does_not_refuse_work_while_accepting(
@@ -335,8 +345,8 @@ async def test_phase_check_does_not_refuse_work_while_accepting(
     await loop._repl_loop()
 
     assert budget.phase is ShutdownPhase.ACCEPTING
-    loop._cmds.dispatch.assert_awaited_once_with("/help")
-    loop._orchestrator.handle_turn.assert_awaited_once_with("hello")
+    _rl(loop)._cmds.dispatch.assert_awaited_once_with("/help")
+    _rl(loop)._orchestrator.handle_turn.assert_awaited_once_with("hello")
     assert not any("refused" in w for w in _warnings(view))
 
 
@@ -350,7 +360,7 @@ async def test_a_requested_shutdown_bounds_the_running_turn_by_the_window(
     ctx, view, loop = _make_loop(shutdown_event=shutdown_event)
     ctx.conv.shutdown_requested = True
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=TimeoutError)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=TimeoutError)
     dispatch_task = asyncio.ensure_future(loop._dispatch_line("hello", ctx))
 
     flow = await loop._await_turn(dispatch_task, ctx)
@@ -358,7 +368,11 @@ async def test_a_requested_shutdown_bounds_the_running_turn_by_the_window(
     assert flow is _TurnFlow.BREAK
     timed_out = [w for w in _warnings(view) if "timed out after" in w]
     assert timed_out
-    reported = float(re.search(r"timed out after ([0-9.]+)s", timed_out[0]).group(1))
+    reported = float(
+        cast(
+            "re.Match[str]", re.search(r"timed out after ([0-9.]+)s", timed_out[0])
+        ).group(1)
+    )
     assert 0.0 < reported <= 0.3
 
 
@@ -374,13 +388,17 @@ async def test_a_turn_that_times_out_after_shutdown_started_reports_the_window(
         budget.arm()
         raise TimeoutError
 
-    loop._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
+    _rl(loop)._orchestrator.handle_turn = AsyncMock(side_effect=_handle_turn)
     _patch_lines(monkeypatch, "hello")
 
     await asyncio.wait_for(loop._repl_loop(), timeout=3.0)
 
     timed_out = [w for w in _warnings(view) if "timed out after" in w]
     assert timed_out
-    reported = float(re.search(r"timed out after ([0-9.]+)s", timed_out[0]).group(1))
+    reported = float(
+        cast(
+            "re.Match[str]", re.search(r"timed out after ([0-9.]+)s", timed_out[0])
+        ).group(1)
+    )
     assert 0.0 < reported <= 0.4
-    loop._orchestrator.handle_turn.assert_awaited_once_with("hello")
+    _rl(loop)._orchestrator.handle_turn.assert_awaited_once_with("hello")

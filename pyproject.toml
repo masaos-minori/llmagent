@@ -178,6 +178,21 @@ files = [
     "tests/agent/test_prompt_source.py",
     "tests/agent/test_rag_get_cfg.py",
     "tests/agent/test_regression_history_compress_reload.py",
+    "tests/agent/test_removed_config_keys_rejected.py",
+    "tests/agent/test_repl.py",
+    "tests/agent/test_repl_input_controller.py",
+    "tests/agent/test_repl_shutdown_machine.py",
+    "tests/agent/test_repository_gateway.py",
+    "tests/agent/test_resource_shutdown_coordinator.py",
+    "tests/agent/test_security_audit_config_isolation.py",
+    "tests/agent/test_session_memory_boundary.py",
+    "tests/agent/test_session_message_repo.py",
+    "tests/agent/test_session_persister.py",
+    "tests/agent/test_session_restore.py",
+    "tests/agent/test_session_store_repo.py",
+    "tests/agent/test_session_title_preservation.py",
+    "tests/agent/test_shutdown_budget.py",
+    "tests/agent/test_signal_handler.py",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

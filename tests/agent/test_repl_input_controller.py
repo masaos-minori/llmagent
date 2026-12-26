@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from typing import Any
 
 import pytest
 from agent import repl_input_controller as ric
@@ -50,8 +51,8 @@ def _controller(script: _Script) -> ReplInputController:
     return ReplInputController(StdinReader(read_fn=script))
 
 
-def _req(prompt: str = "> ", **kw: object) -> InputRequest:
-    return InputRequest(PromptKind.NORMAL, prompt, **kw)  # type: ignore[arg-type] — kwargs are InputRequest fields
+def _req(prompt: str = "> ", **kw: Any) -> InputRequest:
+    return InputRequest(PromptKind.NORMAL, prompt, **kw)
 
 
 class TestOutcomes:
