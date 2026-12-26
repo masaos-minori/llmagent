@@ -45,6 +45,43 @@ DEPLOY_LOGS="/opt/llm/logs"
 DEPLOY_RAG_SRC="/opt/llm/rag-src"
 DEPLOY_BACKUP="/opt/llm/backups/audit"
 
+# build_binaries.sh が出力する onefile バイナリのあるディレクトリ。既定は同スクリプトの
+# BIN_DIR(/opt/llm/bin)=ローカルビルド。リモートビルドは BUILD_OUTPUT_DIR で指定 (例:
+# BUILD_OUTPUT_DIR=/srv/build/bin deploy/deploy.sh)。
+BUILD_OUTPUT_DIR="${BUILD_OUTPUT_DIR:-/opt/llm/bin}"
+# 配置するバイナリ。BINARY_NAMES は build_binaries.sh の ENTRIES の出力名 (11本) と一致させる。
+# TOOL_BINARY_NAMES は build_llmctl_binary.sh / build_eventbus_binary.sh が出力する。
+BINARY_NAMES=(
+  agent mcp_shell mcp_git mcp_web_search mcp_file_delete
+  mcp_file_write mcp_file_read mcp_github mcp_cicd mcp_rag_pipeline mcp_mdq
+)
+TOOL_BINARY_NAMES=(llmctl eventbus)
+ALL_BINARY_NAMES=("${BINARY_NAMES[@]}" "${TOOL_BINARY_NAMES[@]}")
+for b in "${ALL_BINARY_NAMES[@]}"; do
+  src="${BUILD_OUTPUT_DIR}/${b}"
+  if [[ ! -f "${src}" ]]; then
+    echo "[FATAL] Binary not found: ${src} (BUILD_OUTPUT_DIR をビルド出力先に指定)." >&2
+    exit 1
+  fi
+done
+# バイナリの鮮度: ビルド元 commit から今回の配備 revision までに、そのバイナリが埋め込む
+# ソースが変わっていないか、何も書き込む前に確認する。stale / unknown / 整合性エラーは失敗。
+# DEPLOY_STRICT_BINARIES=0 なら stale / unknown は警告のみ。
+STRICT_ARGS=(--strict)
+if [[ "${DEPLOY_STRICT_BINARIES:-1}" == "0" ]]; then
+  STRICT_ARGS=()
+fi
+echo "--- binary freshness ---"
+if ! python3 "${REPO_ROOT}/tools/manage_binaries.py" check \
+    --bin-dir "${BUILD_OUTPUT_DIR}" --rev auto --repo "${REPO_ROOT}" \
+    "${STRICT_ARGS[@]+"${STRICT_ARGS[@]}"}"; then
+  echo "[FATAL] binary freshness check failed; nothing was deployed. Rebuild what it lists:" >&2
+  echo "  BUILD_ONLY=\"agent\" bash deploy/build_binaries.sh   # agent / mcp_*" >&2
+  echo "  bash deploy/build_llmctl_binary.sh" >&2
+  echo "  bash deploy/build_eventbus_binary.sh" >&2
+  exit 1
+fi
+
 echo "=== deploy.sh: デプロイ開始 ==="
 echo "リポジトリ: ${REPO_ROOT}"
 
@@ -76,47 +113,19 @@ rsync -av --delete "${REPO_ROOT}/registry/" "/opt/llm/registry/"
 echo "--- binaries + dict → /opt/llm/ ---"
 DEPLOY_BIN="/opt/llm/bin"
 DEPLOY_DICT="/opt/llm/dict"
-# build_binaries.sh が出力する onefile バイナリのあるディレクトリ。既定は同スクリプトの
-# BIN_DIR(/opt/llm/bin)=ローカルビルド。リモートビルドは BUILD_OUTPUT_DIR で指定 (例:
-# BUILD_OUTPUT_DIR=/srv/build/bin deploy/deploy.sh)。
-BUILD_OUTPUT_DIR="${BUILD_OUTPUT_DIR:-/opt/llm/bin}"
 mkdir -p "${DEPLOY_BIN}"
 mkdir -p "${DEPLOY_DICT}"
-# 配置する11本 (エージェント本体 + MCP サーバー10)。build_binaries.sh の ENTRIES の出力名と一致。
-BINARY_NAMES=(
-  agent mcp_shell mcp_git mcp_web_search mcp_file_delete
-  mcp_file_write mcp_file_read mcp_github mcp_cicd mcp_rag_pipeline mcp_mdq
-)
-for b in "${BINARY_NAMES[@]}"; do
-  src="${BUILD_OUTPUT_DIR}/${b}"
-  if [[ ! -f "${src}" ]]; then
-    echo "[FATAL] Binary not found: ${src} (BUILD_OUTPUT_DIR をビルド出力先に指定)." >&2
-    exit 1
-  fi
-done
 chmod 0755 "${DEPLOY_BIN}"
 # ビルド出力先が配置先と別のときだけ、全件検証後に入れ替える (入れ替え前の一式は
 # ${DEPLOY_BIN}.prev に残る)。ローカルビルド (同一ディレクトリ) では入れ替え不要。
 if [[ "$(realpath "${BUILD_OUTPUT_DIR}")" != "$(realpath "${DEPLOY_BIN}")" ]]; then
   python3 "${REPO_ROOT}/tools/manage_binaries.py" swap \
     --stage-dir "${BUILD_OUTPUT_DIR}" --bin-dir "${DEPLOY_BIN}" \
-    --names "${BINARY_NAMES[*]}"
+    --names "${ALL_BINARY_NAMES[*]}"
 fi
-for b in "${BINARY_NAMES[@]}"; do
+for b in "${ALL_BINARY_NAMES[@]}"; do
   chmod 0755 "${DEPLOY_BIN}/${b}"
 done
-# バイナリの鮮度: ビルド元 commit から今回の配備 revision までに、そのバイナリが埋め込む
-# ソースが変わっていないか確認する。既定は警告のみ (整合性エラーは失敗)。
-# DEPLOY_STRICT_BINARIES=1 で stale / unknown も失敗にする。結果は配備完了後に反映する。
-STRICT_ARGS=()
-if [[ "${DEPLOY_STRICT_BINARIES:-0}" == "1" ]]; then
-  STRICT_ARGS=(--strict)
-fi
-echo "--- binary freshness ---"
-FRESHNESS_RC=0
-python3 "${REPO_ROOT}/tools/manage_binaries.py" check \
-  --bin-dir "${DEPLOY_BIN}" --rev auto --repo "${REPO_ROOT}" \
-  "${STRICT_ARGS[@]+"${STRICT_ARGS[@]}"}" || FRESHNESS_RC=$?
 # Sudachi 辞書(~217MB, プラン通り外部配置)。明示ソース > build 出力 > 通常 venv パス。
 dict_src=""
 if [[ -n "${SUDACHI_DICT_SOURCE:-}" && -f "${SUDACHI_DICT_SOURCE}" ]]; then
@@ -135,7 +144,7 @@ else
   echo "[WARN] Sudachi dictionary not found; created empty ${DEPLOY_DICT}/. Set SUDACHI_DICT_SOURCE." >&2
 fi
 chmod 0755 "${DEPLOY_DICT}"
-echo "Binaries   : ${DEPLOY_BIN}/ (${#BINARY_NAMES[@]} 本)"
+echo "Binaries   : ${DEPLOY_BIN}/ (${#ALL_BINARY_NAMES[@]} 本)"
 
 # ── 設定ファイル ──────────────────────────────────────────────────────────────
 echo "--- config/*.toml → ${DEPLOY_CONFIG}/ ---"
@@ -204,10 +213,3 @@ echo "  1. bash deploy/build_sqlite_vec.sh  # sqlite-vec 拡張ビルド (初回
 echo "  2. bash deploy/init_db.sh           # DB スキーマ初期化"
 echo "  3. bash deploy/setup_services.sh    # サブプロセス登録・起動"
 echo "  4. /opt/llm/start_agent.sh          # AgentREPL 起動"
-echo ""
-echo "stale / unknown のバイナリがある場合は deploy/build_binaries.sh で再ビルドする"
-echo "(例: BUILD_ONLY=\"agent\" bash deploy/build_binaries.sh)。"
-if (( FRESHNESS_RC != 0 )); then
-  echo "[FATAL] binary freshness check failed (exit ${FRESHNESS_RC})." >&2
-  exit "${FRESHNESS_RC}"
-fi

@@ -200,7 +200,7 @@ def test_list_stale_prints_names(
 
 # -- MCP rebuild unit (ten mcp_<server> names as one freshness unit) --------------
 
-_MCP_NAMES = [n for n in mod.BINARY_SOURCES if n != "agent"]
+_MCP_NAMES = [n for n in mod.BINARY_SOURCES if n.startswith("mcp_")]
 _ALL_NAMES = ["agent", *_MCP_NAMES]
 
 
@@ -517,8 +517,12 @@ def _script_binary_names() -> tuple[set[str], set[str]]:
 
 def test_binary_sources_cover_entries_and_binary_names() -> None:
     entries, names = _script_binary_names()
-    assert entries == set(mod.BINARY_SOURCES)
-    assert names == set(mod.BINARY_SOURCES)
+    deploy = (REPO_ROOT / "deploy" / "deploy.sh").read_text()
+    tools = re.search(r"^TOOL_BINARY_NAMES=\((.*)\)$", deploy, re.M)
+    assert tools is not None
+    assert entries == {"agent", *_MCP_NAMES}
+    assert names == entries
+    assert names | set(tools.group(1).split()) == set(mod.BINARY_SOURCES)
 
 
 def _imported_packages(directory: Path) -> set[str]:
@@ -547,8 +551,10 @@ def test_binary_sources_cover_imported_packages() -> None:
         "mcp_cicd": scripts / "mcp_servers" / "cicd",
         "mcp_rag_pipeline": scripts / "mcp_servers" / "rag_pipeline",
         "mcp_mdq": scripts / "mcp_servers" / "mdq",
+        "eventbus": scripts / "eventbus",
     }
-    assert set(package_dirs) == set(mod.BINARY_SOURCES)
+    # llmctl has no package directory of its own; its launcher test is below.
+    assert set(package_dirs) | {"llmctl"} == set(mod.BINARY_SOURCES)
     for name, directory in package_dirs.items():
         covered = {
             entry.split("/")[1]
@@ -871,3 +877,72 @@ def test_rollback_keeps_linked_names_as_one_inode(tmp_path: Path) -> None:
     code = mod.main(["rollback", "--bin-dir", str(bin_dir), "--names", " ".join(names)])
     assert code == 0
     assert len(_inodes(bin_dir, names)) == 1
+
+
+def test_llmctl_sources_cover_launcher_imports() -> None:
+    script = (REPO_ROOT / "deploy" / "build_llmctl_binary.sh").read_text()
+    imported = set(re.findall(r"^    from (\w+)[.\w]* import", script, re.M))
+    covered = {
+        entry.split("/")[1]
+        for entry in mod.BINARY_SOURCES["llmctl"]
+        if entry.startswith("scripts/")
+    }
+    assert imported
+    assert imported <= covered
+
+
+def test_eventbus_change_marks_only_eventbus_and_llmctl_stale(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = tmp_path / "repo"
+    _init_repo(repo)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    names = ["llmctl", "eventbus", "mcp_shell"]
+    for name in names:
+        binary = _make_binary(bin_dir / name, name.encode())
+        mod.write_info(binary, name, repo)
+    _commit_file(repo, "scripts/eventbus/e.py", "e\n")
+    capsys.readouterr()
+    assert _check(bin_dir, repo, names=" ".join(names)) == 0
+    out = capsys.readouterr().out
+    assert "llmctl: stale" in out
+    assert "eventbus: stale" in out
+    assert "mcp_shell: ok" in out
+
+
+@pytest.mark.parametrize(
+    ("script", "name"),
+    [
+        ("build_llmctl_binary.sh", "llmctl"),
+        ("build_eventbus_binary.sh", "eventbus"),
+    ],
+)
+@pytest.mark.parametrize("has_previous_info", [True, False])
+def test_tool_binary_rollback_restores_build_info(
+    tmp_path: Path, script: str, name: str, has_previous_info: bool
+) -> None:
+    (tmp_path / name).write_text("new")
+    (tmp_path / f"{name}.build-info.json").write_text("new")
+    (tmp_path / f"{name}.prev").write_text("old")
+    if has_previous_info:
+        (tmp_path / f"{name}.prev.build-info.json").write_text("old")
+    result = subprocess.run(
+        ["bash", str(REPO_ROOT / "deploy" / script), "--rollback"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": "/usr/bin:/bin", "BIN_DIR": str(tmp_path)},
+    )
+    assert result.returncode == 0, result.stderr
+    info = tmp_path / f"{name}.build-info.json"
+    assert (info.read_text() if info.exists() else None) == (
+        "old" if has_previous_info else None
+    )
+
+
+def test_deploy_checks_freshness_strictly_before_any_write() -> None:
+    deploy = (REPO_ROOT / "deploy" / "deploy.sh").read_text()
+    check = deploy.index('manage_binaries.py" check')
+    assert check < deploy.index("mkdir -p")
+    assert '"${DEPLOY_STRICT_BINARIES:-1}" == "0"' in deploy

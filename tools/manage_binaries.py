@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """manage_binaries.py — Build info, freshness, swap, and rollback for the binaries.
 
-Production runs the agent and the MCP servers as Nuitka onefile binaries, so a
+Production runs the agent, the MCP servers, ``llmctl``, and the Event Bus as Nuitka
+onefile binaries, so a
 change under ``scripts/`` reaches production only after the affected binaries are
 rebuilt. This tool keeps that logic out of the shell scripts so it is testable:
 
@@ -94,20 +95,40 @@ BINARY_SOURCES: dict[str, tuple[str, ...]] = {
         *_MCP_COMMON,
     ),
     "mcp_mdq": ("scripts/mcp_servers/mdq/", "scripts/db/", *_MCP_COMMON),
+    # llmctl and eventbus have their own build scripts, which hold their launchers.
+    "llmctl": (
+        "scripts/agent/",
+        "scripts/audit_store/",
+        "scripts/db/",
+        "scripts/eventbus/",
+        "scripts/rag/",
+        "scripts/shared/",
+        "scripts/mcp_servers/*.py",
+        "deploy/build_llmctl_binary.sh",
+        "pyproject.toml",
+        "uv.lock",
+    ),
+    "eventbus": (
+        "scripts/eventbus/",
+        "scripts/shared/",
+        "deploy/build_eventbus_binary.sh",
+        "pyproject.toml",
+        "uv.lock",
+    ),
 }
 
 # The ten mcp_<server> names are built from a single multi-main artifact and form one
 # rebuild unit: a change under any server's embedded paths marks all ten stale, and an
 # agent-only change marks none of them stale. Derived from the table so adding or
 # removing a server keeps the unit in sync.
-_MCP_NAMES: tuple[str, ...] = tuple(n for n in BINARY_SOURCES if n != "agent")
+_MCP_NAMES: tuple[str, ...] = tuple(n for n in BINARY_SOURCES if n.startswith("mcp_"))
 
 
 def _unit_sources(name: str) -> tuple[str, ...]:
-    """Embedded paths of the rebuild unit ``name`` belongs to: agent alone, or the
-    union over every MCP name for the ten MCP names."""
-    if name == "agent":
-        return BINARY_SOURCES["agent"]
+    """Embedded paths of the rebuild unit ``name`` belongs to: the union over every MCP
+    name for the ten MCP names, else the binary's own entry."""
+    if name not in _MCP_NAMES:
+        return BINARY_SOURCES[name]
     return tuple(sorted({entry for mcp in _MCP_NAMES for entry in BINARY_SOURCES[mcp]}))
 
 

@@ -51,7 +51,7 @@ python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo 
 
 `deploy/deploy.sh` does not copy `scripts/`, so added or removed `scripts/**/*.py` files need no
 copy-list entry (they reach production only through rebuilt binaries). Only `config/*.toml` and the
-binaries (`BINARY_NAMES`) are listed explicitly. If a config file or an MCP server was added or removed, confirm those lists
+binaries (`BINARY_NAMES`, `TOOL_BINARY_NAMES`) are listed explicitly. If a config file or an MCP server was added or removed, confirm those lists
 are up to date:
 
 ```bash
@@ -75,15 +75,21 @@ their names so they can be passed to `BUILD_ONLY`; the path table that decides s
 `tools/manage_binaries.py` (`BINARY_SOURCES`), not here:
 
 ```bash
-STALE="$(python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo . --list-stale)"
+AGENT_MCP="agent $(sed -n '/^BINARY_NAMES=(/,/^)/p' deploy/deploy.sh | grep -oE 'mcp_[a-z_]+' | xargs)"
+STALE="$(python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo . --list-stale --names "${AGENT_MCP}")"
 BUILD_ONLY="${STALE}" bash deploy/build_binaries.sh
+
+# llmctl and eventbus have their own build scripts; run each one that check reports
+python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo . --names "llmctl eventbus"
+bash deploy/build_llmctl_binary.sh
+bash deploy/build_eventbus_binary.sh
 ```
 
 `build_binaries.sh` builds into a staging directory, writes build info next to each binary, and swaps
 the whole set into `/opt/llm/bin/` only after every requested binary passes the structural check, so a
 failed build leaves the previous binaries in place. The previous set stays in `/opt/llm/bin.prev/`.
 An empty `STALE` means nothing needs rebuilding (do not run the build with an empty `BUILD_ONLY`, which
-builds every binary). The Event Bus and ingestion run from the deployed `scripts/` source and have no binary. The `mcp_<server>` names are one rebuild unit: a change under any one of their embedded paths marks them all stale, and a single `deploy/build_binaries.sh` invocation rebuilds and swaps the whole set together.
+builds every binary). The Event Bus runs as `eventbus` and ingestion as `llmctl`; no component runs from `scripts/`. The `mcp_<server>` names are one rebuild unit: a change under any one of their embedded paths marks them all stale, and a single `deploy/build_binaries.sh` invocation rebuilds and swaps the whole set together.
 
 The build exports `UV_SYSTEM_CERTS=true` by default (for hosts whose certificates are only in the system store); set `UV_SYSTEM_CERTS=false` to turn it off.
 
@@ -130,16 +136,16 @@ Run from the repository root:
 bash deploy/deploy.sh
 ```
 
-`deploy.sh` re-runs the freshness check and writes the deployed revision to `/opt/llm/DEPLOYED_REV`. It
-warns about stale or unknown binaries by default; set `DEPLOY_STRICT_BINARIES=1` to fail on them once
-every binary has build info. Integrity problems (`mismatch`, `invalid`) always fail.
+`deploy.sh` re-runs the freshness check before writing anything and fails on a stale or unknown binary;
+`DEPLOY_STRICT_BINARIES=0` downgrades that to a warning, only on the user's instruction. It writes the
+deployed revision to `/opt/llm/DEPLOYED_REV`. Integrity problems (`mismatch`, `invalid`) always fail.
 
 ### Failure recovery
 
 If `deploy/deploy.sh` fails:
 
 1. Check which file caused the error (the script prints the failing `cp` command)
-2. Verify the file exists: `ls scripts/<module>.py`
+2. Verify the file or binary it names exists
 3. Fix the missing file or update the config/binary list in `deploy/deploy.sh`
 4. Re-run `bash deploy/deploy.sh`
 
@@ -168,8 +174,7 @@ Do NOT restart the Agent if:
 - Only MCP server binaries were rebuilt → restart that MCP server instead (Step 3b)
 - Only hot-reloadable `agent.toml` fields changed → use `/reload` in the REPL instead
 
-The Event Bus runs as `/opt/llm/bin/eventbus`, which `tools/manage_binaries.py` does not track. If
-`scripts/eventbus/` or `scripts/shared/` changed, rebuild it with `bash deploy/build_eventbus_binary.sh`, stop its
+The Event Bus runs as `/opt/llm/bin/eventbus`. If Phase 1b rebuilt it, stop its
 listening process (identify it as in Step 3b, using the Event Bus port from `rules/env.md`), then run
 `bash deploy/setup_services.sh`, which checks the remote LLM health and starts the Event Bus. A repeated run
 without stopping the old process starts a second Event Bus. The deploy-time Python steps run through
@@ -272,7 +277,12 @@ affected service rather than repeating ad hoc troubleshooting here.
 Run in this order:
 
 ```bash
+bash deploy/build_sqlite_vec.sh
+bash deploy/build_binaries.sh
+bash deploy/build_llmctl_binary.sh
+bash deploy/build_eventbus_binary.sh
 bash deploy/deploy.sh
 bash deploy/init_db.sh         # creates SQLite schema (IF NOT EXISTS — safe to re-run)
 bash deploy/setup_services.sh  # starts services via subprocess management
+bash deploy/start_agent.sh      # starts the Audit Writer and the agent
 ```

@@ -43,6 +43,12 @@ if [[ "${1:-}" == "--rollback" ]]; then
         exit 1
     fi
     mv -f "${BIN_DIR}/${BIN_NAME}.prev" "${BIN_DIR}/${BIN_NAME}"
+    # build info はバイナリと一緒に戻す。前の版に無ければ現行分を消す (鮮度確認は unknown になる)。
+    if [[ -f "${BIN_DIR}/${BIN_NAME}.prev.build-info.json" ]]; then
+        mv -f "${BIN_DIR}/${BIN_NAME}.prev.build-info.json" "${BIN_DIR}/${BIN_NAME}.build-info.json"
+    else
+        rm -f "${BIN_DIR}/${BIN_NAME}.build-info.json"
+    fi
     echo "rolled back: ${BIN_DIR}/${BIN_NAME}"
     exit 0
 fi
@@ -355,8 +361,14 @@ cp -f "${STAGE_DIR}/${BIN_NAME}" "${BIN_DIR}/${BIN_NAME}.new"
 chmod 0755 "${BIN_DIR}/${BIN_NAME}.new"
 if [[ -f "${BIN_DIR}/${BIN_NAME}" ]]; then
     cp -f "${BIN_DIR}/${BIN_NAME}" "${BIN_DIR}/${BIN_NAME}.prev"
+    rm -f "${BIN_DIR}/${BIN_NAME}.prev.build-info.json"
+    if [[ -f "${BIN_DIR}/${BIN_NAME}.build-info.json" ]]; then
+        cp -f "${BIN_DIR}/${BIN_NAME}.build-info.json" "${BIN_DIR}/${BIN_NAME}.prev.build-info.json"
+    fi
 fi
 mv -f "${BIN_DIR}/${BIN_NAME}.new" "${BIN_DIR}/${BIN_NAME}"
+python3 "${REPO_ROOT}/tools/manage_binaries.py" write-info \
+    --binary "${BIN_DIR}/${BIN_NAME}" --module "llmctl" --repo "${REPO_ROOT}"
 rm -rf "${STAGE_DIR}"
 
 size_h="$(du -h "${BIN_DIR}/${BIN_NAME}" | cut -f1)"
