@@ -46,6 +46,7 @@ Confirmed deviations are tracked in `docs/00_governance/governance_03_issue-and-
 | MCP Authentication | `adr_02_03_017_mcp-authentication.md` |
 | Audit Writer Process Boundary | `adr_02_01_018_platform-audit-writer-process-boundary.md` |
 | Context Assembly and Reduction | `adr_02_02_021_agent-context-assembly-and-reduction.md` |
+| Shell Execution Permission Design | `adr_02_03_022_mcp-shell-execution-permission-design.md` |
 
 ## File Naming
 

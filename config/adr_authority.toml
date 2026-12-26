@@ -448,6 +448,26 @@ from = "ADR-021"
 to = "ADR-020"
 edge_type = "Reference"
 
+[[authority]]
+decision_target = "mcp.shell-execution-permission"
+primary_adr = "ADR-022"
+supplemental_adrs = []
+
+[[adr_edge]]
+from = "ADR-022"
+to = "ADR-002"
+edge_type = "Reference"
+
+[[adr_edge]]
+from = "ADR-022"
+to = "ADR-007"
+edge_type = "Reference"
+
+[[adr_edge]]
+from = "ADR-022"
+to = "ADR-018"
+edge_type = "Reference"
+
 # --- Architecture-assumption registry (ADR-016 Decision 4) ---
 # Applicable-ADR lists record where the assumption is stated in ADR Context/Target Environment
 # sections. config-check assertions compare model current_value against config/agent.toml.

@@ -91,6 +91,86 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly ([Maint
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
+#### MCP-001
+
+- **ID:** MCP-001
+- **Title:** The sandbox contract requires a read-only root but no mechanism enforces it
+- **Status**: open
+- **Severity:** Medium
+- **Area:** MCP
+- **Type:** document-code-mismatch
+- **Source:** `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Owner:** Repository owner
+- **First Found:** shellexec001 production-host isolation probe
+- **Target:** `docs/10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md`
+- **Related:** NC-024, issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md
+- **Summary:** The contract names `read_only_root` as a required isolation element; the 2026-12-26 production-host probe found no enforcement mechanism behind it.
+- **Current Description:** ADR-022 DD-03 relies only on probed elements and explicitly does not rely on the read-only root; ADR-022 DD-11 keeps permission settings outside the writable scope as the compensating guard.
+- **Observed Implementation:** The probe (ADR-022 `## Verification`): a user-owned directory visible inside the sandboxed run and the private home were writable; writing the filesystem root failed on ownership inside and outside the sandbox alike; Landlock runtime support is confirmed absent on the production kernel.
+- **Impact:** A reader of the contract can assume the root filesystem is read-only inside a sandboxed run when it is not; the ADR design is explicit about not relying on it, other consumers of the contract are not protected.
+- **Recommended Action:** `shellisolation001` records the mechanism decision (a Firejail option combination or another enforcement path) with an executed integration case; the entry is removed when the element has enforced coverage or the contract's element list is formally revised.
+- **Resolution Target:** the element has an enforced mechanism with executed integration coverage, or the contract's required-element list is revised
+
+#### MCP-002
+
+- **ID:** MCP-002
+- **Title:** The sandbox contract requires Unix-socket isolation but a host socket stayed reachable
+- **Status**: open
+- **Severity:** Medium
+- **Area:** MCP
+- **Type:** document-code-mismatch
+- **Source:** `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Owner:** Repository owner
+- **First Found:** shellexec001 production-host isolation probe
+- **Target:** `docs/10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md`
+- **Related:** NC-025, issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md
+- **Summary:** The contract names Unix-socket isolation as a required isolation element; the 2026-12-26 production-host probe found a host Unix socket reachable from inside the sandbox.
+- **Current Description:** ADR-022 DD-03 does not rely on Unix-socket isolation; the element's enforcement is deferred to `shellisolation001`.
+- **Observed Implementation:** The probe (ADR-022 `## Verification`): a Unix socket binded on the host under the operator's runtime directory (`$XDG_RUNTIME_DIR`) accepted a connect from inside the sandboxed run; the backend's network-namespace separation does not cover host filesystem-backed sockets.
+- **Impact:** A sandboxed run can reach host services speaking over Unix sockets, so premises that a sandboxed run cannot reach local sockets are unenforced today.
+- **Recommended Action:** `shellisolation001` records the mechanism decision (for example an unshared runtime directory for the sandboxed run) with an executed integration case; the entry is removed when the element has enforced coverage.
+- **Resolution Target:** the element has an enforced mechanism with executed integration coverage
+
+#### MCP-003
+
+- **ID:** MCP-003
+- **Title:** The sandbox contract requires an execution identity but no identity switch runs with the shipped settings
+- **Status**: open
+- **Severity:** Medium
+- **Area:** MCP
+- **Type:** document-code-mismatch
+- **Source:** `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Owner:** Repository owner
+- **First Found:** shellexec001 production-host isolation probe
+- **Target:** `docs/10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md`
+- **Related:** NC-026, issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md
+- **Summary:** The contract names execution identity as a required isolation element; the 2026-12-26 production-host probe showed the sandboxed run keeps the caller's uid and gid.
+- **Current Description:** ADR-022 DD-05 makes a dedicated non-root execution identity a precondition of the coding profile and records today's no-switch behavior as unmet; ADR-022 DD-03 does not rely on an identity switch.
+- **Observed Implementation:** The probe (ADR-022 `## Verification`): with the shipped settings (`execution_user` empty, `--noroot`), uid, gid, and euid inside the run matched the caller's; `--noroot` drops privileges without switching identity. Identity switching needs operator-granted capabilities (the privilege precondition stated in `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`).
+- **Impact:** A sandboxed run holds the shell-mcp service user's own filesystem reach as far as the enforced elements do not stop it, and the coding profile's enabling precondition stays unmet.
+- **Recommended Action:** `shellisolation001` records the dedicated identity, its configuration, and the capability grants with an executed integration case that observes the switch; the entry is removed when the switch is observable in an executed test.
+- **Resolution Target:** a dedicated execution identity is applied and observed in an executed integration test
+
+#### MCP-004
+
+- **ID:** MCP-004
+- **Title:** The authorized working directory element has no declared mechanism group of its own
+- **Status**: open
+- **Severity:** Low
+- **Area:** MCP
+- **Type:** document-code-mismatch
+- **Source:** `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Owner:** Repository owner
+- **First Found:** shellexec001 production-host isolation probe
+- **Target:** `docs/10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md`
+- **Related:** NC-027, issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md
+- **Summary:** The contract requires the authorized working directory to stay readable and writable but declares no mechanism group for it (`CWD_ARGS` is empty); the guarantee rests on argument absence.
+- **Current Description:** ADR-022 DD-04 makes the target repository the authorized writable scope; the probe observed the element holds, so the design can use it while the mechanism gap stays recorded.
+- **Observed Implementation:** The probe (ADR-022 `## Verification`): the run reported the requested directory as its working directory and a write inside it appeared on the host; `scripts/mcp_servers/shell/shell_sandbox_contract.py` declares the empty working-directory argument group, and no argument or test pins it against future change.
+- **Impact:** A future contract change could restrict the working directory silently, breaking the CWD-scoped write rule the authorization model depends on.
+- **Recommended Action:** `shellisolation001` records whether the element gains a declared mechanism or a test pinning the empty working-directory argument group; the entry is removed with that decision.
+- **Resolution Target:** the element has a declared mechanism or a pinned invariant test guarding the empty working-directory argument group
+
 #### SHARED-003
 
 - **ID:** SHARED-003
@@ -304,6 +384,78 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Priority:** Medium
 - **Related NC:** None
 - **Resolution Target:** the owner's answer recorded through the separate Plan that follows this entry, and, if question (b) is answered yes, a scoped `filterwarnings` setting in `pyproject.toml` referenced from `rules/toolchain.md`
+- **Blocking:** None
+
+#### NC-024
+
+- **ID:** NC-024
+- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Section:** Sandbox Argument Contract (shell-mcp) (Production enforcement record paragraph)
+- **Line Number:** 66
+- **Question:** Which mechanism enforces the contract's required `read_only_root` element on a kernel without Landlock runtime support — a Firejail option combination, a different enforcement path, or an explicit narrowing of the contract's element list?
+- **Evidence:** The 2026-12-26 production-host probe recorded in ADR-022 `## Verification`: a user-owned directory visible inside the sandboxed run and the private home were writable; writing the filesystem root failed on ownership inside and outside the sandbox alike, so no read-only enforcement was observed Landlock runtime support is confirmed absent on the production kernel.
+- **Impact:** The contract names the element as required while no mechanism enforces it, so designs that assume a read-only root inside a sandboxed run — including ADR-022's target-repository execution design, which deliberately does not rely on it — rest on an unenforced claim until a mechanism exists.
+- **Required Action:** `shellisolation001` (`issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md`) supplies the mechanism decision and the executed integration case; the entry resolves when the element has enforced coverage or the contract's element list is formally revised.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-26
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the mechanism decision and executed test recorded through `shellisolation001`, reflected in ADR-022 Known Deviations
+- **Blocking:** None
+
+#### NC-025
+
+- **ID:** NC-025
+- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Section:** Sandbox Argument Contract (shell-mcp) (Production enforcement record paragraph)
+- **Line Number:** 66
+- **Question:** Which mechanism isolates Unix sockets inside the sandbox, given that the backend's network namespace separation does not cover host sockets binded under the operator's runtime directory?
+- **Evidence:** The 2026-12-26 production-host probe recorded in ADR-022 `## Verification`: a Unix socket binded on the host under `$XDG_RUNTIME_DIR` was reachable from inside the sandboxed run.
+- **Impact:** A sandboxed run can reach host services that speak over Unix sockets (including, if such a path existed, local service sockets of the platform itself), so any design premise that a sandboxed run cannot reach local sockets is unenforced today.
+- **Required Action:** `shellisolation001` (`issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md`) decides the mechanism (for example an unshared runtime directory for the sandboxed run) and lands the executed integration case; the entry resolves with the outcome.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-26
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the mechanism decision and executed test recorded through `shellisolation001`, reflected in ADR-022 Known Deviations
+- **Blocking:** None
+
+#### NC-026
+
+- **ID:** NC-026
+- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Section:** Sandbox Argument Contract (shell-mcp) (Production enforcement record paragraph)
+- **Line Number:** 66
+- **Question:** How is the contract's required execution-identity element actually enforced: which dedicated non-root user runs sandboxed children, and which operator-granted capabilities make the identity switch work on the production host?
+- **Evidence:** The 2026-12-26 production-host probe recorded in ADR-022 `## Verification`: with the shipped settings (`execution_user` empty, `--noroot`), the sandboxed run kept the caller's uid and gid; privileges are dropped but no identity switch occurs. ADR-022 DD-05 makes an applied dedicated identity a precondition of the coding profile.
+- **Impact:** Without an applied dedicated identity, a sandboxed verification run holds the shell-mcp service user's own filesystem reach as far as the other elements do not stop it, and the coding profile's enabling precondition stays unmet.
+- **Required Action:** `shellisolation001` (`issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md`) records the identity mechanism and the capability grants with an executed integration case; the entry resolves when the switch is observable in an executed test.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-26
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the identity mechanism recorded through `shellisolation001` with executed coverage, reflected in ADR-022 Known Deviations
+- **Blocking:** None
+
+#### NC-027
+
+- **ID:** NC-027
+- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
+- **Section:** Sandbox Argument Contract (shell-mcp) (Production enforcement record paragraph)
+- **Line Number:** 66
+- **Question:** Is the authorized working directory's readability and writability intended to rest on the absence of any restricting argument (the contract keeps its working-directory argument group empty), or does it need a declared mechanism group of its own so the element has an enforcement point, not only an observed outcome?
+- **Evidence:** The 2026-12-26 production-host probe recorded in ADR-022 `## Verification`: the run reported the requested directory as its working directory and a write inside it appeared on the host, but the contract declares no mechanism group for the element (`CWD_ARGS` is empty), so nothing pins the outcome against future contract changes.
+- **Impact:** The element's guarantee is currently a side effect of argument absence; a future contract change could restrict the working directory silently, breaking the authorized-write rule the CWD-scoped write rule depends on.
+- **Required Action:** `shellisolation001` (`issues/20261226-233104_shellisolation001_sandbox-enforcement-mechanisms.md`) records whether the element gains a declared mechanism or an explicit invariant test pinning the empty working-directory argument group; the entry resolves with that decision.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-26
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the mechanism-or-invariant decision recorded through `shellisolation001`
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict

@@ -25,6 +25,7 @@ related:
   - adr_02_03_017_mcp-authentication.md
   - adr_02_01_018_platform-audit-writer-process-boundary.md
   - adr_02_02_021_agent-context-assembly-and-reduction.md
+  - adr_02_03_022_mcp-shell-execution-permission-design.md
   - governance_03_issue-and-uncertainty-management.md
   - governance_05_change-impact-and-dependency-graphs.md
 ---
@@ -65,6 +66,7 @@ This index records no deviations of its own. Open deviations are recorded in the
 | ADR-018 | Audit Writer Process Boundary | Accepted | 01 platform | `10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` |
 | ADR-020 | Recovery and Schema-Mismatch Policy for the SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_020_db-sqlite-store-recovery.md` |
 | ADR-021 | Context Assembly and Reduction | Accepted | 02 agent | `10_adr/adr_02_02_021_agent-context-assembly-and-reduction.md` |
+| ADR-022 | Shell Execution Permission Design for Target Repositories | Accepted | 03 mcp | `10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md` |
 
 The numbers ADR-011 and ADR-019 are unassigned: no ADR file carries them, and no ADR in this list references them as a dependency. ADR-019 (Small-File Merge Policy) was removed because it is a development rule, not an architecture decision; the rule is kept in `rules/coding-conditional.md` and the ADR text and its approval history are in Git history. Numbers are not reused.
 
@@ -93,6 +95,7 @@ ADR-017 → ADR-007
 ADR-018 → ADR-004, ADR-008, ADR-016, ADR-020
 ADR-020 → ADR-006, ADR-008, ADR-018
 ADR-021 → ADR-008, ADR-014, ADR-020
+ADR-022 → ADR-002, ADR-007, ADR-018
 ```
 <!-- END AUTO-GENERATED -->
 
@@ -133,6 +136,7 @@ ADR-017 --Specializes--> ADR-007
 | `eventbus.network-binding` | ADR-006 | ADR-013 — authentication layered on top of the loopback binding |
 | `eventbus.persistence` | ADR-006 | ADR-013 — authentication and authorization semantics only; ADR-008 — separation and lifecycle policy of eventbus.sqlite as one of the separated SQLite stores |
 | `mcp.authentication` | ADR-017 | — |
+| `mcp.shell-execution-permission` | ADR-022 | — |
 | `mcp.technical-safety` | ADR-012 | ADR-007 — transport and health-check responsibilities |
 | `mcp.transport` | ADR-007 | — |
 | `platform.config-isolation` | ADR-002 | ADR-004 — failure classification of Config Isolation violations only |
@@ -182,7 +186,7 @@ An approved exception records a cited node whose execution evidence is environme
 
 The ADR body Verification section is the canonical record of verification evidence for each invariant; this matrix mirrors it, and a mismatch is resolved by correcting the matrix to the ADR body.
 
-Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-004 INV-11 and INV-12 (recorded as Non-Blocking in the ADR and covered by unit tests).
+Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-004 INV-11 and INV-12 (recorded as Non-Blocking in the ADR and covered by unit tests); ADR-022 INV-01..INV-04 (recorded as Non-Blocking in the ADR: a design decision with no implementation yet, automated coverage delivered by the follow-up issues).
 
 | Invariant | Statement | Type | Timing | Gate | Verification Status |
 |-----------|-----------|------|--------|------|---------------------|

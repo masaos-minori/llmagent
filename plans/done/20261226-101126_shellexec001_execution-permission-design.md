@@ -225,7 +225,9 @@ mapping applies to a design ADR.
      record commands and results (UNK-01; `tests/integration/test_shell_firejail_isolation.py` skip
      shapes as the probe template).
 2. **Phase 2: Design record**
-   - [ ] Write the new ADR in `docs/10_adr/` stating the threat model, the chosen execution form
+   - [ ] Write the new ADR `docs/10_adr/adr_02_03_<seq>_shell-execution-permission-design.md` (new; the
+     guide File Naming resolves `<seq>` to 022 with the group word: `mcp-shell-execution-permission-design`)
+     stating the threat model, the chosen execution form
      (Option B), directories, identity, network, limits, approval model, profile selection, and
      refuse-on-missing behavior, with the isolation evidence and the recommended decisions for UNK-01
      ..UNK-04 (REQ-001..REQ-006); register it in `docs/10_adr/adr_01_index.md`.
@@ -264,12 +266,45 @@ N/A: no release unit
   verified the production config is byte-identical to the repo at HEAD (the stale divergence is
   resolved); UNK-02 confirms the runtime-resolved path during isolation verification.
 
+## Verification Record
+
+### Verification Record (implementation 20261226-232019)
+- **UNK-01 (isolation enforcement)**: resolved by executed probes through the contract's own argument
+  vector on the production host: sandbox creation (separate mount namespace), external network and DNS
+  absence, inherited-descriptor closure, `--blacklist=` placeholder isolation with the host sentinel
+  intact, host-loopback unreachability, and in-sandbox loopback usability all confirmed; `read_only_root`,
+  Unix-socket isolation, and the identity switch showed no enforcement, so the design does not rely on
+  them (MCP-001 to MCP-004, NC-024 to NC-027). The full command-and-result table is in ADR-022
+  `## Verification`.
+- **UNK-02 (config path)**: resolved — the running `mcp_shell` process carries
+  `LLMAGENT_CONFIG_DIR=/opt/llm/config`, `resolve_config_dir` reads it, and the production and
+  repository `shell_mcp_server.toml` are byte-identical (deny-by-default, no `pytest`).
+- **UNK-03 (loopback)**: resolved — `--net=none` stays; in-sandbox loopback works and host services are
+  unreachable, so no loopback exception is adopted (ADR-022 DD-07).
+- **UNK-04 (approval model)**: resolved with the Plan recommendation — per-declared-command approval
+  (ADR-022 DD-08).
+- **Deliverables**: `docs/10_adr/adr_02_03_022_mcp-shell-execution-permission-design.md` (Accepted via
+  the task-level approval record) registered in `adr_01_index.md` (front matter, ADR List row,
+  out-of-matrix sentence) and `config/adr_authority.toml` (`mcp.shell-execution-permission` target,
+  three Reference edges), graphs refreshed via `generate_adr_authority.py`; the guide's ADR table row
+  added. `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md` gained the enforcement record with four
+  inline markers, the design-boundary paragraph, and the refuse-on-missing statement;
+  `governance_03` gained NC-024..NC-027 and MCP-001..MCP-004. Follow-up issues filed:
+  `shellverify001`, `shellprofile001`, `shellrepo001`, `shellisolation001`.
+- **Gates**: `check_adr_structure`, `check_adr_reference`, `check_adr_invariant_matrix`,
+  `check_known_deviation_sync`, `check_needs_confirmation_inventory` (no new warnings attributable to
+  these files), `check_issue_inventory_conformance`, `check_docs_structure`,
+  `check_docs_consistency --domain mcp`, and all fast validation gates Pass. Documentation-only change:
+  no deploy.sh impact.
+
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: reference reads, config-path confirmation, production-host isolation probes | Completed | 20261226-232019 | 20261226-232019 | UNK-02 resolved via the running service's environment and a byte-compare of the production config; UNK-01 resolved by the contract-vector probes; results recorded in ADR-022 `## Verification` |
+| 2 | Phase 2: write and register ADR-022; update the sandboxing doc | Completed | 20261226-232019 | 20261226-233104 | ADR-022 created with the executed-probe evidence and MCP-001..MCP-004 Known Deviations; index row, authority edges, graph refresh; enforcement record, design boundary, refuse-on-missing statement, and NC-024..NC-027 added |
+| 3 | Phase 3: file follow-up issues; run gates | Completed | 20261226-233104 | 20261226-234209 | four follow-up issues filed; ADR checkers, deviation-sync, inventory conformance, doc consistency, and the fast validation gates all Pass; see the Verification Record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -279,7 +314,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-232019_01_docs_10_adr_adr_02_03__seq__shell-execution-permission-design.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-232019_02_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

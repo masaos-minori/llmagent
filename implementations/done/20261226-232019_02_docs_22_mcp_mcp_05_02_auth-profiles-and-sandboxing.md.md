@@ -75,10 +75,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the enforcement record paragraph and the four inline markers | Pending | — | — | |
-| 2 | Add the design-boundary and refuse-on-missing statements | Pending | — | — | |
-| 3 | Append NC-024..NC-027 to the governance inventory with final line numbers | Pending | — | — | |
-| 4 | Run the inventory and consistency checks | Pending | — | — | |
+| 1 | Add the enforcement record paragraph and the four inline markers | Completed | 20261226-234347 | 20261226-234347 | Production enforcement record paragraph added after the required-elements paragraph (line 66): confirmed elements with probe outcomes cited to ADR-022 Verification, and four inline markers (Needs confirmation; see NC-024..NC-027) |
+| 2 | Add the design-boundary and refuse-on-missing statements | Completed | 20261226-234347 | 20261226-234347 | target-repository execution design boundary paragraph added (coding profile off by default, operator-declared commands, dedicated root, --net=none, no new shipped right); the backend section gained the ADR-022 refuse-on-missing statement |
+| 3 | Append NC-024..NC-027 to the governance inventory with final line numbers | Completed | 20261226-234347 | 20261226-234347 | NC-024..NC-027 appended to Part 2 with the full 15-field set and Line Number 66 resolving inside the cited section; MCP-001..MCP-004 Known Issue entries added to Part 1 so the ADR Known Deviations cite canonical ledger IDs |
+| 4 | Run the inventory and consistency checks | Completed | 20261226-234347 | 20261226-234347 | check_needs_confirmation_inventory shows no warning attributable to these files (four markers paired, no section or line warnings); check_issue_inventory_conformance All conformance checks passed; check_docs_consistency --domain mcp No issues found |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
