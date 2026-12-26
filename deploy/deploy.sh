@@ -1,6 +1,7 @@
 #!/bin/bash
 # deploy.sh
-# Python スクリプト・設定ファイル・SQL ファイルをデプロイ先にコピーする。
+# バイナリ・辞書・設定ファイル・registry・schemas・起動スクリプトのみをデプロイ先に配置する。
+# scripts/ tests/ docs/ は配置しない。
 # 実行前提: リポジトリのルートディレクトリから実行すること。
 #
 # 使用例:
@@ -38,13 +39,10 @@ PYTHONPATH="${REPO_ROOT}/scripts" UV_SYSTEM_CERTS=true uv run --directory "${REP
 SOURCE_SHA256=$(sha256sum "${REPO_ROOT}/config/workflows/default.json" | awk '{print $1}')
 echo "SHA256 (source)   : ${SOURCE_SHA256}"
 
-DEPLOY_SCRIPTS="/opt/llm/scripts"
 DEPLOY_CONFIG="/opt/llm/config"
 DEPLOY_DB="/opt/llm/db"
 DEPLOY_LOGS="/opt/llm/logs"
 DEPLOY_RAG_SRC="/opt/llm/rag-src"
-DEPLOY_TESTS="/opt/llm/tests"
-DEPLOY_DOCS="/opt/llm/docs"
 DEPLOY_BACKUP="/opt/llm/backups/audit"
 
 echo "=== deploy.sh: デプロイ開始 ==="
@@ -52,15 +50,12 @@ echo "リポジトリ: ${REPO_ROOT}"
 
 # ── ディレクトリ作成 ──────────────────────────────────────────────────────────
 echo "--- ディレクトリ作成 ---"
-mkdir -p "${DEPLOY_SCRIPTS}"
 mkdir -p "${DEPLOY_CONFIG}"
 mkdir -p "${DEPLOY_DB}"
 mkdir -p "${DEPLOY_LOGS}"
 mkdir -p "${DEPLOY_RAG_SRC}/chunk"
 mkdir -p "${DEPLOY_RAG_SRC}/registered"
 mkdir -p /opt/llm/memory
-mkdir -p "${DEPLOY_TESTS}"
-mkdir -p "${DEPLOY_DOCS}"
 mkdir -p /opt/llm/storage
 mkdir -p /opt/llm/deadletter
 mkdir -p "${DEPLOY_BACKUP}"
@@ -71,14 +66,6 @@ echo "--- pyproject.toml / uv.lock → /opt/llm/ ---"
 cp "${REPO_ROOT}/pyproject.toml" "/opt/llm/"
 cp "${REPO_ROOT}/.python-version" "/opt/llm/"
 cp "${REPO_ROOT}/uv.lock" "/opt/llm/"
-
-# ── Python スクリプト (パッケージ構造ごと同期) ────────────────────────────────
-echo "--- scripts/ → ${DEPLOY_SCRIPTS}/ ---"
-rsync -av --delete \
-  --exclude="__pycache__/" \
-  --exclude="*.pyc" \
-  --exclude="*.pyo" \
-  "${REPO_ROOT}/scripts/" "${DEPLOY_SCRIPTS}/"
 
 # ── レジトリ (機械可読レジトリ; バイナリは LLMAGENT_REGISTRY_DIR で参照) ─────
 echo "--- registry/ → /opt/llm/registry/ ---"
@@ -199,18 +186,6 @@ if [[ ! -f "${DEPLOY_CONFIG}/workflows/default.json" ]]; then
   echo "[FATAL] Deployed workflow definition missing after copy: ${DEPLOY_CONFIG}/workflows/default.json" >&2
   exit 1
 fi
-
-# ── テスト ────────────────────────────────────────────────────────────────────
-echo "--- tests/ → ${DEPLOY_TESTS}/ ---"
-rsync -av --delete \
-  --exclude="__pycache__/" \
-  --exclude="*.pyc" \
-  --exclude="*.pyo" \
-  "${REPO_ROOT}/tests/" "${DEPLOY_TESTS}/"
-
-# ── ドキュメント (mdq-mcp の allowed_dirs が参照する) ───────────────────────────
-echo "--- docs/ → ${DEPLOY_DOCS}/ ---"
-rsync -av --delete "${REPO_ROOT}/docs/" "${DEPLOY_DOCS}/"
 
 # ── 起動スクリプト ─────────────────────────────────────────────────────────────
 echo "--- start_agent.sh → /opt/llm/ ---"
