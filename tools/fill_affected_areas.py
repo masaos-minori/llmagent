@@ -60,6 +60,8 @@ BLAST_LEVELS = ("Low", "Medium", "High")
 NEW = "N/A (new)"
 NO_HISTORY = "N/A: no history"
 RSYNCED_DIRS = ("registry/",)
+# deploy.sh no longer copies these; scripts/ reaches production only through the binaries.
+NOT_DEPLOYED_DIRS = ("scripts/", "tests/", "docs/")
 CREATE_LEAD_RE = re.compile(r"^[\W_]*(create|new|generate|generated)\b")
 CREATE_PHRASE_RE = re.compile(
     r"\bnew (file|module|test|document|doc|tool|script|section|directory|package)\b"
@@ -172,6 +174,8 @@ def deploy_impact(path: str, change: str, deploy_text: str) -> str:
                     f"existing cp line at deploy/deploy.sh:{number}; no change needed"
                 )
         return "Needs review: no cp line"
+    if path.startswith(NOT_DEPLOYED_DIRS):
+        return "not applicable (not deployed)"
     if path.startswith(RSYNCED_DIRS):
         return "not applicable (rsynced)"
     return "not applicable (not rsynced)"
