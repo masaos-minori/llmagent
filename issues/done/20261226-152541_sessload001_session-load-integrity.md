@@ -10,8 +10,9 @@ A session with broken `tool_calls` JSON loads with orphan tool rows, and the con
 Load-time repair covers only unanswered calls.
 
 ## Problem
-- Reproduced: `_parse_row` in `scripts/agent/session_message_repo.py` drops an unreadable `tool_calls`, and the restored history keeps the tool row without its call. That the model server rejects it is inferred.
-- Confirmed by reading code: `scripts/db/session_consistency.py` checks counts, orphan messages, readability, and schema, but not message content.
+- Confirmed (reproduced on a temporary database): `_parse_row` in `scripts/agent/session_message_repo.py` drops an unreadable `tool_calls`, and `restore_session` keeps the tool row without its call. That the model server rejects such a history is inferred.
+- Confirmed (reproduced): `tool_calls` that is valid JSON of the wrong shape (an object, a string, or an entry without `id`) makes `/session load` raise `TypeError` or `KeyError` in `repair_orphan_tool_calls` (`scripts/agent/services/session_restore.py`).
+- Confirmed (reproduced): `check_session_consistency` in `scripts/db/session_consistency.py` reports the damaged database as consistent. It checks counts, orphan messages, readability, and schema, but not message content.
 
 ## Reason for Change
 Found by a review of session and long-term memory handling on 2026-12-26 (commit 8cc85d860). The behavior affects data integrity, security, or correctness of what the agent remembers and sends to the model.
@@ -26,6 +27,7 @@ Drop unmatched tool rows at load with a reported count, and check pairing in the
 
 ## Required Changes
 - Exclude tool rows without a matching call.
+- Treat `tool_calls` of the wrong shape like unreadable JSON.
 - Report the number excluded.
 - Add JSON and pairing checks.
 
@@ -53,6 +55,13 @@ N/A: none
 
 ## AI Implementation Instruction
 Re-verify each claim in Problem against current source before changing anything. Keep the change within the responsibility named here, add a regression test for each fixed behavior, and stop and report when a design decision in Unresolved Questions is not settled.
+
+## Verification Results
+Verified on 2026-12-26 at commit 20d0bf433.
+- The claims hold.
+- Added: wrong-shape `tool_calls` crashes the load.
+- Added: `covered_rows` in `scripts/agent/reduction_state.py` counts stored rows, so excluding a stored row needs an adjustment of the reduction state.
+- Added: the consistency predicate also gates recovery verification (`scripts/db/recovery_verification.py`), so a new content finding in the predicate would reject a restore of a backup with one damaged message.
 
 ## Traceability
 - **Workflow phase**: `issue-creator`

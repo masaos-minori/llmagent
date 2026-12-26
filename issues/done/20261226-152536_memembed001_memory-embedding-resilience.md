@@ -10,9 +10,9 @@ A single rejected request opens the embedding circuit, and rows written during a
 `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` describes the circuit as tripping on continuous failures.
 
 ## Problem
-- Confirmed with a mock HTTP server: `scripts/agent/memory/embedding_client.py` retries and counts 4xx responses, so three attempts of one request reach the threshold of three.
-- Inferred from code: `scripts/agent/memory/injection.py` sends the user input without a length limit.
-- Inferred from code: `scripts/agent/memory/write_ops.py` inserts a vector only when one exists and rebuild covers FTS only; no model identity is stored, so a model change of the same dimension mixes vector spaces.
+- Confirmed (reproduced with a mock transport): `EmbeddingClient.fetch` in `scripts/agent/memory/embedding_client.py` retries and counts 4xx responses, so one rejected input sends three requests and opens the circuit (threshold 3).
+- Confirmed by reading code: `MemoryInjectionService.on_user_prompt` in `scripts/agent/memory/injection.py` sends the masked user input without a length limit.
+- Confirmed by reading code: `_insert_event` in `scripts/agent/memory/write_ops.py` inserts a vector only when one exists, the only rebuild (`rebuild_fts_index`) covers FTS, and no embedding model identity is stored, so a model change of the same dimension mixes vector spaces.
 
 ## Reason for Change
 Found by a review of session and long-term memory handling on 2026-12-26 (commit 8cc85d860). The behavior affects data integrity, security, or correctness of what the agent remembers and sends to the model.
@@ -55,6 +55,13 @@ N/A: none
 
 ## AI Implementation Instruction
 Re-verify each claim in Problem against current source before changing anything. Keep the change within the responsibility named here, add a regression test for each fixed behavior, and stop and report when a design decision in Unresolved Questions is not settled.
+
+## Verification Results
+Verified on 2026-12-26 at commit 20d0bf433.
+- All claims hold.
+- Added: 408 and 429 are 4xx statuses that are transient and must stay retried and counted.
+- Added: a new table or column changes the `session.sqlite` schema fingerprint and forces Archive/Recreate (`rules/persisted-schema-change.md`), which loses memory. The model identity therefore needs a place outside the schema shape.
+- Added: a backfill command changes the pinned command list in `tests/db/test_session_vector_mode.py::test_episodic_memory_has_no_user_facing_slash_command`.
 
 ## Traceability
 - **Workflow phase**: `issue-creator`

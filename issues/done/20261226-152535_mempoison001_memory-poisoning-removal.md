@@ -4,14 +4,17 @@
 High
 
 ## Summary
-Text read from untrusted sources can be stored and re-injected in later sessions with the system role, and cannot be removed.
+Text from untrusted sources can reach memory through assistant or pasted user text, is re-injected in later sessions with the system role, and cannot be removed by the operator.
 
 ## Background
 `docs/91_security/security_01_architecture-and-trust-boundaries.md` records the residual risk, and agent_11_01 states there is no delete operation.
 
 ## Problem
-- Confirmed: assistant messages are an extraction source (`scripts/agent/memory/extract.py`).
-- Confirmed by reading code: `scripts/agent/context_assembly.py` injects memory with the system role, framed as recalled notes about the user (`scripts/agent/memory/snippet_filter.py`).
+- Confirmed: assistant messages are an extraction source (`EVENT_ROLES` in `scripts/agent/memory/extract.py`). Tool output is not a source, and fenced or quoted text is removed, so untrusted text reaches memory only when the assistant restates it or a user pastes it unquoted.
+- Confirmed: `_injected` in `scripts/agent/context_assembly.py` injects the memory block with the system role. `MEMORY_BLOCK_FRAMING` in `scripts/agent/memory/snippet_filter.py` calls the lines "recalled notes about the user" and says to treat them as data; it states neither their author, type, nor date.
+- Confirmed: no command or function deletes one memory. Removal happens only through retention or by replacing `session.sqlite`.
+- Confirmed: `episodic_events` stores no author role, so the source role of an existing row is unknown.
+- Confirmed by reading code: `superseded_condition` in `scripts/agent/memory/mapper.py` depends on `duplicate_of` rows that cascade on delete, so deleting only the newest event of a duplicate chain makes the older one retrievable again.
 - Inferred, not tested: the model may follow an injected instruction.
 
 ## Reason for Change
@@ -51,11 +54,18 @@ A content moderation classifier.
 N/A: none
 
 ## Unresolved Questions
-- Whether ADR-008 may gain a delete operation: 不明.
-- Whether the served model handles a non-system memory block well: 不明.
+- Whether ADR-008 may gain a delete operation: the Plan records the recommended option and marks it as needing formal ADR approval.
+- Whether the served model handles a non-system memory block well: not verified. The Plan keeps the system role and adds a data frame.
 
 ## AI Implementation Instruction
 Re-verify each claim in Problem against current source before changing anything. Keep the change within the responsibility named here, add a regression test for each fixed behavior, and stop and report when a design decision in Unresolved Questions is not settled.
+
+## Verification Results
+Verified on 2026-12-26 at commit 20d0bf433.
+- The claims hold. The route of untrusted text is narrowed as above.
+- Added: a delete operation must remove the whole duplicate chain.
+- Added: a delete does not remove the text from `messages` rows or from backups.
+- `tests/db/test_session_vector_mode.py::test_episodic_memory_has_no_user_facing_slash_command` and ADR-008 INV-21 forbid a user command today.
 
 ## Traceability
 - **Workflow phase**: `issue-creator`
