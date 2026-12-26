@@ -47,7 +47,7 @@ This build is the prerequisite of the runtime layout of binmod002 (launcher stub
 |---|---|---|---|---|---|---|
 | `scripts/entrypoints/__init__.py` | Create the new package `entrypoints` (new package directory `scripts/entrypoints/`) with its module docstring only. | The dispatcher needs its own top-level package above every existing layer. | `REQ-001`, `REQ-003` / `AC-1`, `AC-5` | Seven packages under `scripts/` today (`for d in scripts/*/; do [ -f $d/__init__.py ]`); `[tool.setuptools.packages.find] where = ["scripts"]` in `pyproject.toml` picks up a new package; no `scripts/entrypoints` exists (checked in Step 3) | `tests/entrypoints/test_entrypoints_dispatch.py` | Verified |
 | `scripts/entrypoints/programs.py` | Create the program table for `agent`, `eventbus`, and the ten `mcp_<server>` names with the function that runs one entry. | Holds the behavior that `gen_launcher` of `deploy/build_binaries.sh` and the heredoc of `deploy/build_eventbus_binary.sh` generate today. | `REQ-001` / `AC-1`, `AC-2` | `gen_launcher` and `ConfigLoader.restrict_to("${cfg}")` then `${cls}().run_http()` in `deploy/build_binaries.sh`; ten `ENTRIES` rows `module:name:Class:config`; `from ${MODULE} import _main` with `MODULE="eventbus.app"` in `deploy/build_eventbus_binary.sh`; `def main() -> None` in `scripts/agent/repl.py`; `def run_http(self) -> None` in `scripts/mcp_servers/server.py`; all ten classes found in their modules (checked in Step 3) | `tests/entrypoints/test_entrypoints_programs.py` | Verified |
-| `scripts/entrypoints/llmctl.py` | Create the `llmctl` command table with its config restrictions, `--list`, `--check-imports`, and exit codes. | Holds the behavior of the `LAUNCHER_PY` heredoc of `deploy/build_llmctl_binary.sh`. | `REQ-001` / `AC-1`, `AC-3` | `LAUNCHER_PY` heredoc in `deploy/build_llmctl_binary.sh`: 14 entries, `_restrict("audit_writer.toml")` for `audit_store.writer_main`, `_restrict("agent.toml")` for `db.schema_gate` and `db.archive_dir`, `main()` with `--list`, `--check-imports`, unknown module exit 2; entry functions `main`/`cli_main` found in the 14 modules (checked in Step 3) | `tests/entrypoints/test_entrypoints_llmctl.py` | Verified |
+| `scripts/entrypoints/llmctl.py` | Create the `llmctl` command table with its config restrictions, `--list`, `--check-imports`, and exit codes. | Holds the behavior of the `LAUNCHER_PY` heredoc of `deploy/build_llmctl_binary.sh`. | `REQ-001` / `AC-1`, `AC-3` | `LAUNCHER_PY` heredoc in `deploy/build_llmctl_binary.sh`: 14 entries, six restricted entries: `_restrict("audit_writer.toml")` for `audit_store.writer_main`, `_restrict("agent.toml")` for `db.schema_gate` and `db.archive_dir`, `_restrict("crawler.toml")`, `_restrict("chunk_splitter.toml")`, and `_restrict("ingester.toml")` for the three `rag.ingestion` modules (checked again in Step 3a of plan-to-implementation-procedure), `main()` with `--list`, `--check-imports`, unknown module exit 2; entry functions `main`/`cli_main` found in the 14 modules (checked in Step 3) | `tests/entrypoints/test_entrypoints_llmctl.py` | Verified |
 | `scripts/entrypoints/dispatch.py` | Create the single entry function (program name plus arguments to exit code) and the import check over both tables. | The launcher stub of binmod002 and the build smoke check need one callable entry and one import check. | `REQ-002` / `AC-3`, `AC-4` | No such module exists; `_check_imports` of the `LAUNCHER_PY` heredoc in `deploy/build_llmctl_binary.sh` is the existing import-check pattern (checked in Step 3) | `tests/entrypoints/test_entrypoints_dispatch.py` | Verified |
 | `tests/entrypoints/test_entrypoints_programs.py` | Create tests that the program table matches the `ENTRIES` rows of `deploy/build_binaries.sh` and the commands of `config/agent.toml`, and that the config restriction precedes the server import. | Pins `REQ-001` for the program names while the generated launchers still exist. | `REQ-001` / `AC-1`, `AC-2` | Ten `ENTRIES` rows in `deploy/build_binaries.sh`; `cmd = ["/opt/llm/bin/mcp_<server>"]` rows in `config/agent.toml`; no test module of this name exists (`rg --files tests`) (checked in Step 3) | itself | Verified |
 | `tests/entrypoints/test_entrypoints_llmctl.py` | Create tests that the `llmctl` table matches the `LAUNCHER_PY` table and that `--list`, `--check-imports`, an unknown module, and argument passing behave as today. | Pins `REQ-001` for `llmctl`. | `REQ-001` / `AC-1`, `AC-3` | 14 entries of the `LAUNCHER_PY` heredoc in `deploy/build_llmctl_binary.sh` (`awk` count 14) (checked in Step 3) | itself | Verified |
@@ -156,7 +156,7 @@ Decision entries (`skills/python-design/workflow.md` Step 4, applied narrowly):
 3. **Phase 3: Module build script and its tests**
    - [ ] Create the build script per Design D5 to D7 (`REQ-004`, `REQ-005`, `REQ-006`; `deploy/build_modules.sh`).
    - [ ] Write the stubbed script tests (`REQ-004`, `REQ-005`, `REQ-006`; `tests/deploy/test_build_modules_script.py`).
-   - [ ] Run `uv run pytest tests/deploy/test_build_modules_script.py -q` and `bash -n deploy/build_modules.sh` (`shellcheck` is not installed on this host) (`REQ-004`).
+   - [ ] Run the new script tests with `uv run pytest tests/deploy -q` and a `bash -n` syntax check of the new script (`shellcheck` is not installed on this host) (`REQ-004`).
 4. **Phase 4: Verification on the deploy host**
    - [ ] Run one cold build of all packages with `bash deploy/build_modules.sh --force`, record the wall time and the module count in the Execution Status notes, and confirm the smoke check passed (`REQ-004`, `REQ-006`; `deploy/build_modules.sh`).
    - [ ] Run the script again unchanged, then after an uncommitted edit to one file of one package (reverted afterwards), and record that only that package rebuilt and the warm-ccache time (`REQ-005`, `UNK-03`; `deploy/build_modules.sh`).
@@ -192,10 +192,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the dispatcher package and its tests | Pending | — | — | |
-| 2 | Register `entrypoints` in the import layer contract | Pending | — | — | |
-| 3 | Create the module build script and its tests | Pending | — | — | |
-| 4 | Verify on the deploy host (cold and incremental build, gates) and hand off deploy | Pending | — | — | |
+| 1 | Create the dispatcher package and its tests | Completed | — | 20261226-171136 |  |
+| 2 | Register `entrypoints` in the import layer contract | Completed | — | 20261226-171136 |  |
+| 3 | Create the module build script and its tests | Completed | — | 20261226-171136 |  |
+| 4 | Verify on the deploy host (cold and incremental build, gates) and hand off deploy | Completed | 20261226-171211 | 20261226-171211 | cold 509 s (CCACHE_DISABLE=1), 8 modules, smoke pass; audit_store-only change: built 2 (incl. untracked entrypoints), skipped 6, 36 s; gates, full suite, diff-cover pass; no deploy step (no installed artifact changes) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -205,7 +205,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-150619_01_scripts_entrypoints___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150619_02_scripts_entrypoints_programs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150619_03_scripts_entrypoints_llmctl.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150619_04_scripts_entrypoints_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150619_07_tests_entrypoints_test_entrypoints_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150619_08_.importlinter.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-150619_09_deploy_build_modules.sh.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -238,3 +244,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Acceptance Criteria (one-package change rebuilds only that package) | `tests/deploy/test_build_modules_script.py` | 3 | AC-6, AC-7, AC-8 | `tests/deploy/test_build_modules_script.py` | Explicit in issue |
 | REQ-006 | Issue Acceptance Criteria (smoke check with `scripts/` off `sys.path`) | `tests/deploy/test_build_modules_script.py` | 3 | AC-6, AC-7, AC-8 | `tests/deploy/test_build_modules_script.py` | Explicit in issue |
 | REQ-007 | `rules/toolchain.md` section 7; Issue Acceptance Criteria (`run_validation_gates` no `Fail`) | N/A: verification only, no file row | 4 | AC-9 | Validation plan: coverage, gates, and full-suite rows | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-150619 -->

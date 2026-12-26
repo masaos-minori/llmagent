@@ -7,6 +7,7 @@ root_packages =
     shared
     eventbus
     audit_store
+    entrypoints
 
 include_external_packages = True
 
@@ -19,6 +20,7 @@ include_external_packages = True
 #   shared → (external only)
 #   eventbus → shared (must not import agent, mcp_servers, rag, db)
 #   audit_store → shared (must not import agent, mcp_servers, rag, db)
+#   entrypoints → every package above (imported by none; contract: entrypoints-is-top)
 
 [importlinter:contract:shared-is-leaf]
 name = shared must not import from agent, mcp_servers, rag, or db
@@ -115,3 +117,17 @@ source_modules =
     agent
 forbidden_modules =
     mcp_servers.mdq
+
+[importlinter:contract:entrypoints-is-top]
+name = No package imports entrypoints
+type = forbidden
+source_modules =
+    agent
+    audit_store
+    db
+    eventbus
+    mcp_servers
+    rag
+    shared
+forbidden_modules =
+    entrypoints
