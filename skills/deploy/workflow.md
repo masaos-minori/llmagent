@@ -41,9 +41,9 @@ binary, `ok`, `stale` (an embedded source path changed since its build), `unknow
 python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo .
 ```
 
-`deploy/deploy.sh` syncs `scripts/` as a whole with `rsync -av --delete`, so added or removed
-`scripts/**/*.py` files need no copy-list entry. Only `config/*.toml` and the binaries
-(`BINARY_NAMES`) are listed explicitly. If a config file or an MCP server was added or removed, confirm those lists
+`deploy/deploy.sh` does not copy `scripts/`, so added or removed `scripts/**/*.py` files need no
+copy-list entry (they reach production only through rebuilt binaries). Only `config/*.toml` and the
+binaries (`BINARY_NAMES`) are listed explicitly. If a config file or an MCP server was added or removed, confirm those lists
 are up to date:
 
 ```bash
@@ -96,13 +96,11 @@ Loop Prevention > Attempt Limit). The build host must have the Nuitka prerequisi
 
 ### Preview the sync
 
-`deploy.sh` has no dry-run mode; its `rsync --delete` removes anything under `/opt/llm/{scripts,tests,docs}` not in the
-repository. Preview from the repository root; each `deleting` line is a removal:
+`deploy.sh` has no dry-run mode; its only `rsync --delete` is `registry/` → `/opt/llm/registry/`. Preview it from
+the repository root; each `deleting` line is a removal. `scripts/`, `tests/`, and `docs/` are not deployed:
 
 ```bash
-rsync -avn --delete --exclude="__pycache__/" --exclude="*.pyc" --exclude="*.pyo" scripts/ /opt/llm/scripts/
-rsync -avn --delete --exclude="__pycache__/" --exclude="*.pyc" --exclude="*.pyo" tests/ /opt/llm/tests/
-rsync -avn --delete docs/ /opt/llm/docs/
+rsync -avn --delete registry/ /opt/llm/registry/
 ```
 
 ### Approval gate
@@ -162,11 +160,13 @@ Do NOT restart the Agent if:
 - Only MCP server binaries were rebuilt → restart that MCP server instead (Step 3b)
 - Only hot-reloadable `agent.toml` fields changed → use `/reload` in the REPL instead
 
-The Event Bus runs from the deployed `scripts/` source, not a binary. If `scripts/eventbus/` changed,
-restart its process: stop its listening process (identify it as in Step 3b, using the Event Bus
-port from `rules/env.md`), then run `bash deploy/setup_services.sh`, which checks the remote LLM
-health and starts the Event Bus. A repeated run without stopping the old process starts a second
-Event Bus.
+The Event Bus runs as `/opt/llm/bin/eventbus`, which `tools/manage_binaries.py` does not track. If
+`scripts/eventbus/` or `scripts/shared/` changed, rebuild it with `bash deploy/build_eventbus_binary.sh`, stop its
+listening process (identify it as in Step 3b, using the Event Bus port from `rules/env.md`), then run
+`bash deploy/setup_services.sh`, which checks the remote LLM health and starts the Event Bus. A repeated run
+without stopping the old process starts a second Event Bus. The deploy-time Python steps run through
+`/opt/llm/bin/llmctl` (`bash deploy/build_llmctl_binary.sh`); the Audit Writer is one of them, so a `llmctl`
+rebuild takes effect for the writer at the next Agent restart.
 
 The LLM inference servers (`agent-llm`, `embed-llm`) are remote services (`rules/env.md`);
 `deploy/setup_services.sh` only checks their health. This skill never restarts them, so they

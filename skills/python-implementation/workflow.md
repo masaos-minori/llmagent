@@ -207,7 +207,7 @@ Applies `skills/DESIGN.md` Pythonic safety constraints (specific exceptions, no 
 ### Step 5c: File editing rules
 
 - Scope discipline: see `AGENTS.md` Global Rule 5; keep diffs small and intentional
-- when adding/removing a module: `deploy/deploy.sh` needs no change — `scripts/` is rsynced wholesale (see `rules/env.md` Architecture); only a new `config/*.toml` file needs a `cp` line there
+- when adding/removing a module: `deploy/deploy.sh` needs no change — `scripts/` is not deployed (it reaches production only through the rebuilt binaries; see `rules/env.md` Architecture); only a new `config/*.toml` file needs a `cp` line there
 - when renaming a symbol: update all call sites confirmed by `rg` or `ast-grep`
 
 ### Step 5d: LibCST — CST-based refactor transforms

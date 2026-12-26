@@ -64,9 +64,9 @@ audit_store → shared（agent, mcp_servers, rag, db には依存不可）
 
 ファイル単位の詳細一覧: `docs/01_overview/overview_00_document-guide.md`（→ `overview_02_files.md`）
 
-Config directory resolution: `scripts/shared/config_loader.py` の `Path(__file__).resolve().parent.parent.parent / "config"`。本番: `/opt/llm/scripts/shared/config_loader.py` → `/opt/llm/config/`。
+Config directory resolution: `scripts/shared/config_loader.py` の `Path(__file__).resolve().parent.parent.parent / "config"`（開発時）。本番は Python ソースを持たない binary が `LLMAGENT_CONFIG_DIR=/opt/llm/config` で解決する。
 
-`deploy/deploy.sh` は `scripts/` を `rsync -av --delete` で丸ごと同期するため、Python ファイルの追加/削除時に `deploy.sh` の更新は不要。一方 `config/*.toml` は依然として個別 `cp` 文で列挙しているため、**新規 config toml を追加したら `deploy.sh` に `cp` 行を追記する**こと。
+`deploy/deploy.sh` は `scripts/` `tests/` `docs/` を `/opt/llm/` へ配置しない（本番は Python ソースを持たない。`scripts/` の変更は binary の再ビルドでのみ届く）。デプロイ時の Python 処理（スキーマゲート・workflow 検証・Audit Writer・取込）は `/opt/llm/bin/llmctl <module>` が実行し、開発時は `LLMCTL_BIN=deploy/dev_ctl.sh` でソースから実行する。したがって Python ファイルの追加/削除時に `deploy.sh` の更新は不要。一方 `config/*.toml` は依然として個別 `cp` 文で列挙しているため、**新規 config toml を追加したら `deploy.sh` に `cp` 行を追記する**こと。
 
 ## SQLite schema
 

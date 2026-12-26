@@ -407,6 +407,16 @@ entries:
   name: count_dlq
   signature: def count_dlq(conn) -> int
   summary: Return the number of events currently in the DLQ.
+- file: scripts/eventbus/health_predicate.py
+  kind: function
+  name: is_ready
+  signature: def is_ready(body) -> bool
+  summary: Return True when the body carries liveness and readiness both true.
+- file: scripts/eventbus/health_predicate.py
+  kind: function
+  name: main
+  signature: def main() -> int
+  summary: Read stdin and return the process exit code.
 - file: scripts/eventbus/health_route.py
   kind: function
   name: is_ready
@@ -530,6 +540,16 @@ entries:
   signature: async def subscribe(request, topic, since_seq, consumer_id, _principal,
     _identity) -> Any
   summary: Subscribe to events via SSE with optional topic filtering and offset recovery.
+- file: scripts/eventbus/token_preflight.py
+  kind: function
+  name: find_problem
+  signature: def find_problem(config) -> str | None
+  summary: Return a description of the first inconsistent token, or None.
+- file: scripts/eventbus/token_preflight.py
+  kind: function
+  name: main
+  signature: def main() -> int
+  summary: Run the preflight against the configured Event Bus file.
 generated_by: tools/generate_reference_table.py
 manifest: eventbus_api
 sources:

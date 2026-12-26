@@ -99,6 +99,17 @@ def _make_sandbox(tmp_path: pathlib.Path, eventbus_port: int) -> pathlib.Path:
         _REPO_ROOT / "config" / "workflows" / "default.json",
         sb / "config" / "workflows" / "default.json",
     )
+    # The script starts the compiled Event Bus binary; the sandbox stands in a launcher
+    # that runs the same module from source.
+    launcher = sb / "bin" / "eventbus"
+    launcher.parent.mkdir()
+    launcher.write_text(
+        "#!/bin/bash\n"
+        f'PYTHONPATH="{_REPO_ROOT / "scripts"}" UV_SYSTEM_CERTS=true exec uv run '
+        f'--directory "{_REPO_ROOT}" --frozen --no-dev python -m eventbus.app\n',
+        encoding="utf-8",
+    )
+    launcher.chmod(0o755)
     return sb
 
 
@@ -158,12 +169,14 @@ def _run_setup(
         "HOME": os.environ.get("HOME", str(pathlib.Path.home())),
         "DEPLOY_ROOT": str(_REPO_ROOT),
         "DEPLOY_SCRIPTS": str(_REPO_ROOT / "scripts"),
+        "LLMCTL_BIN": str(_REPO_ROOT / "deploy" / "dev_ctl.sh"),
         "DEPLOY_DB": str(sb / "db"),
         "DEPLOY_LOGS": str(sb / "logs"),
         "WORKFLOW_JSON": str(sb / "config" / "workflows" / "default.json"),
         "LLMAGENT_CONFIG_DIR": str(sb / "config"),
         "LLMAGENT_LOG_DIR": str(sb / "logs"),
         "EVENTBUS_CONFIG_PATH": str(sb / "config" / "eventbus.toml"),
+        "EVENTBUS_BIN": str(sb / "bin" / "eventbus"),
         "EVENTBUS_SCHEMA_PATH": str(_REPO_ROOT / "schemas" / "event_envelope.json"),
         "EVENTBUS_HEALTH_URL": health_url,
         "EVENTBUS_AUTH_TOKEN": _TOKEN,

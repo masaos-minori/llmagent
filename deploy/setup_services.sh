@@ -12,25 +12,12 @@
 
 set -euo pipefail
 
-# Production never installs the dev dependency group and never rewrites uv.lock.
-UV_PROD_FLAGS=(--frozen --no-dev)
-
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Sandbox overrides: defaults preserve the production /opt/llm paths.
 # tests/deploy/test_setup_services_eventbus.py uses these to run the shipped
 # script against throwaway state (mirrors deploy/init_db.sh DEPLOY_* pattern).
-# Python steps run deployed code, so uv uses the production project when it exists.
-# `uv run --directory` changes the working directory, so path overrides must be absolute.
-if [[ -z "${DEPLOY_ROOT:-}" ]]; then
-  if [[ -f "/opt/llm/pyproject.toml" ]]; then
-    DEPLOY_ROOT="/opt/llm"
-  else
-    DEPLOY_ROOT="${REPO_ROOT}"
-  fi
-fi
-DEPLOY_ROOT="$(realpath -m "${DEPLOY_ROOT}")"
-DEPLOY_SCRIPTS="$(realpath -m "${DEPLOY_SCRIPTS:-/opt/llm/scripts}")"
+# Python steps run through llmctl (see run_ctl in deploy/load_env.sh), never from source.
 DEPLOY_DB="$(realpath -m "${DEPLOY_DB:-/opt/llm/db}")"
 DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
 
@@ -38,6 +25,7 @@ DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
 # The library is shellchecked as its own file; the job does not pass -x, so it is not followed here.
 # shellcheck disable=SC1091
 source "${REPO_ROOT}/deploy/load_env.sh"
+require_ctl
 
 # Workflow: pre-flight definition + schema check (see docs/02_deployment.md §2.3)
 echo "--- Pre-flight: workflow definition and schema check ---"
@@ -51,7 +39,7 @@ if [ ! -f "${WORKFLOW_JSON}" ]; then
   exit 1
 fi
 
-if ! PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
+if ! run_ctl agent.workflow.validate "${WORKFLOW_JSON}"; then
   echo "[FATAL] Deployed workflow definition failed validation: ${WORKFLOW_JSON}" >&2
   echo "Run the workflow schema initialization step before starting the agent." >&2
   exit 1
@@ -68,24 +56,7 @@ fi
 # tables (including the old schema_migrations / workflow_schema_version markers),
 # and shape drift are refused; the former REQUIRED_WORKFLOW_TABLES name-only
 # loop is subsumed. Read-only inspection; fail-closed, no write or re-stamp.
-if ! PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-  uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - "${WORKFLOW_DB}" <<'PY'
-import sqlite3
-import sys
-
-from db.schema_sql import build_workflow_schema_sql
-from shared.schema_fingerprint import assert_matches
-
-conn = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-try:
-    assert_matches(conn, build_workflow_schema_sql(), label="workflow.sqlite")
-except RuntimeError as exc:
-    print(f"[gate] {exc}", file=sys.stderr)
-    sys.exit(1)
-finally:
-    conn.close()
-PY
-then
+if ! run_ctl db.schema_gate workflow "${WORKFLOW_DB}"; then
   echo "[FATAL] Workflow database schema does not match the current schema." >&2
   echo "Automatic migration and version stamping are not supported." >&2
   echo "Stop the service, archive the existing database if required, remove or rename it," >&2
@@ -128,15 +99,9 @@ fi
 echo "LLM 設定ファイル: ${LLM_GATE_CONFIG}"
 
 read_llm_base() {
-    # ${LLM_GATE_CONFIG} から指定キー(base URL)を uv run python で読み取る。
-    # 既存のスキーマ読み取りパターンと同様。キー欠落・エラー時は空文字を返す。
-    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -c \
-        "import tomllib,sys
-try:
-    print(tomllib.load(open(sys.argv[1],'rb')).get('${1}','').rstrip('/'))
-except Exception:
-    pass" \
-        "${LLM_GATE_CONFIG}" || true
+    # ${LLM_GATE_CONFIG} から指定キー(base URL)を llmctl 経由で読み取る。
+    # キー欠落・エラー時は空文字を返す。
+    run_ctl shared.toml_get "${LLM_GATE_CONFIG}" "${1}" --rstrip-slash || true
 }
 
 EMBED_URL=$(read_llm_base memory_embed_url)
@@ -224,8 +189,17 @@ EB_AUTH_HEADER="Authorization: Bearer ${EVENTBUS_AUTH_TOKEN:-}"
 
 EVENTBUS_HEALTH_URL="${EVENTBUS_HEALTH_URL:-http://127.0.0.1:8015/health}"
 
-PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
-    uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -m eventbus.app \
+# The Event Bus runs as the compiled binary built by deploy/build_eventbus_binary.sh.
+# EVENTBUS_BIN overrides the path (the deploy tests use it to run the module from source).
+EVENTBUS_BIN="${EVENTBUS_BIN:-/opt/llm/bin/eventbus}"
+if [[ ! -x "${EVENTBUS_BIN}" ]]; then
+    echo "[FATAL] Event Bus binary not found or not executable: ${EVENTBUS_BIN}" >&2
+    echo "Build it first: bash deploy/build_eventbus_binary.sh" >&2
+    exit 1
+fi
+
+EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
+    "${EVENTBUS_BIN}" \
     >> "${DEPLOY_LOGS}/eventbus.log" 2>&1 &
 EB_PID=$!
 echo "  Event Bus PID: ${EB_PID}"
@@ -268,7 +242,7 @@ for (( eb_attempt=1; eb_attempt<=LLM_HEALTH_RETRIES; eb_attempt++ )); do
         continue
     fi
     # A malformed body or a missing field is not ready: the check exits non-zero.
-    if uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("liveness") is True and d.get("readiness") is True else 1)' < "${EB_BODY_FILE}" 2>/dev/null; then
+    if run_ctl eventbus.health_predicate < "${EB_BODY_FILE}" 2>/dev/null; then
         EB_READY=1
         break
     fi
@@ -304,8 +278,7 @@ echo "次のステップ:"
 echo "  # LLM サービスのヘルスは本スクリプトで自動確認済み (config/agent.toml の memory_embed_url / llm_url)"
 echo "  # Agent の起動は bash deploy/start_agent.sh (Audit Writer と MCP サーバも同時に起動する)"
 echo ""
-echo "  # ドキュメント収集・投入 (uv run を使用)"
-echo "  cd /opt/llm"
-echo "  cd /opt/llm && UV_SYSTEM_CERTS=true uv run --frozen --no-dev python -m rag.ingestion.crawler"
-echo "  cd /opt/llm && UV_SYSTEM_CERTS=true uv run --frozen --no-dev python -m rag.ingestion.chunk_splitter"
-echo "  cd /opt/llm && UV_SYSTEM_CERTS=true uv run --frozen --no-dev python -m rag.ingestion.ingester"
+echo "  # ドキュメント収集・投入 (llmctl を使用)"
+echo "  /opt/llm/bin/llmctl rag.ingestion.crawler"
+echo "  /opt/llm/bin/llmctl rag.ingestion.chunk_splitter"
+echo "  /opt/llm/bin/llmctl rag.ingestion.ingester"

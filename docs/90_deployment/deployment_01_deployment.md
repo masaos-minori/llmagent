@@ -88,19 +88,19 @@ The build output path must match `sqlite_vec_so` in `config/agent.toml`.
 
 By default the script builds the latest default branch. Set `SQLITE_VEC_REF` to a tag or commit to build that exact revision instead; CI pins it so the extension matches the release production runs.
 
-### 2.2 Deploying scripts
+### 2.2 Deploying binaries and configuration
 
-`deploy/deploy.sh` performs bulk copying of scripts, config files, and SQL files.
+`deploy/deploy.sh` places the binaries, the dictionary, the configuration, the registry, and the schemas. It does not copy `scripts/`, `tests/`, or `docs/`: production runs no Python source tree.
 
 ```bash
 bash deploy/deploy.sh
 ```
 
-deploy.sh copies the runtime artifacts required for production operation (dependency definitions, scripts, configuration, and schemas) into the production install root and creates the necessary directory structure. For exact details, refer to the comments in `deploy/deploy.sh`.
+deploy.sh copies the runtime artifacts required for production operation (dependency definitions, binaries, dictionary, configuration, registry, and schemas) into the production install root and creates the necessary directory structure. For exact details, refer to the comments in `deploy/deploy.sh`.
 
 **Workflow artifact responsibilities (deploy.sh):**
 - Checks that `config/workflows/default.json` exists — aborts before any copy if missing
-- Validates the workflow definition (parseable JSON, required fields/stages/retry-policy) via `python -m agent.workflow.validate`
+- Validates the workflow definition (parseable JSON, required fields/stages/retry-policy) from the repository checkout (`python -m agent.workflow.validate`; `deploy.sh` runs on the build host)
 - Copies `config/workflows/` into the production install root
 - Prints workflow name, version, stage list, and SHA256 checksums (source and deployed); aborts if the checksums differ
 
@@ -250,7 +250,9 @@ Layout on the deployed host:
 - `/opt/llm/dict/system.dic` is the external Sudachi dictionary (built by `deploy/build_binaries.sh`, placed by `deploy/deploy.sh`).
 - `config/` stays external (copied by `deploy/deploy.sh`).
 - `/opt/llm/registry/` holds the machine-readable registry (synced with `rsync --delete` by `deploy/deploy.sh`).
-- `/opt/llm/docs/` holds a copy of the repository `docs/` tree (created and synced with `rsync --delete` by `deploy/deploy.sh`). It is the directory `config/mdq_mcp_server.toml` lists in `allowed_dirs`; without it mdq-mcp has nothing to serve and withholds all its tools.
+- `/opt/llm/docs/` is no longer deployed by `deploy/deploy.sh`. `config/mdq_mcp_server.toml` lists it in `allowed_dirs`; without it mdq-mcp has nothing to serve and withholds all its tools, so the operator either provides the directory by other means or changes `allowed_dirs`.
+- `/opt/llm/bin/llmctl` is the deploy-time tool binary (built by `deploy/build_llmctl_binary.sh`, not part of `deploy/build_binaries.sh`). `deploy/start_agent.sh`, `deploy/init_db.sh`, and `deploy/setup_services.sh` run their Python steps through it (`llmctl <module> [args]`; `llmctl --list` names the modules), so no script depends on a Python source tree. For development, `LLMCTL_BIN=deploy/dev_ctl.sh` runs the same modules from the source tree.
+- `/opt/llm/bin/eventbus` is the Event Bus binary (built by `deploy/build_eventbus_binary.sh`); `deploy/setup_services.sh` starts it (`EVENTBUS_BIN` overrides the path).
 
 `deploy/start_agent.sh` exports three variables before launch so the binary resolves these external files:
 
@@ -277,9 +279,9 @@ above, and setting it in production disables that control. (Explicit in code —
 |---|---|---|
 | Agent | `/opt/llm/bin/agent` | Rebuild the binary, then restart the agent |
 | MCP servers | `/opt/llm/bin/mcp_<server>` | Rebuild the binary, then restart that server |
-| Event Bus | Deployed `scripts/` source | Deploy, then restart the process |
-| Audit Writer | Deployed `scripts/` source and `config/audit_writer.toml` | Deploy, then restart the Agent with `deploy/start_agent.sh`, which restarts a Writer it started (a Writer restart interrupts audit appends, so side-effecting calls are refused meanwhile; a Writer started outside the script must be stopped by the operator after the Agent) |
-| Ingestion pipeline, `init_db.sh`, and the workflow validation in `deploy/start_agent.sh` | Deployed `scripts/` source | Deploy |
+| Event Bus | `/opt/llm/bin/eventbus` | Rebuild with `deploy/build_eventbus_binary.sh`, then restart the process |
+| Audit Writer | `/opt/llm/bin/llmctl audit_store.writer_main` and `config/audit_writer.toml` | Rebuild `llmctl` with `deploy/build_llmctl_binary.sh`, then restart the Agent with `deploy/start_agent.sh`, which restarts a Writer it started (a Writer restart interrupts audit appends, so side-effecting calls are refused meanwhile; a Writer started outside the script must be stopped by the operator after the Agent) |
+| Ingestion pipeline, `init_db.sh`, `setup_services.sh` checks, and the workflow validation in `deploy/start_agent.sh` | `/opt/llm/bin/llmctl <module>` | Rebuild `llmctl` with `deploy/build_llmctl_binary.sh` |
 
 ### 2.7 Detecting Leftover Test Workers
 
@@ -326,13 +328,13 @@ bash deploy/init_db.sh
 ```
 
 **Responsibilities of init_db.sh:**
-- Runs `db/create_schema.py` to initialize the rag, session, and workflow databases, including the mandatory `workflow.sqlite` tables (section 2.3)
-- Creates `eventbus.sqlite` with the EventBus-owned tool (`python -m eventbus.db_tools ensure`) at the `config/eventbus.toml` `db_path`; every database is create-only, none is migrated
+- Runs `llmctl db.create_schema` to initialize the rag, session, and workflow databases, including the mandatory `workflow.sqlite` tables (section 2.3)
+- Creates `eventbus.sqlite` with the EventBus-owned tool (`llmctl eventbus.db_tools ensure`) at the `config/eventbus.toml` `db_path`; every database is create-only, none is migrated
 - Refuses any `rag.sqlite`, `session.sqlite`, or `workflow.sqlite` whose shape does not match the current canonical schema by the shared fingerprint; the refusal names the differing table, column, index, or constraint
 - Extra tables (including the legacy migration marker tables `schema_migrations` and `workflow_schema_version`) and missing tables are refused by the same exact-match comparison; there is no separate marker-table query or name-only table-presence check
 - Verifies `eventbus.sqlite` with `eventbus.db_tools verify` (integrity and the shared schema fingerprint) and aborts on any deviation
 - Initializes the dedup store (`mcp_dedup.sqlite`) through `shared.mcp_dedup` after validating the `[dedup]` table of every `*_mcp_server.toml`, then verifies the store file, `user_version`, identity row, and installation marker; any failure is `[FATAL]`
-- Runs the recovery drill (`db/recovery_drill.py --domain all`) only when `RUN_RECOVERY_DRILL=1`; a failed drill is `[FATAL]`
+- Runs the recovery drill (`llmctl db.recovery_drill --domain all`) only when `RUN_RECOVERY_DRILL=1`; a failed drill is `[FATAL]`
 
 The generalized gate is the shared validator `scripts/shared/schema_fingerprint`. It derives the canonical shape — tables, columns (name/type/nullability/default/pk), indexes, table-level constraints, foreign keys, and triggers (if any) — from each database's canonical DDL via `PRAGMA` on a fresh in-memory apply, and `assert_matches()` raises on any mismatch against the target connection, independent of any file-header field. `init_db.sh` runs it directly for `workflow.sqlite`, `rag.sqlite`, and `session.sqlite` and through `eventbus.db_tools verify` for `eventbus.sqlite`; the schema-creation entry points (`create_rag_schema`, `create_session_schema`, `create_workflow_schema` in `scripts/db/create_schema.py`) and the EventBus startup path (`_init_schema()` in `scripts/eventbus/db_conn.py`) enforce the same validator, so a malformed database is refused identically at deployment and at service startup.
 

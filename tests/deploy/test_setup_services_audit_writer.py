@@ -40,7 +40,7 @@ def _run_section(
     never_ready: bool = False,
     retries: int = 400,
 ) -> subprocess.CompletedProcess[str]:
-    """Run the extracted section with a stand-in `uv`.
+    """Run the extracted section with a stand-in `llmctl` binary.
 
     The readiness check succeeds when the flag file exists. A start (no `--check`)
     creates the flag and stays alive, unless `never_ready` keeps the flag away.
@@ -52,25 +52,34 @@ def _run_section(
         flag.write_text("up", encoding="utf-8")
     started = tmp_path / "started.marker"
     start_body = "sleep 30" if never_ready else f'touch "{flag}"; sleep 30'
+    fake = tmp_path / "fake_llmctl.sh"
+    fake.write_text(
+        "\n".join(
+            [
+                "#!/bin/bash",
+                'if [[ "$*" == *"--check"* ]]; then',
+                f'    [[ -e "{flag}" ]]; exit',
+                "fi",
+                f'touch "{started}"',
+                start_body,
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
     driver = tmp_path / "driver.sh"
     driver.write_text(
         "\n".join(
             [
                 "set -euo pipefail",
                 f'REPO_ROOT="{_REPO_ROOT}"',
-                f'DEPLOY_SCRIPTS="{_REPO_ROOT / "scripts"}"',
+                f'LLMCTL_BIN="{fake}"',
+                'run_ctl() { "${LLMCTL_BIN}" "$@"; }',
                 f'DEPLOY_LOGS="{logs}"',
                 f'DEPLOY_RUN="{run_dir}"',
                 f"AUDIT_WRITER_READY_RETRIES={retries}",
                 "AUDIT_WRITER_READY_INTERVAL=0",
-                "UV_PROD_FLAGS=(--frozen --no-dev)",
-                "uv() {",
-                '    if [[ "$*" == *"--check"* ]]; then',
-                f'        [[ -e "{flag}" ]]; return',
-                "    fi",
-                f'    touch "{started}"',
-                f"    {start_body}",
-                "}",
                 _section(),
                 'echo "SECTION_DONE"',
                 "",

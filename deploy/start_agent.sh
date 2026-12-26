@@ -7,8 +7,15 @@
 
 set -euo pipefail
 
-# Production never installs the dev dependency group and never rewrites uv.lock.
-UV_PROD_FLAGS=(--frozen --no-dev)
+# Deploy-time Python modules (workflow validation, the Audit Writer) run through llmctl,
+# a compiled binary, so production needs no Python source tree. Build it with
+# deploy/build_llmctl_binary.sh. For development set LLMCTL_BIN=deploy/dev_ctl.sh to run
+# the same modules from the source tree.
+LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
+
+run_ctl() {
+    "${LLMCTL_BIN}" "$@"
+}
 
 # Pre-flight: fail fast with an actionable message when the compiled agent
 # binary is missing or not executable, instead of a bare bash ENOENT.
@@ -40,8 +47,6 @@ fi
 
 echo "=== start_agent.sh: AgentREPL 起動 ==="
 echo "リポジトリ: ${REPO_ROOT}"
-
-export PYTHONPATH="${REPO_ROOT}/scripts"
 
 # ── .env ロード + MCP 認証トークンの事前チェック ──────────────────────────────
 # 操作者は MCP 認証トークン等（MCP_*_AUTH_TOKEN）を .env に定義できる。
@@ -170,13 +175,12 @@ if [[ ! -f "${REPO_ROOT}/pyproject.toml" ]]; then
 fi
 
 # ── デプロイ済みファイルの存在確認 ──────────────────────────────────────────────
-DEPLOY_SCRIPTS="/opt/llm/scripts"
 DEPLOY_CONFIG="/opt/llm/config"
 DEPLOY_DB="/opt/llm/db"
 
-if [[ ! -d "${DEPLOY_SCRIPTS}" ]]; then
-    echo "[FATAL] Deployed scripts directory not found: ${DEPLOY_SCRIPTS}" >&2
-    echo "Run deploy/deploy.sh first." >&2
+if [[ ! -x "${LLMCTL_BIN}" ]]; then
+    echo "[FATAL] llmctl binary not found or not executable: ${LLMCTL_BIN}" >&2
+    echo "Build it first: bash deploy/build_llmctl_binary.sh" >&2
     exit 1
 fi
 
@@ -199,7 +203,7 @@ if [[ ! -f "${WORKFLOW_JSON}" ]]; then
     exit 1
 fi
 
-if ! PYTHONPATH="${PYTHONPATH}" UV_SYSTEM_CERTS=true uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m agent.workflow.validate "${WORKFLOW_JSON}"; then
+if ! run_ctl agent.workflow.validate "${WORKFLOW_JSON}"; then
     echo "[FATAL] Workflow definition validation failed." >&2
     exit 1
 fi
@@ -216,7 +220,6 @@ check_agent_binary "/opt/llm/bin/agent"
 # started here is stopped last, after the Agent and its MCP servers have exited. Without a
 # ready Writer the Agent does not start (fail-closed).
 DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
-# `uv run --directory` changes the working directory, so overrides must be absolute.
 DEPLOY_RUN="$(realpath -m "${DEPLOY_RUN:-/opt/llm/run}")"
 AW_READY_RETRIES="${AUDIT_WRITER_READY_RETRIES:-30}"
 AW_READY_INTERVAL="${AUDIT_WRITER_READY_INTERVAL:-5}"
@@ -224,8 +227,7 @@ AW_SOCKET="${DEPLOY_RUN}/audit_writer.sock"
 AW_PID=""
 
 aw_check() {
-    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+    run_ctl audit_store.writer_main \
         --socket "${AW_SOCKET}" --check >/dev/null 2>&1
 }
 
@@ -260,8 +262,8 @@ else
     fi
     AW_CONFIG_PATH="$(realpath -m "${AW_CONFIG_PATH}")"
 
-    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        uv run --directory "${REPO_ROOT}" "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+    # Started directly (not through run_ctl) so that $! is the writer's own PID.
+    "${LLMCTL_BIN}" audit_store.writer_main \
         --config "${AW_CONFIG_PATH}" --socket "${AW_SOCKET}" \
         >> "${DEPLOY_LOGS}/audit_writer.log" 2>&1 &
     AW_PID=$!

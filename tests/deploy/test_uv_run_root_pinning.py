@@ -1,9 +1,11 @@
 """tests/deploy/test_uv_run_root_pinning.py
 
-Every `uv run` step of the deploy scripts is pinned with `--directory`, so the caller's
-working directory selects neither the environment nor the imported modules (plan
-`deploy002`). Script sections are extracted into driver scripts whose `uv` is a shell
-function that records its arguments.
+The production deploy scripts run Python only through the compiled `llmctl` binary and
+never from a source tree. The remaining `uv run` steps (deploy.sh and the development
+stand-in dev_ctl.sh) are pinned with `--directory`, so the caller's working directory
+selects neither the environment nor the imported modules (plan `deploy002`). Script
+sections are extracted into driver scripts whose `LLMCTL_BIN` is a stand-in that
+records its arguments.
 """
 
 from __future__ import annotations
@@ -14,13 +16,8 @@ import subprocess
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _DEPLOY_DIR = _REPO_ROOT / "deploy"
-_PINNED_FILES = (
-    "start_agent.sh",
-    "setup_services.sh",
-    "load_env.sh",
-    "init_db.sh",
-    "deploy.sh",
-)
+_PINNED_FILES = ("dev_ctl.sh", "deploy.sh")
+_PRODUCTION_FILES = ("start_agent.sh", "setup_services.sh", "load_env.sh", "init_db.sh")
 
 
 def _extract(name: str, begin: str, end: str) -> str:
@@ -47,6 +44,25 @@ def _run_driver(
     )
 
 
+def _recorder(tmp_path: pathlib.Path, record: pathlib.Path) -> pathlib.Path:
+    """A stand-in llmctl that records its arguments; `--check` succeeds after a start."""
+    script = tmp_path / "fake_llmctl.sh"
+    script.write_text(
+        "\n".join(
+            [
+                "#!/bin/bash",
+                f'printf "%s\\n" "$*" >> "{record}"',
+                f'if [[ "$*" == *"--check"* ]]; then [[ -e "{tmp_path}/ready" ]]; exit; fi',
+                f'if [[ "$*" == *"--config"* ]]; then touch "{tmp_path}/ready"; sleep 30; fi',
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return script
+
+
 def test_every_executed_uv_run_line_is_pinned() -> None:
     unpinned: list[str] = []
     for name in _PINNED_FILES:
@@ -61,21 +77,40 @@ def test_every_executed_uv_run_line_is_pinned() -> None:
     assert unpinned == []
 
 
-def test_audit_writer_is_pinned_and_relative_overrides_become_absolute(
+def test_production_scripts_never_run_python_source() -> None:
+    """No `uv run`, PYTHONPATH or scripts/ directory in the production deploy path."""
+    offenders: list[str] = []
+    for name in _PRODUCTION_FILES:
+        for number, line in enumerate(
+            (_DEPLOY_DIR / name).read_text(encoding="utf-8").splitlines(), 1
+        ):
+            code = line.strip()
+            if code.startswith("#"):
+                continue
+            if any(
+                token in code
+                for token in (
+                    "uv run",
+                    "PYTHONPATH",
+                    "DEPLOY_SCRIPTS",
+                    "/opt/llm/scripts",
+                )
+            ):
+                offenders.append(f"{name}:{number}")
+    assert offenders == []
+
+
+def test_audit_writer_relative_overrides_become_absolute(
     tmp_path: pathlib.Path,
 ) -> None:
-    record = tmp_path / "uv.args"
+    record = tmp_path / "llmctl.args"
+    fake = _recorder(tmp_path, record)
     result = _run_driver(
         tmp_path,
         [
             f'REPO_ROOT="{_REPO_ROOT}"',
-            f'DEPLOY_SCRIPTS="{_REPO_ROOT / "scripts"}"',
-            "UV_PROD_FLAGS=(--frozen --no-dev)",
-            "uv() {",
-            f'    printf "%s\\n" "$*" >> "{record}"',
-            f'    if [[ "$*" == *"--check"* ]]; then [[ -e "{tmp_path}/ready" ]]; return; fi',
-            f'    touch "{tmp_path}/ready"; sleep 30',
-            "}",
+            f'LLMCTL_BIN="{fake}"',
+            'run_ctl() { "${LLMCTL_BIN}" "$@"; }',
             _extract(
                 "start_agent.sh",
                 "# --- audit-writer:begin ---",
@@ -93,45 +128,43 @@ def test_audit_writer_is_pinned_and_relative_overrides_become_absolute(
 
     assert result.returncode == 0, result.stderr
     calls = record.read_text(encoding="utf-8").splitlines()
-    assert all(call.startswith(f"run --directory {_REPO_ROOT} ") for call in calls)
+    assert all(call.startswith("audit_store.writer_main ") for call in calls)
     base = tmp_path / "elsewhere"
     start = next(call for call in calls if "--config" in call)
     assert f"--config {base / 'writer.toml'} " in start
     assert f"--socket {base / 'run' / 'audit_writer.sock'}" in start
 
 
-def test_eventbus_preflight_uses_the_given_deploy_root(tmp_path: pathlib.Path) -> None:
-    record = tmp_path / "uv.args"
+def test_eventbus_preflight_runs_the_token_module_through_llmctl(
+    tmp_path: pathlib.Path,
+) -> None:
+    record = tmp_path / "llmctl.args"
+    fake = _recorder(tmp_path, record)
     result = _run_driver(
         tmp_path,
         [
             f'source "{_DEPLOY_DIR / "load_env.sh"}"',
-            f'uv() {{ printf "%s\\n" "$*" > "{record}"; }}',
-            f'DEPLOY_ROOT="{tmp_path}"',
-            'DEPLOY_SCRIPTS="/nonexistent"',
+            f'LLMCTL_BIN="{fake}"',
             'EVENTBUS_CONFIG_PATH="/nonexistent/eventbus.toml"',
-            "UV_PROD_FLAGS=(--frozen --no-dev)",
             "preflight_eventbus_tokens",
         ],
     )
 
     assert result.returncode == 0, result.stderr
-    assert record.read_text(encoding="utf-8").startswith(f"run --directory {tmp_path} ")
+    assert record.read_text(encoding="utf-8").strip() == "eventbus.token_preflight"
 
 
-def test_setup_services_deploy_root_default_and_override(
+def test_missing_llmctl_binary_is_refused_with_the_build_command(
     tmp_path: pathlib.Path,
 ) -> None:
-    block = _extract(
-        "setup_services.sh",
-        'if [[ -z "${DEPLOY_ROOT:-}" ]]; then',
-        'DEPLOY_ROOT="$(realpath -m "${DEPLOY_ROOT}")"',
+    result = _run_driver(
+        tmp_path,
+        [
+            f'source "{_DEPLOY_DIR / "load_env.sh"}"',
+            f'LLMCTL_BIN="{tmp_path / "absent"}"',
+            "require_ctl",
+        ],
     )
-    lines = [f'REPO_ROOT="{tmp_path}"', block, 'echo "${DEPLOY_ROOT}"']
-    installed = pathlib.Path("/opt/llm/pyproject.toml").is_file()
 
-    default = _run_driver(tmp_path, lines)
-    override = _run_driver(tmp_path, lines, env={"DEPLOY_ROOT": "custom"})
-
-    assert default.stdout.strip() == ("/opt/llm" if installed else str(tmp_path))
-    assert override.stdout.strip() == str(tmp_path / "elsewhere" / "custom")
+    assert result.returncode == 1
+    assert "deploy/build_llmctl_binary.sh" in result.stderr

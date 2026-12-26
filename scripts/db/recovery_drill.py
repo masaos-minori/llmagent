@@ -399,16 +399,22 @@ def main(
     return EXIT_OK if passed else EXIT_DRILL_FAILED
 
 
-if __name__ == "__main__":
+def cli_main(argv: list[str] | None = None) -> int:
+    """CLI entry point: load config/agent.toml at this boundary and run the drill."""
     # Entry boundary: this process owns config/agent.toml, so it loads it here and
     # passes the typed configuration down. No db/ function performs the load.
-    from shared.config_loader import ConfigLoader
+    from shared.config_loader import (
+        ConfigLoader,  # noqa: PLC0415 — entry boundary only; library callers never load config
+    )
 
     ConfigLoader.restrict_to("agent.toml")
     raw = ConfigLoader().load("agent.toml")
-    sys.exit(
-        main(
-            db_config=build_db_config(raw),
-            maintenance=DbMaintenanceConfig.from_mapping(raw),
-        )
+    return main(
+        argv,
+        db_config=build_db_config(raw),
+        maintenance=DbMaintenanceConfig.from_mapping(raw),
     )
+
+
+if __name__ == "__main__":
+    sys.exit(cli_main())

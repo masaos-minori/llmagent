@@ -94,6 +94,7 @@ def _run_setup(
         "HOME": os.environ.get("HOME", str(pathlib.Path.home())),
         "DEPLOY_ROOT": str(_REPO_ROOT),
         "DEPLOY_SCRIPTS": str(_REPO_ROOT / "scripts"),
+        "LLMCTL_BIN": str(_REPO_ROOT / "deploy" / "dev_ctl.sh"),
         "DEPLOY_DB": str(sb / "db"),
         "DEPLOY_LOGS": str(sb / "logs"),
         "WORKFLOW_JSON": str(sb / "config" / "workflows" / "default.json"),

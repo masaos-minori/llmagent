@@ -11,6 +11,24 @@
 # require_env_vars は呼び出し側の ENV_FILE と REPO_ROOT を ${VAR:-} で読む。
 # デプロイホスト既定パスは持たない（パスは引数と呼び出し側変数のみ）。
 
+# llmctl: one compiled binary that runs the deploy-time Python modules (schema gates,
+# workflow validation, the Audit Writer, ...), so production needs no Python source
+# tree. Build it with deploy/build_llmctl_binary.sh. For development set
+# LLMCTL_BIN=deploy/dev_ctl.sh to run the same modules from the source tree.
+LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
+
+run_ctl() {
+    "${LLMCTL_BIN}" "$@"
+}
+
+require_ctl() {
+    if [[ ! -x "${LLMCTL_BIN}" ]]; then
+        echo "[FATAL] llmctl binary not found or not executable: ${LLMCTL_BIN}" >&2
+        echo "Build it first: bash deploy/build_llmctl_binary.sh" >&2
+        exit 1
+    fi
+}
+
 # .env の行を安全にパースし、KEY=VALUE を連想配列に格納する（既存変数を上書きしない）。
 parse_env_file() {
     local env_file="$1"
@@ -110,45 +128,14 @@ require_env_vars() {
 
 # preflight_eventbus_tokens は require_env_vars の後に呼ぶ設定レベルのゲート。
 # app.py の lifespan と同じ順序 (load_config → build_and_publish_generation) で
-# 認可 generation を公開し、設定の各トークンが principals に一致するかを指紋で検証する。
-# 呼び出し側の EVENTBUS_CONFIG_PATH / DEPLOY_SCRIPTS / DEPLOY_ROOT / UV_PROD_FLAGS を読む
-# (require_env_vars が ENV_FILE / REPO_ROOT を読むのと同じ規約)。
+# 認可 generation を公開し、設定の各トークンが principals に一致するかを指紋で検証する
+# (eventbus.token_preflight を llmctl 経由で実行する)。
+# 呼び出し側の EVENTBUS_CONFIG_PATH と run_ctl / require_ctl を使う。
 preflight_eventbus_tokens() {
     local py_output
-    if ! py_output="$(PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
-        uv run --directory "${DEPLOY_ROOT}" "${UV_PROD_FLAGS[@]}" python - <<'PYEOF' 2>&1
-from eventbus import auth
-from eventbus.config import get_config_path, load_config
-
-config = load_config(get_config_path())
-auth.build_and_publish_generation(config)
-generation = auth.current_generation()
-principals = generation.principals if generation is not None else {}
-for field in (
-    "auth_token",
-    "admin_token",
-    "monitoring_token",
-    "operator_token",
-    "publisher_token",
-    "consumer_token",
-):
-    token = getattr(config, field, "")
-    if not token:
-        continue
-    principal = principals.get(token)
-    if principal is None:
-        raise SystemExit(f"token for config field '{field}' is absent from the token map")
-    if principal.token_fingerprint != auth._derive_token_fingerprint(token):
-        raise SystemExit(f"token fingerprint mismatch for config field '{field}'")
-for consumer_id, token in config.consumer_tokens.items():
-    principal = principals.get(token)
-    if principal is None:
-        raise SystemExit(f"token for consumer_tokens.{consumer_id} is absent from the token map")
-    if principal.token_fingerprint != auth._derive_token_fingerprint(token):
-        raise SystemExit(f"token fingerprint mismatch for consumer_tokens.{consumer_id}")
-PYEOF
-    )"; then
+    require_ctl
+    if ! py_output="$(EVENTBUS_CONFIG_PATH="${EVENTBUS_CONFIG_PATH}" \
+        run_ctl eventbus.token_preflight 2>&1)"; then
         echo "[FATAL] Event Bus token-map preflight failed (config: ${EVENTBUS_CONFIG_PATH}):" >&2
         echo "${py_output}" >&2
         echo "Fix the EventBus config and re-run: bash deploy/setup_services.sh" >&2

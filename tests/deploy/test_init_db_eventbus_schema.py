@@ -125,6 +125,7 @@ def _write_init_db_driver(
             [
                 "set -euo pipefail",
                 f'export DEPLOY_SCRIPTS="{scripts_dir}"',
+                f'export LLMCTL_BIN="{_REPO_ROOT / "deploy" / "dev_ctl.sh"}"',
                 f'export DEPLOY_DB="{db_dir}"',
                 f'export LLMAGENT_CONFIG_DIR="{cfg_dir}"',
                 # The dedup [dedup] tables' db_path is pinned to the LLMAGENT_DB_DIR
@@ -221,7 +222,7 @@ def test_init_db_refuses_malformed_eventbus_database(
 
 
 def test_init_db_runs_eventbus_ensure_then_verify_after_create_schema() -> None:
-    """The script text orders create_schema.py, ensure, verify, and the dedup step."""
+    """The script text orders db.create_schema, ensure, verify, and the dedup step."""
     lines = [
         line
         for line in _INIT_DB.read_text(encoding="utf-8").splitlines()
@@ -229,10 +230,10 @@ def test_init_db_runs_eventbus_ensure_then_verify_after_create_schema() -> None:
     ]
     code = "\n".join(lines)
     markers = [
-        "db/create_schema.py",
-        "-m eventbus.db_tools ensure",
-        "-m eventbus.db_tools verify",
-        "dedup store",
+        "run_ctl db.create_schema",
+        "run_ctl eventbus.db_tools ensure",
+        "run_ctl eventbus.db_tools verify",
+        "run_ctl shared.mcp_dedup_init",
     ]
     positions = [code.find(marker) for marker in markers]
     assert all(position >= 0 for position in positions), dict(zip(markers, positions))

@@ -19,10 +19,13 @@ Environment details (paths, service names, ports): see `rules/env.md`.
 
 | Script | Purpose | When to run |
 |---|---|---|
-| `deploy/deploy.sh` | Sync `scripts/`, `tests/`, and `docs/` to `/opt/llm/` with `rsync --delete`; copy `config/*.toml`, `pyproject.toml`, `uv.lock`, `start_agent.sh`, the binaries, and the dictionary; record `/opt/llm/DEPLOYED_REV` | Every code or config change |
+| `deploy/deploy.sh` | Place the binaries and the dictionary; copy `config/*.toml`, `registry/`, `schemas/`, `pyproject.toml`, `uv.lock`, and `start_agent.sh`; record `/opt/llm/DEPLOYED_REV`. It does NOT copy `scripts/`, `tests/`, or `docs/`: production runs no Python source tree | Every code or config change |
 | `deploy/init_db.sh` | Initialize the SQLite schemas (the separated DBs, ADR-008) via `create_schema.py` | First run only (`IF NOT EXISTS`, so idempotent; skip if the DBs already exist) |
 | `deploy/setup_services.sh` | Check the remote LLM health and start the Event Bus (MCP servers are started by the agent) | First run only |
 | `deploy/build_binaries.sh` | Build the Nuitka `--onefile` binaries (the MCP `ENTRIES` entries in one multi-main invocation, one artifact installed under each `mcp_<server>` name; the agent builds separately; select a subset with `BUILD_ONLY`) into a staging directory, swap them into `/opt/llm/bin/` after all pass, and keep the previous set (`--rollback` restores it) | Whenever a binary is stale (Phase 1b), on the build host |
+| `deploy/build_llmctl_binary.sh` | Build the `llmctl` binary (`llmctl <module>`): the deploy-time Python steps (schema gates, workflow validation, Audit Writer, `eventbus.db_tools`, ingestion) that `start_agent.sh`, `init_db.sh`, and `setup_services.sh` run. `--rollback` restores the previous one. Independent of `build_binaries.sh` | When one of those modules or `shared`/`db`/`eventbus`/`audit_store`/`rag` code they import changes; before the first `init_db.sh` / `start_agent.sh` |
+| `deploy/build_eventbus_binary.sh` | Build `/opt/llm/bin/eventbus` (started by `setup_services.sh`); `--rollback` restores the previous one. Independent of `build_binaries.sh` | When `scripts/eventbus/` or `scripts/shared/` changes |
+| `deploy/dev_ctl.sh` | Development stand-in for `llmctl`: `LLMCTL_BIN=deploy/dev_ctl.sh` runs the same modules from the source tree. Never used in production | Development and the deploy tests only |
 | `tools/manage_binaries.py` | Build info, freshness check, staged swap, rollback, and deployed-revision record for the binaries (called by the two scripts above) | Run `check` before every deploy |
 
 ## Binary layout
@@ -91,7 +94,7 @@ See `workflow.md` for phase details and failure recovery.
   least one target service is not already running.
 - Run the Phase 1 syntax check before every deploy; on a `SyntaxError`, fix it and re-run before Phase 2.
 - Use `/reload` only for hot-reloadable config fields (Phase 3 Step 3a); `/reload` never copies code, so a `scripts/` change needs a full deploy (Phase 1b onward).
-- A `scripts/` change reaches the agent and the MCP servers only after their binaries are rebuilt (`deploy/deploy.sh` alone never delivers it): run `tools/manage_binaries.py check` and rebuild the stale ones. The Event Bus, ingestion, `init_db.sh`, and the workflow validation run from the deployed source and need a process restart instead.
+- A `scripts/` change reaches the agent and the MCP servers only after their binaries are rebuilt (`deploy/deploy.sh` alone never delivers it): run `tools/manage_binaries.py check` and rebuild the stale ones. The Event Bus and `llmctl` are separate binaries (`deploy/build_eventbus_binary.sh`, `deploy/build_llmctl_binary.sh`) that `tools/manage_binaries.py` does not track: rebuild them by hand when their sources change, and restart the Event Bus process.
 
 ## Improvement feedback
 

@@ -265,6 +265,7 @@ def _write_driver(
     lines = [
         "set -euo pipefail",
         f'export DEPLOY_SCRIPTS="{scripts_dir}"',
+        f'export LLMCTL_BIN="{_REPO_ROOT / "deploy" / "dev_ctl.sh"}"',
         f'export DEPLOY_DB="{db_dir}"',
         f'export LLMAGENT_CONFIG_DIR="{cfg_dir}"',
         f'export LLMAGENT_DB_DIR="{db_dir}"',

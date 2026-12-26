@@ -128,11 +128,14 @@ def create_schema(db_config: DbConfig) -> None:
     logger.info("All schemas created successfully.")
 
 
-if __name__ == "__main__":
+def cli_main() -> int:
+    """CLI entry point: create all schemas from config/agent.toml; return the exit code."""
     logging.basicConfig(level=logging.INFO)
     # Entry boundary: this process owns config/agent.toml, so it loads it here and
     # passes the typed configuration down. No db/ function performs the load.
-    from shared.config_loader import ConfigLoader
+    from shared.config_loader import (
+        ConfigLoader,  # noqa: PLC0415 — entry boundary only; library callers never load config
+    )
 
     ConfigLoader.restrict_to("agent.toml")
     try:
@@ -144,4 +147,9 @@ if __name__ == "__main__":
         OSError,
     ) as e:
         logger.exception("Schema creation failed: %s", e)
-        sys.exit(1)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli_main())

@@ -123,6 +123,8 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `fetch_events_since` | `def fetch_events_since(conn, since_seq, topics, limit, offset) -> list[sqlite3.Row]` | Return events with seq > since_seq, optionally filtered by topics. |
 |  | `fetch_dlq` | `def fetch_dlq(conn, limit, offset) -> list[sqlite3.Row]` | Return events currently in the DLQ (dlq_at IS NOT NULL). |
 |  | `count_dlq` | `def count_dlq(conn) -> int` | Return the number of events currently in the DLQ. |
+| `scripts/eventbus/health_predicate.py` | `is_ready` | `def is_ready(body) -> bool` | Return True when the body carries liveness and readiness both true. |
+|  | `main` | `def main() -> int` | Read stdin and return the process exit code. |
 | `scripts/eventbus/health_route.py` | `is_ready` | `def is_ready(liveness, readiness) -> bool` | Return the readiness gate predicate used by the deployment gate. |
 |  | `metrics` | `async def metrics(_principal) -> Response` | Return the process metrics registry in the Prometheus text format. |
 |  | `health_check` | `async def health_check(request, _principal) -> JSONResponse` | Return DB/broker/DLQ task health status as a JSON response. |
@@ -147,6 +149,8 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `run_with_db_lock` | `async def run_with_db_lock(func) -> T` | Execute a function inside get_db_lock() via asyncio.to_thread. |
 | `scripts/eventbus/subscribe_route.py` | `resolve_subscribe_identity` | `async def resolve_subscribe_identity(request, consumer_id, topic, principal) -> Principal` | Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`. |
 |  | `subscribe` | `async def subscribe(request, topic, since_seq, consumer_id, _principal, _identity) -> Any` | Subscribe to events via SSE with optional topic filtering and offset recovery. |
+| `scripts/eventbus/token_preflight.py` | `find_problem` | `def find_problem(config) -> str \| None` | Return a description of the first inconsistent token, or None. |
+|  | `main` | `def main() -> int` | Run the preflight against the configured Event Bus file. |
 <!-- END AUTO-GENERATED -->
 
 ## Keywords
