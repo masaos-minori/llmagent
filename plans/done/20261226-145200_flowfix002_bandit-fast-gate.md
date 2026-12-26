@@ -120,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Select bandit in fast mode and update the tests | In Progress | — | — |  |
-| 2 | State the exception in the descriptions | In Progress | — | — |  |
+| 1 | Select bandit in fast mode and update the tests | Completed | — | 20261226-152107 |  |
+| 2 | State the exception in the descriptions | Completed | — | 20261226-152107 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -131,12 +131,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-150252_01_tools__validation_gate_toolchain.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-150252_02_tools_run_validation_gates.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-150252_03_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-150252_04_tests_tools_test_run_validation_gates.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-150252_05_rules_toolchain.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-150252_06_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-150252_01_tools__validation_gate_toolchain.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150252_02_tools_run_validation_gates.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150252_03_tools__validation_gate_defs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150252_04_tests_tools_test_run_validation_gates.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-150252_05_rules_toolchain.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-150252_06_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

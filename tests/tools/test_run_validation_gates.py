@@ -171,13 +171,28 @@ def test_selection_scripts_full_includes_toolchain():
     assert "bandit" in names
 
 
-def test_selection_scripts_fast_excludes_toolchain():
-    """Fast mode selects the same routing gates but never the toolchain sequence."""
+def test_selection_scripts_fast_adds_only_bandit_from_toolchain():
+    """Fast mode selects the same routing gates and, of the toolchain, only bandit."""
     selected = select_gates(["scripts/thing.py"], MODE_FAST)
-    assert not any(gate.source == SOURCE_TOOLCHAIN for gate in selected)
+    assert {g.name for g in selected if g.source == SOURCE_TOOLCHAIN} == {"bandit"}
     names = {gate.name for gate in selected}
     assert "check_docstrings" in names
     assert "check_mock_patch_targets" in names
+
+
+@pytest.mark.parametrize(
+    ("path", "selected"),
+    [
+        ("scripts/thing.py", True),
+        ("scripts/pkg/thing.py", True),
+        ("docs/thing.md", False),
+        ("tools/thing.py", False),
+        ("scripts/pkg/thing.sh", False),
+    ],
+)
+def test_fast_mode_selects_bandit_for_scripts_python(path: str, selected: bool) -> None:
+    names = {gate.name for gate in select_gates([path], MODE_FAST)}
+    assert ("bandit" in names) is selected
 
 
 def test_selection_no_match_fast_mode_empty():
@@ -383,7 +398,7 @@ def test_modes_full_adds_toolchain_sequence() -> None:
     full = select_gates(["scripts/thing.py"], MODE_FULL)
     fast_names = {gate.name for gate in fast}
     full_names = {gate.name for gate in full}
-    assert not any(gate.source == SOURCE_TOOLCHAIN for gate in fast)
+    assert {g.name for g in fast if g.source == SOURCE_TOOLCHAIN} == {"bandit"}
     assert {gate.name for gate in TOOLCHAIN_GATES} <= full_names
     # Fast-mode selection is a subset of full-mode selection.
     assert fast_names <= full_names

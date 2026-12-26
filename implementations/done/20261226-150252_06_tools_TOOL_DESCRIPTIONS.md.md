@@ -1,29 +1,28 @@
 ## Goal
-State in the toolchain rules that the default run includes `bandit` for `scripts/` Python changes.
+Keep the two `run_validation_gates.py` rows accurate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- `rules/toolchain.md` only, for `REQ-003` of the Plan.
+- `tools/TOOL_DESCRIPTIONS.md` only, for `REQ-003` of the Plan.
 
 ## Assumptions
 - Overlapping frozen Plans edit other parts of the shared files (recorded in the Plan's Assumptions); re-read the file before editing.
 
 ## Design decisions
-- One sentence in the runner paragraph; no restatement in section 5.
+- Change only the clause that describes fast mode.
 
 ## Alternatives considered
 N/A: decided in the Plan's Design section
 
 ## Implementation
 ### Target file
-`rules/toolchain.md`
+`tools/TOOL_DESCRIPTIONS.md`
 ### Procedure
-Edit the paragraph that says the gates run in fast mode by default.
+Edit both rows that name `run_validation_gates.py` in the description tables.
 ### Method
-Extend the parenthesis `fast mode by default; --full adds the complete run`.
+Extend the `(fast mode)` wording of each row.
 ### Details
-- Add that fast mode also runs the section 5 `bandit` scan when a Python file under `scripts/` changed.
-- The file is 15666 B of 20480 B; keep the addition to one clause.
+- Each row that maps fast mode to the `rules/tool-gates.md` checkers gains: plus the `bandit` scan for `scripts/` Python changes.
 
 ## Compatibility considerations
 N/A: no public contract; a validation tool and its documents
@@ -35,10 +34,10 @@ N/A: no runtime code, input, or secret is touched
 N/A: revert the commit
 
 ## Validation plan
-`uv run python tools/check_skill_size.py`; `uv run python tools/check_skills_references.py`.
+`uv run python tools/check_tool_descriptions_sync.py`.
 
 ## Completion criteria
-- The exception is stated once.
+- Both rows name the exception.
 
 ## Out of Scope
 - Every other file; the files under `scripts/`; the CI workflow.
@@ -48,8 +47,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-152107 | 20261226-152107 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-152107 | 20261226-152107 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,4 +68,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261226-145200_flowfix002_bandit-fast-gate.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-150252
-- **Related target files**: `rules/toolchain.md`
+- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`

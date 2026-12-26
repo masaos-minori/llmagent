@@ -69,7 +69,8 @@ SOURCE_TOOLCHAIN = "toolchain"
 SOURCE_ROUTING = "routing"
 
 
-# Full mode adds the toolchain sequence; fast mode runs only the routing selection.
+# Full mode adds the toolchain sequence; fast mode runs the routing selection, plus a toolchain
+# gate that declares fast mode and matching patterns.
 MODE_FAST = "fast"
 MODE_FULL = "full"
 

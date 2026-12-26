@@ -1,28 +1,30 @@
 ## Goal
-Keep the two `run_validation_gates.py` rows accurate.
+Make the tests state the new fast-mode selection.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- `tools/TOOL_DESCRIPTIONS.md` only, for `REQ-003` of the Plan.
+- `tests/tools/test_run_validation_gates.py` only, for `REQ-001`, `REQ-002` of the Plan.
 
 ## Assumptions
 - Overlapping frozen Plans edit other parts of the shared files (recorded in the Plan's Assumptions); re-read the file before editing.
 
 ## Design decisions
-- Change only the clause that describes fast mode.
+- Assert on the exact set of toolchain names, so another gate entering fast mode fails.
 
 ## Alternatives considered
 N/A: decided in the Plan's Design section
 
 ## Implementation
 ### Target file
-`tools/TOOL_DESCRIPTIONS.md`
+`tests/tools/test_run_validation_gates.py`
 ### Procedure
-Edit both rows that name `run_validation_gates.py` in the description tables.
+Update two existing tests and add one parametrized test.
 ### Method
-Extend the `(fast mode)` wording of each row.
+Edit `test_selection_scripts_fast_excludes_toolchain` and `test_modes_full_adds_toolchain_sequence`.
 ### Details
-- Each row that maps fast mode to the `rules/tool-gates.md` checkers gains: plus the `bandit` scan for `scripts/` Python changes.
+- Rename `test_selection_scripts_fast_excludes_toolchain` to say that fast mode selects only `bandit`; assert the toolchain names of the selection equal `{"bandit"}`.
+- In `test_modes_full_adds_toolchain_sequence`, replace the "no toolchain gate in fast" assertion with the same equality.
+- Add a parametrized test: `bandit` is selected for `scripts/x.py` and `scripts/a/x.py`, and not for `docs/a.md`, `tools/x.py`, `scripts/a/x.sh`.
 
 ## Compatibility considerations
 N/A: no public contract; a validation tool and its documents
@@ -34,10 +36,10 @@ N/A: no runtime code, input, or secret is touched
 N/A: revert the commit
 
 ## Validation plan
-`uv run python tools/check_tool_descriptions_sync.py`.
+`uv run pytest tests/tools/test_run_validation_gates.py`; the new cases fail when the two source edits are reverted.
 
 ## Completion criteria
-- Both rows name the exception.
+- All tests of the file pass.
 
 ## Out of Scope
 - Every other file; the files under `scripts/`; the CI workflow.
@@ -47,8 +49,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-152107 | 20261226-152107 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-152107 | 20261226-152107 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -62,10 +64,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`, `REQ-002`
 - **Source issue**: issues/20261226-113128_flowfix002_bandit-fast-gate.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-145200_flowfix002_bandit-fast-gate.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-150252
-- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `tests/tools/test_run_validation_gates.py`

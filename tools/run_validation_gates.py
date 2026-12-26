@@ -12,8 +12,9 @@ The gates come from two embedded sources:
 - ``rules/tool-gates.md`` "When to run which tool" — path-keyed conditional checkers used by fast
   mode to select only what the changed files trigger.
 
-Fast mode runs only the matched routing gates; full mode adds every toolchain gate
-(full ``pytest`` + ``diff-cover``). Fast mode is a subset of full mode.
+Fast mode runs the matched routing gates, plus a toolchain gate that declares fast mode and
+matching patterns (``bandit``, for Python files under ``scripts/``); full mode adds every
+toolchain gate (full ``pytest`` + ``diff-cover``). Fast mode is a subset of full mode.
 
 Result classification uses the canonical vocabulary from ``rules/ai-execution.md`` item 11;
 a skipped or unavailable gate is ``Not available``, never ``Pass``. A sentinel gate whose
@@ -221,8 +222,9 @@ def _expand_changed_files(
 def select_gates(changed: Iterable[str], mode: str) -> list[Gate]:
     """Return the gates to run for ``changed`` paths in ``mode``, in documented order.
 
-    Fast mode selects the routing gates whose patterns match a changed path; full mode adds
-    every toolchain gate on top. Routing gates with no patterns are never auto-selected.
+    Fast mode selects the routing gates whose patterns match a changed path, and a toolchain
+    gate that declares fast mode and a matching pattern; full mode adds every toolchain gate
+    on top. Routing gates with no patterns are never auto-selected.
     """
     changed_list = list(changed)
     selected: list[Gate] = []
@@ -236,7 +238,9 @@ def select_gates(changed: Iterable[str], mode: str) -> list[Gate]:
                 continue
             if mode in (MODE_FAST, MODE_FULL):
                 selected.append(gate)
-        elif mode == MODE_FULL:
+        elif mode == MODE_FULL or (
+            gate.mode == MODE_FAST and _matches(changed_list, gate.patterns)
+        ):
             selected.append(gate)
     return selected
 

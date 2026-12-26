@@ -1,30 +1,28 @@
 ## Goal
-Declare the `bandit` gate as a fast-mode gate for Python files under `scripts/`.
+Correct the comment on the two modes.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- `tools/_validation_gate_toolchain.py` only, for `REQ-001` of the Plan.
+- `tools/_validation_gate_defs.py` only, for `REQ-003` of the Plan.
 
 ## Assumptions
 - Overlapping frozen Plans edit other parts of the shared files (recorded in the Plan's Assumptions); re-read the file before editing.
 
 ## Design decisions
-- Keep `source=SOURCE_TOOLCHAIN` and the command unchanged.
+- Comment only.
 
 ## Alternatives considered
 N/A: decided in the Plan's Design section
 
 ## Implementation
 ### Target file
-`tools/_validation_gate_toolchain.py`
+`tools/_validation_gate_defs.py`
 ### Procedure
-Edit the `bandit` gate entry and the import from `tools._validation_gate_defs`.
+Edit the comment above `MODE_FAST`.
 ### Method
-Set `mode` to the fast value and add `patterns`.
+Reword the one comment line.
 ### Details
-- Import `MODE_FAST` next to `MODE_FULL`.
-- In the gate named `bandit`: `mode=MODE_FAST`, `patterns=("scripts/*.py", "scripts/**/*.py")`.
-- Until the `select_gates` change (next procedure) lands, this edit has no effect.
+- Replace "fast mode runs only the routing selection" with a statement that fast mode runs the routing selection plus a toolchain gate that declares fast mode and patterns.
 
 ## Compatibility considerations
 N/A: no public contract; a validation tool and its documents
@@ -36,10 +34,10 @@ N/A: no runtime code, input, or secret is touched
 N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/tools/test_run_validation_gates.py`; `uv run ruff check tools/_validation_gate_toolchain.py`.
+`uv run ruff check tools/_validation_gate_defs.py`.
 
 ## Completion criteria
-- The gate declares fast mode and both patterns; its command is unchanged.
+- The comment matches the selection rule.
 
 ## Out of Scope
 - Every other file; the files under `scripts/`; the CI workflow.
@@ -49,9 +47,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-152107 | 20261226-152107 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-152107 | 20261226-152107 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -65,10 +62,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261226-113128_flowfix002_bandit-fast-gate.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-145200_flowfix002_bandit-fast-gate.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-150252
-- **Related target files**: `tools/_validation_gate_toolchain.py`
+- **Related target files**: `tools/_validation_gate_defs.py`

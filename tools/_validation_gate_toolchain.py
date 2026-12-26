@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from tools._validation_gate_defs import MODE_FULL, SOURCE_TOOLCHAIN, Gate
+from tools._validation_gate_defs import MODE_FAST, MODE_FULL, SOURCE_TOOLCHAIN, Gate
 
 # The marker expression rules/toolchain.md section 7 deselects. It is a constant so the table and
 # the CI-parity adaptation read the same string; the copies in tools/run_tests_isolated.py and the
@@ -108,7 +108,8 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
             ),
         ),
         source=SOURCE_TOOLCHAIN,
-        mode=MODE_FULL,
+        mode=MODE_FAST,
+        patterns=("scripts/*.py", "scripts/**/*.py"),
     ),
     Gate(
         name="pytest",
