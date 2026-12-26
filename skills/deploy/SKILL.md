@@ -84,8 +84,7 @@ See `workflow.md` for phase details and failure recovery.
 
 ## Required behavior
 
-- MUST NOT run `deploy/deploy.sh`, stop or kill a service, or start the agent before the
-  user has approved (`workflow.md` Approval gate; `AGENTS.md` Execution policy). An earlier deploy's approval does not carry over.
+- Approval before `deploy/deploy.sh`, a service stop or kill, or an agent start: See `skills/deploy/workflow.md`, section "Approval gate"; `AGENTS.md`, section "Execution policy".
 - Restart only the services selected by Phase 3 Step 3a; never restart one the criteria did not select.
 - Before running `deploy/init_db.sh` on a production DB, confirm idempotency by checking
   whether the target tables already exist (see `deploy/init_db.sh`'s own `IF NOT EXISTS` guards).
