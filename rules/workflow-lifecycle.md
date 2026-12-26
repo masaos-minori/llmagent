@@ -27,8 +27,13 @@ the worktree are in `skills/git-commit-and-sync/workflow-edge.md` "Parallel sess
 - **Release**, only for the session's own claim and only after its pull request is merged: in
   the worktree, `git fetch` and `git rebase origin/master` (a rebase merge gives the commits new
   ids, so the applied ones drop out); then `git worktree remove <dir>` without `--force`; then
-  `git branch -d work/{id}`. If the rebase reports a conflict, run `git rebase --abort`. If any
-  of these refuses, report it; never `git rebase --skip`, `-D`, or `--force`.
+  update the main tree as **Main tree** states; then `git branch -d work/{id}`. If the rebase
+  reports a conflict, run `git rebase --abort`. If any of these refuses, report it; never
+  `git rebase --skip`, `-D`, or `--force`.
+- **Main tree**: after a release, and before a cycle reads work items from the main tree, run
+  `git fetch` and `git merge --ff-only origin/master` there while `master` is checked out. If it
+  is not, or the merge refuses, change nothing and report the behind count
+  (`git rev-list --count HEAD..origin/master`). Never `reset`, `stash`, or rebase the main tree.
 - **Not merged**: keep the branch and report that the claim stays.
 - The claim is local, so only sessions that share this clone see it.
 

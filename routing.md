@@ -67,7 +67,7 @@ changes code or tests), not at the start. `code-implementation` loads them at th
 
 Load in addition to the skill when the task involves:
 
-- `rules/workflow-lifecycle.md` section "Session worktree and claim" — a cycle that writes files, before its first write
+- `rules/workflow-lifecycle.md` section "Session worktree and claim" — a cycle that writes files, before its first write; its **Main tree** bullet also before reading work items from the main tree
 - `skills/DESIGN.md` — any task that touches module boundaries, interfaces, or data models
 - `rules/env.md` — service ports, DB schema, config files, or deployment
 - `rules/pipeline.md` — a `tools/*.py` change, or the `issues/`/`plans/`/`implementations/` directory layout
