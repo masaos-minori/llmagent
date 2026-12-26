@@ -64,6 +64,10 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `EpisodicHit` | `class EpisodicHit` | One ranked canonical retrieval result: the event DTO and its score. |
 |  | `HistoryMessage` | `class HistoryMessage` | Memory-local representation of one conversation message. |
 |  | `MemorySnippet` | `class MemorySnippet` | One memory snippet ready for LLM context injection. |
+| `scripts/agent/memory/operator_ops.py` | `MemoryListEntry` | `class MemoryListEntry` | One event as the operator sees it: provenance and a redacted one-line excerpt. |
+|  | `MemoryListing` | `class MemoryListing` | The newest matching events, at most `LIST_LIMIT`, and the total match count. |
+|  | `list_events` | `def list_events(db_config, query) -> MemoryListing` | Return the newest events whose content or summary contains *query*. |
+|  | `delete_event_chain` | `def delete_event_chain(db_config, event_id) -> tuple[str, ...]` | Delete *event_id* and its duplicate chain in one transaction. |
 | `scripts/agent/memory/retriever.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
 |  | `rrf_merge` | `def rrf_merge(hit_lists, k) -> list[EpisodicHit]` | Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position. |
 |  | `FtsRetriever` | `class FtsRetriever` | FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring. |

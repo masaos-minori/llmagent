@@ -36,7 +36,7 @@ longer defined in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, 
 dispatch them and `/help` does not list them. No compatibility alias is retained, and the command is not part of the
 supported CLI contract.
 
-Episodic Memory has no user-facing add, list, search, pin, delete, or prune operation: it is generated and managed internally. The one maintenance command, `/session memory-rebuild-fts`, rebuilds only its derived full-text index. Its diagnostics belong to `/stats`, `/context`, `/debug verbose`, and `/reload`, and Repository Context reload belongs to `/reload` (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)).
+Episodic Memory is generated internally and has no user-facing add, edit, pin, or prune operation. The operator can list and delete events with `/session memory-list` and `/session memory-delete` (see [agent_07_07](agent_07_07_cli-and-commands-slash-commands-session-mcp.md)). The maintenance command `/session memory-rebuild-fts` rebuilds only its derived full-text index. Its diagnostics belong to `/stats`, `/context`, `/debug verbose`, and `/reload`, and Repository Context reload belongs to `/reload` (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)).
 
 ### Other Category
 

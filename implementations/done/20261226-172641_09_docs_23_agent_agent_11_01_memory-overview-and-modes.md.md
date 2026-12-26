@@ -1,12 +1,12 @@
 ## Goal
-- Cover expiry per configured type (REQ-002).
+- State the lifecycle and retention rules (REQ-005).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- The target file only.
+- The Lifecycle rules list (REQ-005, matching and source order) and the retention bullet (gated).
 
 ## Assumptions
-- This document starts only after the ADR-008 DD-23 amendment is approved; it is not approved now.
+- Phase 1 and the documentation of implemented behavior do not depend on the ADR approval.
 
 ## Design decisions
 - Follow the Design section of the Plan.
@@ -16,13 +16,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/db/test_episodic_retention.py`
+`docs/23_agent/agent_11_01_memory-overview-and-modes.md`
 ### Procedure
-Add one expiry test per configured type and keep the protection tests.
+Modify the Lifecycle rules list now; modify the Episodic Memory retention bullet only with Phase 2.
 ### Method
-Parametrize over the six types.
+Describe implemented behavior only.
 ### Details
-Include a stateless `unresolved` row and an unmapped type.
+The retention bullet (`Retention is configurable per event type`) waits for the ADR approval.
 
 ## Compatibility considerations
 N/A: covered by the Plan Design section
@@ -34,10 +34,10 @@ N/A: no security check changes
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/db/test_episodic_retention.py`
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- All tests pass.
+- Lifecycle rules and retention bullet both match the code.
 
 ## Out of Scope
 - Retention scheduling, the importance threshold, a writer for the `verified` state.
@@ -47,10 +47,10 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261227-062245 | 20261227-062245 | Applied after ADR-008 approval (2026-12-27) |
+| 2 | Add or update tests per Validation plan | Completed | 20261227-062245 | 20261227-062245 | Targeted tests and full suite pass; documentation rows need no test |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261227-062245 | 20261227-062245 | mypy, lint-imports, ruff, validation gates, pre-commit |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261227-062245 | 20261227-062245 | Documentation updated or N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,10 +64,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-002
+- **Requirement ID**: REQ-005
 - **Source issue**: issues/20261226-152532_memlife001_memory-state-lifecycle.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-160142_memlife001_memory-state-lifecycle.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-172641
-- **Related target files**: `tests/db/test_episodic_retention.py`
+- **Related target files**: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`

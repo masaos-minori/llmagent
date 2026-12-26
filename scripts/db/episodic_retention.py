@@ -3,8 +3,10 @@
 
 Owns the eligibility decision and the bounded single-transaction delete for the
 canonical `episodic_events` rows and their derived FTS and Vector state (REQ-003 to
-REQ-010). Protection precedence is resolution state, then importance, then `evidence_of`
-reference, then age; an `event_type` with no approved period is never deletable.
+REQ-010). Protection precedence is resolution state (only for the event types that have
+one), then importance, then `evidence_of` reference, then age; an `event_type` with no
+approved period is never deletable. `delete_event_rows` is the one delete path of an
+event's canonical, FTS, and Vector rows, shared with the operator delete.
 
 Plan amem005 Episodic retention policy. ADR-008 Decision Detail 27.
 """
@@ -12,17 +14,21 @@ Plan amem005 Episodic retention policy. ADR-008 Decision Detail 27.
 from __future__ import annotations
 
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from shared.episodic_values import EXPIRING_RESOLUTION_STATES
+from shared.episodic_values import (
+    EXPIRING_RESOLUTION_STATES,
+    STATEFUL_EVENT_TYPES,
+)
 
 from db.helper import SQLiteHelper
 
 # Resolution states the state rule does not protect, taken from `shared.episodic_values`,
 # the contract home; the pin lives in `tests/db/test_episodic_retention.py`. An unresolved
-# row is non-expiring by age, so the state rule decides it before the age rule is reached.
+# row of a stateful type is non-expiring by age, so the state rule decides it before the
+# age rule is reached. The other types have no resolution state and skip the state rule.
 _EXPIRING_STATES = EXPIRING_RESOLUTION_STATES
 
 # The protection checks are one statement (REQ-003 to REQ-008). Only `evidence_of` relations
@@ -31,7 +37,8 @@ _EXPIRING_STATES = EXPIRING_RESOLUTION_STATES
 # (`scripts/db/schema_sql.py:168-169`); the period CASE yields NULL for a type with no
 # approved entry, so that row is never selected (fail-closed).
 _PROTECTION_SQL = """
-    resolution_state IN ({state_placeholders})
+    (event_type NOT IN ({stateful_placeholders})
+        OR resolution_state IN ({state_placeholders}))
     AND importance < ?
     AND NOT EXISTS (
         SELECT 1 FROM episodic_relations
@@ -90,16 +97,20 @@ def _protection_predicate(
     """Return the protection predicate and its params in the mapping's order.
 
     The age rule is `period(event_type) + recurrence x step`, and the extension term is
-    added only for a resolved row, which is what the state rule already guarantees before
-    the age rule is reached (REQ-006).
+    added only for a resolved row (REQ-006).
     """
     cases = " ".join("WHEN ? THEN ?" for _ in policy.periods)
-    params: list[Any] = [*(_EXPIRING_STATES), policy.importance_threshold]
+    params: list[Any] = [
+        *STATEFUL_EVENT_TYPES,
+        *_EXPIRING_STATES,
+        policy.importance_threshold,
+    ]
     for event_type, period in policy.periods.items():
         params.extend([event_type, period])
     params.append(policy.recurrence_step)
     params.extend(extra)
     return _PROTECTION_SQL.format(
+        stateful_placeholders=", ".join("?" for _ in STATEFUL_EVENT_TYPES),
         state_placeholders=", ".join("?" for _ in _EXPIRING_STATES),
         period_case=cases,
     ), tuple(params)
@@ -174,6 +185,32 @@ def _vector_table_exists(db: SQLiteHelper) -> bool:
     return bool(rows)
 
 
+def delete_event_rows(db: SQLiteHelper, event_ids: Sequence[str]) -> list[str]:
+    """Delete the events and their derived rows; return the ids actually removed.
+
+    The caller owns the transaction. Canonical rows are deleted first and `RETURNING` is
+    the authoritative record of what was removed; the FTS rows and, in the vector-enabled
+    mode, the Vector rows are deleted for those ids. Relation rows follow through
+    ON DELETE CASCADE (REQ-010). No protection rule is applied here.
+    """
+    if not event_ids:
+        return []
+    cursor = db.execute(
+        f"DELETE FROM episodic_events WHERE event_id IN "  # nosec B608 — the interpolated fragment is a ? placeholder list generated from len(event_ids); values bind via params
+        f"({', '.join('?' for _ in event_ids)}) RETURNING event_id",
+        tuple(event_ids),
+    )
+    removed = [row[0] for row in cursor.fetchall()]
+    has_vector_table = _vector_table_exists(db)
+    for event_id in removed:
+        db.execute("DELETE FROM episodic_events_fts WHERE event_id = ?", (event_id,))
+        if has_vector_table:
+            db.execute(
+                "DELETE FROM episodic_events_vec WHERE event_id = ?", (event_id,)
+            )
+    return removed
+
+
 def run_retention(
     db: SQLiteHelper,
     policy: EpisodicRetentionPolicy,
@@ -182,15 +219,12 @@ def run_retention(
 ) -> EpisodicRetentionResult:
     """Delete the eligible rows in bounded batches, one transaction per batch.
 
-    Canonical rows are deleted first and `RETURNING` is the authoritative record of the
-    ids the transaction removed; the derived FTS and Vector rows (the Vector table only
-    exists in the vector-enabled mode) are deleted for those ids, and relation rows follow through ON DELETE CASCADE (REQ-010). The run stops at
+    Each batch is removed through `delete_event_rows`. The run stops at
     `max_rows_per_cycle`, `stop` is checked between batches, and an interrupted run
     reports the partial counts without a verification claim (REQ-004).
     """
     deleted_ids: list[str] = []
     hit_cycle_bound = False
-    has_vector_table = _vector_table_exists(db)
     while True:
         if stop is not None and stop.is_set():
             blocked, blocked_types = count_blocked_events(db, policy)
@@ -209,21 +243,7 @@ def run_retention(
         if not candidates:
             break
         with db.begin_immediate():
-            cursor = db.execute(
-                f"DELETE FROM episodic_events WHERE event_id IN "  # nosec B608 — the interpolated fragment is a ? placeholder list generated from len(candidates); values bind via params
-                f"({', '.join('?' for _ in candidates)}) RETURNING event_id",
-                tuple(candidates),
-            )
-            removed = [row[0] for row in cursor.fetchall()]
-            for event_id in removed:
-                db.execute(
-                    "DELETE FROM episodic_events_fts WHERE event_id = ?", (event_id,)
-                )
-                if has_vector_table:
-                    db.execute(
-                        "DELETE FROM episodic_events_vec WHERE event_id = ?",
-                        (event_id,),
-                    )
+            removed = delete_event_rows(db, candidates)
         deleted_ids.extend(removed)
         if len(deleted_ids) >= policy.max_rows_per_cycle:
             hit_cycle_bound = True
@@ -243,6 +263,7 @@ __all__ = [
     "EpisodicRetentionPolicy",
     "EpisodicRetentionResult",
     "count_blocked_events",
+    "delete_event_rows",
     "run_retention",
     "select_deletable_events",
 ]

@@ -171,8 +171,8 @@ Consumer scan: `label_as_past_observation` is used by `injection.py` and two tes
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Frame and provenance | Completed | — | 20261226-184218 |  |
-| 2 | Operator commands (starts after ADR approval) | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 2 | Operator commands (starts after ADR approval) | Completed | — | 20261227-062313 |  |
+| 3 | Documentation | Completed | — | 20261227-062313 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -185,17 +185,17 @@ Consumer scan: `label_as_past_observation` is used by `injection.py` and two tes
 | implementations/20261226-184124_01_scripts_agent_memory_snippet_filter.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261226-184124_02_scripts_agent_memory_injection.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261226-184124_03_scripts_agent_memory_extract.py.md | 1 | Procedure | Completed | — | — |
-| implementations/20261226-184124_04_scripts_db_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_05_scripts_agent_memory_operator_ops.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_06_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_07_scripts_agent_commands_command_defs_list.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_13_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_14_tests_db_test_session_vector_mode.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-184124_16_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-184124_17_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-184124_18_docs_23_agent_agent_07_10_cli-and-commands-slash-commands-memory-other.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-184124_19_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-184124_20_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-184124_04_scripts_db_episodic_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_05_scripts_agent_memory_operator_ops.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_06_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_07_scripts_agent_commands_command_defs_list.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_13_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_14_tests_db_test_session_vector_mode.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-184124_16_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-184124_17_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-184124_18_docs_23_agent_agent_07_10_cli-and-commands-slash-commands-memory-other.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-184124_19_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-184124_20_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

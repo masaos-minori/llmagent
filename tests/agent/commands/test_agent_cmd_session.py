@@ -11,6 +11,7 @@ import logging
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
@@ -23,6 +24,11 @@ from agent.commands.exceptions import (
     UnknownSubcommandError,
 )
 from agent.commands.maintenance_job_runner import MaintenanceJobRunner
+from agent.memory.enums import EventType
+from agent.memory.exceptions import MemoryStorageError
+from agent.memory.models import EpisodicEvent
+from agent.memory.operator_ops import list_events
+from agent.memory.write_ops import save_event
 from agent.repl_input_controller import (
     InputState,
     InterruptAction,
@@ -44,6 +50,8 @@ from agent.services.models import (
     SessionTarget,
 )
 from agent.session import AgentSession
+from db.config import DbConfig
+from db.create_schema import create_session_schema
 from shared.session_lock import SessionLockedError
 
 from tests.agent._config_test_defaults import (
@@ -2198,3 +2206,118 @@ class TestLoadReportsExcludedRows:
 
         out = capsys.readouterr()
         assert ("left out" in out.out + out.err) is bool(excluded)
+
+
+# ── /session memory-list, /session memory-delete ────────────────────────────────
+
+
+def _memory_cmd(tmp_path: Path) -> Any:
+    """Build a command instance over a temporary session database with two events."""
+    config = DbConfig(
+        rag_db_path=str(tmp_path / "rag.sqlite"),
+        session_db_path=str(tmp_path / "session.sqlite"),
+        workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        session_vector_enabled=False,
+    )
+    create_session_schema(config)
+    for event_id, content in (("m-1", "build failed here"), ("m-2", "tests passed")):
+        save_event(
+            EpisodicEvent(
+                event_id=event_id,
+                event_type=EventType.WORK_RESULT,
+                content=content,
+                event_time="2026-01-02T00:00:00Z",
+            ),
+            db_config=config,
+        )
+    cmd = _make_cmd()
+    cmd._ctx.cfg.db = config
+    return cmd
+
+
+class TestCmdSessionMemoryOperator:
+    @pytest.mark.asyncio
+    async def test_list_with_a_query_shows_only_matching_events(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _memory_cmd(tmp_path)
+
+        await cmd._cmd_session("memory-list build failed")
+        out = capsys.readouterr().out
+
+        assert "m-1" in out and "2026-01-02" in out and "work_result" in out
+        assert "unknown" in out
+        assert "m-2" not in out
+
+    @pytest.mark.asyncio
+    async def test_list_reports_no_match(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        await _memory_cmd(tmp_path)._cmd_session("memory-list zzz")
+
+        assert "No memory events found" in capsys.readouterr().out
+
+    @pytest.mark.asyncio
+    async def test_list_states_when_older_events_are_not_shown(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr("agent.memory.operator_ops.LIST_LIMIT", 1)
+
+        await _memory_cmd(tmp_path)._cmd_session("memory-list")
+
+        assert "of 2 events" in capsys.readouterr().out
+
+    @pytest.mark.asyncio
+    async def test_delete_removes_the_event_and_states_what_is_kept(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _memory_cmd(tmp_path)
+
+        await cmd._cmd_session("memory-delete m-1")
+        out = capsys.readouterr().out
+
+        assert "Deleted 1 memory event(s)" in out and "m-1" in out
+        assert "backups still keep" in out
+        assert [e.event_id for e in list_events(cmd._ctx.cfg.db).events] == ["m-2"]
+
+    @pytest.mark.asyncio
+    async def test_delete_of_an_unknown_id_removes_nothing(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _memory_cmd(tmp_path)
+
+        await cmd._cmd_session("memory-delete nope")
+
+        assert "not found" in capsys.readouterr().out
+        assert list_events(cmd._ctx.cfg.db).total == 2
+
+    @pytest.mark.parametrize("args", ["memory-delete", "memory-delete m-1 m-2"])
+    @pytest.mark.asyncio
+    async def test_delete_needs_exactly_one_id(self, tmp_path: Path, args: str) -> None:
+        cmd = _memory_cmd(tmp_path)
+
+        with pytest.raises(CommandValidationError):
+            await cmd._cmd_session(args)
+
+        assert list_events(cmd._ctx.cfg.db).total == 2
+
+    @pytest.mark.parametrize(
+        ("args", "target"),
+        [
+            ("memory-list", "agent.commands.cmd_session.list_events"),
+            ("memory-delete m-1", "agent.commands.cmd_session.delete_event_chain"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_a_storage_error_is_reported(
+        self, args: str, target: str, capsys: pytest.CaptureFixture
+    ) -> None:
+        from unittest.mock import patch
+
+        with patch(target, side_effect=MemoryStorageError("store unreadable")):
+            await _make_cmd()._cmd_session(args)
+
+        assert "store unreadable" in capsys.readouterr().out

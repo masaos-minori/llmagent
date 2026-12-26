@@ -141,6 +141,16 @@ _COMMANDS: list[CommandDef] = [
             ),
             SubcommandSpec("retention", "Run Episodic retention", ()),
             SubcommandSpec("rag-consistency", "RAG DB consistency check"),
+            SubcommandSpec(
+                "memory-list",
+                "List Episodic memory events",
+                (ArgSpec("query", variadic=True),),
+            ),
+            SubcommandSpec(
+                "memory-delete",
+                "Delete a memory event and its duplicates",
+                (ArgSpec("event_id", required=True),),
+            ),
             SubcommandSpec("memory-rebuild-fts", "Rebuild episodic_events_fts"),
             SubcommandSpec("rag-rebuild-fts", "Rebuild chunks_fts"),
             SubcommandSpec("rag-prune-vec", "Remove orphan chunks_vec rows"),

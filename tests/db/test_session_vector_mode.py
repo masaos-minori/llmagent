@@ -207,11 +207,15 @@ class TestEpisodicMemoryModel:
         assert "episodic_events" in tables  # the regex really reads the DDL
         assert [t for t in tables if _MEMORY_NAME.search(t)] == []
 
-    def test_episodic_memory_has_no_user_facing_slash_command(self) -> None:
-        # INV-21 forbids a user CRUD contract. Rebuilding the derived full-text index
-        # reads the events only, so this one maintenance command is allowed.
+    def test_episodic_memory_slash_commands_are_list_delete_and_rebuild(self) -> None:
+        # INV-21 permits operator list and delete but no add or edit. Rebuilding the
+        # derived full-text index reads the events only.
         usages = [u for command in _COMMANDS for u in command.usages()]
         assert usages  # the registry is not empty
         assert [
             u for u in usages if re.search(r"memor|episodic", u, re.IGNORECASE)
-        ] == ["/session memory-rebuild-fts"]
+        ] == [
+            "/session memory-list [query]",
+            "/session memory-delete <event_id>",
+            "/session memory-rebuild-fts",
+        ]

@@ -48,6 +48,10 @@ RELATION_TYPE_VALUES: tuple[str, ...] = (
     RELATION_TYPE_RESOLUTION_OF,
     RELATION_TYPE_EVIDENCE_OF,
 )
+# The event types that have a resolution state. Only these are subject to the state rule;
+# the other types record something that happened and are never resolved.
+STATEFUL_EVENT_TYPES: tuple[str, ...] = (EVENT_TYPE_FAILURE,)
+
 # The expiring subset is its own tuple: the state-rule semantics stay in the caller
 # (`db/episodic_retention.py`), and its relation to the default state is pinned in tests.
 EXPIRING_RESOLUTION_STATES: tuple[str, ...] = (

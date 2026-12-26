@@ -24,6 +24,7 @@ from db.episodic_retention import (
     _EXPIRING_STATES,
     EpisodicRetentionPolicy,
     count_blocked_events,
+    delete_event_rows,
     run_retention,
     select_deletable_events,
 )
@@ -34,6 +35,7 @@ from shared.episodic_values import (
     EXPIRING_RESOLUTION_STATES,
     RESOLUTION_STATE_DEFAULT,
     RESOLUTION_STATE_VALUES,
+    STATEFUL_EVENT_TYPES,
 )
 
 from tests.shared.vec0_ddl_helpers import plainize_vec0
@@ -289,7 +291,13 @@ class TestProtectionPrecedence:
 
     def test_state_and_importance_protection_are_reported_as_blocked(self) -> None:
         db = _make_session_db()
-        _insert_event(db, "open", resolution_state="unresolved", age_days=400)
+        _insert_event(
+            db,
+            "open",
+            event_type="failure",
+            resolution_state="unresolved",
+            age_days=400,
+        )
         _insert_event(db, "high", importance=0.9, age_days=400)
         _insert_event(db, "gone", importance=0.1, age_days=400)
         blocked, _ = count_blocked_events(db, POLICY)
@@ -544,3 +552,91 @@ class TestExpiringStatePins:
         assert EXPIRING_RESOLUTION_STATES == tuple(
             state for state in ResolutionState if state != RESOLUTION_STATE_DEFAULT
         )
+
+
+# ── State rule limited to stateful types (memlife001 REQ-001, REQ-002) ────────
+
+_STATELESS_TYPES = tuple(t for t in POLICY.periods if t not in STATEFUL_EVENT_TYPES)
+
+
+class TestStateRuleAppliesToStatefulTypesOnly:
+    def test_only_failure_is_stateful(self) -> None:
+        assert STATEFUL_EVENT_TYPES == ("failure",)
+
+    @pytest.mark.parametrize("event_type", sorted(POLICY.periods))
+    def test_an_expired_row_of_each_configured_type_is_deleted(
+        self, event_type: str
+    ) -> None:
+        db = _make_session_db()
+        state = "resolved" if event_type in STATEFUL_EVENT_TYPES else "unresolved"
+        _insert_event(db, "old", event_type=event_type, resolution_state=state)
+        _insert_event(
+            db, "young", event_type=event_type, resolution_state=state, age_days=1
+        )
+
+        result = run_retention(db, POLICY)
+
+        assert result.deleted_ids == ("old",)
+        assert _surviving_ids(db) == {"young"}
+
+    def test_an_unresolved_failure_is_still_protected(self) -> None:
+        db = _make_session_db()
+        _insert_event(db, "open", event_type="failure", resolution_state="unresolved")
+
+        assert run_retention(db, POLICY).deleted == 0
+        assert _surviving_ids(db) == {"open"}
+
+    @pytest.mark.parametrize("event_type", sorted(_STATELESS_TYPES))
+    def test_the_other_protections_still_cover_stateless_types(
+        self, event_type: str
+    ) -> None:
+        db = _make_session_db()
+        for event_id, importance in (
+            ("important", 0.8),
+            ("evidence", 0.5),
+            ("claim", 0.9),
+        ):
+            _insert_event(
+                db,
+                event_id,
+                event_type=event_type,
+                resolution_state="unresolved",
+                importance=importance,
+            )
+        _insert_relation(db, "evidence", "claim")
+
+        assert run_retention(db, POLICY).deleted == 0
+        assert _surviving_ids(db) == {"important", "evidence", "claim"}
+
+    def test_an_unmapped_type_stays_protected_and_is_counted_as_blocked(self) -> None:
+        db = _make_session_db()
+        _insert_event(
+            db, "kept", event_type="work_result", resolution_state="unresolved"
+        )
+
+        policy = _policy(periods={"failure": 180})
+
+        assert run_retention(db, policy).deleted == 0
+        assert count_blocked_events(db, policy) == (1, ("work_result",))
+
+
+class TestDeleteEventRows:
+    def test_removes_only_the_named_events_and_their_derived_rows(self) -> None:
+        db = _make_session_db()
+        _insert_event(db, "gone")
+        _insert_event(db, "kept")
+
+        with db.begin_immediate():
+            removed = delete_event_rows(db, ["gone", "unknown"])
+
+        assert removed == ["gone"]
+        for table in ("episodic_events", "episodic_events_fts", "episodic_events_vec"):
+            rows = db.fetchall(f"SELECT event_id FROM {table}")  # noqa: S608 — table is a literal from the tuple above
+            assert [row[0] for row in rows] == ["kept"]
+
+    def test_an_empty_id_list_deletes_nothing(self) -> None:
+        db = _make_session_db()
+        _insert_event(db, "kept")
+
+        assert delete_event_rows(db, []) == []
+        assert _surviving_ids(db) == {"kept"}

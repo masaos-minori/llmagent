@@ -27,6 +27,8 @@ from agent.commands.maintenance_job_runner import MaintenanceJobRunner
 from agent.commands.mixin_base import MixinBase
 from agent.commands.session_title import SessionTitleGen
 from agent.commands.utils import parse_command_args, parse_int_arg
+from agent.memory.exceptions import MemoryStorageError
+from agent.memory.operator_ops import LIST_LIMIT, delete_event_chain, list_events
 from agent.memory.write_ops import rebuild_fts_index
 from agent.services.export_formatter import render_export, write_export
 from agent.services.maintenance_jobs import (
@@ -211,6 +213,51 @@ class _SessionMixin(MixinBase):
             raise CommandValidationError(_session_usage("rename"))
         self._out.write_success(f"Session renamed: {title[:SESSION_TITLE_MAX_CHARS]!r}")
 
+    async def _session_memory_list(self, query: str) -> None:
+        """Print Episodic events, newest first, optionally filtered by *query*."""
+        try:
+            listing = await asyncio.to_thread(list_events, self._ctx.cfg.db, query)
+        except MemoryStorageError as e:
+            self._out.write_error(str(e))
+            return
+        if not listing.events:
+            self._out.write_no_data("No memory events found")
+            return
+        self._out.write_table(
+            ["ID", "Date", "Type", "Role", "Content"],
+            [
+                [e.event_id, e.date, e.event_type, e.role, e.excerpt]
+                for e in listing.events
+            ],
+        )
+        if listing.total > len(listing.events):
+            self._out.write(
+                f"  Showing the newest {LIST_LIMIT} of {listing.total} events;"
+                " narrow the query to see the others."
+            )
+
+    async def _session_memory_delete(self, rest: str) -> None:
+        """Delete one Episodic event together with its duplicate chain."""
+        tokens = rest.split()
+        if len(tokens) != 1:
+            raise CommandValidationError(_session_usage("memory-delete"))
+        try:
+            deleted = await asyncio.to_thread(
+                delete_event_chain, self._ctx.cfg.db, tokens[0]
+            )
+        except MemoryStorageError as e:
+            self._out.write_error(str(e))
+            return
+        if not deleted:
+            self._out.write_no_data(f"Memory event {tokens[0]!r} not found.")
+            return
+        self._out.write_success(f"Deleted {len(deleted)} memory event(s):")
+        for event_id in deleted:
+            self._out.write(f"    {event_id}")
+        self._out.write(
+            "  Session messages and database backups still keep the source text."
+        )
+
     def _maintenance_routes(
         self, rest: str
     ) -> dict[str, tuple[StoreTarget, str, Callable[[threading.Event | None], object]]]:
@@ -291,7 +338,9 @@ class _SessionMixin(MixinBase):
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
         | export markdown|md|json [--output <file>]
-        | stats|health|checkpoint|vacuum|purge|recover|retention|memory-rebuild-fts|rag-consistency|rag-rebuild-fts|rag-prune-vec|rag-recover.
+        | stats|health|checkpoint|vacuum|purge|recover|retention|memory-list [query]
+        | memory-delete <event_id>|memory-rebuild-fts|rag-consistency|rag-rebuild-fts
+        | rag-prune-vec|rag-recover.
         """
         parsed = parse_command_args(args.strip().split())
         sub = parsed.subcommand or "list"
@@ -315,7 +364,14 @@ class _SessionMixin(MixinBase):
             return
 
         rest = args.strip()[len(sub) :].strip()
-        # export and purge do work before (or instead of) a job, so they are not routes.
+        # export, purge, and the memory operator commands do work before (or instead of)
+        # a job, so they are not routes.
+        if sub == "memory-list":
+            await self._session_memory_list(rest)
+            return
+        if sub == "memory-delete":
+            await self._session_memory_delete(rest)
+            return
         if sub == "export":
             await asyncio.to_thread(self._session_export, rest)
             return

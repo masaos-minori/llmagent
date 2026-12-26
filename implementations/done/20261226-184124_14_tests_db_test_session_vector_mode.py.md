@@ -1,5 +1,5 @@
 ## Goal
-- Operator list and delete (REQ-003, REQ-004).
+- Pinned command list (REQ-003).
 
 ## Scope
 **Release unit**: operator-delete
@@ -16,18 +16,13 @@ N/A: fixed by the Plan.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/operator_ops.py` (new)
+`tests/db/test_session_vector_mode.py`
 ### Procedure
-GATED: [new] create list and chain delete operations.
+GATED: update the pinned memory command list.
 ### Method
 Edit in place.
 ### Details
 N/A: stated in Procedure.
-
-### Companion test files
-- `tests/agent/memory/test_operator_ops.py` (new)
-  - Procedure: [new] List and chain delete tests.
-  - Validation: `uv run pytest tests/agent/memory/test_operator_ops.py`
 
 ## Compatibility considerations
 N/A: no public contract change beyond the Plan.
@@ -52,10 +47,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-24 / INV-21 amendment (mempoison001 REQ-005) |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-24 / INV-21 amendment (mempoison001 REQ-005) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-24 / INV-21 amendment (mempoison001 REQ-005) |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-24 / INV-21 amendment (mempoison001 REQ-005) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261227-062245 | 20261227-062245 | Applied after ADR-008 approval (2026-12-27) |
+| 2 | Add or update tests per Validation plan | Completed | 20261227-062245 | 20261227-062245 | Targeted tests and full suite pass; documentation rows need no test |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261227-062245 | 20261227-062245 | mypy, lint-imports, ruff, validation gates, pre-commit |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261227-062245 | 20261227-062245 | Documentation updated or N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +64,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-003, REQ-004
+- **Requirement ID**: REQ-003
 - **Source issue**: issues/20261226-152535_mempoison001_memory-poisoning-removal.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-160458_mempoison001_memory-poisoning-removal.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-184124
-- **Related target files**: `scripts/agent/memory/operator_ops.py`, `tests/agent/memory/test_operator_ops.py`
+- **Related target files**: `tests/db/test_session_vector_mode.py`

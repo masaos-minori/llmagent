@@ -10,6 +10,7 @@ Sub-modules:
   injection         : MemoryInjectionService (inject snippets into context)
   mapper            : SQLite row conversion + shared utils
   models            : Frozen DTOs (HistoryMessage, MemorySnippet, etc.)
+  operator_ops      : operator list and delete of Episodic events
   retriever         : FTS5/KNN/Hybrid search
   scoring           : canonical event scoring functions for FTS5 search results
   services          : MemoryServices facade

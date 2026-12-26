@@ -175,7 +175,7 @@ responsible for reusing knowledge across sessions.
   foreign-key constraint to `sessions`.
 - Context reduction, `/session load`, `/session delete`, and
   `/session purge` do not modify Episodic Memory.
-- Episodic Memory is generated and managed internally; no command gives users add, delete, prune, or rebuild operations (ADR-008).
+- Episodic Memory is generated and managed internally; no command gives users add, edit, or prune operations. The operator can list and delete events with `/session memory-list` and `/session memory-delete` (ADR-008).
 - `/session export` exports conversation history only. Episodic Memory is backed up and
   recovered only with the Session DB (see agent_09_01), and Repository Context is reloaded
   from the configured files.

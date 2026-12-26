@@ -149,13 +149,13 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Source order and matching | Completed | — | 20261226-172910 |  |
-| 2 | Retention rule (starts after ADR approval) | Blocked | — | — | Not implemented: awaiting maintainer approval of the ADR-008 DD-23 amendment (REQ-006). Procedures 06-08 stay open. |
-| 3 | Documentation | In Progress | — | — | Lifecycle rules landed (procedure 09 open for the retention bullet); ADR amendment (procedure 10) not made. Generated manifest registry/manifests/memory_api.yaml and agent_11_04 reference regenerated for significant_terms (fallout). |
+| 2 | Retention rule (starts after ADR approval) | Completed | — | 20261227-062249 | Implemented after the ADR-008 amendment was approved (2026-12-27). |
+| 3 | Documentation | Completed | — | 20261227-062249 | Lifecycle rules, retention bullet, and ADR-008 amendment landed. Generated manifest registry/manifests/memory_api.yaml and agent_11_04 reference regenerated for significant_terms (fallout). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | ADR-008 DD-23 amendment (REQ-006) has no maintainer approval | No | — |
+| 2 | ADR-008 DD-23 amendment (REQ-006) has no maintainer approval | Yes | 2026-12-27 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -164,11 +164,11 @@ N/A: no release unit
 | implementations/20261226-172641_02_scripts_agent_memory_extract.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261226-172641_03_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261226-172641_05_tests_agent_memory_test_memory_lifecycle.py.md | 1 | Procedure | Completed | — | — |
-| implementations/20261226-172641_06_scripts_shared_episodic_values.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-172641_07_scripts_db_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-172641_08_tests_db_test_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-172641_09_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-172641_10_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-172641_06_scripts_shared_episodic_values.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-172641_07_scripts_db_episodic_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-172641_08_tests_db_test_episodic_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-172641_09_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-172641_10_docs_10_adr_adr_02_05_008_db-sqlite-store-separation.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

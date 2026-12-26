@@ -131,6 +131,27 @@ entries:
   name: MemorySnippet
   signature: class MemorySnippet
   summary: One memory snippet ready for LLM context injection.
+- file: scripts/agent/memory/operator_ops.py
+  kind: class
+  name: MemoryListEntry
+  signature: class MemoryListEntry
+  summary: 'One event as the operator sees it: provenance and a redacted one-line
+    excerpt.'
+- file: scripts/agent/memory/operator_ops.py
+  kind: class
+  name: MemoryListing
+  signature: class MemoryListing
+  summary: The newest matching events, at most `LIST_LIMIT`, and the total match count.
+- file: scripts/agent/memory/operator_ops.py
+  kind: function
+  name: list_events
+  signature: def list_events(db_config, query) -> MemoryListing
+  summary: Return the newest events whose content or summary contains *query*.
+- file: scripts/agent/memory/operator_ops.py
+  kind: function
+  name: delete_event_chain
+  signature: def delete_event_chain(db_config, event_id) -> tuple[str, ...]
+  summary: Delete *event_id* and its duplicate chain in one transaction.
 - file: scripts/agent/memory/retriever.py
   kind: function
   name: build_fts_query

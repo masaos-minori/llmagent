@@ -1,5 +1,5 @@
 ## Goal
-- Limit the state protection to stateful types (REQ-002).
+- Limit the DD-23 state protection to types that have a resolution state (REQ-006).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,13 +16,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/episodic_retention.py`
+`docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`
 ### Procedure
-Modify `_PROTECTION_SQL` and `_protection_predicate`.
+Amend DD-23 and INV-21 after approval and record the approval.
 ### Method
-`(event_type NOT IN (stateful) OR resolution_state IN (expiring))`.
+Edit the decision text only with a recorded maintainer approval.
 ### Details
-Importance, `evidence_of`, age and unmapped-type protection stay.
+Do not write or simulate an approval.
 
 ## Compatibility considerations
 N/A: covered by the Plan Design section
@@ -34,10 +34,10 @@ N/A: no security check changes
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/db/test_episodic_retention.py tests/db/test_db_maintenance.py`
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- One expired row of each configured type is deletable; `failure` only when resolved.
+- DD-23 is amended and the approval is recorded.
 
 ## Out of Scope
 - Retention scheduling, the importance threshold, a writer for the `verified` state.
@@ -47,10 +47,10 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md phase all - awaiting maintainer approval of the ADR-008 DD-23 amendment (memlife001 REQ-006) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261227-062245 | 20261227-062245 | Applied after ADR-008 approval (2026-12-27) |
+| 2 | Add or update tests per Validation plan | Completed | 20261227-062245 | 20261227-062245 | Targeted tests and full suite pass; documentation rows need no test |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261227-062245 | 20261227-062245 | mypy, lint-imports, ruff, validation gates, pre-commit |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261227-062245 | 20261227-062245 | Documentation updated or N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,10 +64,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-002
+- **Requirement ID**: REQ-006
 - **Source issue**: issues/20261226-152532_memlife001_memory-state-lifecycle.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-160142_memlife001_memory-state-lifecycle.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-172641
-- **Related target files**: `scripts/db/episodic_retention.py`
+- **Related target files**: `docs/10_adr/adr_02_05_008_db-sqlite-store-separation.md`

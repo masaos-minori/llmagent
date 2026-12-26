@@ -1,5 +1,5 @@
 ## Goal
-- Risk entry (REQ-006).
+- Command tests (REQ-003, REQ-004).
 
 ## Scope
 **Release unit**: operator-delete
@@ -16,9 +16,9 @@ N/A: fixed by the Plan.
 
 ## Implementation
 ### Target file
-`docs/91_security/security_01_architecture-and-trust-boundaries.md`
+`tests/agent/commands/test_agent_cmd_session.py`
 ### Procedure
-Describe frame and provenance (ungated, done now); the delete command waits for the ADR-008 approval.
+GATED: add command tests.
 ### Method
 Edit in place.
 ### Details
@@ -34,7 +34,7 @@ N/A: covered by the Plan's Design.
 N/A: revert the commit.
 
 ## Validation plan
-- documentation gates (`uv run python tools/run_validation_gates.py`).
+- targeted pytest of the mirrored test modules, ruff, mypy.
 
 ## Completion criteria
 - The Procedure is applied and the validation passes.
@@ -47,10 +47,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | In Progress | — | — | Frame and provenance text applied; command text gated on ADR-008 approval (mempoison001 REQ-005) |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261227-062245 | 20261227-062245 | Applied after ADR-008 approval (2026-12-27) |
+| 2 | Add or update tests per Validation plan | Completed | 20261227-062245 | 20261227-062245 | Targeted tests and full suite pass; documentation rows need no test |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261227-062245 | 20261227-062245 | mypy, lint-imports, ruff, validation gates, pre-commit |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261227-062245 | 20261227-062245 | Documentation updated or N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,10 +64,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-006
+- **Requirement ID**: REQ-003, REQ-004
 - **Source issue**: issues/20261226-152535_mempoison001_memory-poisoning-removal.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-160458_mempoison001_memory-poisoning-removal.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-184124
-- **Related target files**: `docs/91_security/security_01_architecture-and-trust-boundaries.md`
+- **Related target files**: `tests/agent/commands/test_agent_cmd_session.py`
