@@ -247,6 +247,8 @@ but a change that violates them is a finding (`skills/python-code-review/workflo
 | `code-implementation` | `skills/code-implementation/` | Execute an approved implementation procedure into code, tests, and documentation |
 | `python-design` | `skills/python-design/` | Architecture and module interface design |
 | `python-documentation` | `skills/python-documentation/` | Writing and updating Python documentation |
+| `document-sync` | `skills/document-sync/` | Synchronize named design documents with the implementation |
+| `skills-reorg` | `skills/skills-reorg/` | Restructure skills and routing after the Context Loader Pattern |
 | `issue-creator` | `skills/issue-creator/` | Convert requests, findings, or plans into actionable GitHub Issues |
 | `mcp-server-add` | `skills/mcp-server-add/` | Add a new MCP server to the project |
 | `deploy` | `skills/deploy/` | Deploy changes to the production environment |

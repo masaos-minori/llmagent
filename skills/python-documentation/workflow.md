@@ -64,7 +64,7 @@ Decide in Phase 1 and record it in the Final Report.
 ## Multi-file processing
 
 When the task names more than one target document (directly, or via a caller
-such as `prompts/08_document-sync.md` Step 1), apply `rules/ai-execution.md` Sequential
+such as `document-sync` Step 1), apply `rules/ai-execution.md` Sequential
 Target Processing (Base): process one document's Phases 1-10 completely (through Phase
 10's Final Report) before starting Phase 1 for the next — MUST NOT batch-inventory
 (Phase 2) or batch-write (Phase 8) several documents before finishing any one of them

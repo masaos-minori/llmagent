@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_skills_heading_cycles.py — Detect heading-level circular references among skills/rules/prompts.
 
-`prompts/05_skills.md` "Circular reference check" requires that the reference
+`skills/skills-reorg/workflow.md` "Circular reference check" requires that the reference
 graph among `AGENTS.md`, `routing.md`, `skills/DESIGN.md`, `rules/*.md`,
 `skills/**/*.md`, and `prompts/*.md` contains no cycle: file A MUST NOT point to
 a section of file B for content whose own section points back to A.
@@ -48,7 +48,7 @@ from tools._docs_consistency_lib import Issue, report_and_exit
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Source files scanned — mirrors prompts/05_skills.md Scope.
+# Source files scanned — mirrors skills/skills-reorg/workflow.md Scope.
 _SOURCE_GLOBS = [
     "AGENTS.md",
     "routing.md",
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Detect heading-level circular references among skills/rules/prompts "
-            "(prompts/05_skills.md Circular reference check)."
+            "(skills/skills-reorg/workflow.md Circular reference check)."
         )
     )
     parser.add_argument(

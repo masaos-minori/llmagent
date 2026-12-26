@@ -1,6 +1,6 @@
 # Document Sync — Governance Review (Conditional Sub-step)
 
-Called from `prompts/08_document-sync.md` Step 3b, only when a target document
+Called from `skills/document-sync/workflow.md` Step 3b, only when a target document
 contains unresolved claims, implementation/documentation discrepancies, governance
 rules, architecture, operational policy, invariants, or canonical-source
 declarations. Skip this file entirely when none of those apply to the current
@@ -85,7 +85,7 @@ Classify each finding as one of:
 
 ## Reporting and prioritization
 
-Report a `Current-Specification-Only Review` subsection in the final response (the run summary of `prompts/08_document-sync.md` Step 7; no file is written under `docs/`). For each finding include Type, Source File, Section, Evidence, Description, Impact, Recommended Action, and Priority (High / Medium / Low). Keep temporary governance analysis out of target design documents unless it represents lasting current-specification content.
+Report a `Current-Specification-Only Review` subsection in the final response (the run summary of `skills/document-sync/workflow.md` Step 7; no file is written under `docs/`). For each finding include Type, Source File, Section, Evidence, Description, Impact, Recommended Action, and Priority (High / Medium / Low). Keep temporary governance analysis out of target design documents unless it represents lasting current-specification content.
 
 Escalate to High when:
 
@@ -100,5 +100,5 @@ Do not remove a Needs confirmation item merely to reduce the count. Remove it on
 ## Back to the caller
 
 Once this review completes (or is skipped per the applicability condition above),
-return to `prompts/08_document-sync.md` Step 4. Its Governance Summary (Step 7) is
+return to `skills/document-sync/workflow.md` Step 4. Its Governance Summary (Step 7) is
 populated only when this review was applied.

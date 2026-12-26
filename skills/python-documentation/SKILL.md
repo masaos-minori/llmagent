@@ -102,7 +102,7 @@ See `workflow.md` Evidence and Source of Truth, and Boundaries.
   `docs/00_index.md` task-scope row
 - `python-code-review` — when its Documentation Notes require an update to existing docs
 - `python-design` — when a design task reviews or updates existing documentation
-- `prompts/08_document-sync.md` — the design-docs refactor workflow (multi-document, see `workflow.md` Multi-file processing)
+- `document-sync` — the design-docs synchronization workflow (multi-document, see `workflow.md` Multi-file processing)
 
 ---
 

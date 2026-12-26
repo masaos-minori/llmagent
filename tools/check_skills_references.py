@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """check_skills_references.py — Verify file-path references among skills/rules/prompts resolve.
 
-`prompts/05_skills.md`'s Context Loader Pattern workflow relies on
+`skills/skills-reorg/workflow.md`'s Context Loader Pattern workflow relies on
 skills/*.md, rules/*.md, and prompts/*.md files pointing at a shared
 canonical source instead of restating it inline (e.g. `` `rules/ai-execution.md`
 Global Safety Restrictions (Base) `` or the formal `` See `rules/coding.md`,
 section "Suppression governance". `` form). Nothing currently re-checks that
 these references still resolve after a file is renamed, split, or removed —
-each `prompts/05_skills.md` run has done this by hand (fork-agent inventory)
+each `skills/skills-reorg/workflow.md` run has done this by hand (fork-agent inventory)
 instead. This script automates the mechanical, exact half of that check: does
 the referenced file still exist.
 
@@ -18,7 +18,7 @@ all false positives (most references name a Step/Rule number or a file
 itself, not a heading a human would quote verbatim), which would make the
 tool noise rather than signal. The narrow rule below stays: it reports a
 phrase only when another scanned file owns a heading by that name. Other
-heading-level drift is still the `prompts/05_skills.md` workflow's own job
+heading-level drift is still the `skills/skills-reorg/workflow.md` workflow's own job
 to catch by reading the target section (see that file's "Circular reference
 check").
 
@@ -40,7 +40,7 @@ Check:
   workflow files already name.
 - `card-too-large` (ERROR): a card larger than 4608 bytes.
 
-Scope mirrors `prompts/05_skills.md`'s "Scope" section: `AGENTS.md`,
+Scope mirrors `skills/skills-reorg/workflow.md`'s "Scope" section: `AGENTS.md`,
 `routing.md`, `skills/DESIGN.md`, `rules/*.md`, `skills/**/*.md`,
 `prompts/*.md`. `templates/*.md` files are valid reference *targets* (per that
 Scope note) but are not themselves scanned as source files, since they define
@@ -69,7 +69,7 @@ from tools.check_skills_heading_cycles import resolve_heading, split_sections
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Source files scanned for outgoing references — mirrors prompts/05_skills.md Scope.
+# Source files scanned for outgoing references — mirrors skills/skills-reorg/workflow.md Scope.
 _SOURCE_GLOBS = [
     "AGENTS.md",
     "routing.md",
