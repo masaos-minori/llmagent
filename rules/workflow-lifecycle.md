@@ -1,7 +1,7 @@
 # Workflow Lifecycle Rules (Shared: issue-to-plan, plan-to-impl-procedure; in part code-implementation)
 
 Applies to document-generation workflows: issue-to-plan, plan-to-impl-procedure.
-code-implementation also uses Target Validation, Plan Amendment Approval Classes, and the Correction-and-Recheck Cycle Bound.
+code-implementation also uses Target Validation, Plan Amendment Approval Classes, the Correction-and-Recheck Cycle Bound, and Independent verification.
 
 ## Global Safety Restrictions
 
@@ -137,6 +137,18 @@ and a requirement link) and this validation has been re-run and the section re-m
   it afterward, naming the file, the class, and the reason.
 - **Scope or behavior change** — a change to scope or behavior, a new requirement, or a
   removed row. The executor MUST obtain approval before the amendment is made.
+
+## Independent verification
+
+- **Class** `independent`: a target row or a requirement changes a security check (authentication,
+  authorization, path or command allow and deny rules, input or secret filtering, sandboxing) or
+  persisted data (schema, migration, or code that writes, deletes, or rewrites stored records).
+  Every other Plan is `standard`.
+- The Plan records it as `**Verification class**: independent - {reason}` (or `standard`) under
+  `**Freeze status**`. A missing line means `standard`.
+- `code-implementation` has a separate agent verify an `independent` change and states the outcome
+  in its final report (`skills/code-implementation/workflow-edge.md` "Independent verification").
+- In a cycle of this pipeline, write no code before the Plan exists.
 
 ## Requirement Reference Format
 

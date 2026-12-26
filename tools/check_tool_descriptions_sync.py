@@ -45,7 +45,7 @@ _EXEMPT = frozenset({"__init__.py"})
 # First words a public tool name may start with (the `<verb>` of `<verb>_<target>.py`).
 ALLOWED_VERBS = frozenset(
     "amend append apply audit backtick build check classify clear close compare complete "
-    "compute detect fill finalize find finish fix generate locate mark move normalize propose remove rename render "
+    "compute detect fill finalize find finish fix generate list locate mark move normalize propose remove rename render "
     "replace retarget scan select set split summarize sweep sync verify view write".split()
 )
 

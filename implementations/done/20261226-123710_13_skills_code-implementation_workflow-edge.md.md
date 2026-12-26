@@ -1,36 +1,31 @@
 ## Goal
-- List commits not yet deployed, security fixes first.
+- Keep the manual status path consistent with the gate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- In: `tools/list_pending_deploy.py` and its companion test file. Out: every other file.
+- In: `skills/code-implementation/workflow-edge.md`. Out: every other file.
 
 ## Assumptions
-- Requirements: REQ-004.
+- Requirements: REQ-001.
 
 - Plan claims were checked against the repository on 2026-12-26; corrections are recorded in the Plan.
 - Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
 
 ## Design decisions
-- Read `commit` and `dirty` from the revision file (default `/opt/llm/DEPLOYED_REV`); list the range to `HEAD` limited to `scripts`, `config`, `deploy`; mark a `Security-Fix` trailer. An absent, unreadable, or unknown revision prints `unknown` and exits 0; a git failure exits 2.
+- Once every procedure is archived, a carried-out row is `Completed` and another is `N/A`.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`tools/list_pending_deploy.py` (new)
+`skills/code-implementation/workflow-edge.md`
 ### Procedure
-- Create the tool `tools/list_pending_deploy.py` (new).
+- Add one sentence to the manual path section.
 ### Method
 - Edit in place, following the surrounding style.
 ### Details
-- Read `commit` and `dirty` from the revision file (default `/opt/llm/DEPLOYED_REV`); list the range to `HEAD` limited to `scripts`, `config`, `deploy`; mark a `Security-Fix` trailer. An absent, unreadable, or unknown revision prints `unknown` and exits 0; a git failure exits 2.
-
-### Companion test files
-- `tests/tools/test_list_pending_deploy.py` (new)
-  - Procedure: Test marked-first order, path filter, missing file, bad JSON, and unknown commit on a temporary repository.
-  - Validation: run `uv run pytest tests/tools/test_list_pending_deploy.py -q`
+- Once every procedure is archived, a carried-out row is `Completed` and another is `N/A`.
 
 ## Compatibility considerations
 N/A: existing Plans and callers stay valid.
@@ -42,22 +37,21 @@ N/A: repository tooling and instructions only.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/tools/test_list_pending_deploy.py -q`
+- `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
 
 ## Completion criteria
-- List commits not yet deployed, security fixes first.
+- Keep the manual status path consistent with the gate.
 
 ## Out of Scope
-- Behavior not named by REQ-004.
+- Behavior not named by REQ-001.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-124427 | 20261226-124427 | Implemented and verified by the gates and tests of this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-124427 | 20261226-124427 | Implemented and verified by the gates and tests of this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +65,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-004
+- **Requirement ID**: REQ-001
 - **Source issue**: issues/20261226-074452_planclose001_close-status-and-deploy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-075402_planclose001_close-status-and-deploy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-123710
-- **Related target files**: `tools/list_pending_deploy.py`, `tests/tools/test_list_pending_deploy.py`
+- **Related target files**: `skills/code-implementation/workflow-edge.md`

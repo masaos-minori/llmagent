@@ -147,6 +147,16 @@ code to 0 whenever it deselected anything (measured), and runs the filtered full
 reports the guard as the reason. Exit codes are 0 pass, 1 findings, 2 usage or environment error,
 and a delegated pytest code other than 0 or 1 maps to 2.
 
+### Independent verification
+
+Applies when the source Plan records `**Verification class**: independent`
+(`rules/workflow-lifecycle.md`). After validation and tests pass, and before Step 7, start a
+separate agent. Give it the Plan path and the changed file list, not your conclusions. Ask it to
+find inputs that pass the changed check wrongly, or data that is lost or misread. Fix each
+confirmed finding and re-validate. The `Validation:` line of the final report says
+`independent check: run` or `independent check: skipped: {reason}` (no agent available, or the
+user forbids one).
+
 ### Plan Execution Status update: manual path
 
 - **Manual path** (the command is unavailable or refused, or the procedure was already moved
@@ -162,6 +172,7 @@ and a delegated pytest code other than 0 or 1 maps to 2.
   waits for a user decision is not completed by archiving a procedure, so leave its row
   as it is. For each step N that modifies this cycle's target file, set row N to
   `Completed` only when every file that step N modifies has its procedure archived
+  (once all are archived, no row stays unfinished: a carried-out one is `Completed`, another `N/A`)
   (this cycle's included — check `implementations/done/` for a document with the same
   `Source plan` and that file as `Related target files`); a file counts as archived when it is
   the target or a companion of such a document, so a step citing only a companion test file is

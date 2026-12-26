@@ -59,7 +59,9 @@ findings never block a check of the documents a workflow step just produced.
 `implementations/done/` keeps an unfinished (`Pending`, `In Progress`, `Blocked`)
 Execution Status row, and no archived procedure or plan holds a Status value outside
 the vocabulary. A procedure that was not implemented is archived with
-`close-implementation --superseded --reason`, which marks its rows `Superseded`. The
+`close-implementation --superseded --reason`, which marks its rows `Superseded`. A
+Plan under `plans/done/` whose listed procedures are all archived likewise keeps no
+unfinished step or work item row. The
 archives predate these rules, so the paths that already violated them are listed in
 `tools/check_archived_status_baseline.txt` (unfinished rows) and
 `tools/check_status_value_baseline.txt` (vocabulary values) and are not reported.

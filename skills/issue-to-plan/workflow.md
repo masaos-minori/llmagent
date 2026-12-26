@@ -390,9 +390,8 @@ acceptance criteria" section of `skills/issue-to-plan/workflow-edge.md`.
   phases and the reason; otherwise leave the default `N/A: no release unit`. Phases that
   "land together" or "in the same commit" cannot be validated alone, so they are a release
   unit: `tools/check_workitem_structure.py` flags an `N/A` line that says so.
-- A deploy step MUST be included if `scripts/`/`config/` changes. Write it as a hand-off
-  to `skills/deploy/SKILL.md` and state its prerequisite: the change is committed and
-  pushed first, and deploying is the user's decision (it has an approval gate). If a new
+- A Plan carries no deploy step: `tools/list_pending_deploy.py` lists what awaits deployment,
+  and deploying is the user's decision (`skills/deploy/SKILL.md`). If a new
   MCP server is added, the Plan's steps follow `skills/mcp-server-add/workflow.md`
   (`config/agent.toml` entry with `auth_token`, `role` and `cmd`, the binary registration,
   tests, and the reference-table refresh); cite that skill instead of restating its list.
@@ -542,7 +541,7 @@ Applies only when Step 8 reports `Fail`, `Partial`, or `Blocked` (the re-entry t
 Before delivering, cross-check (MUST NOT re-derive): goal is one sentence and verifiable;
 scope has explicit in/out boundaries; assumptions are falsifiable; no blocking Unknowns
 remain unresolved; claims are backed by tool evidence; implementation steps are
-independently revertable with a deploy step if production files change; validation plan
+independently revertable; validation plan
 has a full table; risks are stated with mitigations.
 
 ---

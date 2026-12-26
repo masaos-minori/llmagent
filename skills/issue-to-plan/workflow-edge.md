@@ -159,8 +159,11 @@ breakdown (already in the Plan's table).
 
 ### Direct route
 
-An opt-in route for a Path A Plan that is implemented from the Plan alone (no
-`plan-to-implementation-procedure` stage). Choose it only when no design decision is open.
+The default route for a Path A Plan of at most 3 target rows: it is implemented from the Plan
+alone (no `plan-to-implementation-procedure` stage). Use `procedure` only for an open design
+decision, an interface or schema change, or another reason you can state, and write it on the line:
+`**Implementation route**: procedure - {reason}`. Every Plan records `**Task path**`; a small Path A
+Plan without a route line, or with a reason-less `procedure`, is a `direct-route` finding.
 
 - Entry condition (all of): `**Task path**: A`, `**Implementation route**: direct`, at most 3 target
   rows, `**Freeze status**: Frozen`, and no `Blocking? = True` Unknown. The author asserts that no

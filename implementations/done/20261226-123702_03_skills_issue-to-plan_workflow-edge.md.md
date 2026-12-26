@@ -1,9 +1,9 @@
 ## Goal
-- Remove the deploy step from the skeleton.
+- Describe `direct` as the default route.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- In: `templates/plan.md`. Out: every other file.
+- In: `skills/issue-to-plan/workflow-edge.md`. Out: every other file.
 
 ## Assumptions
 - Requirements: REQ-003.
@@ -12,20 +12,20 @@
 - Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
 
 ## Design decisions
-- Phase 3 is `Verification`; the note names `--archived-status`.
+- Exceptions: an open design decision, an interface or schema change, or another stated reason, written as `**Implementation route**: procedure - {reason}`.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`templates/plan.md`
+`skills/issue-to-plan/workflow-edge.md`
 ### Procedure
-- Change the Phase 3 placeholder and the note on unfinished rows.
+- Rewrite the `### Direct route` section.
 ### Method
 - Edit in place, following the surrounding style.
 ### Details
-- Phase 3 is `Verification`; the note names `--archived-status`.
+- Exceptions: an open design decision, an interface or schema change, or another stated reason, written as `**Implementation route**: procedure - {reason}`.
 
 ## Compatibility considerations
 N/A: existing Plans and callers stay valid.
@@ -40,7 +40,7 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
 
 ## Completion criteria
-- Remove the deploy step from the skeleton.
+- Describe `direct` as the default route.
 
 ## Out of Scope
 - Behavior not named by REQ-003.
@@ -50,8 +50,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-124405 | 20261226-124405 | Implemented and verified by the gates and tests of this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-124405 | 20261226-124405 | Implemented and verified by the gates and tests of this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,9 +66,9 @@ N/A: revert the commit.
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: REQ-003
-- **Source issue**: issues/20261226-074452_planclose001_close-status-and-deploy.md
+- **Source issue**: issues/20261226-074451_artsize001_widen-direct-route.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261226-075402_planclose001_close-status-and-deploy.md
+- **Source plan**: plans/20261226-075401_artsize001_widen-direct-route.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261226-123710
-- **Related target files**: `templates/plan.md`
+- **Generated at**: 20261226-123702
+- **Related target files**: `skills/issue-to-plan/workflow-edge.md`

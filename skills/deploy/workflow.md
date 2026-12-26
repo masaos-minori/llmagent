@@ -26,6 +26,14 @@ python3 -m compileall -q scripts/
 at most 3 fix-and-recheck attempts for the same file; if it still fails after 3 attempts,
 stop and report `Blocked: {file} still has a syntax error after 3 attempts`.
 
+List what is not deployed yet and tell the user every commit marked `SECURITY`:
+
+```bash
+uv run python tools/list_pending_deploy.py
+```
+
+`unknown` means no usable `/opt/llm/DEPLOYED_REV`; say so instead of guessing.
+
 Verify the SQLite 4DB separation (ADR-008); a non-zero exit blocks the deploy:
 
 ```bash

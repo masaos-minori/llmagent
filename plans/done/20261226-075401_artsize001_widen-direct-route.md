@@ -112,11 +112,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two findings | In Progress | — | — |  |
-| 2 | Add the tests | In Progress | — | — |  |
-| 3 | Rewrite the route section | In Progress | — | — |  |
-| 4 | Change the routing sentence | In Progress | — | — |  |
-| 5 | Change the template guidance | In Progress | — | — |  |
+| 1 | Add the two findings | Completed | — | 20261226-124405 |  |
+| 2 | Add the tests | Completed | — | 20261226-124405 |  |
+| 3 | Rewrite the route section | Completed | — | 20261226-124405 |  |
+| 4 | Change the routing sentence | Completed | — | 20261226-124405 |  |
+| 5 | Change the template guidance | Completed | — | 20261226-124405 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,10 +126,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-123702_01_tools__workitem_route.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123702_03_skills_issue-to-plan_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-123702_04_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261226-123702_05_templates_plan.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261226-123702_01_tools__workitem_route.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123702_03_skills_issue-to-plan_workflow-edge.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-123702_04_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261226-123702_05_templates_plan.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

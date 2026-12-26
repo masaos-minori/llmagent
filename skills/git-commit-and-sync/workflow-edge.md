@@ -2,6 +2,12 @@
 
 Loaded only when `workflow.md` or `SKILL.md` names a section here: the full Phase 9 report, the push route, the worktree, or the rebase.
 
+### Security-Fix trailer
+
+A commit that fixes a security defect carries `Security-Fix: {one-line summary}` in its trailer
+block, next to the attribution trailer. `tools/list_pending_deploy.py` marks such a commit while it
+is not deployed. Do not put exploit details in the summary.
+
 ### Phase 9: full report
 
 Use this report when the run had any deviation.

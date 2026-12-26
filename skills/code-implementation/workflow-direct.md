@@ -16,6 +16,7 @@ Placeholders: `{plan_path}` = `plans/{filename}.md`.
 | Step 3d baseline and implementation | D4 |
 | Step 3e validation | D5 |
 | Step 4 tests | D6 |
+| Independent verification (`workflow-edge.md`) | after D6, when the Plan is `independent` |
 | Step 5 and 6 documentation | D7 |
 | Step 7 archive | D8: `close-plan` (no `close-implementation`) |
 
@@ -54,4 +55,4 @@ Record `git status --short` first; a target file that already shows as modified 
 
 - Set each finished `### Execution Status` row of the Plan: `uv run python tools/manage_workitem_stage.py set-step-status plan {plan_path} --step {N} Completed`. A row whose outcome is unknown stays open and the cycle is `Blocked`.
 - `uv run python tools/manage_workitem_stage.py close-plan {plan_path}`. It refuses a direct Plan with a `Pending`, `In Progress`, or `Blocked` row. Do not use `mv`, `finalize_procedures.py` (it exits 1 for a Plan without procedures), or `--force`.
-- Final Report: the compact form of `workflow.md` Final Report, with the Plan as the work item and "Procedure: none (direct route)".
+- Final Report: the compact form of `workflow.md` Final Report, with the Plan as the work item and "Procedure: none (direct route)", including the `independent check` outcome of an `independent` Plan.
