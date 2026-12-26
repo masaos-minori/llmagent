@@ -10,7 +10,7 @@ import hashlib
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -158,8 +158,8 @@ class TestDecideExistingDocumentFreshness:
         url = "file:///tmp/test.txt"
         db, _doc_id = _make_fake_db(url, sha, "2024-01-01")
 
-        doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
-        store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
+        doc_mgr = DocumentManager(db)
+        store = DocumentStore(db, doc_mgr)
         result = store.decide_existing_document(
             url,
             "en",
@@ -177,8 +177,8 @@ class TestDecideExistingDocumentFreshness:
         url = "file:///tmp/test.txt"
         db, _doc_id = _make_fake_db(url, old_sha, "2024-01-01")
 
-        doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
-        store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
+        doc_mgr = DocumentManager(db)
+        store = DocumentStore(db, doc_mgr)
         result = store.decide_existing_document(
             url,
             "en",
@@ -198,7 +198,7 @@ class TestDecideExistingDocumentFreshness:
 
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True, False)
-        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        store = DocumentStore(db, mock_doc_mgr)
         store.decide_existing_document(
             url,
             "en",
@@ -216,7 +216,7 @@ class TestDecideExistingDocumentFreshness:
 
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True, False)
-        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        store = DocumentStore(db, mock_doc_mgr)
         store.decide_existing_document(
             url,
             "en",
@@ -238,7 +238,7 @@ class TestDecideExistingDocumentFreshness:
             False,
             False,
         )
-        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        store = DocumentStore(db, mock_doc_mgr)
         result = store.decide_existing_document(
             url,
             "en",
@@ -256,7 +256,7 @@ class TestDecideExistingDocumentFreshness:
         db, _doc_id = _make_fake_db("https://example.com/other", None, None)
 
         mock_doc_mgr = MagicMock()
-        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        store = DocumentStore(db, mock_doc_mgr)
         result = store.decide_existing_document(
             "https://example.com/missing",
             "en",
@@ -285,7 +285,7 @@ class TestDecideExistingDocumentFreshness:
             False,
             False,
         )
-        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        store = DocumentStore(db, mock_doc_mgr)
         result = store.decide_existing_document(
             url,
             "en",
@@ -567,7 +567,7 @@ class TestFreshnessAtomicity:
         doc_id = _seed_document(conn)
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         doc_mgr.handle_existing_document(
             "https://example.com/doc",
@@ -616,7 +616,7 @@ class TestFreshnessAtomicity:
         doc_id = _seed_document(conn)
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         result = tx_mgr.commit(
             "https://example.com/doc",
@@ -641,7 +641,7 @@ class TestFreshnessAtomicity:
         doc_id = _seed_document(conn)
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         chunks_before = conn.execute(
             "SELECT content FROM chunks WHERE doc_id = ?", (doc_id,)
@@ -683,7 +683,7 @@ class TestFreshnessAtomicity:
         )
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         chunks_before = conn.execute(
             "SELECT content FROM chunks WHERE doc_id = ?", (doc_id,)
@@ -735,7 +735,7 @@ class TestFreshnessAtomicity:
         )
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         result = tx_mgr.commit(
             "https://example.com/doc",
@@ -769,7 +769,7 @@ class TestFreshnessAtomicity:
         )
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         chunks_before = conn.execute(
             "SELECT content FROM chunks WHERE doc_id = ?", (doc_id,)
@@ -828,7 +828,7 @@ class TestFreshnessAtomicity:
         )
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         result = tx_mgr.commit(
             "https://example.com/doc",
@@ -870,7 +870,7 @@ class TestCommitChunksDocId:
         conn, db = _make_freshness_db()
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         result = tx_mgr.commit(
             "https://example.com/created",
@@ -899,7 +899,7 @@ class TestCommitChunksDocId:
         old_doc_id = _seed_document(conn)
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        tx_mgr = TransactionManager(db, doc_mgr, store)
+        tx_mgr = TransactionManager(cast("Any", db), doc_mgr, store)
 
         result = tx_mgr.commit(
             "https://example.com/doc",
@@ -1036,7 +1036,7 @@ def _counting_etag_mgr(
         )
     conn.commit()
     db = _CountingFreshnessHelper(conn)
-    return ETagManager(db, 42), db
+    return ETagManager(cast("Any", db), 42), db
 
 
 def _counting_decide_store(

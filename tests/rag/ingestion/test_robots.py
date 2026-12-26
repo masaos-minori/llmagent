@@ -412,7 +412,7 @@ class TestOrchestratorEagerFetch:
             sqlite_busy_timeout_ms=30000,
         )
         if stub_process:
-            orch._process_crawl_url_async = AsyncMock(return_value=None)
+            setattr(orch, "_process_crawl_url_async", AsyncMock(return_value=None))
         return orch, disc
 
     @pytest.mark.asyncio
@@ -541,7 +541,9 @@ class TestOrchestratorRobotsGuard:
             sqlite_timeout=30,
             sqlite_busy_timeout_ms=30000,
         )
-        orch._http_fetcher.get_conditional_headers = MagicMock(return_value=None)
+        setattr(
+            orch._http_fetcher, "get_conditional_headers", MagicMock(return_value=None)
+        )
         return orch
 
     @pytest.mark.asyncio

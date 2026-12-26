@@ -12,6 +12,7 @@ by `respx`, so no real network or DNS call happens.
 
 import ipaddress
 import logging
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -181,11 +182,11 @@ class TestHopCapParity:
         fetcher = _fetcher()
 
         def redirect(request: httpx.Request) -> Response:
-            hop_number = redirect.count
-            redirect.count += 1
+            hop_number = cast("Any", redirect).count
+            cast("Any", redirect).count += 1
             return Response(302, headers={"Location": f"/hop{hop_number}"})
 
-        redirect.count = 0
+        setattr(redirect, "count", 0)
         with respx.mock:
             route = respx.route(method="GET").mock(side_effect=redirect)
             async with httpx.AsyncClient(follow_redirects=False) as client:
@@ -205,11 +206,11 @@ class TestHopCapParity:
         cache = RobotsCache("test-agent")
 
         def redirect(request: httpx.Request) -> Response:
-            hop_number = redirect.count
-            redirect.count += 1
+            hop_number = cast("Any", redirect).count
+            cast("Any", redirect).count += 1
             return Response(302, headers={"Location": f"/hop{hop_number}"})
 
-        redirect.count = 0
+        setattr(redirect, "count", 0)
         with respx.mock:
             route = respx.route(method="GET").mock(side_effect=redirect)
             async with httpx.AsyncClient(follow_redirects=False) as client:

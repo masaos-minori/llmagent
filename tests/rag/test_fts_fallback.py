@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -94,7 +95,7 @@ class _FakeSQLiteHelper:
 
 
 @pytest.fixture
-def db() -> Generator[_FakeSQLiteHelper]:
+def db() -> Generator[Any]:
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.executescript(_SCHEMA_SQL)
@@ -134,7 +135,7 @@ def _insert_chunk(
 
 class TestEnglishFtsFallback:
     def test_english_chunk_indexed_on_content_when_normalized_null(
-        self, db: _FakeSQLiteHelper
+        self, db: Any
     ) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://en1.example.com")
@@ -143,7 +144,7 @@ class TestEnglishFtsFallback:
         assert len(results) == 1
         assert results[0].content == "machine learning basics"
 
-    def test_english_multi_word_query(self, db: _FakeSQLiteHelper) -> None:
+    def test_english_multi_word_query(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://en2.example.com")
         _insert_chunk(conn, doc_id, "deep neural network architecture", None)
@@ -151,7 +152,7 @@ class TestEnglishFtsFallback:
         assert len(results) == 1
         assert results[0].content == "deep neural network architecture"
 
-    def test_english_bm25_score_ordering(self, db: _FakeSQLiteHelper) -> None:
+    def test_english_bm25_score_ordering(self, db: Any) -> None:
         # Chunk with higher term frequency scores better (more negative BM25).
         # Both chunks contain "widget"; the first repeats it, boosting relevance.
         conn = db._conn
@@ -163,14 +164,16 @@ class TestEnglishFtsFallback:
         results = RagRepository(db).fts_search("widget", top_k=5)
         assert len(results) == 2
         # BM25 scores are negative; more negative = higher relevance
-        assert results[0].bm25_score <= results[1].bm25_score
+        assert cast("float", results[0].bm25_score) <= cast(
+            "float", results[1].bm25_score
+        )
 
 
 # ── TestCodeFtsFallback ───────────────────────────────────────────────────────
 
 
 class TestCodeFtsFallback:
-    def test_code_chunk_with_symbols(self, db: _FakeSQLiteHelper) -> None:
+    def test_code_chunk_with_symbols(self, db: Any) -> None:
         # Symbols are not alphanumeric; only tokens like "foo", "int", "str" are indexed
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code1.example.com")
@@ -178,7 +181,7 @@ class TestCodeFtsFallback:
         results = RagRepository(db).fts_search("foo", top_k=5)
         assert len(results) == 1
 
-    def test_code_search_returns_original_content(self, db: _FakeSQLiteHelper) -> None:
+    def test_code_search_returns_original_content(self, db: Any) -> None:
         original = "class MyHandler: pass"
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code2.example.com")
@@ -187,9 +190,7 @@ class TestCodeFtsFallback:
         assert len(results) == 1
         assert results[0].content == original
 
-    def test_code_chunk_indexed_on_content_when_normalized_null(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_code_chunk_indexed_on_content_when_normalized_null(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code3.example.com")
         _insert_chunk(conn, doc_id, "async def handle_request(req)", None)
@@ -201,7 +202,7 @@ class TestCodeFtsFallback:
 
 
 class TestNormalizedContentEdgeCases:
-    def test_empty_string_vs_null_normalized(self, db: _FakeSQLiteHelper) -> None:
+    def test_empty_string_vs_null_normalized(self, db: Any) -> None:
         # NULL → COALESCE returns content → searchable by content keyword
         # "" → COALESCE returns "" → nothing indexed → not searchable by content keyword
         conn = db._conn
@@ -212,7 +213,7 @@ class TestNormalizedContentEdgeCases:
         assert len(results) == 1
         assert results[0].content == "searchable content token"
 
-    def test_mixed_japanese_english_document(self, db: _FakeSQLiteHelper) -> None:
+    def test_mixed_japanese_english_document(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://mixed.example.com")
         # English chunk: NULL normalized → falls back to content

@@ -17,6 +17,7 @@ import logging
 import sqlite3
 from contextlib import ExitStack
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import orjson
@@ -98,7 +99,7 @@ def _run(
     move: object | None = None,
     commit: object | None = None,
     capacity: RevalidationTracker | None = None,
-) -> object:
+) -> Any:
     """One ingest_all run with the embedding call, the DB, and the verification result pinned.
 
     `move` and `commit` are injected only when given, so an unaffected run keeps the real mechanism.
@@ -151,7 +152,7 @@ class TestRoutingJournal:
         assert result.source == path
         assert result.destination == tmp_path / "registered" / path.name
         assert result.failure_reason == "storage_failed"
-        assert "no space left on device" in result.detail
+        assert "no space left on device" in cast("str", result.detail)
 
         lines = _journal_lines(tmp_path / "journal.jsonl")
         assert len(lines) == 1
@@ -163,7 +164,7 @@ class TestRoutingJournal:
         assert entry["destination"] == str(result.destination)
         assert entry["status"] == str(RoutingStatus.DB_COMMITTED_ROUTING_PENDING)
         assert entry["failure_reason"] == "storage_failed"
-        assert "no space left on device" in entry["detail"]
+        assert "no space left on device" in cast("str", entry["detail"])
 
     def test_destination_conflict_keeps_existing_name(self, tmp_path: Path) -> None:
         """An existing destination is kept; the attempt is recorded as skipped_conflict."""

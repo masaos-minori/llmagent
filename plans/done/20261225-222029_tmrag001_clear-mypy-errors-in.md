@@ -194,9 +194,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 24 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate entry swap and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 24 test files | Completed | — | 20261226-120958 | Phase 1 |
+| 2 | Gate entry swap and rule update | Completed | — | 20261226-120958 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-120957 | 20261226-120957 | plan-level gate: all 31 procedure docs closed with per-doc proofs; tests/rag mypy 309 -> 0 (60 source files) and the mypy gate now covers the directory as a single entry in pyproject.toml, CI, tox and the gate toolchain with identical scope quotes in the seven naming places; primary mypy Success (1202 source files); drift, skill-size, suppression and docs-consistency gates Pass; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -206,37 +206,37 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-001653_01_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_02_tests_rag_ingestion_test_ingestion_summary.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_03_tests_rag_test_augment_refiner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_04_tests_rag_test_rag_repository.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_05_tests_rag_ingestion_test_ingestion_freshness.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_06_tests_rag_test_rag_pipeline.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_07_tests_rag_test_fts_fallback.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_08_tests_rag_test_rerank_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_09_tests_rag_test_chunk_rendering_shapes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_10_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_11_tests_rag_test_fts_japanese.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_12_tests_rag_test_db_connection.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_13_tests_rag_ingestion_test_delete_chain.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_14_tests_rag_test_llm_client_timeout.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_15_tests_rag_test_rag_quality_regression.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_16_tests_rag_test_rag_pipeline_stage.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_17_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_18_tests_rag_ingestion_test_crawler_utils_hops.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_19_tests_rag_ingestion_test_chunk_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_20_tests_rag_ingestion_test_rag_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_21_tests_rag_ingestion_test_robots.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_22_tests_rag_ingestion_test_crawler_redirects.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_23_tests_rag_ingestion_test_chunk_grouping.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_24_tests_rag_ingestion_test_rag_ingester_callback.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001653_25_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_26_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_27_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_28_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_29_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_30_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001653_31_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-001653_01_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_02_tests_rag_ingestion_test_ingestion_summary.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_03_tests_rag_test_augment_refiner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_04_tests_rag_test_rag_repository.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_05_tests_rag_ingestion_test_ingestion_freshness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_06_tests_rag_test_rag_pipeline.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_07_tests_rag_test_fts_fallback.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_08_tests_rag_test_rerank_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_09_tests_rag_test_chunk_rendering_shapes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_10_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_11_tests_rag_test_fts_japanese.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_12_tests_rag_test_db_connection.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_13_tests_rag_ingestion_test_delete_chain.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_14_tests_rag_test_llm_client_timeout.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_15_tests_rag_test_rag_quality_regression.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_16_tests_rag_test_rag_pipeline_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_17_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_18_tests_rag_ingestion_test_crawler_utils_hops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_19_tests_rag_ingestion_test_chunk_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_20_tests_rag_ingestion_test_rag_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_21_tests_rag_ingestion_test_robots.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_22_tests_rag_ingestion_test_crawler_redirects.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_23_tests_rag_ingestion_test_chunk_grouping.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_24_tests_rag_ingestion_test_rag_ingester_callback.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001653_25_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_26_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_27_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_28_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_29_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_30_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001653_31_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -240,8 +240,8 @@ class TestRagIngester:
     ) -> None:
         """seq-2 + seq-7: out-of-domain chunk_type is rejected at read time, routed to failed/ with a generic sidecar."""
         ingester = _make_ingester(tmp_path)
-        ingester.doc_mgr = mock_doc_mgr
-        ingester.db = mock_db
+        setattr(ingester, "doc_mgr", mock_doc_mgr)
+        setattr(ingester, "db", mock_db)
         ingester._client = mock_http_client
 
         bad_path = tmp_path / "chunk" / "bad.json"

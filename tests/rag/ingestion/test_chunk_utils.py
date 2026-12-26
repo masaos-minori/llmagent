@@ -5,6 +5,8 @@ Unit tests for rag/ingestion/chunk_utils.py.
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.chunk_utils import (
@@ -343,7 +345,7 @@ class TestAccumulateOutputCharacterization:
         ]
 
     def test_japanese_path_golden_output(self) -> None:
-        pairs = [
+        pairs: list[tuple[str, str | None]] = [
             (self._FITTING, self._FITTING),
             (self._OVERFLOW, self._OVERFLOW),
             (self._OVERSIZED, self._OVERSIZED),
@@ -575,7 +577,7 @@ class TestPairedCompanion:
         ) -> tuple[str, str | None]:
             norm_str = item[1] if item[1] is not None else ""
             new_orig = (buf[0] + " " + item[0]).strip()
-            new_norm = (buf[1] + " " + norm_str).strip()
+            new_norm = (cast("str", buf[1]) + " " + norm_str).strip()
             return (new_orig, new_norm)
 
         def segment_oversized(

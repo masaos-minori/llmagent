@@ -267,7 +267,7 @@ class TestFusionStage:
         ctx = PipelineContext(query="q")
         hit1 = RawHit(chunk_id=1, content="a", url="u1")
         hit2 = RawHit(chunk_id=2, content="b", url="u2")
-        ctx.search_results = [[hit1], [hit2]]  # type: ignore[assignment]
+        ctx.search_results = [[hit1], [hit2]]
         await stage.run(ctx)
         chunk_ids = {h.chunk_id for h in ctx.merged}
         assert {1, 2}.issubset(chunk_ids)
@@ -373,7 +373,7 @@ class TestAugmentStage:
         ctx = PipelineContext(query="q")
         ctx.reranked = [
             RankedHit(chunk_id=1, content="text body", url="http://x.com", title="T")
-        ]  # type: ignore[assignment]
+        ]
         await stage.run(ctx)
         assert "text body" in ctx.augment_result
         assert "http://x.com" in ctx.augment_result
@@ -391,7 +391,7 @@ class TestAugmentStage:
 
         stage = AugmentStage()
         ctx = PipelineContext(query="q")
-        ctx.reranked = [  # type: ignore[assignment]
+        ctx.reranked = [
             RankedHit(
                 chunk_id=1,
                 content="日本語テキスト",
@@ -415,7 +415,7 @@ class TestAugmentStage:
         stage = AugmentStage()
         ctx = PipelineContext(query="q")
         forbidden = "けんさく けっか"
-        ctx.reranked = [  # type: ignore[assignment]
+        ctx.reranked = [
             RankedHit(
                 chunk_id=2,
                 content="検索結果",

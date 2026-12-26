@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -55,7 +55,7 @@ def db(tmp_path: str) -> Generator[_FakeSQLiteHelper]:
 
 
 @pytest.fixture()
-def ingester(tmp_path: str, db: _FakeSQLiteHelper) -> RagIngester:
+def ingester(tmp_path: str, db: _FakeSQLiteHelper) -> Iterator[RagIngester]:
     """Minimal RagIngester instance that does not hit the filesystem or DB."""
     cfg = {
         "rag_src_dir": tmp_path,

@@ -19,6 +19,7 @@ import sqlite3
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import orjson
@@ -147,7 +148,7 @@ class _FakeSQLiteHelper:
         self._conn.commit()
 
 
-def _make_db() -> tuple[sqlite3.Connection, _FakeSQLiteHelper]:
+def _make_db() -> tuple[sqlite3.Connection, Any]:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
     _open_ingester_conns.append(conn)
     conn.executescript(_SCHEMA_SQL)
@@ -683,9 +684,7 @@ class TestEmbedAndStore:
 class TestIngestUrlGroup:
     """Tests for ingest_url_group(): end-to-end document + chunk insertion."""
 
-    def _setup(
-        self, tmp_path: Path
-    ) -> tuple[sqlite3.Connection, _FakeSQLiteHelper, RagIngester]:
+    def _setup(self, tmp_path: Path) -> tuple[sqlite3.Connection, Any, RagIngester]:
         conn, fake_db = _make_db()
         ingester = _make_ingester(tmp_path)
         return conn, fake_db, ingester
@@ -1309,9 +1308,7 @@ class TestPartialFailureHandling:
 class TestGroupValidation:
     """Tests for URL-group validation: mismatched fields, duplicate/non-contiguous chunk_index."""
 
-    def _setup(
-        self, tmp_path: Path
-    ) -> tuple[sqlite3.Connection, _FakeSQLiteHelper, RagIngester]:
+    def _setup(self, tmp_path: Path) -> tuple[sqlite3.Connection, Any, RagIngester]:
         conn, fake_db = _make_db()
         ingester = _make_ingester(tmp_path)
         return conn, fake_db, ingester
@@ -1337,7 +1334,9 @@ class TestGroupValidation:
         chunk_dir = tmp_path / "chunk"
         path0 = _write_chunk(chunk_dir, "c0.json")
         spec = dataclasses.replace(
-            _DEFAULT_CHUNK, **{field: mismatched_value}, chunk_index=1
+            _DEFAULT_CHUNK,
+            **cast("dict[str, Any]", {field: mismatched_value}),
+            chunk_index=1,
         )
         path1 = _write_chunk(chunk_dir, "c1.json", spec)
         mock_post = MagicMock()
@@ -1646,9 +1645,7 @@ class TestIntegrityErrorPropagation:
     retryable: they propagate to _process_url_groups and move no files.
     """
 
-    def _setup(
-        self, tmp_path: Path
-    ) -> tuple[sqlite3.Connection, _FakeSQLiteHelper, RagIngester]:
+    def _setup(self, tmp_path: Path) -> tuple[sqlite3.Connection, Any, RagIngester]:
         conn, fake_db = _make_db()
         ingester = _make_ingester(tmp_path)
         return conn, fake_db, ingester
@@ -1976,11 +1973,11 @@ class TestLogIngestionResultSourceType:
 
     def test_log_ingestion_result_source_type_file(self) -> None:
         record = self._log_and_capture("file:///data/doc.md")
-        assert record.source_type == "file"
+        assert cast("Any", record).source_type == "file"
 
     def test_log_ingestion_result_source_type_http(self) -> None:
         record = self._log_and_capture("https://example.com/doc")
-        assert record.source_type == "http"
+        assert cast("Any", record).source_type == "http"
 
 
 class TestResultLogDocId:
@@ -2032,7 +2029,7 @@ class TestResultLogDocId:
 
         record = self._capture_result_log(run)
         stored_doc_id = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
-        assert record.doc_id == stored_doc_id  # red against the current -1
+        assert cast("Any", record).doc_id == stored_doc_id  # red against the current -1
 
     def test_failed_group_logs_previous_id(self, tmp_path: Path) -> None:
         conn, fake_db = _make_db()
@@ -2090,4 +2087,4 @@ class TestResultLogDocId:
                 )
 
         record = self._capture_result_log(run)
-        assert record.doc_id == previous_doc_id
+        assert cast("Any", record).doc_id == previous_doc_id

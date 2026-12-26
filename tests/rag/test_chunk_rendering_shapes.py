@@ -20,7 +20,7 @@ import pytest
 from rag.llm_client import RagLLM
 from rag.llm_prompts import _build_rerank_prompt
 from rag.stage_lifecycle import _format_chunks
-from shared.types import RankedHit
+from shared.types import MergedHit, RankedHit, RawHit
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -56,7 +56,7 @@ def _make_capture_llm() -> tuple[RagLLM, list[tuple[str, dict[str, object]]]]:
 
 class TestSite1BlockShape:
     def test_exact_rendered_block_bytes(self) -> None:
-        hits = [
+        hits: list[RawHit | MergedHit | RankedHit] = [
             RankedHit(
                 chunk_id=11,
                 content="First paragraph line.\nSecond paragraph line.",
@@ -91,7 +91,7 @@ class TestSite2RefinerShape:
     @pytest.mark.asyncio
     async def test_exact_item_rendering(self) -> None:
         llm, captured = _make_capture_llm()
-        chunks = [
+        chunks: list[RawHit | MergedHit | RankedHit] = [
             RankedHit(
                 chunk_id=21,
                 content="Refiner alpha line.\nRefiner beta line.",
@@ -121,7 +121,7 @@ class TestSite2RefinerShape:
     @pytest.mark.asyncio
     async def test_exact_per_chunk_truncation(self) -> None:
         llm, captured = _make_capture_llm()
-        chunks = [
+        chunks: list[RawHit | MergedHit | RankedHit] = [
             RankedHit(
                 chunk_id=23,
                 content="0123456789abcdefghij",
@@ -144,7 +144,7 @@ class TestSite2RefinerShape:
 
 class TestSite3RerankShape:
     def test_exact_prompt_bytes(self) -> None:
-        candidates = [
+        candidates: list[RawHit | MergedHit | RankedHit] = [
             RankedHit(
                 chunk_id=31,
                 content="Rerank first line.\nRerank second line.",
@@ -152,14 +152,14 @@ class TestSite3RerankShape:
                 title="ignored by this site",
             ),
         ]
-        prompt = _build_rerank_prompt("q", candidates, _make_rerank_cfg())  # type: ignore[arg-type] — SimpleNamespace stub stands in for RagConfig; only rerank_prompt_template is read
+        prompt = _build_rerank_prompt("q", candidates, _make_rerank_cfg())
         assert prompt == "Query: q\nItems:\n1. Rerank first line. Rerank second line."
 
     def test_marker_straddling_300_cut_leaves_no_raw_marker(self) -> None:
         """AC-3: sanitize runs before the 300-char cut, so a marker whose
         sanitized form straddles the cut leaves no raw marker in the prompt."""
         content = "x" * 295 + "[RAG_CONTEXT_START] tail"
-        candidates = [
+        candidates: list[RawHit | MergedHit | RankedHit] = [
             RankedHit(
                 chunk_id=32,
                 content=content,
@@ -167,7 +167,7 @@ class TestSite3RerankShape:
                 title="",
             ),
         ]
-        prompt = _build_rerank_prompt("q", candidates, _make_rerank_cfg())  # type: ignore[arg-type] — SimpleNamespace stub stands in for RagConfig; only rerank_prompt_template is read
+        prompt = _build_rerank_prompt("q", candidates, _make_rerank_cfg())
         assert "[RAG_CONTEXT_START]" not in prompt
         assert "[RAG_CONTEXT_END]" not in prompt
         assert "tail" not in prompt

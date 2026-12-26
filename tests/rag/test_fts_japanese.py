@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -93,7 +94,7 @@ class _FakeSQLiteHelper:
 
 
 @pytest.fixture
-def db() -> Generator[_FakeSQLiteHelper]:
+def db() -> Generator[Any]:
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.executescript(_SCHEMA_SQL)
@@ -140,30 +141,26 @@ def _fts_rowids(conn: sqlite3.Connection, query: str) -> list[int]:
 
 
 class TestChunksAiTrigger:
-    def test_ja_normalized_content_indexed_in_fts(self, db: _FakeSQLiteHelper) -> None:
+    def test_ja_normalized_content_indexed_in_fts(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "raw Japanese text", "食べる 料理")
         assert len(_fts_rowids(conn, '"食べる"')) == 1
 
-    def test_ja_raw_content_fallback_when_normalized_null(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_ja_raw_content_fallback_when_normalized_null(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://en.example.com")
         _insert_chunk(conn, doc_id, "machine learning basics", None)
         assert len(_fts_rowids(conn, '"machine"')) == 1
 
-    def test_trigger_uses_coalesce_order(self, db: _FakeSQLiteHelper) -> None:
+    def test_trigger_uses_coalesce_order(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "unique_raw_token", "unique_norm_token")
         assert len(_fts_rowids(conn, '"unique_norm_token"')) == 1
         assert len(_fts_rowids(conn, '"unique_raw_token"')) == 0
 
-    def test_null_normalized_preserved_and_indexed_via_fallback(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_null_normalized_preserved_and_indexed_via_fallback(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "テスト", None)
@@ -200,9 +197,7 @@ class TestBuildFtsQuery:
 
 
 class TestFtsRecallAndUnicode:
-    def test_long_query_matches_subset_ranked_by_bm25(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_long_query_matches_subset_ranked_by_bm25(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         words = [
@@ -229,7 +224,7 @@ class TestFtsRecallAndUnicode:
         and_query = " ".join(f'"{w}"' for w in words)
         assert _fts_rowids(conn, and_query) == []
 
-    def test_accented_query_hits_indexed_chunk(self, db: _FakeSQLiteHelper) -> None:
+    def test_accented_query_hits_indexed_chunk(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "Café résumé guide")
@@ -244,7 +239,7 @@ class TestFtsRecallAndUnicode:
         ],
     )
     def test_cyrillic_and_hangul_queries_hit_indexed_chunks(
-        self, db: _FakeSQLiteHelper, content: str, query: str
+        self, db: Any, content: str, query: str
     ) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
@@ -252,9 +247,7 @@ class TestFtsRecallAndUnicode:
         hits = RagRepository(db).fts_search(query, top_k=5)
         assert len(hits) == 1
 
-    def test_operator_like_text_is_literal_in_real_fts5(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_operator_like_text_is_literal_in_real_fts5(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "searchable alpha content")
@@ -266,9 +259,7 @@ class TestFtsRecallAndUnicode:
 
 
 class TestFtsSearchQuality:
-    def test_ja_morphological_variant_returns_same_results(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_ja_morphological_variant_returns_same_results(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         # normalized_content stores dictionary form; query uses inflected form
@@ -277,7 +268,7 @@ class TestFtsSearchQuality:
         results = RagRepository(db).fts_search("食べた", top_k=5)
         assert len(results) == 1
 
-    def test_empty_japanese_query_returns_no_hits(self, db: _FakeSQLiteHelper) -> None:
+    def test_empty_japanese_query_returns_no_hits(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "some content", "何か コンテンツ")
@@ -290,9 +281,7 @@ class TestFtsSearchQuality:
 
 
 class TestTriggerLifecycle:
-    def test_update_trigger_reindexes_normalized_content_change(
-        self, db: _FakeSQLiteHelper
-    ) -> None:
+    def test_update_trigger_reindexes_normalized_content_change(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         chunk_id = _insert_chunk(conn, doc_id, "some content", "old_token")
@@ -304,7 +293,7 @@ class TestTriggerLifecycle:
         assert len(_fts_rowids(conn, '"new_token"')) == 1
         assert len(_fts_rowids(conn, '"old_token"')) == 0
 
-    def test_delete_trigger_removes_from_fts(self, db: _FakeSQLiteHelper) -> None:
+    def test_delete_trigger_removes_from_fts(self, db: Any) -> None:
         conn = db._conn
         doc_id = _insert_doc(conn)
         chunk_id = _insert_chunk(conn, doc_id, "searchable content", "search_token")

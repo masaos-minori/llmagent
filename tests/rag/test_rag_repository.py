@@ -10,6 +10,7 @@ import logging
 import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -20,6 +21,7 @@ from rag.repository import (
     _dedup_hits,
     deduplicate_chunks,
 )
+from shared.types import MergedHit, RankedHit
 from shared.types import RawHit as _RawHit
 
 # ── FTS5 fallback to content when normalized_content IS NULL ──────────────────
@@ -83,7 +85,7 @@ def _make_test_repo() -> RagRepository:
         def fetchall(self, sql, params=()):
             return list(conn.execute(sql, params).fetchall())
 
-    return RagRepository(_TestHelper())
+    return RagRepository(cast("Any", _TestHelper()))
 
 
 class TestFtsFallback:
@@ -135,7 +137,7 @@ class TestFtsFallback:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         results = repo.fts_search("SELECT", top_k=10)
         assert len(results) >= 1
         assert "SELECT * FROM users WHERE id = 1" in results[0].content
@@ -188,7 +190,7 @@ class TestFtsFallback:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         results = repo.fts_search("return 42", top_k=10)
         assert len(results) >= 1
         assert "def foo():" in results[0].content or "return 42" in results[0].content
@@ -241,7 +243,7 @@ class TestFtsFallback:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
 
         # "better" matches normalized_content → should find the chunk
         results_better = repo.fts_search("better", top_k=10)
@@ -294,7 +296,7 @@ class TestRagScorer:
     def test_rrf_score_values_are_correct(self) -> None:
         hits = [_hit(42)]
         result = RagScorer.rrf_merge([hits], rrf_k=10)
-        score = result[0].rrf_score
+        score = cast("MergedHit", result[0]).rrf_score
         expected = 1.0 / (10 + 1)
         assert score == pytest.approx(expected)
 
@@ -370,8 +372,12 @@ class TestRagScorer:
         # Hand-computed from 1 / (rrf_k + rank) with rrf_k=10:
         # chunk 2: 1/12 + 1/11; chunk 1: 1/11.
         assert [h.chunk_id for h in result] == [2, 1]
-        assert result[0].rrf_score == pytest.approx(0.1742424242424242)
-        assert result[1].rrf_score == pytest.approx(0.09090909090909091)
+        assert cast("MergedHit", result[0]).rrf_score == pytest.approx(
+            0.1742424242424242
+        )
+        assert cast("MergedHit", result[1]).rrf_score == pytest.approx(
+            0.09090909090909091
+        )
         assert result[0].distance == pytest.approx(0.2)
         assert result[0].bm25_score == pytest.approx(-5.0)
         assert result[1].distance == pytest.approx(0.4)
@@ -384,7 +390,9 @@ class TestRagScorer:
 class TestDeduplicateChunks:
     def test_no_duplicates_passes_through(self) -> None:
         hits = [_hit(1, url="http://a"), _hit(2, url="http://b")]
-        result = deduplicate_chunks(hits, max_per_doc=2)
+        result = deduplicate_chunks(
+            cast("list[_RawHit | MergedHit | RankedHit]", hits), max_per_doc=2
+        )
         assert len(result) == 2
 
     def test_exceeds_max_per_doc_truncates(self) -> None:
@@ -393,7 +401,9 @@ class TestDeduplicateChunks:
             _hit(2, url="http://a"),
             _hit(3, url="http://a"),
         ]
-        result = deduplicate_chunks(hits, max_per_doc=1)
+        result = deduplicate_chunks(
+            cast("list[_RawHit | MergedHit | RankedHit]", hits), max_per_doc=1
+        )
         assert len(result) == 1
         assert result[0].chunk_id == 1
 
@@ -405,7 +415,9 @@ class TestDeduplicateChunks:
             _hit(4, url="http://b"),
             _hit(5, url="http://b"),
         ]
-        result = deduplicate_chunks(hits, max_per_doc=1)
+        result = deduplicate_chunks(
+            cast("list[_RawHit | MergedHit | RankedHit]", hits), max_per_doc=1
+        )
         assert len(result) == 2
         assert result[0].chunk_id == 1
         assert result[1].chunk_id == 3
@@ -416,12 +428,16 @@ class TestDeduplicateChunks:
 
     def test_max_per_doc_zero_returns_empty(self) -> None:
         hits = [_hit(1), _hit(2)]
-        result = deduplicate_chunks(hits, max_per_doc=0)
+        result = deduplicate_chunks(
+            cast("list[_RawHit | MergedHit | RankedHit]", hits), max_per_doc=0
+        )
         assert result == []
 
     def test_preserves_order(self) -> None:
         hits = [_hit(3), _hit(1), _hit(2)]
-        result = deduplicate_chunks(hits, max_per_doc=1)
+        result = deduplicate_chunks(
+            cast("list[_RawHit | MergedHit | RankedHit]", hits), max_per_doc=1
+        )
         # All hits share empty url (no url specified), so only first is kept
         assert [h.chunk_id for h in result] == [3]
 
@@ -450,7 +466,7 @@ class TestDedupHits:
     def test_rrf_score_set_to_zero(self) -> None:
         hits = [_hit(1)]
         result = _dedup_hits([hits])
-        assert result[0].rrf_score == 0.0
+        assert cast("MergedHit", result[0]).rrf_score == 0.0
 
     @pytest.mark.parametrize(
         "lists",
@@ -740,7 +756,7 @@ class TestFtsTriggerConcurrency:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         results = repo.fts_search("content", top_k=10)
         assert len(results) == 10
 
@@ -772,7 +788,7 @@ class TestFtsTriggerConcurrency:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         results_before = repo.fts_search("content", top_k=10)
         assert len(results_before) == 10
 
@@ -821,7 +837,7 @@ class TestFtsTriggerConcurrency:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         results_before = repo.fts_search("old", top_k=10)
         assert len(results_before) == 5
 
@@ -899,7 +915,7 @@ class TestFtsTriggerConcurrency:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
         new_results = repo.fts_search("new", top_k=10)
         assert len(new_results) == 5
 
@@ -971,7 +987,7 @@ class TestFtsTriggerConcurrency:
             def fetchall(self, sql, params=()):
                 return list(conn.execute(sql, params).fetchall())
 
-        repo = RagRepository(_TestHelper())
+        repo = RagRepository(cast("Any", _TestHelper()))
 
         new_results = repo.fts_search("brand_new", top_k=10)
         assert len(new_results) == 3
@@ -995,7 +1011,7 @@ class TestRagRepositoryHardening:
         with pytest.raises(ValueError, match="Must be an integer greater than zero"):
             repo.vector_search([0.1] * 3, top_k=False)
         with pytest.raises(ValueError, match="Must be an integer greater than zero"):
-            repo.vector_search([0.1] * 3, top_k="5")
+            repo.vector_search([0.1] * 3, top_k=cast("Any", "5"))
 
     def test_fts_search_empty_or_punctuation_returns_empty(self) -> None:
         mock_db = MagicMock()

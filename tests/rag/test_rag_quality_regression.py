@@ -7,6 +7,7 @@ Fixtures: in-memory SQLite DB with 3 known documents, fixed-vector mock embedder
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -188,7 +189,7 @@ class TestRagQualityRegression:
         # Chunk IDs should appear in RRF-merged order (all rrf_score > 0)
         chunk_ids = [h.chunk_id for h in result.merged]
         assert chunk_ids == [3, 1, 2]
-        assert all(h.rrf_score > 0.0 for h in result.merged)
+        assert all(cast("MergedHit", h).rrf_score > 0.0 for h in result.merged)
 
     async def test_diagnostics_fts_error_counts(self) -> None:
         """Diagnostics correctly report FTS error counts when FTS fails."""
@@ -223,8 +224,11 @@ class TestRagQualityRegression:
             cfg = _make_rag_cfg(use_rrf=True, use_rerank=False)
             result = await _make_pipeline(cfg).run("query", db=mock_db)
         assert result.merged[0].chunk_id == 1
-        assert result.merged[0].rrf_score > result.merged[1].rrf_score
-        assert all(h.rrf_score > 0.0 for h in result.merged)
+        assert (
+            cast("MergedHit", result.merged[0]).rrf_score
+            > cast("MergedHit", result.merged[1]).rrf_score
+        )
+        assert all(cast("MergedHit", h).rrf_score > 0.0 for h in result.merged)
 
     async def test_top_n_retrieval_count(self) -> None:
         """reranked is sliced to rag_top_k; merged retains all hits."""
@@ -257,5 +261,5 @@ class TestRagQualityRegression:
         ):
             cfg = _make_rag_cfg(use_rrf=True, use_rerank=False)
             result = await _make_pipeline(cfg).run("query", db=mock_db)
-        scores = [h.rrf_score for h in result.merged]
+        scores = [cast("MergedHit", h).rrf_score for h in result.merged]
         assert scores == sorted(scores, reverse=True)

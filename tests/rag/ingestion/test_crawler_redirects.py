@@ -501,8 +501,8 @@ class TestCrawlRedirects:
                 order.append("is_allowed")
             return real_is_allowed(url)
 
-        cache.ensure_host = spy_ensure_host
-        cache.is_allowed = spy_is_allowed
+        setattr(cache, "ensure_host", spy_ensure_host)
+        setattr(cache, "is_allowed", spy_is_allowed)
 
         with respx.mock:
             respx.route(method="GET", path="/robots.txt").mock(

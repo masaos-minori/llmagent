@@ -12,6 +12,7 @@ REQ-006: every grouping skip produces a per-file WARNING.
 import dataclasses
 import logging
 from pathlib import Path
+from typing import Any
 
 import orjson
 import rag.ingestion.chunk_grouping as chunk_grouping_module
@@ -36,7 +37,7 @@ def _capture_warnings():
 
 
 def _payload(**overrides) -> dict:
-    data = {
+    data: dict[str, Any] = {
         "schema_version": "1",
         "artifact_type": "chunk",
         "created_by": "chunk_splitter",

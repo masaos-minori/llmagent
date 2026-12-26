@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
+from typing import Any, cast
 
 import orjson
 import pytest
@@ -127,8 +128,8 @@ class TestCrawlPayloadCharacterization:
         records = _persister_records(caplog)
         assert [record.getMessage() for record in records] == ["saved local file"]
         assert records[0].levelno == logging.INFO
-        assert records[0].url == url
-        assert records[0].source_type == "file"
+        assert cast("Any", records[0]).url == url
+        assert cast("Any", records[0]).source_type == "file"
 
     def test_save_http_writes_the_expected_payload_and_log_record(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
@@ -170,8 +171,8 @@ class TestCrawlPayloadCharacterization:
         records = _persister_records(caplog)
         assert [record.getMessage() for record in records] == ["saved"]
         assert records[0].levelno == logging.INFO
-        assert records[0].url == url
-        assert records[0].source_type == "http"
+        assert cast("Any", records[0]).url == url
+        assert cast("Any", records[0]).source_type == "http"
 
     def test_save_stores_a_python_file_as_one_code_block(self, tmp_path: Path) -> None:
         """REQ-005: the computed .py split is what the payload carries."""
@@ -463,7 +464,8 @@ class TestCrawlFilenameTimestamp:
 
         class FixedDatetime(datetime):
             @classmethod
-            def now(cls, tz: timezone | None = None) -> datetime:
+            def now(cls, tz: tzinfo | None = None) -> FixedDatetime:
+                return cast("FixedDatetime", fixed.astimezone(tz) if tz else fixed)
                 return fixed.astimezone(tz) if tz else fixed
 
         monkeypatch.setattr(crawl_persister, "datetime", FixedDatetime)
@@ -491,7 +493,7 @@ class TestSaveHttpSkipContract:
         tmp_path: Path,
         lang: str,
         content: str,
-        code_blocks: object,
+        code_blocks: Any,
     ) -> None:
         persister = self._persister(tmp_path)
 

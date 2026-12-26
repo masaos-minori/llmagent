@@ -27,7 +27,7 @@ from shared.vector_validation import get_embedding_dims
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
 
-def _make_cfg(**overrides: object) -> RagConfig:
+def _make_cfg(**overrides: Any) -> RagConfig:
     """Create a minimal RagConfigImpl with defaults (models test_augment_refiner)."""
     base = RagConfigImpl(
         llm_url="http://localhost:8000/v1/chat/completions",

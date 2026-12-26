@@ -256,7 +256,7 @@ class TestHappyPath:
                 call_order.append("open")
                 return mock_closeable
 
-            MockSQLiteHelper.return_value.open = track_open  # type: ignore[assignment] — replace method with tracking function
+            setattr(MockSQLiteHelper.return_value, "open", track_open)
             with RagDatabaseConnection(
                 rag_db_path="/tmp/test.db",
                 sqlite_vec_so="/custom/vec0.so",
@@ -278,7 +278,7 @@ class TestHappyPath:
                 call_order.append("close")
                 return original_close()
 
-            mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
+            setattr(mock_closeable, "close", track_close)
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             with RagDatabaseConnection(
                 rag_db_path="/tmp/test.db",
@@ -301,7 +301,7 @@ class TestHappyPath:
                 call_order.append("close")
                 return original_close()
 
-            mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
+            setattr(mock_closeable, "close", track_close)
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             try:
                 with RagDatabaseConnection(
@@ -343,7 +343,7 @@ class TestHappyPath:
                 close_called = True
                 return original_close()
 
-            mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
+            setattr(mock_closeable, "close", track_close)
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             try:
                 with RagDatabaseConnection(
@@ -370,7 +370,7 @@ class TestHappyPath:
                 cleanup_done = True
                 return original_close()
 
-            mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
+            setattr(mock_closeable, "close", track_close)
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             for exc_class in [ValueError, RuntimeError, KeyError]:
                 cleanup_done = False

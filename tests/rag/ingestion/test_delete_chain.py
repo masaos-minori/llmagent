@@ -5,6 +5,7 @@ Tests for delete_document_chain(): delete order, orphan-free, idempotent, isolat
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
 from rag.ingestion.document_manager import delete_document_chain
 
@@ -49,14 +50,14 @@ class _TrackingSQLiteHelper(_FakeSQLiteHelper):
         return super().execute(sql, params)
 
 
-def _make_db() -> _FakeSQLiteHelper:
+def _make_db() -> Any:
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(_SCHEMA_SQL)
     return _FakeSQLiteHelper(conn)
 
 
-def _make_tracking_db() -> _TrackingSQLiteHelper:
+def _make_tracking_db() -> Any:
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(_SCHEMA_SQL)

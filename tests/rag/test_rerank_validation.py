@@ -8,17 +8,19 @@ promote an unevaluated candidate; valid complete responses keep their ordering.
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from rag.exceptions import RagRerankError
 from rag.llm_prompts import _apply_rerank_scores
-from shared.types import RawHit
+from shared.types import MergedHit, RankedHit, RawHit
 
 # Candidate content is distinctive so an assertion can prove the exception message
 # carries no candidate text (AC-3).
 _CONTENTS = ["content-one", "content-two", "content-three"]
 
 
-def _candidates() -> list[RawHit]:
+def _candidates() -> list[RawHit | MergedHit | RankedHit]:
     return [
         RawHit(chunk_id=index, content=content, url=f"http://example.com/{index}")
         for index, content in enumerate(_CONTENTS, start=1)
@@ -121,7 +123,7 @@ def test_valid_map_keeps_sorted_order() -> None:
         "content-three",
         "content-one",
     ]
-    assert [hit.rerank_score for hit in ranked] == [9.0, 7.0, 4.0]
+    assert [cast("RankedHit", hit).rerank_score for hit in ranked] == [9.0, 7.0, 4.0]
 
 
 def test_valid_map_truncates_to_top_k() -> None:

@@ -9,6 +9,7 @@ assert on the refiner record joining the request's stage results.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -18,7 +19,7 @@ from rag.pipeline import RagPipeline
 from rag.pipeline_refiner import RefineResult
 from rag.stage import AugmentRunResult
 from rag.stage_lifecycle import _format_chunks
-from shared.types import RawHit
+from shared.types import MergedHit, RankedHit, RawHit
 
 
 def _make_pipeline(**overrides: object) -> RagPipeline:
@@ -128,7 +129,7 @@ async def test_raw_chunk_fallback_matches_stage_block() -> None:
     """
     pipeline = _make_pipeline(use_refiner=True)
     hits = [RawHit(chunk_id=1, content="parity body", url="u")]
-    captured_reranked: list[object] = []
+    captured_reranked: list[RawHit | MergedHit | RankedHit] = []
 
     def debug_fn(queries, search_results, merged, reranked, **kwargs):
         captured_reranked.clear()
@@ -160,7 +161,7 @@ async def test_raw_chunk_block_is_per_request_fresh() -> None:
     pipeline = _make_pipeline()
     hits_1 = [RawHit(chunk_id=1, content="first request body", url="u1")]
     hits_2 = [RawHit(chunk_id=2, content="second request body", url="u2")]
-    captured_reranked: list[object] = []
+    captured_reranked: list[RawHit | MergedHit | RankedHit] = []
 
     def debug_fn(queries, search_results, merged, reranked, **kwargs):
         captured_reranked.clear()
@@ -226,8 +227,10 @@ async def test_refiner_exception_through_real_policy_layer_counts_once() -> None
     converts httpx.RequestError into a refiner_exception record under the refiner
     stage name."""
     pipeline = _make_pipeline(use_refiner=True)
-    pipeline._llm.refine_context = AsyncMock(
-        side_effect=httpx.RequestError("conn down")
+    setattr(
+        pipeline._llm,
+        "refine_context",
+        AsyncMock(side_effect=httpx.RequestError("conn down")),
     )
     hits = [RawHit(chunk_id=1, content="a", url="u")]
     with (
@@ -244,4 +247,4 @@ async def test_refiner_exception_through_real_policy_layer_counts_once() -> None
     records = [r for r in result.stage_results if r["stage_name"] == "refiner"]
     assert len(records) == 1
     assert records[0]["status"] == "degraded"
-    assert records[0]["fallback_reason"].startswith("refiner_exception:")
+    assert cast("str", records[0]["fallback_reason"]).startswith("refiner_exception:")
