@@ -1,9 +1,9 @@
 ## Goal
-Make the worktree section follow the cycle-start claim (REQ-001, REQ-003).
+Except the session's own merged claim branch from the deletion ban (REQ-003).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- This document changes `skills/git-commit-and-sync/workflow-edge.md` only.
+- This document changes `skills/git-commit-and-sync/SKILL.md` only.
 
 ## Assumptions
 
@@ -13,26 +13,23 @@ Make the worktree section follow the cycle-start claim (REQ-001, REQ-003).
 - Removing worktrees and branches left by earlier sessions is not part of this change.
 
 ## Design decisions
-- Mechanics stay here; claim and release rules stay in the lifecycle rule.
+- A narrow exception that cites the rule; no other deletion is allowed.
 
 ## Alternatives considered
 N/A: decided in the Plan.
 
 ## Implementation
 ### Target file
-`skills/git-commit-and-sync/workflow-edge.md`
+`skills/git-commit-and-sync/SKILL.md`
 ### Procedure
-1. In `### Parallel session worktree`, replace the line starting "Use when Phase 1 shows".
-2. Replace step 1.
-3. Change step 4 so it does not assume the work starts at commit time.
-4. Replace step 5.
+1. In `## When not to use`, extend the bullet `branch deletion or untracked file cleanup`.
+2. Replace the sentence starting "When another session has uncommitted changes in the main tree".
+3. Check the "Never run" list in `## Core rules` for a branch deletion command; add the same exception only if one is listed.
 ### Method
-Edit these lines only; leave `### Phase 8: pull request route` unchanged.
+Edit in place.
 ### Details
-- Trigger: every cycle that writes files, from its start; the claim and release rules are in the "Session worktree and claim" section of `rules/workflow-lifecycle.md`. Files already changed in the main tree by this session are moved by the user's decision, not automatically.
-- Step 1: take or reuse the claim as that section states.
-- Step 4: do the cycle's work in `<dir>`, then run Phases 1-6 there; sync and publish as now.
-- Step 5: after a merged route, release the claim as that section states; after a route that did not finish, keep the branch and worktree and report them. Never force a removal.
+- Bullet: MUST NOT run, except `git branch -d` of the session's own merged claim branch as the "Session worktree and claim" section of `rules/workflow-lifecycle.md` states; never `-D`.
+- Sentence: work in the session's own worktree; keep the existing `view_md_sections.py` command that reads the worktree section.
 
 ## Compatibility considerations
 N/A: instruction text only.
@@ -48,8 +45,7 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- No text makes another session's uncommitted changes the condition for a worktree.
-- Step 5 deletes a branch only through the release rule.
+- The only allowed deletion is `git branch -d` of the own merged claim branch.
 
 ## Out of Scope
 
@@ -60,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in Implementation | Pending | — | — | |
-| 2 | Run the validation plan | Pending | — | — | |
+| 1 | Apply the change in Implementation | Completed | — | — |  |
+| 2 | Run the validation plan | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,10 +71,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-003
+- **Requirement ID**: REQ-003
 - **Source issue**: issues/20261226-074450_sesstree001_enforce-per-session-worktree.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-075400_sesstree001_enforce-per-session-worktree.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-085708
-- **Related target files**: `skills/git-commit-and-sync/workflow-edge.md`
+- **Related target files**: `skills/git-commit-and-sync/SKILL.md`

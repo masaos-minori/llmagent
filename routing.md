@@ -58,6 +58,9 @@ Full task-scope → doc mapping (Domain specs, System overview, Agent, MCP, RAG,
 - `rules/coding.md` — coding conventions and prohibited patterns
 - `rules/toolchain.md` — validation sequence (format → lint → type → arch → security → test → coverage)
 
+A cycle that writes files first reads the "Session worktree and claim" section of
+`rules/workflow-lifecycle.md` and takes its worktree before the first write.
+
 Exception: `issue-to-plan` and `plan-to-implementation-procedure` produce documents only, so
 each loads these two files at the step its own Step 0 names (a Plan or procedure row that
 changes code or tests), not at the start. `code-implementation` loads them at the end of its Step 2, only when the cycle changes a file outside `docs/`, `issues/`, `plans/`, and `implementations/`.

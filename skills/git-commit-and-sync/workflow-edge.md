@@ -19,13 +19,15 @@ Report:
 
 ### Parallel session worktree
 
-Use when Phase 1 shows uncommitted changes in the main tree that this session did not make.
+Use in every cycle that writes files, from its start. The claim and release rules are in the
+"Session worktree and claim" section of `rules/workflow-lifecycle.md`. Changes this session
+already made in the main tree are moved only on the user's decision.
 
-1. `git fetch`; `git worktree add -b <branch> <dir> origin/master` with `<dir>` outside the repository.
+1. Take or reuse the claim as that section states.
 2. In `<dir>`: `uv sync --dev --system-certs` (a few seconds with a warm `uv` cache). `.testmondata` is absent there, so targeted test selection is wider.
 3. Read `memo*.md` by its absolute path in the main tree; do not copy it.
-4. Run Phases 1-6 in `<dir>`. Sync as Phase 7 (`git fetch`, then `git rebase origin/master`; abort and report on conflict); then publish with `### Phase 8: pull request route`.
-5. After that route ended (merged, or reported as not finished): `git worktree remove <dir>` without `--force`, then `git worktree list` to confirm none is left behind. If removal refuses, report it; do not force.
+4. Do the cycle's work in `<dir>`, then run Phases 1-6 there. Sync as Phase 7 (`git fetch`, then `git rebase origin/master`; abort and report on conflict); then publish with `### Phase 8: pull request route`.
+5. After a merged route, release the claim as that section states. After a route that did not finish, keep the branch and the worktree and report them. Never force a removal.
 
 ### Phase 8: pull request route
 

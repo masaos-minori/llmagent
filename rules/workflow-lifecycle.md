@@ -11,6 +11,27 @@ implementation behavior during document-only phases — record the needed behavi
 Requirement in the generated Plan/implementation procedure document for a later, dedicated
 implementation phase to apply.
 
+## Session worktree and claim
+
+Applies to every cycle that writes files, in any skill. The commands for running a cycle in
+the worktree are in `skills/git-commit-and-sync/workflow-edge.md` "Parallel session worktree".
+
+- **When**: before the first file write of a cycle. A read-only cycle needs none.
+- **Claim**: `git fetch`, then `git worktree add -b work/{id} <dir> origin/master` with `<dir>`
+  outside the repository; `{id}` is the work item id, else a short description of the change.
+  If it fails because the branch exists, stop and report the branch, its worktree
+  (`git worktree list`), and its last commit. Never remove or reuse another session's claim.
+- **Own claim**: the session that created the branch keeps using it for later cycles of the
+  same item (`git worktree add <dir> work/{id}` when the worktree was removed). A session that
+  cannot tell that it created the branch treats it as another session's.
+- **Release**, only for the session's own claim and only after its pull request is merged: in
+  the worktree, `git fetch` and `git rebase origin/master` (a rebase merge gives the commits new
+  ids, so the applied ones drop out); then `git worktree remove <dir>` without `--force`; then
+  `git branch -d work/{id}`. If the rebase reports a conflict, run `git rebase --abort`. If any
+  of these refuses, report it; never `git rebase --skip`, `-D`, or `--force`.
+- **Not merged**: keep the branch and report that the claim stays.
+- The claim is local, so only sessions that share this clone see it.
+
 ## Workflow Phase Definition
 
 Each workflow file must explicitly define:

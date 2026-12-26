@@ -31,7 +31,9 @@ Use this skill only inside a local Git repository.
   upstream branch, force push, hard reset, or history rewrite → MUST NOT run (this
   skill's own automatic, non-interactive upstream rebase in Phase 7 is not affected
   — see Core rules)
-- branch deletion or untracked file cleanup → MUST NOT run
+- branch deletion or untracked file cleanup → MUST NOT run, except `git branch -d` of the
+  session's own merged claim branch as the "Session worktree and claim" section of
+  `rules/workflow-lifecycle.md` states; never `-D`
 - conflicts that require product or business decisions → stop and ask
 - repository state is unclear (detached HEAD, bisect in progress, rebase already in
   progress, etc.) → stop
@@ -68,7 +70,7 @@ No phase is skipped. Phase 7 determines internally whether a rebase is needed an
 Stop immediately if any command fails, Phase 7 reports a rebase conflict, or
 Phase 8's push is rejected.
 
-When another session has uncommitted changes in the main tree, use your own worktree: `uv run python tools/view_md_sections.py skills/git-commit-and-sync/workflow-edge.md --section "### Parallel session worktree"`.
+Work in the session's own worktree: `uv run python tools/view_md_sections.py skills/git-commit-and-sync/workflow-edge.md --section "### Parallel session worktree"`.
 
 ---
 

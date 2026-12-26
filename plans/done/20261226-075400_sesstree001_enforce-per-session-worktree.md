@@ -104,10 +104,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rule | In Progress | — | — |  |
-| 2 | Add the pointer | In Progress | — | — |  |
-| 3 | Reword the worktree section | In Progress | — | — |  |
-| 4 | Except the claim branch from the deletion ban | In Progress | — | — |  |
+| 1 | Add the rule | Completed | — | 20261226-094925 |  |
+| 2 | Add the pointer | Completed | — | 20261226-094925 |  |
+| 3 | Reword the worktree section | Completed | — | 20261226-094925 |  |
+| 4 | Except the claim branch from the deletion ban | Completed | — | 20261226-094925 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -117,10 +117,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-085708_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-085708_02_routing.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-085708_03_skills_git-commit-and-sync_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-085708_04_skills_git-commit-and-sync_SKILL.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-085708_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-085708_02_routing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-085708_03_skills_git-commit-and-sync_workflow-edge.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-085708_04_skills_git-commit-and-sync_SKILL.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
