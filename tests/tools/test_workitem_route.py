@@ -3,9 +3,10 @@ Companion for tools/_workitem_route.py (toolcov002 REQ-004;
 issues/20261225-194709_toolcov002_coverage-measure-tools.md).
 
 Pins the `direct` route rules the structure checker and the close-plan gate read:
-the field readers, the procedure default (no route field, no findings), the entry
-conditions (Task path A, Frozen, at most MAX_DIRECT_ROWS target rows, no blocking
-Unknown), and the `### Direct route details` entry requirements per target file.
+the field readers, the direct default (a small Path A Plan states its route, and a
+stated `procedure` route carries a reason), the entry conditions (Task path A,
+Frozen, at most MAX_DIRECT_ROWS target rows, no blocking Unknown), and the
+`### Direct route details` entry requirements per target file.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ def _plan(
     *,
     task_path: str | None = "A",
     route: str | None = "direct",
+    route_reason: str | None = None,
     freeze: str = "Frozen",
     rows: tuple[str, ...] = ("scripts/a.py",),
     unknowns: str | None = None,
@@ -34,7 +36,8 @@ def _plan(
     if task_path:
         parts += [f"**Task path**: {task_path}"]
     if route:
-        parts += [f"**Implementation route**: {route}"]
+        suffix = f" - {route_reason}" if route_reason else ""
+        parts += [f"**Implementation route**: {route}{suffix}"]
     parts += ["", "## Implementation Target Files", ""]
     parts += [
         "| Seq | File path | Change Responsibility | Related Requirement | Related Tests |"
@@ -74,9 +77,24 @@ class TestReaders:
 
 
 class TestRouteProblems:
-    def test_procedure_and_routeless_plans_have_no_problems(self) -> None:
-        assert helper.route_problems(_plan(route="procedure")) == []
-        assert helper.route_problems(_plan(route=None)) == []
+    def test_procedure_route_needs_a_reason(self) -> None:
+        assert (
+            helper.route_problems(_plan(route="procedure", route_reason="fixture"))
+            == []
+        )
+        assert helper.route_problems(_plan(route="procedure")) == [
+            "`procedure` on this Plan needs a reason: `procedure - {reason}`"
+        ]
+
+    def test_small_path_a_plans_must_state_the_route(self) -> None:
+        assert helper.route_problems(_plan(route=None)) == [
+            "a Path A Plan with at most 3 target rows states "
+            "`**Implementation route**` (`direct` is the default)"
+        ]
+
+    def test_plan_without_task_path_stays_valid_without_a_reason(self) -> None:
+        assert helper.route_problems(_plan(task_path=None, route=None)) == []
+        assert helper.route_problems(_plan(task_path=None, route="procedure")) == []
 
     def test_unknown_route_is_the_only_problem(self) -> None:
         problems = helper.route_problems(_plan(route="side"))

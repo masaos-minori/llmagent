@@ -197,7 +197,7 @@ N/A: no release unit
 | 6 | Behavioral dedup of `tests/agent/test_tool_policy_comprehensive.py` | Completed | — | 20261226-020938 | Phase 2; `REQ-005`; UNK-01 |
 | 7 | Startup quartet conditional dedup (steps column 7) | Completed | — | 20261226-020938 | Phase 2; `REQ-006`; UNK-02 |
 | 8 | Update `docs/test_suite_audit_report.md` F-006/T-007 rows | Completed | — | 20261226-020938 | Phase 3; `REQ-007` |
-| 9 | Run targeted suites, taxonomy/ADR checks, full pytest baseline, gates | Pending | — | — | Phase 3; `REQ-008` |
+| 9 | Run targeted suites, taxonomy/ADR checks, full pytest baseline, gates | Completed | — | — | Phase 3; `REQ-008` Phase 3; carried out post-rebase on 20261226; full unfiltered pytest baseline 21604 passed 12 skipped, the 2 workitem-gate findings it reported (this row and the test_workitem_route direct-default alignment) fixed same day |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
