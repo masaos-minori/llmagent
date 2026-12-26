@@ -2,6 +2,8 @@
 Consistency tests for RAG MCP tools across schema, discovery, and registry.
 """
 
+from typing import Any
+
 from agent.services.mcp_tool_discovery_registry import _dedupe_and_build
 from mcp_servers.rag_pipeline.rag_pipeline_tools import TOOL_LIST
 from shared.resource_scope import validate_tool_schema_v2
@@ -117,11 +119,13 @@ class TestRagToolsInRegistry:
 
 
 def _entry(name: str) -> dict:
-    return next(dict(t) for t in TOOL_LIST if t["name"] == name)
+    result: dict[str, Any] = next(dict(t) for t in TOOL_LIST if t["name"] == name)
+    return result
 
 
 def _props(name: str) -> dict:
-    return _entry(name)["inputSchema"]["properties"]
+    result: dict[str, Any] = _entry(name)["inputSchema"]["properties"]
+    return result
 
 
 class TestRagToolSchemaBounds:
@@ -158,7 +162,9 @@ class TestAgentViewMatchesTheTools:
     """The Agent-visible schema built from the registry equals what the server publishes."""
 
     def test_registry_view_equals_tool_list(self) -> None:
-        entries = [("rag_pipeline", "http://localhost:0", dict(t)) for t in TOOL_LIST]
+        entries: list[tuple[str, str, Any]] = [
+            ("rag_pipeline", "http://localhost:0", dict(t)) for t in TOOL_LIST
+        ]
         registry, findings = _dedupe_and_build(
             entries, frozenset(), frozenset({"rag_pipeline"})
         )

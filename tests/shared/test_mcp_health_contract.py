@@ -10,7 +10,7 @@ ready derivation carries no code (REQ-005, REQ-006, AC-2, AC-5, AC-6, REQ-007).
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from shared.mcp_health_contract import (
@@ -132,7 +132,7 @@ class TestFullBodyParse:
             {"liveness": True, "ready": True, "capabilities": {}}
         )
         with pytest.raises(TypeError):
-            report.capabilities["x"] = CapabilityState(CAPABILITY_STATE_OK)
+            cast("Any", report.capabilities)["x"] = CapabilityState(CAPABILITY_STATE_OK)
 
 
 class TestLegacyBodyParse:
@@ -168,7 +168,7 @@ class TestStrictFieldTypes:
 
     def test_non_object_body_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="body"):
-            parse_health_body(["not", "an", "object"])
+            parse_health_body(cast("Any", ["not", "an", "object"]))
 
     def test_degraded_reasons_must_be_a_list_of_codes(self) -> None:
         with pytest.raises(ValueError, match="degraded_reasons"):

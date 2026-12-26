@@ -5,7 +5,7 @@ error boundary classification, and HealthRegistry recording.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -411,7 +411,7 @@ class TestToolExecutorErrorClassification:
                 error_type="",
             )
         )
-        ex._transports["file_read"] = mock_transport  # type: ignore[assignment]  -- AsyncMock duck-types HttpTransport
+        ex._transports["file_read"] = mock_transport
 
         result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
@@ -433,7 +433,7 @@ class TestToolExecutorErrorClassification:
                 error_type="tool",
             )
         )
-        ex._transports["file_read"] = mock_transport  # type: ignore[assignment]  -- AsyncMock duck-types HttpTransport
+        ex._transports["file_read"] = mock_transport
 
         result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
@@ -447,7 +447,7 @@ class TestToolExecutorErrorClassification:
         ex = _make_executor(health_registry=registry)
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("HTTP 500"))
-        ex._transports["file_read"] = mock_transport  # type: ignore[assignment]  -- AsyncMock duck-types HttpTransport
+        ex._transports["file_read"] = mock_transport
 
         result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
@@ -468,7 +468,7 @@ class TestToolExecutorErrorClassification:
                 )
 
         transport = HttpTransport(
-            _FakeClient503(),  # type: ignore[arg-type]  -- duck-typed fake for test
+            cast("Any", _FakeClient503()),
             base_url="http://127.0.0.1:8000",
             server_key="file_read",
             cfg=MagicMock(auth_token=""),
@@ -492,7 +492,7 @@ class TestToolExecutorErrorClassification:
                 raise httpx.TimeoutException("timed out")
 
         transport = HttpTransport(
-            _FakeClientTimeout(),  # type: ignore[arg-type]  -- duck-typed fake for test
+            cast("Any", _FakeClientTimeout()),
             base_url="http://127.0.0.1:8000",
             server_key="file_read",
             cfg=MagicMock(auth_token=""),
@@ -523,7 +523,7 @@ class TestToolExecutorErrorClassification:
                 return httpx.Response(200, request=req, content=body)
 
         transport = HttpTransport(
-            _FakeClientMalformed(),  # type: ignore[arg-type]  -- duck-typed fake for test
+            cast("Any", _FakeClientMalformed()),
             base_url="http://127.0.0.1:8000",
             server_key="file_read",
             cfg=MagicMock(auth_token=""),
@@ -553,7 +553,7 @@ class TestToolExecutorErrorClassification:
 
         client = _FakeClientMalformedCounter(b'{"is_error": false}')
         transport = HttpTransport(
-            client,  # type: ignore[arg-type]  -- duck-typed fake for test
+            cast("Any", client),
             base_url="http://127.0.0.1:8000",
             server_key="file_read",
             cfg=MagicMock(auth_token=""),
@@ -593,7 +593,7 @@ def _make_executor_with_mock_lifecycle(
 
     mock_transport = AsyncMock()
     executor._transports["test_server"] = mock_transport
-    executor._resolver.resolve = MagicMock(return_value="test_server")
+    setattr(executor._resolver, "resolve", MagicMock(return_value="test_server"))
 
     return executor, mock_lifecycle, mock_registry, mock_transport
 
@@ -633,7 +633,7 @@ class TestDisabledServerInvocation:
                 output="ok", is_error=False, request_id="", server_key="file_read"
             )
         )
-        ex._transports["file_read"] = mock_transport  # type: ignore[assignment]
+        ex._transports["file_read"] = mock_transport
         result = await ex.invoke("file_read", "some_tool", {})
         assert result is not None
         assert result.is_error is False
@@ -670,12 +670,12 @@ class TestInvokeRawExecuteEquivalence:
             else McpServerHealthRegistry(),
         )
         mock_transport = AsyncMock()
-        ex._transports["test_server"] = mock_transport  # type: ignore[assignment]
+        ex._transports["test_server"] = mock_transport
         if return_value is not None:
             mock_transport.call = AsyncMock(return_value=return_value)
         elif call_side_effect is not None:
             mock_transport.call = AsyncMock(side_effect=call_side_effect)
-        ex._resolver.resolve = MagicMock(return_value="test_server")
+        setattr(ex._resolver, "resolve", MagicMock(return_value="test_server"))
         return ex
 
     @pytest.mark.asyncio

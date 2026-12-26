@@ -71,6 +71,7 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
                 "tests/db",
                 "tests/integration",
                 "tests/mcp_servers",
+                "tests/shared",
             ),
         ),
         source=SOURCE_TOOLCHAIN,

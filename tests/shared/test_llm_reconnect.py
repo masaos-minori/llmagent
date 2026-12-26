@@ -561,7 +561,7 @@ class TestStreamReconnect:
             yield partial_content
             raise httpx.RemoteProtocolError("protocol error")
 
-        aiter_obj = _byte_gen().__aiter__()  # type: ignore[attr-defined]
+        aiter_obj = _byte_gen().__aiter__()
 
         call_count = [0]
 
@@ -612,7 +612,7 @@ class TestStreamReconnect:
             yield delta
             raise httpx.RemoteProtocolError("protocol error")
 
-        aiter_obj = _byte_gen().__aiter__()  # type: ignore[attr-defined]
+        aiter_obj = _byte_gen().__aiter__()
 
         call_count = [0]
 
@@ -696,7 +696,7 @@ class TestStreamReconnect:
                         yield b""
                     raise httpx.ReadTimeout("timeout")
 
-                aiter_obj = _gen().__aiter__()  # type: ignore[attr-defined]
+                aiter_obj = _gen().__aiter__()
                 return httpx.Response(200, stream=_MockStream(aiter_obj))
             sse_content = (
                 b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'

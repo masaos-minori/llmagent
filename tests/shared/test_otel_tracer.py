@@ -64,7 +64,7 @@ class TestBuildTracerDisabled:
         """Pin the shared no-op span's record_exception (flowrev007 REQ-001/REQ-004)."""
         tracer = build_tracer(enabled=False)
         with tracer.start_as_current_span("test_span") as span:
-            assert span.record_exception(ValueError("boom")) is None
+            span.record_exception(ValueError("boom"))
         assert hasattr(_NoOpSpan, "record_exception")
 
 

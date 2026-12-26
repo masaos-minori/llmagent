@@ -94,7 +94,7 @@ class TestLoggerInit:
 class TestLoggerDelegation:
     def test_info_delegates_to_underlying_logger(
         self, tmp_path: Path, capsys: Any
-    ) -> None:  # type: ignore[name-defined]
+    ) -> None:
         log_file = str(tmp_path / "test.log")
         logger = Logger("delegate_test", log_file)
         logger.info("test message")
@@ -103,7 +103,7 @@ class TestLoggerDelegation:
 
     def test_warning_delegates_to_underlying_logger(
         self, tmp_path: Path, capsys: Any
-    ) -> None:  # type: ignore[name-defined]
+    ) -> None:
         log_file = str(tmp_path / "test.log")
         logger = Logger("delegate_test", log_file)
         logger.warning("warn message")
@@ -112,7 +112,7 @@ class TestLoggerDelegation:
 
     def test_error_delegates_to_underlying_logger(
         self, tmp_path: Path, capsys: Any
-    ) -> None:  # type: ignore[name-defined]
+    ) -> None:
         log_file = str(tmp_path / "test.log")
         logger = Logger("delegate_test", log_file)
         logger.error("error message")
@@ -121,7 +121,7 @@ class TestLoggerDelegation:
 
     def test_debug_delegates_to_underlying_logger(
         self, tmp_path: Path, capsys: Any
-    ) -> None:  # type: ignore[name-defined]
+    ) -> None:
         log_file = str(tmp_path / "test.log")
         logger = Logger("delegate_test", log_file)
         # DEBUG level is below INFO (logger.setLevel(logging.INFO)), so no output expected

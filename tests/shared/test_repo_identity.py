@@ -7,6 +7,8 @@ Covers the contract of the two shared helpers (REQ-002, REQ-010):
 4. is_canonical_repo_key: shape and case cases for a stored allowlist entry.
 """
 
+from typing import Any, cast
+
 import pytest
 from shared.repo_identity import is_canonical_repo_key, normalize_repo_key
 
@@ -23,11 +25,11 @@ class TestNormalizeRepoKey:
 
     def test_non_string_owner_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="repo identity parts must be str"):
-            normalize_repo_key(None, "repo")
+            normalize_repo_key(cast("Any", None), "repo")
 
     def test_non_string_repo_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="repo identity parts must be str"):
-            normalize_repo_key("owner", 1)
+            normalize_repo_key("owner", cast("Any", 1))
 
 
 class TestIsCanonicalRepoKey:
@@ -56,7 +58,7 @@ class TestIsCanonicalRepoKey:
         assert is_canonical_repo_key(entry) is False
 
     def test_non_string_entry_is_rejected(self) -> None:
-        assert is_canonical_repo_key(None) is False
+        assert is_canonical_repo_key(cast("Any", None)) is False
 
     def test_helper_does_not_modify_the_entry(self) -> None:
         entry = "Owner/repo"

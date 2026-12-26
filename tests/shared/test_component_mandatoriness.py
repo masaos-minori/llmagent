@@ -9,6 +9,7 @@ map (a missing *file* is fatal at startup, but an empty registry is not).
 from __future__ import annotations
 
 import textwrap
+from typing import Any, cast
 
 import pytest
 import yaml
@@ -94,7 +95,7 @@ def test_frozen_map_rejects_mutation() -> None:
     registry = load_component_mandatoriness()
 
     with pytest.raises(TypeError):
-        registry["new_component"] = ComponentClassification(  # type: ignore[index]  — frozen map rejects item assignment (raises TypeError at runtime, asserted here); mypy flags the assignment
+        cast("Any", registry)["new_component"] = ComponentClassification(
             component_id="new_component",
             classification="non_required",
             safety_role="n/a",

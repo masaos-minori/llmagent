@@ -4,6 +4,7 @@ Unit tests for shared.route_resolver.ToolRouteResolver.
 
 import ast
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from shared.route_resolver import ToolRouteResolver, ToolRoutingError
@@ -350,7 +351,7 @@ class TestRoutingFailureKinds:
         resolver = ToolRouteResolver(runtime_registry=registry)
         with pytest.raises(ValueError) as exc_info:
             resolver.resolve("never_registered")
-        assert exc_info.value.kind == "unknown_tool"
+        assert cast("Any", exc_info.value).kind == "unknown_tool"
 
     def test_posture_excluded_name_raises_posture_excluded(self) -> None:
         registry = TestRoutingFailureKinds._registry(
@@ -359,7 +360,7 @@ class TestRoutingFailureKinds:
         resolver = ToolRouteResolver(runtime_registry=registry)
         with pytest.raises(ValueError) as exc_info:
             resolver.resolve("read_text_file")
-        assert exc_info.value.kind == "posture_excluded"
+        assert cast("Any", exc_info.value).kind == "posture_excluded"
 
     def test_unavailable_server_name_raises_server_unavailable(self) -> None:
         registry = TestRoutingFailureKinds._registry(
@@ -370,9 +371,9 @@ class TestRoutingFailureKinds:
         resolver = ToolRouteResolver(runtime_registry=registry)
         with pytest.raises(ValueError) as exc_info:
             resolver.resolve("read_text_file")
-        assert exc_info.value.kind == "server_unavailable"
+        assert cast("Any", exc_info.value).kind == "server_unavailable"
 
     def test_set_runtime_registry_rejects_none(self) -> None:
         resolver = ToolRouteResolver()
         with pytest.raises(TypeError):
-            resolver.set_runtime_registry(None)
+            resolver.set_runtime_registry(cast("Any", None))

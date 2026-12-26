@@ -7,7 +7,7 @@ to accept, and pins that a raised message names the server key and the field but
 value, because auth_token and env carry credentials (REQ-011).
 """
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from shared.mcp_config import (
@@ -82,7 +82,7 @@ class TestMcpServerConfigValidation:
 
     def test_invalid_transport_raises(self) -> None:
         with pytest.raises(ValueError, match="not a valid TransportType"):
-            McpServerConfig("invalid", "")
+            McpServerConfig(cast("Any", "invalid"), "")
 
     def test_http_empty_url_raises(self) -> None:
         with pytest.raises(ValueError, match="url must not be empty"):
@@ -91,14 +91,18 @@ class TestMcpServerConfigValidation:
     def test_invalid_startup_mode_raises(self) -> None:
         with pytest.raises(ValueError, match="not a valid StartupMode"):
             McpServerConfig(
-                TransportType.HTTP, "http://127.0.0.1:8000", startup_mode="always"
+                TransportType.HTTP,
+                "http://127.0.0.1:8000",
+                startup_mode=cast("Any", "always"),
             )
 
     def test_startup_mode_empty_string_raises(self) -> None:
         """Empty string for startup_mode should raise ValueError."""
         with pytest.raises(ValueError):
             McpServerConfig(
-                TransportType.HTTP, "http://127.0.0.1:8000", startup_mode=""
+                TransportType.HTTP,
+                "http://127.0.0.1:8000",
+                startup_mode=cast("Any", ""),
             )
 
     def test_startup_timeout_default(self) -> None:
@@ -131,25 +135,29 @@ class TestMcpServerConfigValidation:
     def test_direct_runtime_invalid_string_raises(self) -> None:
         """Direct runtime construction with invalid strings must fail."""
         with pytest.raises(ValueError, match="not a valid TransportType"):
-            McpServerConfig("invalid", "http://127.0.0.1:8000")
+            McpServerConfig(cast("Any", "invalid"), "http://127.0.0.1:8000")
 
     def test_direct_runtime_invalid_startup_mode_raises(self) -> None:
         """Direct runtime construction with invalid startup_mode must fail."""
         with pytest.raises(ValueError, match="not a valid StartupMode"):
             McpServerConfig(
-                TransportType.HTTP, "http://127.0.0.1:8000", startup_mode="always"
+                TransportType.HTTP,
+                "http://127.0.0.1:8000",
+                startup_mode=cast("Any", "always"),
             )
 
     def test_stdio_transport_rejected(self) -> None:
         """transport='stdio' must be rejected as a removed enum value."""
         with pytest.raises(ValueError, match="not a valid TransportType"):
-            McpServerConfig("stdio", "http://127.0.0.1:8000")
+            McpServerConfig(cast("Any", "stdio"), "http://127.0.0.1:8000")
 
     def test_ondemand_startup_mode_rejected(self) -> None:
         """startup_mode='ondemand' must be rejected as a removed enum value."""
         with pytest.raises(ValueError, match="not a valid StartupMode"):
             McpServerConfig(
-                TransportType.HTTP, "http://127.0.0.1:8000", startup_mode="ondemand"
+                TransportType.HTTP,
+                "http://127.0.0.1:8000",
+                startup_mode=cast("Any", "ondemand"),
             )
 
 
@@ -350,7 +358,7 @@ class TestRequiredDefault:
 def test_valid_string_transport_rejected() -> None:
     """'http' is a valid transport string value but not a TransportType instance — must be rejected."""
     with pytest.raises(ValueError):
-        McpServerConfig("http", "http://127.0.0.1:8000")
+        McpServerConfig(cast("Any", "http"), "http://127.0.0.1:8000")
 
 
 class TestAuthHeaders:
@@ -429,7 +437,7 @@ class TestMcpParserRejectsNewlyRejectedInputs:
             _build_single_server("srv", _server(**{key: True}))
         message = str(excinfo.value)
         assert "mcp_servers.srv" in message
-        assert excinfo.value.field_path == f"mcp_servers.srv.{key}"
+        assert cast("Any", excinfo.value).field_path == f"mcp_servers.srv.{key}"
 
     def test_a_number_url_no_longer_fails_inside_urlparse(self) -> None:
         # Today url=7 reaches urlparse and fails as an AttributeError; the shared rule

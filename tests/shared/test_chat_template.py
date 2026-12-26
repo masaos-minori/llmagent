@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -57,7 +58,7 @@ def test_render_wraps_tools_and_decodes_arguments() -> None:
         "content": "",
         "tool_calls": [{"function": {"name": "f", "arguments": '{"a": "<b>"}'}}],
     }
-    text = ChatTemplate(source=_SOURCE).render([message], [{"name": "f"}])
+    text = ChatTemplate(source=_SOURCE).render(cast("Any", [message]), [{"name": "f"}])
 
     assert '"type": "function"' in text
     assert "a=<b>" in text
@@ -99,7 +100,7 @@ async def test_missing_props_fails_closed() -> None:
 @pytest.mark.asyncio
 async def test_n_ctx_is_read_from_props() -> None:
     props = {"chat_template": "x", "default_generation_settings": {"n_ctx": 4096}}
-    async with _client(props) as http:
+    async with _client(cast("Any", props)) as http:
         template = await load_chat_template("http://h/tokenize", http)
 
     assert template.n_ctx == 4096

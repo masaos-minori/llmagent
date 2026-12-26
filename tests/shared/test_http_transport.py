@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -82,7 +83,7 @@ async def test_request_error_retried_three_times_for_write_and_read_tool() -> No
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
 
     # Non-timeout RequestError -> always retried (3 attempts) for the write tool.
     mock_post.side_effect = httpx.ConnectError("boom")
@@ -111,7 +112,7 @@ async def test_timeout_exception_retried_once() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
 
     # TimeoutException is caught before the generic RequestError handler and
     # breaks without retry (1 attempt). The request left the client: stage="sent".
@@ -148,7 +149,7 @@ async def test_failed_call_chains_its_cause(
         server_key="srv",
         cfg=_http_cfg(),
     )
-    transport._http.post = AsyncMock(side_effect=failure)
+    setattr(transport._http, "post", AsyncMock(side_effect=failure))
     with pytest.raises(TransportError) as excinfo:
         await transport.call("read_text_file", {}, _ctx("read_text_file"))
     assert excinfo.value.__cause__ is failure
@@ -165,7 +166,7 @@ async def test_request_error_exhaustion_message_contains_cause() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
     mock_post.side_effect = httpx.ConnectError("connect refused")
     with pytest.raises(TransportError) as excinfo:
         await transport.call("write_file", {}, _ctx("write_file"))
@@ -187,7 +188,7 @@ async def test_request_error_then_success_returns_result() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
     ok = MagicMock()
     ok.status_code = 200
     ok.raise_for_status.return_value = None
@@ -219,7 +220,7 @@ async def test_ambiguous_request_error_not_retried_for_write_tool() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
 
     # Post-send ambiguous error on a write tool -> single attempt, fail-closed.
     # The message names the tool, the exception class, and the attempt number.
@@ -245,7 +246,7 @@ async def test_ambiguous_request_error_not_retried_for_mdq_write_tool() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
 
     # Post-send ambiguous error on an MDQ write -> single attempt, fail-closed,
     # consistent with dispatch.py dedup membership.
@@ -266,7 +267,7 @@ async def test_post_send_request_error_retried_for_read_tool() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
 
     # Read tools keep the pre-mcpinv001 retry path unchanged (REQ-004).
     mock_post.side_effect = httpx.RemoteProtocolError("boom")
@@ -287,7 +288,7 @@ async def test_ambiguous_status_not_retried_for_write_tool(status: int) -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
     resp = MagicMock()
     resp.status_code = status
 
@@ -311,7 +312,7 @@ async def test_429_retried_for_write_tool() -> None:
         cfg=_http_cfg(),
     )
     mock_post = AsyncMock()
-    transport._http.post = mock_post
+    setattr(transport._http, "post", mock_post)
     resp = MagicMock()
     resp.status_code = 429
 
@@ -344,7 +345,7 @@ class TestLogicalCallIdHeader:
         resp.raise_for_status = MagicMock()
         resp.headers = {}
         mock_post.return_value = resp
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @pytest.mark.asyncio
@@ -382,7 +383,7 @@ class TestLogicalCallIdHeader:
         ok.raise_for_status = MagicMock()
         ok.headers = {}
         mock_post.side_effect = [httpx.ConnectError("flaky"), ok]
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         call_id = "018f0000-0000-7000-8000-000000000003"
         await transport.call("write_file", {"path": "/p"}, _ctx("write_file", call_id))
         sent = [
@@ -444,7 +445,7 @@ class TestLogicalCallIdHeader:
         transport, mock_post = self._success_transport()
         ctx = dataclasses.replace(
             _ctx("write_file", "018f0000-0000-7000-8000-000000000005"),
-            execution_mode=mode,
+            execution_mode=cast("Any", mode),
         )
         await transport.call("write_file", {"path": "/p"}, ctx)
         headers = mock_post.call_args.kwargs["headers"]
@@ -465,7 +466,7 @@ class TestToolLevelStatusClassification:
             cfg=_http_cfg(),
         )
         mock_post = AsyncMock()
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @staticmethod
@@ -566,7 +567,7 @@ class TestResponseExecutionMetadata:
             cfg=_http_cfg(),
         )
         mock_post = AsyncMock()
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @staticmethod
@@ -641,7 +642,7 @@ class TestResponseDedupStateParsing:
             cfg=_http_cfg(),
         )
         mock_post = AsyncMock()
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @staticmethod
@@ -762,7 +763,7 @@ class TestResponseWriteOutcomeParsing:
             cfg=_http_cfg(),
         )
         mock_post = AsyncMock()
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @staticmethod
@@ -833,7 +834,7 @@ class TestResponseErrorCodeParsing:
             cfg=_http_cfg(),
         )
         mock_post = AsyncMock()
-        transport._http.post = mock_post
+        setattr(transport._http, "post", mock_post)
         return transport, mock_post
 
     @staticmethod

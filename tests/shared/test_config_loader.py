@@ -10,6 +10,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from typing import Any, cast
 
 import orjson
 import pytest
@@ -541,7 +542,7 @@ class TestNormalizationRule:
         config_file = tmp_path / "agent.toml"
         config_file.write_text('[section]\nkey = "value"\n', encoding="utf-8")
         ConfigLoader.restrict_to("agent.toml")
-        loader = ConfigLoader(config_dir=str(tmp_path))
+        loader = ConfigLoader(config_dir=cast("Any", str(tmp_path)))
         result = loader.load("agent")
         assert result["section"]["key"] == "value"
         ConfigLoader._reset_for_testing()
@@ -555,7 +556,7 @@ class TestNormalizationRule:
         config_file = tmp_path / "a.toml"
         config_file.write_text("[x]\nv = 1\n", encoding="utf-8")
         ConfigLoader.restrict_to("a.toml")
-        loader = ConfigLoader(config_dir=str(tmp_path))
+        loader = ConfigLoader(config_dir=cast("Any", str(tmp_path)))
         result = loader.load("a.toml")
         assert result["x"]["v"] == 1
         ConfigLoader._reset_for_testing()
@@ -567,7 +568,7 @@ class TestNormalizationRule:
 
         ConfigLoader._reset_for_testing()
         ConfigLoader.restrict_to("agent.toml")
-        loader = ConfigLoader(config_dir=str(tmp_path))
+        loader = ConfigLoader(config_dir=cast("Any", str(tmp_path)))
         with pytest.raises(ConfigPermissionError, match="secrets.toml"):
             loader.load("../secrets.toml")
         ConfigLoader._reset_for_testing()
@@ -579,7 +580,7 @@ class TestNormalizationRule:
         config_file = tmp_path / "agent.toml"
         config_file.write_text("[s]\nk = 42\n", encoding="utf-8")
         ConfigLoader.restrict_to("agent.toml")
-        loader = ConfigLoader(config_dir=str(tmp_path))
+        loader = ConfigLoader(config_dir=cast("Any", str(tmp_path)))
         result = loader.load("agent")
         assert result["s"]["k"] == 42
         ConfigLoader._reset_for_testing()

@@ -10,6 +10,8 @@ with no code (REQ-005, AC-2, AC-3).
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_OK,
@@ -185,7 +187,7 @@ class TestEnvelopeRoundTrip:
             "checks",
         }
         assert payload["contract_version"] == SECURITY_CONTRACT_VERSION
-        assert payload["checks"][0] == {
+        assert cast("Any", payload)["checks"][0] == {
             "id": "server.command_allowlist",
             "status": "ok",
             "reason_code": "ok",

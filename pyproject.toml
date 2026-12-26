@@ -141,6 +141,7 @@ files = [
     "tests/db",
     "tests/integration",
     "tests/mcp_servers",
+    "tests/shared",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

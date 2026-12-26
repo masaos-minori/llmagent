@@ -7,13 +7,15 @@ resolver rule over validated arguments and declared preview capability.
 
 from __future__ import annotations
 
+from typing import get_args
+
 import pytest
 from shared.execution_mode import EXECUTION_MODES, ExecutionMode, resolve_execution_mode
 
 
 def test_vocabulary_is_closed() -> None:
     assert EXECUTION_MODES == {"preview", "applied", "no_op"}
-    assert set(ExecutionMode.__args__) == EXECUTION_MODES
+    assert set(get_args(ExecutionMode)) == EXECUTION_MODES
 
 
 @pytest.mark.parametrize(

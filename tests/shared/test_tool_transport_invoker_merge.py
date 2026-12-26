@@ -53,7 +53,7 @@ class TestInvokeAndRecordMerge:
         )
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(return_value=expected)
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]  # AsyncMock duck-types HttpTransport — AsyncMock
+        invoker._transports["srv"] = mock_transport
         invoker._record_success = MagicMock()  # type: ignore[method-assign]  # spy mock for _record_success — test helper
 
         result = await invoker.invoke("srv", "some_tool", {})
@@ -69,7 +69,7 @@ class TestInvokeAndRecordMerge:
         exc = TransportError("boom")
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=exc)
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]  # AsyncMock duck-types HttpTransport — AsyncMock
+        invoker._transports["srv"] = mock_transport
         sentinel = ToolCallResult(
             output="boom",
             is_error=True,

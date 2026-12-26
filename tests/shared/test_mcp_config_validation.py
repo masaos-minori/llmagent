@@ -105,7 +105,7 @@ def test_startup_timeout_positive_is_valid():
 
 def test_auth_token_non_string_raises():
     with pytest.raises(ValueError, match="auth_token"):
-        _http_cfg(auth_token=123)  # type: ignore[arg-type]
+        _http_cfg(auth_token=123)
 
 
 def test_auth_token_empty_string_raises():
@@ -136,12 +136,12 @@ def test_auth_token_env_ref_resolved(monkeypatch):
 
 def test_env_non_string_value_raises():
     with pytest.raises(ValueError, match="env"):
-        _http_cfg(env={"KEY": 123})  # type: ignore[arg-type]
+        _http_cfg(env={"KEY": 123})
 
 
 def test_env_non_string_key_raises():
     with pytest.raises(ValueError, match="env"):
-        _http_cfg(env={1: "val"})  # type: ignore[arg-type]
+        _http_cfg(env={1: "val"})
 
 
 def test_env_valid():

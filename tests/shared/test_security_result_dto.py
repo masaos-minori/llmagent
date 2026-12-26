@@ -219,7 +219,7 @@ class TestNonSecretEnforcement:
         assert result.reason_code == REASON_AUTH_TOKEN_MISSING
 
     def test_assert_non_secret_accepts_a_plain_summary(self) -> None:
-        assert_non_secret("sandbox backend firejail present", "message") is None
+        assert_non_secret("sandbox backend firejail present", "message")
 
     def test_check_id_is_validated_too(self) -> None:
         with pytest.raises(ValueError, match="check_id contains an absolute path"):

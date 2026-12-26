@@ -5,7 +5,7 @@ set_lifecycle(), transport-dispatch paths, and auth header injection.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -127,7 +127,7 @@ class TestResolverIntegration:
     def test_resolver_raises_for_none_input(self) -> None:
         ex = _make_executor()
         with pytest.raises((AttributeError, TypeError, ValueError)):
-            ex._resolver.resolve(None)
+            ex._resolver.resolve(cast("Any", None))
 
     def test_concurrency_limits_unknown_key_warns(self, caplog: Any) -> None:
         import logging
@@ -706,13 +706,14 @@ class TestToolExecutorHealthGate:
 
     def test_executor_requires_health_registry(self) -> None:
         http = MagicMock(spec=httpx.AsyncClient)
+        ctor: Any = ToolExecutor
         with pytest.raises(TypeError):
-            ToolExecutor(http, server_configs={})
+            ctor(http, server_configs={})
 
     def test_set_runtime_registry_rejects_none(self) -> None:
         ex = _make_executor()
         with pytest.raises(TypeError):
-            ex.set_runtime_registry(None)
+            ex.set_runtime_registry(cast("Any", None))
 
     @pytest.mark.asyncio
     async def test_transport_success_calls_record_success(self) -> None:

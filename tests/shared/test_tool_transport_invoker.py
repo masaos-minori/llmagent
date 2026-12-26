@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -80,7 +80,7 @@ class TestToolTransportInvoker:
                 output="ok", is_error=False, request_id="", server_key="srv"
             )
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         await invoker.invoke("srv", "some_tool", {})
 
@@ -98,7 +98,7 @@ class TestToolTransportInvoker:
                 output="ok", is_error=False, request_id="", server_key="srv"
             )
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         await invoker.invoke("srv", "some_tool", {})
 
@@ -119,7 +119,7 @@ class TestToolTransportInvoker:
                 error_type="tool",
             )
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         await invoker.invoke("srv", "some_tool", {})
 
@@ -132,7 +132,7 @@ class TestToolTransportInvoker:
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("failed"))
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         await invoker.invoke("srv", "some_tool", {})
 
@@ -146,7 +146,7 @@ class TestToolTransportInvoker:
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("failed"))
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         await invoker.invoke("srv", "some_tool", {})
 
@@ -158,7 +158,7 @@ class TestToolTransportInvoker:
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("network down"))
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -182,7 +182,7 @@ class TestToolTransportInvoker:
 
         mock_transport = MagicMock(spec=HttpTransport)
         mock_transport.call = _slow_call
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -410,7 +410,7 @@ class TestRetryGatesRunOnce:
         resp = MagicMock()
         resp.status_code = 503  # in _RETRYABLE_STATUS -> retryable on every attempt
         http.post = AsyncMock(return_value=resp)
-        invoker._transports["srv"] = transport  # type: ignore[assignment]
+        invoker._transports["srv"] = transport
 
         invoker._check_health = MagicMock(wraps=invoker._check_health)  # type: ignore[method-assign]
         invoker._maybe_semaphore = MagicMock(wraps=invoker._maybe_semaphore)  # type: ignore[method-assign]
@@ -441,14 +441,14 @@ class TestConcurrencyLimitZeroSemantics:
         invoker = _make_invoker(concurrency_limits={"srv": 0})
         with caplog.at_level(logging.WARNING, logger="shared.tool_transport_invoker"):
             invoker._ensure_semaphores()
-            assert invoker._semaphores.get("srv") is None
+            assert cast("Any", invoker._semaphores).get("srv") is None
             assert any("unlimited" in r.getMessage() for r in caplog.records)
 
     @pytest.mark.asyncio
     async def test_positive_limit_bounds_semaphore(self) -> None:
         invoker = _make_invoker(concurrency_limits={"srv": 3})
         invoker._ensure_semaphores()
-        sem = invoker._semaphores.get("srv")
+        sem = cast("Any", invoker._semaphores).get("srv")
         assert sem is not None
         assert sem._value == 3
 
@@ -582,7 +582,7 @@ class TestAvailabilityHintAttachment:
                 output="ok", is_error=False, request_id="", server_key="srv"
             )
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -598,7 +598,7 @@ class TestAvailabilityHintAttachment:
                 output="boom", is_error=True, request_id="r1"
             )
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -611,7 +611,7 @@ class TestAvailabilityHintAttachment:
         invoker = _make_invoker()
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("network down"))
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -657,7 +657,7 @@ class TestToolLevelHealthCascade:
                 ),
             ]
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         for _ in range(4):
             await invoker.invoke("srv", "some_tool", {})
@@ -672,7 +672,7 @@ class TestToolLevelHealthCascade:
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("401 unauthorized"))
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {})
 
@@ -715,7 +715,7 @@ class TestExecutionContextPropagation:
 
         mock_transport = MagicMock(spec=HttpTransport)
         mock_transport.call = _capture
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {}, self._CTX)
 
@@ -730,7 +730,7 @@ class TestExecutionContextPropagation:
         mock_transport.call = AsyncMock(
             side_effect=TransportError("post-send", stage="sent")
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {}, self._CTX)
 
@@ -746,7 +746,7 @@ class TestExecutionContextPropagation:
         mock_transport.call = AsyncMock(
             side_effect=TransportError("bad response", stage="response")
         )
-        invoker._transports["srv"] = mock_transport  # type: ignore[assignment]
+        invoker._transports["srv"] = mock_transport
 
         result = await invoker.invoke("srv", "some_tool", {}, self._CTX)
 
@@ -798,7 +798,7 @@ class TestNegativeLimitUnlimited:
         invoker = _make_invoker(concurrency_limits={"srv": -1})
         with caplog.at_level(logging.WARNING, logger="shared.tool_transport_invoker"):
             invoker._ensure_semaphores()
-        assert invoker._semaphores.get("srv") is None
+        assert cast("Any", invoker._semaphores).get("srv") is None
         warnings = [
             r
             for r in caplog.records
@@ -823,8 +823,8 @@ class TestUnknownKeyWarning:
         ]
         assert len(warnings) == 1
         invoker._ensure_semaphores()
-        assert invoker._semaphores.get("ghost") is None
-        sem = invoker._semaphores.get("srv")
+        assert cast("Any", invoker._semaphores).get("ghost") is None
+        sem = cast("Any", invoker._semaphores).get("srv")
         assert sem is not None
         assert sem._value == 2
 

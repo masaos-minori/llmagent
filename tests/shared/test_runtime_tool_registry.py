@@ -8,7 +8,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import threading
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -90,7 +90,7 @@ class TestRuntimeToolRegistry:
             is_write=True,
             requires_serial=True,
             resource_scope_kind="filesystem",
-            resource_scope_keys=("path",),
+            resource_scope_keys=cast("Any", ("path",)),
             policy_version="2.1",
             preview_capability="none",
             idempotency_required=True,
@@ -148,7 +148,7 @@ class TestRuntimeToolRegistry:
             server_key="fs",
             is_write=True,
             resource_scope_kind="filesystem",
-            resource_scope_keys=("path",),
+            resource_scope_keys=cast("Any", ("path",)),
         )
         reg = _registry_with(tool)
         spec = reg.tool_spec_for_call(
@@ -165,7 +165,7 @@ class TestRuntimeToolRegistry:
             server_key="fs",
             is_write=True,
             resource_scope_kind="filesystem",
-            resource_scope_keys=("path",),
+            resource_scope_keys=cast("Any", ("path",)),
         )
         reg = _registry_with(tool)
         spec = reg.tool_spec_for_call(call_id="call-2", name="write_file", args={})
@@ -620,7 +620,7 @@ class TestRuntimeToolRegistry:
         assert dict(reg.excluded_tools()) == {"dependent": "capability"}
         # Read-only view (REQ-008): the caller cannot add an entry the registry did not decide.
         with pytest.raises(TypeError):
-            reg.excluded_tools()["added"] = "capability"
+            cast("Any", reg.excluded_tools())["added"] = "capability"
 
     def test_disable_then_re_enable_returns_true(self) -> None:
         """INV-005: a tool can be disabled and re-enabled via apply_policy."""
@@ -811,7 +811,7 @@ class TestPostureGate:
             "b": build_fixture_runtime_tool(name="b", server_key="mdq"),
         }
         with pytest.raises(TypeError):
-            RuntimeToolRegistry(tools, allowed_servers=None)
+            RuntimeToolRegistry(tools, allowed_servers=cast("Any", None))
 
     def test_a_green_gate_excludes_nothing(self) -> None:
         tool = build_fixture_runtime_tool(name="mdq_query", server_key="mdq")

@@ -7,13 +7,15 @@ No HTTP dependencies — pure unit tests.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from shared.llm_sse_helpers import LlmSseHelpers
 from shared.types import AccumulatedToolCall, ToolCallDelta
 
 
 class TestMergeToolCallDelta:
     def test_first_delta_creates_entry(self) -> None:
-        tool_calls_map: dict[int, object] = {}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
         delta: ToolCallDelta = {"index": 0, "id": "call_1"}
         LlmSseHelpers.merge_tool_call_delta(tool_calls_map, delta)
         assert len(tool_calls_map) == 1
@@ -30,7 +32,7 @@ class TestMergeToolCallDelta:
         assert tool_calls_map[0]["function"]["arguments"] == '{"a"":1}'
 
     def test_name_accumulation(self) -> None:
-        tool_calls_map: dict[int, object] = {}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
         delta1: ToolCallDelta = {"index": 0, "function": {"name": "calc"}}
         delta2: ToolCallDelta = {"index": 0, "function": {"name": "_helper"}}
         LlmSseHelpers.merge_tool_call_delta(tool_calls_map, delta1)
@@ -38,7 +40,7 @@ class TestMergeToolCallDelta:
         assert tool_calls_map[0]["function"]["name"] == "calc_helper"
 
     def test_different_indices_are_separate_entries(self) -> None:
-        tool_calls_map: dict[int, object] = {}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
         delta1: ToolCallDelta = {"index": 0, "id": "call_1"}
         delta2: ToolCallDelta = {"index": 1, "id": "call_2"}
         LlmSseHelpers.merge_tool_call_delta(tool_calls_map, delta1)
@@ -48,15 +50,19 @@ class TestMergeToolCallDelta:
         assert tool_calls_map[1]["id"] == "call_2"
 
     def test_empty_index_defaults_to_zero(self) -> None:
-        tool_calls_map: dict[int, object] = {}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
         delta: ToolCallDelta = {"id": "call_1"}
         LlmSseHelpers.merge_tool_call_delta(tool_calls_map, delta)
         assert 0 in tool_calls_map
         assert tool_calls_map[0]["id"] == "call_1"
 
     def test_null_function_is_noop(self) -> None:
-        tool_calls_map: dict[int, object] = {}
-        delta: ToolCallDelta = {"index": 0, "id": "call_1", "function": None}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
+        delta: ToolCallDelta = {
+            "index": 0,
+            "id": "call_1",
+            "function": cast("Any", None),
+        }
         LlmSseHelpers.merge_tool_call_delta(tool_calls_map, delta)
         assert tool_calls_map[0]["id"] == "call_1"
         assert tool_calls_map[0]["function"]["name"] == ""
@@ -71,7 +77,7 @@ class TestBuildStreamResponse:
         assert "tool_calls" not in response["choices"][0]["message"]
 
     def test_tool_call_response(self) -> None:
-        tool_calls_map: dict[int, object] = {
+        tool_calls_map: dict[int, AccumulatedToolCall] = {
             0: {
                 "id": "call_1",
                 "type": "function",
@@ -85,7 +91,7 @@ class TestBuildStreamResponse:
         assert response["choices"][0]["message"]["tool_calls"][0]["id"] == "call_1"
 
     def test_multiple_tool_calls_sorted_by_index(self) -> None:
-        tool_calls_map: dict[int, object] = {
+        tool_calls_map: dict[int, AccumulatedToolCall] = {
             1: {
                 "id": "call_2",
                 "type": "function",
@@ -150,7 +156,7 @@ class TestProcessSseChunk:
         assert tokens == []
 
     def test_tool_call_delta_processed(self) -> None:
-        tool_calls_map: dict[int, object] = {}
+        tool_calls_map: dict[int, AccumulatedToolCall] = {}
         LlmSseHelpers.process_sse_chunk(
             {
                 "choices": [

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 import shared.mcp_dedup as mcp_dedup
@@ -94,7 +95,7 @@ def _make_healthy(tmp_path: Path) -> tuple[str, DedupStore]:
     return path, store
 
 
-def _config(path: str | Path, **values: int) -> mcp_dedup.DedupStoreConfig:
+def _config(path: str | Path, **values: Any) -> mcp_dedup.DedupStoreConfig:
     return mcp_dedup.DedupStoreConfig(db_path=str(path), **values)
 
 
@@ -492,7 +493,7 @@ class TestResolutionUsesDeployedConfig:
         with pytest.raises(_store_error()) as exc:
             mcp_dedup.resolve_store(drifted)
 
-        assert exc.value.state == "identity_mismatch"
+        assert cast("Any", exc.value).state == "identity_mismatch"
         assert "[dedup]" in str(exc.value)
         assert "resolve_store" not in str(exc.value)
         assert not list(tmp_path.glob("dedup.sqlite.corrupt-*"))

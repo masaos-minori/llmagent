@@ -7,6 +7,7 @@ httpx.AsyncClient is mocked so no real HTTP calls are made.
 
 from __future__ import annotations
 
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -20,11 +21,11 @@ from shared.token_counter import (
     get_exact_token_count,
 )
 from shared.token_estimation import estimate_tokens as _estimate_tokens
-from shared.types import LLMMessage
+from shared.types import LLMMessage, ToolCallDict
 
 
 def _history(*pairs: tuple[str, str]) -> list[LLMMessage]:
-    return [{"role": r, "content": c} for r, c in pairs]
+    return [cast("LLMMessage", {"role": r, "content": c}) for r, c in pairs]
 
 
 def _make_http(*, status: int = 200, body: dict | None = None) -> httpx.AsyncClient:
@@ -56,7 +57,10 @@ def test_serialise_includes_role_prefix() -> None:
 def test_serialise_skips_empty_content() -> None:
     from shared.json_utils import dumps as _json_dumps
 
-    tc = {"id": "c1", "function": {"name": "f", "arguments": "{}"}}
+    tc: ToolCallDict = cast(
+        "ToolCallDict",
+        {"id": "c1", "function": {"name": "f", "arguments": "{}"}},
+    )
     msgs: list[LLMMessage] = [
         {"role": "assistant", "content": None, "tool_calls": [tc]}
     ]
@@ -105,7 +109,10 @@ def test_estimate_tokens_text_only() -> None:
 
 
 def test_estimate_tokens_tool_calls() -> None:
-    tc = {"id": "c1", "function": {"name": "f", "arguments": "{}"}}
+    tc: ToolCallDict = cast(
+        "ToolCallDict",
+        {"id": "c1", "function": {"name": "f", "arguments": "{}"}},
+    )
     msgs: list[LLMMessage] = [
         {"role": "assistant", "content": None, "tool_calls": [tc]}
     ]
@@ -158,7 +165,10 @@ def test_estimate_tokens_mixed_history() -> None:
 
 
 def test_estimate_tokens_assistant_with_tool_calls_and_content() -> None:
-    tc = {"id": "c1", "function": {"name": "f", "arguments": "{}"}}
+    tc: ToolCallDict = cast(
+        "ToolCallDict",
+        {"id": "c1", "function": {"name": "f", "arguments": "{}"}},
+    )
     msgs: list[LLMMessage] = [
         {"role": "assistant", "content": "Let me check.", "tool_calls": [tc]}
     ]
@@ -174,7 +184,10 @@ def test_estimate_tokens_ratio_text_vs_tool_call() -> None:
     text_msg: list[LLMMessage] = [{"role": "user", "content": "a" * 40}]
     total_text, bd_text = _estimate_tokens(text_msg)
 
-    tc = {"id": "c1", "function": {"name": "f", "arguments": "{}" * 10}}
+    tc: ToolCallDict = cast(
+        "ToolCallDict",
+        {"id": "c1", "function": {"name": "f", "arguments": "{}" * 10}},
+    )
     tool_msg: list[LLMMessage] = [
         {"role": "assistant", "content": None, "tool_calls": [tc]}
     ]

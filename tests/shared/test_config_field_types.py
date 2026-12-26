@@ -61,7 +61,7 @@ def _message(exc: ConfigFieldTypeError) -> str:
 class TestFieldRule:
     def test_rule_is_frozen(self) -> None:
         with pytest.raises(Exception):
-            RULE_INT.name = "changed"
+            setattr(RULE_INT, "name", "changed")
 
 
 # --- strict_bool ---

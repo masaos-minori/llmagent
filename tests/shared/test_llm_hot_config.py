@@ -1,5 +1,7 @@
 """Characterization tests for LlmHotConfigHandler."""
 
+from typing import Any, cast
+
 from shared.llm_hot_config import LlmHotConfigHandler
 
 
@@ -133,13 +135,13 @@ def test_restore_writes_the_captured_values_into_the_same_instance() -> None:
 def test_restore_does_not_touch_attributes_outside_the_hot_config_fields() -> None:
     """A restore only writes back what the snapshot captured (REQ-006)."""
     inst = MockInstance()
-    inst.model_name = "fixture-model"
+    setattr(inst, "model_name", "fixture-model")
     snapshot = LlmHotConfigHandler.snapshot(inst)
-    inst.model_name = "changed-model"
+    setattr(inst, "model_name", "changed-model")
 
     LlmHotConfigHandler.restore(inst, snapshot)
 
-    assert inst.model_name == "changed-model"
+    assert cast("Any", inst).model_name == "changed-model"
 
 
 def test_apply_one_returns_the_undo_token_for_the_field_it_changed() -> None:

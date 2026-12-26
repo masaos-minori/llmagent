@@ -25,12 +25,12 @@ from shared.llm_client import LLMClient
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_reconnect import LlmReconnectHandler
 from shared.llm_sse_stream import LlmStreamSettings
-from shared.types import LLMResponse
+from shared.types import LLMMessage, LLMResponse
 
 pytestmark = pytest.mark.contract
 
 _URL = "http://llm/v1/chat"
-_HISTORY: list[dict[str, str]] = [{"role": "user", "content": "hi"}]
+_HISTORY: list[LLMMessage] = [{"role": "user", "content": "hi"}]
 
 
 def _settings(**values: Any) -> LlmStreamSettings:
@@ -56,7 +56,7 @@ class _MockStream(httpx.AsyncByteStream):
         pass
 
 
-def _delta_then_fail(delta_text: str, error: Exception) -> _MockStream:
+def _delta_then_fail(delta_text: str, error: BaseException) -> _MockStream:
     """One SSE content delta, then the given failure mid-stream."""
     delta = (
         b'data: {"choices":[{"delta":{"content":"'

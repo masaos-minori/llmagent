@@ -222,7 +222,7 @@ _STRICT_FIELDS = (
 )
 
 
-def _full_kwargs() -> dict[str, object]:
+def _full_kwargs() -> dict[str, Any]:
     """Keyword arguments carrying all required execution metadata fields."""
     return {
         "name": "t",
@@ -287,7 +287,7 @@ class TestFixtureBuilderEquivalence:
         assert explicit_read.is_write is False
         assert explicit_read.requires_serial is False
 
-        strict = build_runtime_tool(**_full_kwargs())  # type: ignore[arg-type]
+        strict = build_runtime_tool(**_full_kwargs())
         assert omitted == strict
 
     def test_fixture_policy_defaults_never_lower_risk(self) -> None:

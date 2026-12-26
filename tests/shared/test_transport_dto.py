@@ -128,7 +128,7 @@ class TestExecutionContextExecutionMode:
             operation="call_tool",
         )
         with pytest.raises(dataclasses.FrozenInstanceError):
-            ctx.execution_mode = "preview"  # type: ignore[misc] — frozen dataclass field write; mypy flags the direct assignment though the runtime FrozenInstanceError guard blocks it, which this assertion verifies.
+            setattr(ctx, "execution_mode", "preview")
         assert (
             dataclasses.replace(ctx, execution_mode="preview").execution_mode
             == "preview"
@@ -191,7 +191,7 @@ class TestAvailabilityHint:
             output="ok", is_error=False, request_id="", server_key="mdq"
         )
         with pytest.raises(dataclasses.FrozenInstanceError):
-            result.availability_hint = None  # type: ignore[misc] — frozen dataclass field write; mypy flags the direct assignment though the runtime FrozenInstanceError guard blocks it, which this assertion verifies.
+            setattr(result, "availability_hint", None)
         replaced = dataclasses.replace(
             result,
             availability_hint=DynamicAvailabilityHint(

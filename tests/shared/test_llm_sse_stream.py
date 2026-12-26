@@ -16,6 +16,7 @@ import pytest
 import respx
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_sse_stream import LlmSseStreamHandler, LlmStreamSettings
+from shared.types import LLMMessage
 
 
 def _settings(**values: Any) -> LlmStreamSettings:
@@ -140,8 +141,8 @@ class TestReadNextChunk:
 
 class TestBuildPayload:
     def test_basic_payload(self) -> None:
-        history = [{"role": "user", "content": "hi"}]
-        tool_defs = []
+        history: list[LLMMessage] = [{"role": "user", "content": "hi"}]
+        tool_defs: list[dict[str, Any]] = []
         payload = LlmSseStreamHandler._build_payload(history, tool_defs, 0.5, 100)
         assert payload["messages"] == history
         assert payload["tools"] == tool_defs
@@ -151,8 +152,8 @@ class TestBuildPayload:
         assert payload["stream"] is True
 
     def test_non_stream_payload(self) -> None:
-        history = [{"role": "user", "content": "hi"}]
-        tool_defs = []
+        history: list[LLMMessage] = [{"role": "user", "content": "hi"}]
+        tool_defs: list[dict[str, Any]] = []
         payload = LlmSseStreamHandler._build_payload(
             history, tool_defs, 0.5, 100, stream=False
         )
@@ -327,7 +328,7 @@ class TestStreamOnce:
             raise httpx.ReadTimeout("timeout")
 
         coro = _byte_gen()
-        aiter_obj = coro.__aiter__()  # type: ignore[attr-defined]
+        aiter_obj = coro.__aiter__()
 
         with respx.mock:
             respx.post("http://llm/v1/chat").mock(

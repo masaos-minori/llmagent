@@ -234,7 +234,7 @@ class TestCommonChecks:
         assert result.reason_code == REASON_CONFIG_INVALID
 
     def test_a_view_carrying_a_secret_shaped_value_fails(self) -> None:
-        view = {
+        view: dict[str, object] = {
             OWN_CONFIG_FILE_VIEW_KEY: "shell_mcp_server.toml",
             "auth_token": "sk-abcdefghijklmnop",
         }
@@ -271,7 +271,7 @@ class TestCommonChecks:
     def test_an_unhashable_view_fails_and_yields_a_deterministic_fingerprint(
         self,
     ) -> None:
-        view = {
+        view: dict[str, object] = {
             OWN_CONFIG_FILE_VIEW_KEY: "shell_mcp_server.toml",
             "allowed_dirs": ["/opt/llm/data"],
         }
@@ -284,7 +284,10 @@ class TestCommonChecks:
         assert first.fingerprint != compute_config_fingerprint(SHELL_VIEW)
 
     def test_the_fallback_fingerprint_is_derived_from_the_server_key_only(self) -> None:
-        view = {OWN_CONFIG_FILE_VIEW_KEY: "shell_mcp_server.toml", "blob": "x" * 121}
+        view: dict[str, object] = {
+            OWN_CONFIG_FILE_VIEW_KEY: "shell_mcp_server.toml",
+            "blob": "x" * 121,
+        }
         posture = _validate(config_view=view)
         expected = hashlib.sha256(b"shell:config_view_rejected").hexdigest()
 

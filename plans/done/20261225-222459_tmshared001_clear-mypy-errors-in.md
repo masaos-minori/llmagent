@@ -207,9 +207,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 32 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 32 test files | Completed | — | 20261226-125336 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-125336 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-125331 | 20261226-125331 | plan-level gate: all 39 procedure docs closed with per-doc proofs; tests/shared mypy 175 -> 0 (70 source files) and the mypy gate now covers the directory as a single entry in pyproject.toml, CI, tox and the gate toolchain with identical scope quotes in the seven naming places; primary mypy Success (1272 source files); drift, skill-size, suppression and docs-consistency gates Pass; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -219,45 +219,45 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-001806_01_tests_shared_test_runtime_tool.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_02_tests_shared_test_llm_sse_helpers.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_03_tests_shared_test_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_04_tests_shared_test_http_transport.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_05_tests_shared_test_tool_executor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_06_tests_shared_test_mcp_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_07_tests_shared_test_token_counter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_08_tests_shared_test_llm_stream_exit_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_09_tests_shared_test_llm_sse_stream.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_10_tests_shared_test_transport_dto.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_11_tests_shared_test_route_resolver.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_12_tests_shared_test_logger.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_13_tests_shared_test_config_loader.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_14_tests_shared_test_llm_hot_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_15_tests_shared_test_runtime_tool_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_16_tests_shared_test_repo_identity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_17_tests_shared_test_security_startup_flow.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_18_tests_shared_test_mcp_config_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_19_tests_shared_test_llm_reconnect.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_20_tests_shared_test_tool_executor_routing.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_21_tests_shared_test_mcp_health_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_22_tests_shared_test_component_mandatoriness.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_23_tests_shared_test_json_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_24_tests_shared_test_chat_template.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_25_tests_shared_test_tool_transport_invoker_merge.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_26_tests_shared_test_rag_tools_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_27_tests_shared_test_security_result_dto.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_28_tests_shared_test_security_posture_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_29_tests_shared_test_runtime_paths.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_30_tests_shared_test_otel_tracer.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_31_tests_shared_test_execution_mode.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_32_tests_shared_test_config_field_types.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001806_33_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_34_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_35_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_36_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_37_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_38_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001806_39_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-001806_01_tests_shared_test_runtime_tool.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_02_tests_shared_test_llm_sse_helpers.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_03_tests_shared_test_tool_transport_invoker.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_04_tests_shared_test_http_transport.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_05_tests_shared_test_tool_executor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_06_tests_shared_test_mcp_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_07_tests_shared_test_token_counter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_08_tests_shared_test_llm_stream_exit_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_09_tests_shared_test_llm_sse_stream.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_10_tests_shared_test_transport_dto.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_11_tests_shared_test_route_resolver.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_12_tests_shared_test_logger.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_13_tests_shared_test_config_loader.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_14_tests_shared_test_llm_hot_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_15_tests_shared_test_runtime_tool_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_16_tests_shared_test_repo_identity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_17_tests_shared_test_security_startup_flow.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_18_tests_shared_test_mcp_config_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_19_tests_shared_test_llm_reconnect.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_20_tests_shared_test_tool_executor_routing.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_21_tests_shared_test_mcp_health_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_22_tests_shared_test_component_mandatoriness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_23_tests_shared_test_json_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_24_tests_shared_test_chat_template.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_25_tests_shared_test_tool_transport_invoker_merge.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_26_tests_shared_test_rag_tools_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_27_tests_shared_test_security_result_dto.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_28_tests_shared_test_security_posture_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_29_tests_shared_test_runtime_paths.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_30_tests_shared_test_otel_tracer.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_31_tests_shared_test_execution_mode.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_32_tests_shared_test_config_field_types.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001806_33_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_34_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_35_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_36_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_37_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_38_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001806_39_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

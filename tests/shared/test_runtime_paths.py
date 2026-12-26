@@ -9,6 +9,7 @@ repository-root fallback, the compiled-adjacent branch, and the Sudachi
 
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,7 @@ from sudachipy.sudachipy import build_system_dic
 
 
 @pytest.fixture(autouse=True)
-def _isolate_resolver_state(monkeypatch) -> None:
+def _isolate_resolver_state(monkeypatch) -> Iterator[None]:
     """Each test starts with no ``__compiled__`` marker and no resolver env var."""
     rp.__dict__.pop("__compiled__", None)
     monkeypatch.delenv("LLMAGENT_CONFIG_DIR", raising=False)
