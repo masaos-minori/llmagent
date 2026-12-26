@@ -59,7 +59,7 @@ PLACEHOLDER = "TODO: author judgment"
 BLAST_LEVELS = ("Low", "Medium", "High")
 NEW = "N/A (new)"
 NO_HISTORY = "N/A: no history"
-RSYNCED_DIRS = ("scripts/", "tests/", "docs/", "registry/")
+RSYNCED_DIRS = ("registry/",)
 CREATE_LEAD_RE = re.compile(r"^[\W_]*(create|new|generate|generated)\b")
 CREATE_PHRASE_RE = re.compile(
     r"\bnew (file|module|test|document|doc|tool|script|section|directory|package)\b"
