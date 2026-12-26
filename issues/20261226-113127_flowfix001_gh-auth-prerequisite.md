@@ -12,6 +12,8 @@ The pull request route stops when `gh auth status` fails, although authenticated
 ## Problem
 `Operationally observed` on 2026-12-26 on the development host, with `GH_TOKEN` set and no D-Bus session: `timeout 30 gh auth status` exited 124, while `gh api user`, `gh pr list`, and `gh pr view` succeeded.
 
+Step 3 also failed on the same day: `gh pr create --base master --head {branch} --fill` reported that it could not compute title or body defaults, because step 2 pushes `HEAD:refs/heads/{branch}` and creates no local branch of that name (`Operationally observed`).
+
 ## Reason for Change
 A run that stops at step 1 cannot publish through a pull request. On 2026-12-26 `master` received direct pushes that skipped the two required checks, and its CI failed for several hours.
 
@@ -23,6 +25,7 @@ Verify authentication with a call that uses the same token and API as the route.
 
 ## Required Changes
 - Replace the step 1 command.
+- Make step 3 work when no local branch has the pushed name.
 - State how a missing pull request write permission is reported, since a read call does not prove it.
 
 ## Constraints
@@ -31,6 +34,7 @@ Never print the token. No interactive login inside the route.
 ## Acceptance Criteria
 - Step 1 succeeds on the host above.
 - Step 1 fails with an invalid token.
+- Step 3 creates the pull request after the step 2 push.
 - A failure of `gh pr create` still ends the run as not finished.
 
 ## Testing Expectations
@@ -50,7 +54,7 @@ N/A: none
 - `Needs confirmation`: whether the current token may create pull requests.
 
 ## AI Implementation Instruction
-Change the prerequisite only. Do not add a fallback that pushes directly to `master`.
+Change steps 1 and 3 only. Do not add a fallback that pushes directly to `master`.
 
 ## Traceability
 - **Workflow phase**: issue-creator
