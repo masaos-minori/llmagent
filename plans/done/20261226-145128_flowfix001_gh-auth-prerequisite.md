@@ -102,7 +102,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the step 1 and step 3 commands and report a refused creation | Pending | — | — | |
+| 1 | Replace the step 1 and step 3 commands and report a refused creation | Completed | — | — | Files: skills/git-commit-and-sync/workflow-edge.md. AC-2 end-to-end run not performed yet. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
