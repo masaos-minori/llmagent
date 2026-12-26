@@ -150,12 +150,17 @@ class TestLeaseHeartbeat:
     LEASE_SECONDS = 2
 
     @pytest.fixture()
-    def short_lease(self, tmp_path: Any, monkeypatch: Any) -> dict[str, Any]:
+    def short_lease(self, tmp_path: Any, monkeypatch: Any) -> Iterator[dict[str, Any]]:
         """Durable store with a 2 s lease and a counting renew_lease wrapper."""
         db_path = str(tmp_path / "mcp_dedup.sqlite")
         store = DedupStore(db_path, lease_seconds=self.LEASE_SECONDS)
         _wire_store(monkeypatch, store, db_path)
-        stats = {"renew": 0, "events": [], "store": store, "db_path": db_path}
+        stats: dict[str, Any] = {
+            "renew": 0,
+            "events": [],
+            "store": store,
+            "db_path": db_path,
+        }
         real_renew = store.renew_lease
 
         def counting_renew(key: str, owner_id: str, **kwargs: Any) -> None:
@@ -169,12 +174,14 @@ class TestLeaseHeartbeat:
         _duplicate_cache.clear()
 
     @pytest.fixture()
-    def renewal_blocked(self, tmp_path: Any, monkeypatch: Any) -> dict[str, Any]:
+    def renewal_blocked(
+        self, tmp_path: Any, monkeypatch: Any
+    ) -> Iterator[dict[str, Any]]:
         """Same short-lease store with renewal refused (lost-lease simulation)."""
         db_path = str(tmp_path / "mcp_dedup.sqlite")
         store = DedupStore(db_path, lease_seconds=self.LEASE_SECONDS)
         _wire_store(monkeypatch, store, db_path)
-        stats = {"renew": 0, "store": store, "db_path": db_path}
+        stats: dict[str, Any] = {"renew": 0, "store": store, "db_path": db_path}
 
         def blocked_renew(key: str, owner_id: str, **kwargs: Any) -> None:
             stats["renew"] += 1

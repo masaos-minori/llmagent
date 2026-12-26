@@ -9,6 +9,7 @@ Contract: `docs/22_mcp/mcp_04_04_mdq.md` (index scan semantics);
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq.mdq_models import (
@@ -29,7 +30,7 @@ def service(tmp_path: Path) -> MdqService:
     (tmp_path / "drafts").mkdir()
     (tmp_path / "drafts" / "d.md").write_text("# D\n\nDraft")
     (tmp_path / "keep.md").write_text("# K\n\nKeep")
-    return _service(tmp_path, exclude_globs=["drafts/**"])
+    return cast("MdqService", _service(tmp_path, exclude_globs=["drafts/**"]))
 
 
 def _indexed(service: MdqService) -> set[str]:

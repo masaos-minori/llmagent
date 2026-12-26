@@ -289,7 +289,9 @@ class TestReconcileFlow:
         body = response.json()
         assert body["decision"] == "refused"
         assert body["error_code"] == "lease_live"
-        assert store.get_execution("call-live").status == "pending"
+        row = store.get_execution("call-live")
+        assert row is not None
+        assert row.status == "pending"
 
     def test_exhausted_attempts_are_refused_with_review(self, tmp_path: Path) -> None:
         client, store = _setup(tmp_path, lease_seconds=1, max_attempts=2)
@@ -312,7 +314,9 @@ class TestReconcileFlow:
         assert body["decision"] == "refused"
         assert body["error_code"] == "attempts_exhausted"
         assert body["operator_review"] is True
-        assert store.get_execution("call-exhausted").status == "pending"
+        row = store.get_execution("call-exhausted")
+        assert row is not None
+        assert row.status == "pending"
 
     def test_expired_lease_without_reconciler_moves_the_row(
         self, tmp_path: Path
@@ -325,7 +329,9 @@ class TestReconcileFlow:
         assert body["decision"] == "operator_review"
         assert body["error_code"] == "not_reconcilable"
         assert body["agent_state"] == "reconciliation_required"
-        assert store.get_execution("call-expired").status == "interrupted"
+        row = store.get_execution("call-expired")
+        assert row is not None
+        assert row.status == "interrupted"
 
     def test_ambiguous_reconciler_leaves_the_row_unchanged(
         self, tmp_path: Path
@@ -339,7 +345,9 @@ class TestReconcileFlow:
         assert body["decision"] == "operator_review"
         assert body["outcome"] == "ambiguous"
         assert body["operator_review"] is True
-        assert store.get_execution("call-ambiguous").status == "pending"
+        row = store.get_execution("call-ambiguous")
+        assert row is not None
+        assert row.status == "pending"
 
     def test_evidence_found_moves_the_row_and_records_history(
         self, tmp_path: Path
@@ -353,7 +361,9 @@ class TestReconcileFlow:
         assert body["decision"] == "reconciled"
         assert body["outcome"] == "evidence_found"
         assert body["evidence_digest"] == "stub-digest"
-        assert store.get_execution("call-evidence").status == "interrupted"
+        row = store.get_execution("call-evidence")
+        assert row is not None
+        assert row.status == "interrupted"
         history = _reconcile_history(store, "call-evidence")
         assert history == [(1, "reconcile_decision", "evidence_found:stub-digest")]
 
@@ -366,7 +376,9 @@ class TestReconcileFlow:
         ).json()
         assert body["decision"] == "operator_review"
         assert body["error_code"] == "reconciler_failed"
-        assert store.get_execution("call-reconciler-error").status == "pending"
+        row = store.get_execution("call-reconciler-error")
+        assert row is not None
+        assert row.status == "pending"
 
     def test_not_required_policy_reports_not_reconcilable_even_when_registered(
         self, tmp_path: Path

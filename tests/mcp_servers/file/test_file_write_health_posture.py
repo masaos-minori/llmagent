@@ -65,9 +65,7 @@ def _published_checks(client: TestClient) -> dict[str, str]:
     }
 
 
-def _posture_with(
-    monkeypatch: pytest.MonkeyPatch, **overrides: object
-) -> SecurityPosture:
+def _posture_with(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> SecurityPosture:
     """Rebuild the posture from a patched copy of the frozen loaded config."""
     posture = write_server._build_security_posture(
         dataclasses.replace(write_server._cfg, **overrides)

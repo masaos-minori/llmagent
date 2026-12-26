@@ -13,6 +13,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import git
 import pytest
@@ -158,6 +159,8 @@ async def test_a_read_only_rejection_from_the_service_is_typed(
     )
 
     with pytest.raises(GitPolicyError) as excinfo:
-        await service._run_tool("git_add", repo.working_dir, lambda _r, _s: "")
+        await service._run_tool(
+            "git_add", cast("str", repo.working_dir), lambda _r, _s: ""
+        )
 
     assert excinfo.value.code == "read_only_denied"

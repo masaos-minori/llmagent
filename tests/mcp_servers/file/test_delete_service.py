@@ -10,6 +10,7 @@ import logging
 import stat as stat_module
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -104,7 +105,7 @@ class TestAuditLog:
         assert lines[0]["tool_name"] == "delete_file"
         # The path is outside the allowed root, so it enters as its hashed identifier (REQ-009).
         assert lines[0]["target_id"] == hash_query_value("/some/path")
-        assert lines[0]["details_json"]["user"] == "llm-agent"
+        assert cast("dict[str, str]", lines[0]["details_json"])["user"] == "llm-agent"
 
     def test_write_audit_log_multiple_records(
         self, service: tuple, audit: AuditClientFixture
@@ -319,7 +320,10 @@ class TestAuditFaultInjection:
         # The first record is the intent record; `absent` is the completion condition.
         assert lines[0]["outcome"] == "allowed"
         assert lines[1]["outcome"] == "ok"
-        assert lines[1]["details_json"]["post_condition"] == "absent"
+        assert (
+            cast("dict[str, str]", lines[1]["details_json"])["post_condition"]
+            == "absent"
+        )
 
 
 # ── delete_file ──
@@ -627,7 +631,7 @@ class TestScanDirectoryDryRun:
 
         real_stat = Path.stat
 
-        def flaky_stat(self: Path, *args: object, **kwargs: object) -> object:
+        def flaky_stat(self: Path, *args: Any, **kwargs: Any) -> Any:
             if self.name == "bad.txt":
                 raise OSError("stat failed for bad.txt")
             return real_stat(self, *args, **kwargs)
@@ -790,7 +794,10 @@ class TestPostDeleteVerification:
         assert len(lines) == 1
         # The record that survives is the intent record; the completion record was never appended.
         assert lines[0]["outcome"] == "allowed"
-        assert lines[0]["details_json"]["post_condition"] != "absent"
+        assert (
+            cast("dict[str, str]", lines[0]["details_json"])["post_condition"]
+            != "absent"
+        )
 
 
 # ── Audit before/after + correlation (REQ-003, REQ-004) ───────────────────────
@@ -816,9 +823,15 @@ class TestDeleteAuditLog:
         completion = lines[1]
         assert completion["tool_name"] == "delete_file"
         # `before` and `after` are the condition fields; `user` stays a details key.
-        assert completion["details_json"]["pre_condition"] == "exists,size=5"
-        assert completion["details_json"]["post_condition"] == "absent"
-        assert completion["details_json"]["user"] == "llm-agent"
+        assert (
+            cast("dict[str, str]", completion["details_json"])["pre_condition"]
+            == "exists,size=5"
+        )
+        assert (
+            cast("dict[str, str]", completion["details_json"])["post_condition"]
+            == "absent"
+        )
+        assert cast("dict[str, str]", completion["details_json"])["user"] == "llm-agent"
 
     def test_delete_directory_emits_audit_record_with_before_after_and_user(
         self, service: tuple, audit: AuditClientFixture
@@ -835,9 +848,14 @@ class TestDeleteAuditLog:
         lines = records(audit)
         completion = lines[1]
         assert completion["tool_name"] == "delete_directory"
-        assert completion["details_json"]["pre_condition"].startswith("exists,size=")
-        assert completion["details_json"]["post_condition"] == "absent"
-        assert completion["details_json"]["user"] == "llm-agent"
+        assert cast("dict[str, str]", completion["details_json"])[
+            "pre_condition"
+        ].startswith("exists,size=")
+        assert (
+            cast("dict[str, str]", completion["details_json"])["post_condition"]
+            == "absent"
+        )
+        assert cast("dict[str, str]", completion["details_json"])["user"] == "llm-agent"
 
 
 class TestDeleteRegression:

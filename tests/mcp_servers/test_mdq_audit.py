@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import mkstemp
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -151,7 +152,7 @@ class TestSearchDocsAudit:
             "/v1/call_tool", json={"name": "search_docs", "args": {"query": "Content"}}
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["result_count"] == "1"
         assert detail["shown_count"] == "1"
 
@@ -171,7 +172,7 @@ class TestSearchDocsAudit:
             "/v1/call_tool", json={"name": "search_docs", "args": {"query": "Keyword"}}
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["truncated"] == "true"
 
 
@@ -201,7 +202,7 @@ class TestIndexPathsAudit:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["indexed_count"] == "1"
         assert detail["skipped_count"] == "2"
         assert detail["failed_count"] == "0"
@@ -232,7 +233,7 @@ class TestIndexPathsAudit:
                 headers={"x-idempotency-key": str(uuid.uuid4())},
             )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["indexed_count"] == "1"
         assert detail["skipped_count"] == "0"
         assert detail["failed_count"] == "0"
@@ -255,7 +256,7 @@ class TestRefreshIndexAudit:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["indexed_count"] == "1"
         assert detail["skipped_count"] == "0"
         assert detail["deleted_count"] == "0"
@@ -282,7 +283,7 @@ class TestGrepDocsAudit:
             json={"name": "grep_docs", "args": {"pattern": "find_me_pattern"}},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["match_count"] == "1"
 
     def test_truncated_flag_present_when_matches_capped(
@@ -303,7 +304,7 @@ class TestGrepDocsAudit:
             json={"name": "grep_docs", "args": {"pattern": "find_me"}},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["truncated"] == "true"
 
 
@@ -324,7 +325,7 @@ class TestAuthorizationErrorAudit:
         assert response.status_code == 200
         record = _only_record(persisted_records)
         assert record["error_code"] == "authorization_error"
-        assert "error_kind" not in record["details_json"]
+        assert "error_kind" not in cast("dict[str, str]", record["details_json"])
 
 
 class TestValidationErrorAudit:
@@ -346,7 +347,7 @@ class TestValidationErrorAudit:
         # or the class-derived name.
         assert record["error_code"] == "tool_disabled"
         assert record["outcome"] == "rejected"
-        assert "error_kind" not in record["details_json"]
+        assert "error_kind" not in cast("dict[str, str]", record["details_json"])
 
 
 # ── core regression: audit detail independent of output text wording ─────────
@@ -383,7 +384,7 @@ class TestAuditDetailIndependentOfOutputText:
         )
         assert response.status_code == 200
         assert response.json()["result"] == rephrased_text
-        detail = _only_record(persisted_records)["details_json"]
+        detail = cast("dict[str, str]", _only_record(persisted_records)["details_json"])
         assert detail["result_count"] == "1"
         assert detail["shown_count"] == "1"
 
@@ -447,17 +448,22 @@ class TestConcurrentAuditIsolation:
         alpha_calls = [
             c
             for c in persisted_records()
-            if hash_query_value("AlphaKeyword") in c["target_id"]
+            if hash_query_value("AlphaKeyword") in cast("str", c["target_id"])
         ]
         beta_calls = [
             c
             for c in persisted_records()
-            if hash_query_value("BetaKeyword") in c["target_id"]
+            if hash_query_value("BetaKeyword") in cast("str", c["target_id"])
         ]
         assert len(alpha_calls) == 1
         assert len(beta_calls) == 1
-        assert alpha_calls[0]["details_json"]["result_count"] == "2"
-        assert beta_calls[0]["details_json"]["result_count"] == "4"
+        assert (
+            cast("dict[str, str]", alpha_calls[0]["details_json"])["result_count"]
+            == "2"
+        )
+        assert (
+            cast("dict[str, str]", beta_calls[0]["details_json"])["result_count"] == "4"
+        )
 
 
 # ── redaction (AC-4): no raw value reaches a persisted record ───────────────────

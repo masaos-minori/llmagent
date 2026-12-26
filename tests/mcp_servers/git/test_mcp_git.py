@@ -13,6 +13,7 @@ import logging
 import uuid
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import git
@@ -86,7 +87,7 @@ def _isolated_config():
     original_service = git_server._service
     try:
 
-        def rebind(*, rebuild_service: bool = True, **changes: object) -> GitConfig:
+        def rebind(*, rebuild_service: bool = True, **changes: Any) -> GitConfig:
             """Bind a fresh config carrying `changes`, optionally with the service built from it."""
 
             cfg = dataclasses.replace(git_server._cfg, **changes)
@@ -524,7 +525,7 @@ class TestDispatchContract:
         # Some handlers require args beyond repo_path (KeyError, not ValueError,
         # for a missing one) — supply harmless values so the probe reaches
         # dispatch and fails for an unrelated reason, not a missing-arg crash.
-        extra_args = {
+        extra_args: dict[str, dict[str, Any]] = {
             "git_add": {"paths": ["README.md"]},
             "git_commit": {"message": "probe"},
             "git_checkout": {"branch": "develop"},
@@ -1029,7 +1030,10 @@ class TestCallToolAuditBranches:
         record = self._one_record(audit)
         assert record["outcome"] == "rejected"
         assert record["error_code"] == "path_not_allowed"
-        assert record["details_json"]["requested_target"] == "***/repos/proj"
+        assert (
+            cast("dict[str, str]", record["details_json"])["requested_target"]
+            == "***/repos/proj"
+        )
 
     def test_the_containment_branch_appends_one_record(
         self, client, repo_dir, audit: AuditClientFixture

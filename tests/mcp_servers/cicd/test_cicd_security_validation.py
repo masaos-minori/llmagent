@@ -20,6 +20,7 @@ from mcp_servers.cicd.cicd_models import (
     canonical_workflow_id,
 )
 from mcp_servers.cicd.cicd_service_business import CiCdService
+from mcp_servers.cicd.cicd_service_defs import CiBackend
 from mcp_servers.cicd.cicd_service_github_actions import GitHubActionsBackend
 from mcp_servers.cicd.cicd_service_guards import (
     ProbeOutcome,
@@ -403,7 +404,7 @@ def _runs_service(sent: list[str]) -> CiCdService:
     backend = GitHubActionsBackend(
         "token", httpx.AsyncClient(transport=httpx.MockTransport(handler))
     )
-    return CiCdService(cfg=cfg, backend=backend)
+    return CiCdService(cfg=cfg, backend=cast("CiBackend", backend))
 
 
 _RUNS_PREFIX = f"https://api.github.com/repos/{_REPO}/actions/workflows/"

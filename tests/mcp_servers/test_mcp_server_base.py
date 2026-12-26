@@ -10,8 +10,9 @@ import contextlib
 import dataclasses
 import importlib.util
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -40,7 +41,9 @@ class _SimpleServer(MCPServer):
     http_port = 9999
     app_module = "test:app"
     own_config_file = "test_mcp_server.toml"
-    mcp_tools = [
+    # Minimal stand-in tools: the fake servers never dispatch them, so only the
+    # name/description keys the tests read are present.
+    mcp_tools: list[Any] = [
         {"name": "tool_a", "description": "Tool A"},
         {"name": "tool_b", "description": "Tool B"},
     ]
@@ -103,7 +106,7 @@ class TestConfigIsolationValidation:
     @staticmethod
     def _fake_run(self: object) -> None:
         """Stand-in for uvicorn.Server.run() — marks started without blocking."""
-        self.started = True  # type: ignore[attr-defined] — dynamically attached test flag, not a real uvicorn.Server attribute
+        setattr(self, "started", True)
 
     def test_falsy_own_config_file_raises_error(
         self, monkeypatch: pytest.MonkeyPatch
@@ -169,7 +172,7 @@ class TestBindAddressValidation:
         """Stand-in for uvicorn.Server.run(): marks the server started
         without actually binding a socket or serving, so tests exercising
         the accepted-host path don't block or need a real port."""
-        self.started = True  # type: ignore[attr-defined]  — self is typed as object here since this stands in for an unbound uvicorn.Server method
+        setattr(self, "started", True)
 
     def test_loopback_v4_accepted(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A loopback http_host passes validation and reaches uvicorn
@@ -312,7 +315,9 @@ class TestAttachAuthMiddleware:
         without_token = client.get("/ping")
         assert with_token.status_code == 401
         assert without_token.status_code == 401
-        src = Path(importlib.util.find_spec("mcp_servers.server").origin).read_text()
+        spec = importlib.util.find_spec("mcp_servers.server")
+        assert spec is not None and spec.origin is not None
+        src = Path(spec.origin).read_text()
         assert "accept_all" not in src, (
             "attach_auth_middleware must not expose an accept-all opt-out"
         )
@@ -456,11 +461,11 @@ class TestExecutionContextOnBaseServer:
 
         calls: list[tuple] = []
 
-        def _record(entries: object) -> None:
+        def _record(entries: Iterable[Any]) -> None:
             calls.append(tuple(entries))
 
         def _fake_run(self: object) -> None:
-            self.started = True  # type: ignore[attr-defined] — dynamically attached test flag
+            setattr(self, "started", True)
 
         monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
         monkeypatch.setattr(
@@ -534,7 +539,7 @@ class TestStartupOverride:
 
         import uvicorn
 
-        def _real_run(srv: object) -> None:
+        def _real_run(srv: Any) -> None:
             async def _drive() -> None:
                 loop = asyncio.get_running_loop()
                 original_create_server = loop.create_server
@@ -547,11 +552,11 @@ class TestStartupOverride:
                     return _FakeServer(bound_host)
 
                 # Instance attribute shadows the class method (no implicit self).
-                loop.create_server = fake_create_server  # type: ignore[assignment] — instance attr shadows the class method (no implicit self)
+                setattr(loop, "create_server", fake_create_server)
                 try:
-                    await srv.serve(sockets=None)  # type: ignore[attr-defined] — srv is a real uvicorn.Server at runtime (typed object for monkeypatch)
+                    await srv.serve(sockets=None)
                 finally:
-                    loop.create_server = original_create_server  # type: ignore[method-assign] — restoring the instance attribute set above
+                    setattr(loop, "create_server", original_create_server)
 
             asyncio.run(_drive())
 

@@ -190,7 +190,7 @@ class TestExemptions:
         calls = _health_calls(tree)
         assert calls, f"{key}: {module_path} writes no make_health_response call"
         for call in calls:
-            kwargs = {kw.arg for kw in call.keywords}
+            kwargs = {kw.arg for kw in call.keywords if kw.arg is not None}
             overlap = kwargs & _CAPABILITY_KWARGS
             assert overlap == set(), (
                 f"{key}: {module_path} passes {sorted(overlap)} on make_health_response, "

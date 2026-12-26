@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import mcp_servers.dispatch as dispatch
 import pytest
@@ -61,7 +62,7 @@ DEDUP_FIELDS = {
 
 def _body(response: JSONResponse) -> dict[str, object]:
     """The decoded /health payload."""
-    return json.loads(response.body)
+    return cast("dict[str, object]", json.loads(cast("bytes", response.body)))
 
 
 def _posture(*, validated: bool) -> SecurityPosture:

@@ -21,6 +21,7 @@ import ast
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -212,7 +213,7 @@ def test_build_input_schema_call_forms_pass() -> None:
 
 
 def _record(**changes: object) -> ExceptionRecord:
-    fields: dict[str, object] = {
+    fields: dict[str, Any] = {
         "rule": RULE,
         "module": "scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py",
         "reason": "synthetic",
@@ -220,7 +221,7 @@ def _record(**changes: object) -> ExceptionRecord:
         "expiry": date(2099, 1, 1),
     }
     fields.update(changes)
-    return ExceptionRecord(**fields)  # type: ignore[arg-type] — object-typed dict kwargs
+    return ExceptionRecord(**fields)
 
 
 _LITERAL = "TOOL_LIST = [{'inputSchema': {'type': 'object'}}]\n"

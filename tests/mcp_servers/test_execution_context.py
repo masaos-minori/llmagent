@@ -55,7 +55,7 @@ class TestExecutionContextShape:
     def test_stays_frozen(self) -> None:
         ctx = ExecutionContext("req-1", "sess-1", "key-1", "applied")
         with pytest.raises(dataclasses.FrozenInstanceError):
-            ctx.execution_mode = "preview"  # type: ignore[misc] — frozen dataclass field write; the runtime FrozenInstanceError guard blocks it, which this assertion verifies.
+            setattr(ctx, "execution_mode", "preview")
 
 
 class TestBuilderWithHeader:

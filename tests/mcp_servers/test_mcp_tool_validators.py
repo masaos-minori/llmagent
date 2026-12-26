@@ -5,6 +5,7 @@ Unit tests for mcp/tool_validators.py and CallToolRequest.validate_args().
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from mcp_servers.cicd.cicd_models import TriggerWorkflowRequest
@@ -169,7 +170,7 @@ class TestModelRejectsInvalidInput:
     """Shell argv and workflow inputs are validated by their request models."""
 
     @pytest.mark.parametrize("argv", ["echo hello", [], [""]])
-    def test_shell_argv_rejected(self, argv: object) -> None:
+    def test_shell_argv_rejected(self, argv: Any) -> None:
         with pytest.raises(ValueError):
             normalize_vector(ShellRunRequest(argv=argv).argv)
 

@@ -6,6 +6,7 @@ import importlib
 import logging
 import sys
 from types import ModuleType, SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from mcp_servers.dispatch import DispatchResult
@@ -135,8 +136,8 @@ def test_helper_failed_posture_exits_with_the_line(
     """The shared helper logs the label it is given and exits 1 (mcpsrvrev001 REQ-001)."""
     with pytest.raises(SystemExit) as excinfo:
         enforce_posture_gate(
-            SimpleNamespace(validated=False, checks=(_pin_record(),)),
-            _helper_logger(),
+            cast("Any", SimpleNamespace(validated=False, checks=(_pin_record(),))),
+            cast("Any", _helper_logger()),
             "unit-mcp",
         )
 
@@ -150,9 +151,13 @@ def test_helper_validated_posture_returns_silently(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The shared helper short-circuits on validated=True and logs no refusal."""
+    # Read through Any: the shared helper is annotated -> None.
+    gate: Any = enforce_posture_gate
     assert (
-        enforce_posture_gate(
-            SimpleNamespace(validated=True, checks=()), _helper_logger(), "unit-mcp"
+        gate(
+            cast("Any", SimpleNamespace(validated=True, checks=())),
+            cast("Any", _helper_logger()),
+            "unit-mcp",
         )
         is None
     )
@@ -175,8 +180,8 @@ def test_helper_joins_only_failed_checks(
 
     with pytest.raises(SystemExit) as excinfo:
         enforce_posture_gate(
-            SimpleNamespace(validated=False, checks=checks),
-            _helper_logger(),
+            cast("Any", SimpleNamespace(validated=False, checks=checks)),
+            cast("Any", _helper_logger()),
             "unit-mcp",
         )
 
@@ -194,7 +199,7 @@ class _NoGateServer(MCPServer):
     http_host = "127.0.0.1"
     http_port = 9999
     app_module = "mcp_servers.gate_characterization_no_gate:app"
-    mcp_tools: list[dict[str, object]] = []
+    mcp_tools: list[Any] = []
 
     async def dispatch(self, name: str, args: dict) -> DispatchResult:
         return DispatchResult("noop", False)

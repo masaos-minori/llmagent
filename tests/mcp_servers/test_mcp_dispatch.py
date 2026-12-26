@@ -1754,7 +1754,7 @@ class TestDurableDedup:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("outcome", [PARTIALLY_APPLIED, TERMINATION_UNCONFIRMED])
     async def test_a_completed_row_that_recorded_a_no_auto_retry_outcome_is_refused(
-        self, durable: dict, outcome: str
+        self, durable: dict, outcome: Any
     ) -> None:
         """REQ-007, REQ-012, AC-9: the refusal reads the recorded outcome, not the state name.
 

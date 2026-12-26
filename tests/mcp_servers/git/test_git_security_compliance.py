@@ -8,6 +8,7 @@ import tempfile
 import uuid
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import git
@@ -500,9 +501,9 @@ class TestGitSecurityCompliance:
         origin.name = "origin"
         origin.url = "https://example.com/repo.git"
         snap._repo.remotes = [origin]
-        svc_allow_detached._config.allowed_remote_urls = [
-            "https://example.com/repo.git"
-        ]
+        detached_config = svc_allow_detached._config
+        assert detached_config is not None
+        detached_config.allowed_remote_urls = ["https://example.com/repo.git"]
         proc = MagicMock()
         proc.communicate.return_value = ("Already up to date.", "")
         proc.returncode = 0
@@ -859,12 +860,14 @@ class TestEmittedAuditLogContent:
                 assert record["outcome"] == "ok"
                 # The write ran through the pipeline: both condition fields are the facts the
                 # snapshots captured, not the values the request carried.
-                assert record["details_json"]["pre_condition"]
-                assert record["details_json"]["post_condition"]
+                assert cast("dict[str, str]", record["details_json"])["pre_condition"]
+                assert cast("dict[str, str]", record["details_json"])["post_condition"]
                 # The repository identity enters as the root-relative identifier, and the requested
                 # path only as the masked form: the replaced root segments are absent.
                 assert record["target_id"] == repo_segment
-                carried = record["details_json"]["requested_target"]
+                carried = cast("dict[str, str]", record["details_json"])[
+                    "requested_target"
+                ]
                 assert carried == f"***/{Path(tmpdir).name}/{repo_segment}"
                 assert not carried.startswith("/")
 
@@ -3398,4 +3401,4 @@ class TestGitServiceErrorHandlerIdentity:
                 git_server._cfg.allowed_repo_paths = original_allowed
                 git_server._service._allowed_repo_paths = original_svc_allowed
         finally:
-            git_server._audit_failure_count = original_count
+            setattr(git_server, "_audit_failure_count", original_count)

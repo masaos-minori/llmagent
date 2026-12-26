@@ -14,7 +14,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from unittest.mock import MagicMock, patch
 
 import git
@@ -122,7 +122,7 @@ class TestSnapshotCapture:
     def test_snapshot_frozen_dataclass(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
         with pytest.raises(Exception):
-            state.path = "/changed"
+            setattr(state, "path", "/changed")
 
     def test_snapshot_nonexistent_repo_raises(self) -> None:
         from git.exc import NoSuchPathError
@@ -643,7 +643,7 @@ class TestHeadIdentityRecheck:
         result = pipeline.run("git_checkout", _op)
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 5b"
-        assert "HEAD state changed" in result.rejection_message
+        assert "HEAD state changed" in cast("str", result.rejection_message)
         assert op_called is False
 
     def test_branch_drift_rejected_by_live_recheck(self, working_repo: str) -> None:
@@ -818,7 +818,10 @@ class TestStage3Authorization:
         )
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 3"
-        assert result.rejection_message.code == "protected_branch_denied"
+        assert (
+            cast("Rejection", result.rejection_message).code
+            == "protected_branch_denied"
+        )
 
     def test_pipeline_run_does_not_call_operation_on_protection_failure(self):
         """Operation callable must not execute when Stage 3 rejects."""
@@ -1011,7 +1014,8 @@ class TestProtectedBranchLookupFailureCharacterization:
     """Characterization: _is_protected_branch() fails closed on lookup failure."""
 
     def test_lookup_failure_returns_false(self) -> None:
-        assert _is_protected_branch(_QueryFailingRepo(), ["main"]) is False
+        failing_repo: Any = _QueryFailingRepo()
+        assert _is_protected_branch(failing_repo, ["main"]) is False
 
     def test_blank_branch_name_returns_false(self) -> None:
         """A whitespace-only branch name normalizes to "" and cannot match."""
@@ -1287,7 +1291,7 @@ class TestPostconditionEvidenceGaps:
     """REQ-002/REQ-003: a missing or unreadable captured fact fails closed with the
     unverifiable condition, and a closed handle cannot change a verdict."""
 
-    def _post(self, working_repo: str, **overrides: object) -> RepositoryState:
+    def _post(self, working_repo: str, **overrides: Any) -> RepositoryState:
         post = RepositoryState.snapshot(working_repo)
         return dataclasses.replace(post, **overrides)
 
@@ -1717,5 +1721,8 @@ class TestHeadDestinationProtection:
 
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 3"
-        assert result.rejection_message.code == "protected_branch_denied"
+        assert (
+            cast("Rejection", result.rejection_message).code
+            == "protected_branch_denied"
+        )
         assert calls == []

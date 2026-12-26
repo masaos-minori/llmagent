@@ -20,6 +20,8 @@ import sys
 import threading
 import time
 from pathlib import Path
+from types import FrameType
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import git
@@ -359,7 +361,7 @@ class TestGitPull:
 
         # Argument validation rejects the field before a handler can read it.
         with pytest.raises(ValidationError):
-            GitPullRequest(
+            GitPullRequest(  # type: ignore[call-arg]  # — negative test: the undeclared dry_run member is the asserted rejection
                 repo_path="/opt/repos/proj",
                 remote="origin",
                 branch="main",
@@ -964,9 +966,10 @@ def _assert_no_thread_still_running_the_write() -> None:
     The deadline is only real if the thread that started the write is gone: a thread
     left inside `communicate()` would continue the operation past the deadline.
     """
-    for thread, frame in sys._current_frames().items():
+    live_frames: dict[Any, Any] = sys._current_frames()
+    for thread, frame in live_frames.items():
         names: list[str] = []
-        current = frame
+        current: FrameType | None = frame
         while current is not None:
             names.append(current.f_code.co_name)
             current = current.f_back
@@ -1339,11 +1342,15 @@ class TestGitPullPushBranchRequired:
 
     def test_pull_requires_branch(self) -> None:
         with pytest.raises(ValidationError):
-            GitPullRequest(repo_path="/x")
+            GitPullRequest(  # type: ignore[call-arg]  # — negative test: the required branch member is deliberately absent
+                repo_path="/x"
+            )
 
     def test_push_requires_branch(self) -> None:
         with pytest.raises(ValidationError):
-            GitPushRequest(repo_path="/x")
+            GitPushRequest(  # type: ignore[call-arg]  # — negative test: the required branch member is deliberately absent
+                repo_path="/x"
+            )
 
     def test_pull_accepts_branch(self) -> None:
         req = GitPullRequest(repo_path="/x", branch="main")

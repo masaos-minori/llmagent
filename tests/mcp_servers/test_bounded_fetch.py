@@ -10,6 +10,7 @@ from __future__ import annotations
 import gzip
 import zlib
 from collections.abc import AsyncIterator, Sequence
+from typing import cast
 from urllib.parse import urlsplit
 
 import httpx
@@ -88,7 +89,7 @@ class _Recorder:
     def transport(self) -> httpx.MockTransport:
         async def _call(request: httpx.Request) -> httpx.Response:
             self.requests.append(request)
-            return await self._handler(request)
+            return cast("httpx.Response", await self._handler(request))
 
         return httpx.MockTransport(_call)
 

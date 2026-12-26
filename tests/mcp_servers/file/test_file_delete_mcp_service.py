@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from audit_store.client import AuditUnavailableError
@@ -210,8 +211,9 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("data", encoding="utf-8")
-        text, outcome = await service.fmt_delete_file(
-            {"path": str(target), "dry_run": True}
+        text, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_delete_file({"path": str(target), "dry_run": True}),
         )
         assert "Dry-run" in text
         assert str(target) in text
@@ -223,8 +225,9 @@ class TestFmtHandlersDryRun:
     ) -> None:
         d = tmp_path / "dir"
         d.mkdir()
-        text, outcome = await service.fmt_delete_directory(
-            {"path": str(d), "dry_run": True}
+        text, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_delete_directory({"path": str(d), "dry_run": True}),
         )
         assert "Dry-run" in text
         assert str(d) in text

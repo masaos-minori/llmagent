@@ -6,6 +6,7 @@ configuration rules as posture checks before HTTP bind.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from mcp_servers.git import repository_state
@@ -36,7 +37,7 @@ _NON_CANONICAL_ROOT = "/tmp/opencode/git-repo/../git-repo"
 
 
 def _results(
-    allowed_repo_paths: tuple[str, ...],
+    allowed_repo_paths: Sequence[str],
     read_only: bool = True,
 ) -> dict[str, SecurityCheckResult]:
     """Git's check results keyed by check id."""

@@ -247,7 +247,9 @@ class TestRequestModelExtraPolicy:
 
     def test_undeclared_argument_is_refused(self) -> None:
         with pytest.raises(ValidationError):
-            GitStatusRequest(repo_path="/tmp/allowed/repo", unexpected="x")
+            GitStatusRequest(  # type: ignore[call-arg]  # — negative test: the undeclared member is the asserted rejection
+                repo_path="/tmp/allowed/repo", unexpected="x"
+            )
 
     def test_declared_argument_is_accepted(self) -> None:
         req = GitStatusRequest(repo_path="/tmp/allowed/repo")
@@ -256,7 +258,7 @@ class TestRequestModelExtraPolicy:
     def test_git_pull_rejects_dry_run(self) -> None:
         """git_pull has no preview mode, so `dry_run` is an undeclared argument."""
         with pytest.raises(ValidationError):
-            GitPullRequest(
+            GitPullRequest(  # type: ignore[call-arg]  # — negative test: the undeclared dry_run member is the asserted rejection
                 repo_path="/tmp/allowed/repo",
                 remote="origin",
                 branch="main",
@@ -335,11 +337,15 @@ class TestWriteRequestBranchRequired:
 
     def test_git_pull_requires_branch(self) -> None:
         with pytest.raises(ValidationError):
-            GitPullRequest(repo_path="/tmp/allowed/repo", remote="origin")
+            GitPullRequest(  # type: ignore[call-arg]  # — negative test: the required branch member is deliberately absent
+                repo_path="/tmp/allowed/repo", remote="origin"
+            )
 
     def test_git_push_requires_branch(self) -> None:
         with pytest.raises(ValidationError):
-            GitPushRequest(repo_path="/tmp/allowed/repo", remote="origin")
+            GitPushRequest(  # type: ignore[call-arg]  # — negative test: the required branch member is deliberately absent
+                repo_path="/tmp/allowed/repo", remote="origin"
+            )
 
     def test_git_pull_accepts_explicit_branch(self) -> None:
         req = GitPullRequest(

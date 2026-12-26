@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from typing import cast
 
 import git
 import pytest
@@ -163,5 +164,5 @@ class TestHeadDriftRejectionPerTool:
         result = WriteProtectionPipeline(state).run(tool_name, _op)
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 5b"
-        assert "HEAD state changed" in result.rejection_message
+        assert "HEAD state changed" in cast("str", result.rejection_message)
         assert op_called is False

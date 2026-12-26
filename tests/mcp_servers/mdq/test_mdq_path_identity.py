@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq.mdq_models import (
@@ -84,7 +85,7 @@ class TestOneCanonicalPath:
             IndexPathsRequest(paths=[str(root / "docs" / "a.md")])
         )
 
-        assert metadata["failed_count"] == 0
+        assert cast("dict[str, int]", metadata)["failed_count"] == 0
         stats, _ = await service.stats(StatsRequest())
         assert stats.startswith("Documents: 1,")
 

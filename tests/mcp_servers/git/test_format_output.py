@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Literal, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -153,7 +154,7 @@ def _make_state(
     return RepositoryState(
         path=path,
         is_dirty=is_dirty,
-        head_type=head_type,
+        head_type=cast("Literal['detached', 'branch']", head_type),
         active_branch=active_branch,
         untracked_file_count=untracked_file_count,
         protected_branch=protected_branch,
@@ -1241,7 +1242,11 @@ class TestAuthorizationPrecedesAnyGitProcess:
             mock_repo.remotes = []
         else:
             _mock_remote(mock_repo, "origin", remote_url)
-        fields = {"repo_path": REPO_PATH, "remote": "origin", "branch": "main"}
+        fields: dict[str, object] = {
+            "repo_path": REPO_PATH,
+            "remote": "origin",
+            "branch": "main",
+        }
         if request_type is GitPushRequest:
             fields["dry_run"] = dry_run
         req = request_type(**fields)

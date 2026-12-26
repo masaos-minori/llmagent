@@ -15,6 +15,7 @@ import time
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import Any, cast
 
 import mcp_servers.dispatch as dispatch
 import pytest
@@ -112,7 +113,12 @@ _SNAP = {
 
 def _body(response: JSONResponse) -> dict[str, object]:
     """The decoded /health payload."""
-    return json.loads(response.body)
+    return cast("dict[str, object]", json.loads(cast("bytes", response.body)))
+
+
+def _block(body: dict[str, object], key: str) -> dict[str, Any]:
+    """A payload sub-block as an indexable mapping (test-side narrowing)."""
+    return cast("dict[str, Any]", body[key])
 
 
 @pytest.fixture()
@@ -205,7 +211,7 @@ class TestPosturePublication:
     def test_the_security_block_carries_the_contract_field_names(self) -> None:
         body = _body(make_health_response({}, {}, security=_posture(validated=True)))
 
-        assert set(body["security"]) == POSTURE_KEYS
+        assert set(_block(body, "security")) == POSTURE_KEYS
 
     def test_the_security_block_is_the_posture_published_verbatim(self) -> None:
         posture = _posture(validated=True)
@@ -304,7 +310,9 @@ class TestCapabilityBlock:
     def test_an_unknown_capability_state_raises(self) -> None:
         with pytest.raises(ValueError, match="capabilities"):
             make_health_response(
-                {}, {}, capabilities={"github.api": CapabilityState("broken")}
+                {},
+                {},
+                capabilities={"github.api": CapabilityState(cast("Any", "broken"))},
             )
 
 
@@ -335,7 +343,7 @@ class TestDeclaredCapabilities:
         )
 
         assert body["ready"] is True
-        assert body["capabilities"]["shell.execution"] == {
+        assert _block(body, "capabilities")["shell.execution"] == {
             "state": CAPABILITY_STATE_OK,
             "reason_code": None,
         }
@@ -355,12 +363,12 @@ class TestDeclaredCapabilities:
         )
 
         assert body["ready"] is False
-        assert body["capabilities"]["shell.execution"] == {
+        assert _block(body, "capabilities")["shell.execution"] == {
             "state": CAPABILITY_STATE_UNAVAILABLE,
             "reason_code": REASON_CAPABILITY_UNAVAILABLE,
         }
         # The prerequisite entries stay next to the declared name (REQ-001).
-        assert body["capabilities"]["cwd_policy"]["state"] == (
+        assert _block(body, "capabilities")["cwd_policy"]["state"] == (
             CAPABILITY_STATE_UNAVAILABLE
         )
 
@@ -378,7 +386,7 @@ class TestDeclaredCapabilities:
             )
         )
 
-        assert body["capabilities"]["shell.execution"] == {
+        assert _block(body, "capabilities")["shell.execution"] == {
             "state": CAPABILITY_STATE_DEGRADED,
             "reason_code": REASON_CAPABILITY_UNAVAILABLE,
         }
@@ -444,7 +452,7 @@ class TestDeclaredCapabilities:
         def _bogus(prerequisites: object, counts: object = None) -> ReadinessDerivation:
             code = REASON_CAPABILITY_UNAVAILABLE
             return ReadinessDerivation(
-                state="broken", codes=(code,), counts={}, statuses={}
+                state=cast("Any", "broken"), codes=(code,), counts={}, statuses={}
             )
 
         monkeypatch.setattr(health_response, "derive_readiness", _bogus)
@@ -575,7 +583,10 @@ class TestAuditAvailability:
         )
 
         assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
-        assert body["capabilities"]["db.write"]["state"] == CAPABILITY_STATE_DEGRADED
+        assert (
+            _block(body, "capabilities")["db.write"]["state"]
+            == CAPABILITY_STATE_DEGRADED
+        )
 
 
 class TestCapacityCapabilityMapping:
@@ -610,7 +621,7 @@ class TestCapacityCapabilityMapping:
                 {},
                 {"service": "mdq-mcp"},
                 capabilities={"db.write": state},
-                degraded_reasons=[state.reason_code],
+                degraded_reasons=[cast("str", state.reason_code)],
             )
         )
         assert body["capabilities"] == {
@@ -655,7 +666,7 @@ class TestDedupHealthDetails:
     def test_a_wired_store_publishes_the_documented_metric_fields(
         self, seeded_store: DedupStoreConfig
     ) -> None:
-        block = dedup_health_details()["dedup"]
+        block = cast("dict[str, Any]", dedup_health_details()["dedup"])
 
         assert isinstance(block, dict)
         assert set(block) == DEDUP_METRIC_KEYS
@@ -676,7 +687,7 @@ class TestDedupHealthDetails:
         # metric reports a status and the other fields stay as they are.
         configured = replace(seeded_store, max_dedup_rows=1)
         monkeypatch.setattr(dispatch, "_dedup_config", configured)
-        block = dedup_health_details()["dedup"]
+        block = cast("dict[str, Any]", dedup_health_details()["dedup"])
 
         assert set(block) == DEDUP_METRIC_KEYS | {"rows"}
         assert block["rows"] == {"value": 4, "threshold": 1, "status": "fail"}
@@ -690,8 +701,8 @@ class TestDedupHealthDetails:
         # The payload the builder publishes is unchanged apart from the contract field; the block
         # sits only inside details.
         assert set(body) == CONTRACT_KEYS
-        assert body["details"]["service"] == "web-search-mcp"
-        assert set(body["details"]["dedup"]) == DEDUP_METRIC_KEYS
+        assert _block(body, "details")["service"] == "web-search-mcp"
+        assert set(_block(body, "details")["dedup"]) == DEDUP_METRIC_KEYS
         text = json.dumps(body)
         assert "/opt/llm" not in text
         assert "sk-" not in text

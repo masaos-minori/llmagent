@@ -8,6 +8,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from audit_store.client import AuditUnavailableError
@@ -314,8 +315,11 @@ class TestFmtHandlersDryRun:
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new.txt"
-        result, outcome = await service.fmt_write_file(
-            {"path": str(target), "content": "hi", "dry_run": True}
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_write_file(
+                {"path": str(target), "content": "hi", "dry_run": True}
+            ),
         )
         assert "Dry-run" in result
         assert "[new file]" in result
@@ -328,8 +332,11 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "existing.txt"
         target.write_text("old", encoding="utf-8")
-        result, outcome = await service.fmt_write_file(
-            {"path": str(target), "content": "new", "dry_run": True}
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_write_file(
+                {"path": str(target), "content": "new", "dry_run": True}
+            ),
         )
         assert "Dry-run" in result
         assert "[new file]" not in result
@@ -342,8 +349,11 @@ class TestFmtHandlersDryRun:
         src = tmp_path / "s.txt"
         src.write_text("x", encoding="utf-8")
         dest = tmp_path / "d.txt"
-        result, outcome = await service.fmt_move_file(
-            {"source": str(src), "destination": str(dest), "dry_run": True}
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_move_file(
+                {"source": str(src), "destination": str(dest), "dry_run": True}
+            ),
         )
         assert "Dry-run" in result
         assert outcome == ""
@@ -353,8 +363,9 @@ class TestFmtHandlersDryRun:
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new_dir"
-        result, outcome = await service.fmt_create_directory(
-            {"path": str(target), "dry_run": True}
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_create_directory({"path": str(target), "dry_run": True}),
         )
         assert "Dry-run" in result
         assert "would create" in result
@@ -366,8 +377,9 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "existing_dir"
         target.mkdir()
-        result, outcome = await service.fmt_create_directory(
-            {"path": str(target), "dry_run": True}
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_create_directory({"path": str(target), "dry_run": True}),
         )
         assert "Dry-run" in result
         assert "exists" in result
@@ -378,7 +390,9 @@ class TestFmtHandlersDryRun:
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new_dir"
-        result, outcome = await service.fmt_create_directory({"path": str(target)})
+        result, outcome = cast(
+            "tuple[str, str]", await service.fmt_create_directory({"path": str(target)})
+        )
         assert "created" in result
         assert "Dry-run" not in result
         assert outcome == ""
@@ -664,12 +678,15 @@ class TestFmtEditFileHandler:
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("foo bar", encoding="utf-8")
-        result, outcome = await service.fmt_edit_file(
-            {
-                "path": str(target),
-                "edits": [{"old_text": "foo", "new_text": "baz"}],
-                "dry_run": False,
-            }
+        result, outcome = cast(
+            "tuple[str, str]",
+            await service.fmt_edit_file(
+                {
+                    "path": str(target),
+                    "edits": [{"old_text": "foo", "new_text": "baz"}],
+                    "dry_run": False,
+                }
+            ),
         )
         assert target.read_text(encoding="utf-8") == "baz bar"
         assert isinstance(result, str)
@@ -868,10 +885,14 @@ class TestWriteFileAuditLog:
         record = records(audit)[0]
         assert record["tool_name"] == "write_file"
         # `before`/`after` are the condition fields; `user` stays a details key.
-        assert record["details_json"]["user"] == "llm-agent"
+        assert cast("dict[str, str]", record["details_json"])["user"] == "llm-agent"
         # New file: before-state absent, after-state exists with the byte size.
-        assert record["details_json"]["pre_condition"].endswith("absent")
-        assert record["details_json"]["post_condition"].endswith("exists,size=5")
+        assert cast("dict[str, str]", record["details_json"])["pre_condition"].endswith(
+            "absent"
+        )
+        assert cast("dict[str, str]", record["details_json"])[
+            "post_condition"
+        ].endswith("exists,size=5")
 
     def test_edit_emits_audit_record(
         self, tmp_path: Path, audit: AuditClientFixture
@@ -887,9 +908,9 @@ class TestWriteFileAuditLog:
         assert result.applied is True
         record = records(audit)[0]
         assert record["tool_name"] == "edit_file"
-        assert record["details_json"]["user"] == "llm-agent"
-        assert record["details_json"]["pre_condition"] != ""
-        assert record["details_json"]["post_condition"] != ""
+        assert cast("dict[str, str]", record["details_json"])["user"] == "llm-agent"
+        assert cast("dict[str, str]", record["details_json"])["pre_condition"] != ""
+        assert cast("dict[str, str]", record["details_json"])["post_condition"] != ""
 
     def test_refused_append_is_reported_and_the_write_stays_applied(
         self,

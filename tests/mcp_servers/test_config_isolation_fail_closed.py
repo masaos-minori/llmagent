@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 from mcp_servers import dispatch as dispatch_module
@@ -36,7 +37,7 @@ class _NoConfigFileServer(MCPServer):
     http_host = "127.0.0.1"
     http_port = 9999
     app_module = "noconfig:app"
-    mcp_tools: list[dict[str, object]] = []
+    mcp_tools: list[Any] = []
 
     async def dispatch(self, name: str, args: dict) -> DispatchResult:
         return DispatchResult("noop", False)
@@ -49,7 +50,7 @@ def test_falsy_own_config_file_raises_config_permission_error(
     import uvicorn
 
     def _fake_run(self: object) -> None:
-        self.started = True  # type: ignore[attr-defined] — uvicorn.Server.run sets this at runtime after __init__
+        setattr(self, "started", True)
 
     monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
 
@@ -129,7 +130,7 @@ class _BootstrapProbeServer(MCPServer):
     http_host = "127.0.0.1"
     http_port = 9995
     app_module = "bootstrapprobe:app"
-    mcp_tools = [
+    mcp_tools: list[Any] = [
         {
             "name": "probe_write_tool",
             "description": "probe",
@@ -174,7 +175,7 @@ def test_valid_own_table_injects_dispatcher_globals(
     import uvicorn
 
     def _fake_run(self: object) -> None:
-        self.started = True  # type: ignore[attr-defined] — uvicorn.Server.started set at runtime
+        setattr(self, "started", True)
 
     monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
     name = "bootstrap_ok_mcp_server.toml"
@@ -206,7 +207,7 @@ def test_valid_optional_keys_load_and_keep_store_identity(
     import uvicorn
 
     def _fake_run(self: object) -> None:
-        self.started = True  # type: ignore[attr-defined] — uvicorn.Server.started set at runtime
+        setattr(self, "started", True)
 
     monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
     name = "bootstrap_optional_keys_mcp_server.toml"

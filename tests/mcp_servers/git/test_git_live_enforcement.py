@@ -9,6 +9,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import git
 import orjson
@@ -71,7 +72,7 @@ def _call(client: TestClient, name: str, args: dict[str, object]) -> dict[str, o
         headers={"X-Idempotency-Key": uuid.uuid4().hex},
     )
     assert response.status_code == 200, response.text
-    return response.json()
+    return cast("dict[str, object]", response.json())
 
 
 def test_startup_service_holds_the_configured_protected_branches() -> None:

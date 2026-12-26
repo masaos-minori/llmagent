@@ -38,6 +38,7 @@ _SECTION: ParsedSection = {
     "start_line": 2,
     "end_line": 2,
     "ordinal": 0,
+    "content_line_numbers": [2],
     "parent_heading": None,
 }
 

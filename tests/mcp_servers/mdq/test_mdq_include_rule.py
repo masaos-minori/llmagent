@@ -9,6 +9,7 @@ Contract: `docs/22_mcp/mcp_04_04_mdq.md` (index scan semantics);
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq.index_scan import iter_indexable_files
@@ -27,7 +28,7 @@ def service(tmp_path: Path) -> MdqService:
     (tmp_path / "docs" / "private.md").write_text("# P\n\nPrivate")
     (tmp_path / "public" / "sub").mkdir(parents=True)
     (tmp_path / "public" / "a.md").write_text("# A\n\nPublic")
-    return _service(tmp_path, include_globs=["public/*.md"])
+    return cast("MdqService", _service(tmp_path, include_globs=["public/*.md"]))
 
 
 @pytest.mark.parametrize("dry_run", [False, True])

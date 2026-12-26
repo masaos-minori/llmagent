@@ -219,9 +219,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 34 test files | In Progress | — | — | Phase 1 |
-| 2 | Package marker, gate collapse, and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 34 test files | Completed | — | 20261226-110937 | Phase 1 |
+| 2 | Package marker, gate collapse, and rule update | Completed | — | 20261226-110937 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-111327 | 20261226-111327 | plan-level gate: all 42 procedure docs closed with per-doc proofs; tests/mcp_servers mypy 205 -> 0 (221 source files) and the mypy gate now covers the whole directory as a single entry in pyproject.toml, CI, tox and the gate toolchain; primary mypy Success (1144 source files); drift, skill-size, suppression and docs-consistency gates Pass; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -231,48 +231,48 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-001028_01_tests_mcp_servers_test_mdq_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_02_tests_mcp_servers_file_test_file_write_mcp_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_03_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_04_tests_mcp_servers_test_mcp_server_base.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_05_tests_mcp_servers_test_health_response.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_06_tests_mcp_servers_git_test_git_security_compliance.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_07_tests_mcp_servers_git_test_repository_state.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_08_tests_mcp_servers_file_test_delete_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_09_tests_mcp_servers_test_posture_gate_characterization.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_10_tests_mcp_servers_test_config_isolation_fail_closed.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_11_tests_mcp_servers_git_test_mcp_git.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_12_tests_mcp_servers_test_call_state_api.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_13_tests_mcp_servers_test_mcp_dispatch_concurrency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_14_tests_mcp_servers_git_test_git_security_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_15_tests_mcp_servers_git_test_git_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_16_tests_mcp_servers_git_test_git_service_dispatch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_17_tests_mcp_servers_file_test_file_delete_mcp_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_18_tests_mcp_servers_file_test_file_read_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_19_tests_mcp_servers_file_test_file_write_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_20_tests_mcp_servers_git_test_git_security.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_21_tests_mcp_servers_test_execution_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_22_tests_mcp_servers_file_test_file_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_23_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_24_tests_mcp_servers_test_mcp_tool_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_25_tests_mcp_servers_test_input_schema_source.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_26_tests_mcp_servers_test_catalog_capability_agreement.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_27_tests_mcp_servers_git_test_git_concurrency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_28_tests_mcp_servers_git_test_format_output.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_29_tests_mcp_servers_test_bounded_fetch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_30_tests_mcp_servers_test_mcp_dispatch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_31_tests_mcp_servers_test_posture_gate_start_path.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_32_tests_mcp_servers_git_test_git_live_enforcement.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_33_tests_mcp_servers_git_test_git_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_34_tests_mcp_servers_git_test_git_call_tool_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-001028_35_tests_mcp_servers___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_36_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_37_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_38_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_39_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_40_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_41_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-001028_42_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-001028_01_tests_mcp_servers_test_mdq_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_02_tests_mcp_servers_file_test_file_write_mcp_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_03_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_04_tests_mcp_servers_test_mcp_server_base.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_05_tests_mcp_servers_test_health_response.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_06_tests_mcp_servers_git_test_git_security_compliance.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_07_tests_mcp_servers_git_test_repository_state.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_08_tests_mcp_servers_file_test_delete_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_09_tests_mcp_servers_test_posture_gate_characterization.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_10_tests_mcp_servers_test_config_isolation_fail_closed.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_11_tests_mcp_servers_git_test_mcp_git.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_12_tests_mcp_servers_test_call_state_api.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_13_tests_mcp_servers_test_mcp_dispatch_concurrency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_14_tests_mcp_servers_git_test_git_security_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_15_tests_mcp_servers_git_test_git_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_16_tests_mcp_servers_git_test_git_service_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_17_tests_mcp_servers_file_test_file_delete_mcp_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_18_tests_mcp_servers_file_test_file_read_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_19_tests_mcp_servers_file_test_file_write_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_20_tests_mcp_servers_git_test_git_security.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_21_tests_mcp_servers_test_execution_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_22_tests_mcp_servers_file_test_file_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_23_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_24_tests_mcp_servers_test_mcp_tool_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_25_tests_mcp_servers_test_input_schema_source.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_26_tests_mcp_servers_test_catalog_capability_agreement.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_27_tests_mcp_servers_git_test_git_concurrency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_28_tests_mcp_servers_git_test_format_output.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_29_tests_mcp_servers_test_bounded_fetch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_30_tests_mcp_servers_test_mcp_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_31_tests_mcp_servers_test_posture_gate_start_path.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_32_tests_mcp_servers_git_test_git_live_enforcement.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_33_tests_mcp_servers_git_test_git_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_34_tests_mcp_servers_git_test_git_call_tool_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-001028_35_tests_mcp_servers___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_36_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_37_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_38_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_39_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_40_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_41_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-001028_42_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

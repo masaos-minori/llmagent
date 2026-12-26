@@ -6,6 +6,7 @@ import importlib
 import runpy
 import sys
 import types
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -37,7 +38,7 @@ class _GateCounter:
 
 
 @pytest.fixture(autouse=True)
-def clear_gate_record() -> None:
+def clear_gate_record() -> Iterator[None]:
     """Clear the process-global gate-run record before and after every test here.
 
     The launch-path gate records one run per module per process, so a validated-posture

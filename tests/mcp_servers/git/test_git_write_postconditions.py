@@ -13,6 +13,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, Literal
 from unittest.mock import MagicMock, patch
 
 import git
@@ -400,7 +401,7 @@ class TestPushPostcondition:
 # ── Delivered outcome on the five execution paths (REQ-005, AC-5) ─────────────
 
 
-def _snapshot_spy() -> tuple[list[RepositoryState], patch]:
+def _snapshot_spy() -> tuple[list[RepositoryState], Any]:
     """Record every RepositoryState the service opens during a call."""
     recorded: list[RepositoryState] = []
     real = RepositoryState.snapshot
@@ -654,7 +655,7 @@ class TestReconciliationUnderTheLock:
                 events.append("lock acquired")
                 return self
 
-            def __exit__(self, *exc_info: object) -> bool:
+            def __exit__(self, *exc_info: object) -> Literal[False]:
                 events.append("lock released")
                 return False
 
@@ -664,7 +665,7 @@ class TestReconciliationUnderTheLock:
             pre_state: RepositoryState,
             post_state: RepositoryState,
             tool_name: str,
-            **kwargs: object,
+            **kwargs: Any,
         ) -> PostconditionResult:
             events.append("reconciled")
             return real_reconcile(pre_state, post_state, tool_name, **kwargs)

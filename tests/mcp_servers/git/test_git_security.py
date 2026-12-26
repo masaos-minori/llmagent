@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import PurePosixPath
+from typing import cast
 
 from mcp_servers.git.errors import OK_REJECTION
 from mcp_servers.git.git_security import is_within_allowed_paths
@@ -87,7 +88,7 @@ class TestEdgeCases:
 
     def test_none_allowed_list_treated_as_empty(self) -> None:
         # None is caught by `if not allowed_repo_paths:` → denied per fail-closed convention
-        ok, rejection = is_within_allowed_paths("/any/path", None)  # type: ignore[arg-type] — None is valid input that triggers deny-all path
+        ok, rejection = is_within_allowed_paths("/any/path", cast("list[str]", None))
         assert ok is False
         assert rejection.code == "path_not_allowed"
 

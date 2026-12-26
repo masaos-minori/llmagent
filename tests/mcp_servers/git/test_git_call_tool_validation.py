@@ -18,7 +18,7 @@ import dataclasses
 import sqlite3
 import uuid
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
@@ -88,7 +88,7 @@ class TestGitCallToolUnknownField:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert resp.status_code == 200
-        return resp.json()
+        return cast("dict[str, Any]", resp.json())
 
     def test_unknown_field_on_read_tool(
         self, client: TestClient, audit: AuditClientFixture
