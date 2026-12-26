@@ -8,10 +8,11 @@ canonical event set is the whole candidate set; the turn path removes nothing fr
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.memory.embedding_client import EmbeddingResult
+from agent.memory.embedding_client import EmbeddingErrorKind, EmbeddingResult
 from agent.memory.enums import EventType
 from agent.memory.injection import (
     InjectionPolicy,
@@ -106,9 +107,14 @@ class TestStageAtTheCallSite:
         ]
         retriever = _retriever(hits)
         limits: list[int] = []
-        retriever.search.side_effect = lambda query, embedding=None, **kwargs: (
-            limits.append(kwargs["limit"]) or hits
-        )
+
+        def _count_limit(
+            query: object, embedding: object = None, **kwargs: Any
+        ) -> object:
+            limits.append(kwargs["limit"])
+            return hits
+
+        retriever.search.side_effect = _count_limit
         service = MemoryInjectionService(policy, retriever, _embed_client())
         snippets = await service.on_user_prompt("question", 7)
 
@@ -153,7 +159,9 @@ async def test_embedding_endpoint_receives_the_masked_query() -> None:
     retriever.search.return_value = []
     embed = MagicMock()
     embed.fetch = AsyncMock(
-        return_value=EmbeddingResult(success=False, error_kind="disabled")
+        return_value=EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.DISABLED
+        )
     )
     svc = MemoryInjectionService(
         policy=InjectionPolicy(), retriever=retriever, embed_client=embed

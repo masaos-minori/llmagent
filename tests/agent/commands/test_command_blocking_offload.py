@@ -21,6 +21,7 @@ import threading
 import time
 from collections.abc import Callable
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -39,7 +40,7 @@ WORKER_POLL_SECONDS = 0.001
 def _make_cmd(
     *,
     job_registry: MaintenanceJobRegistry | None = None,
-) -> _SessionMixin:
+) -> Any:
     """Build a bare ``_SessionMixin`` like ``test_agent_cmd_session.py``.
 
     Only the attributes the maintenance dispatch path touches are wired up:
@@ -52,7 +53,7 @@ def _make_cmd(
     session.list_sessions.return_value = []
     session.delete_session.return_value = True
     session.is_title_pending.return_value = False
-    ctx = SimpleNamespace(
+    ctx: Any = SimpleNamespace(
         session=session,
         conv=SimpleNamespace(history=[], llm_url=""),
         cfg=SimpleNamespace(
@@ -72,16 +73,16 @@ def _make_cmd(
     )
     ctx.services_required = ctx.services  # alias for AgentContext.services_required
     cmd = object.__new__(_SessionMixin)
-    cmd._ctx = ctx  # type: ignore[assignment]  # — bare object.__new__ harness injects a SimpleNamespace stub where MixinBase declares _ctx as AgentContext
+    cmd._ctx = ctx
     from agent.commands.session_title import SessionTitleGen
 
-    cmd._title_gen = SessionTitleGen(ctx, cmd._out)  # type: ignore[arg-type]  # — bare object.__new__ harness passes a SimpleNamespace stub instead of a real AgentContext
+    cmd._title_gen = SessionTitleGen(ctx, cmd._out)
     from agent.commands.db_session_ops import DbSessionOps
 
-    cmd._db_session_ops = DbSessionOps(ctx)  # type: ignore[arg-type]  # — bare object.__new__ harness passes a SimpleNamespace stub instead of a real AgentContext
-    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]  # — bare object.__new__ harness; _job_runner is not a declared attribute of the Mixin
-    cmd._job_runner._confirm_for_job = AsyncMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the approval answer in place of the async handler method
-    cmd._job_runner._free_space_guard = MagicMock(return_value=True)  # type: ignore[assignment]  # — the fixture supplies the guard decision in place of the method
+    setattr(cmd, "_db_session_ops", DbSessionOps(ctx))
+    setattr(cmd, "_job_runner", MaintenanceJobRunner(ctx, cmd._out))
+    setattr(cmd._job_runner, "_confirm_for_job", AsyncMock(return_value=True))
+    setattr(cmd._job_runner, "_free_space_guard", MagicMock(return_value=True))
     return cmd
 
 

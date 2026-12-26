@@ -21,6 +21,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -85,7 +86,7 @@ def _harness(cfg: DbConfig) -> _Harness:
     )
     # The mock ctx carries no real memory services; memory injection is not what
     # these tests exercise (the turn-entry write is).
-    conversation_manager.handle_memory_injection = AsyncMock()
+    setattr(conversation_manager, "handle_memory_injection", AsyncMock())
     llm = MagicMock()
     llm.handle_llm_turn = AsyncMock(
         return_value=TurnResult(action="continue", answer="answer")
@@ -98,7 +99,7 @@ def _harness(cfg: DbConfig) -> _Harness:
         llm_executor=llm,
     )
     halt_handler = MagicMock()
-    adapter._handle_workflow_halt = halt_handler
+    setattr(adapter, "_handle_workflow_halt", halt_handler)
     return _Harness(
         cfg=cfg,
         ctx=ctx,
@@ -111,7 +112,7 @@ def _harness(cfg: DbConfig) -> _Harness:
     )
 
 
-def _fail_role_save(role: str) -> patch:
+def _fail_role_save(role: str) -> Any:
     """Fail only the message-repo writes of *role* with a locked-database error."""
     original = SessionMessageRepository.save
 
@@ -142,7 +143,8 @@ def _task_status(h: _Harness) -> str:
     finally:
         conn.close()
     assert len(rows) == 1
-    return rows[0][0]
+    status: str = rows[0][0]
+    return status
 
 
 def _execute_attempts(h: _Harness) -> list[tuple[str, str]]:
@@ -301,8 +303,10 @@ class TestPersistenceFailureTerminal:
         # still propagates unchanged and the row keeps its pre-write status.
         h = _harness(cfg)
         boundary = await h.session.turn_boundary(h.ctx.conv)
-        h.store.update_task_status = MagicMock(
-            side_effect=RuntimeError("status write failed")
+        setattr(
+            h.store,
+            "update_task_status",
+            MagicMock(side_effect=RuntimeError("status write failed")),
         )
         with (
             _fail_role_save("user"),

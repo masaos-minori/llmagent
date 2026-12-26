@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -83,7 +84,7 @@ def test_help_output_mentions_all_command_names() -> None:
     registry = _make_registry()
     output_lines: list[str] = []
     registry._out = MagicMock()
-    registry._out.write.side_effect = lambda s: output_lines.append(str(s))
+    cast("Any", registry._out.write).side_effect = lambda s: output_lines.append(str(s))
     registry._cmd_help()
     full_output = "\n".join(output_lines)
     missing = [cmd.name for cmd in _COMMANDS if cmd.name not in full_output]
@@ -107,7 +108,7 @@ def test_help_tools_count_reads_runtime_registry() -> None:
     ]
     registry._ctx.services_required.runtime_tools = mock_registry
     captured: list[str] = []
-    registry._out.write.side_effect = lambda s: captured.append(str(s))
+    cast("Any", registry._out.write).side_effect = lambda s: captured.append(str(s))
     registry._cmd_help()
     assert "Tools: 2" in _help_footer(captured)
 
@@ -117,7 +118,7 @@ def test_help_tools_count_placeholder_when_registry_absent() -> None:
     registry = _make_registry()
     registry._ctx.services_required.runtime_tools = None
     captured: list[str] = []
-    registry._out.write.side_effect = lambda s: captured.append(str(s))
+    cast("Any", registry._out.write).side_effect = lambda s: captured.append(str(s))
     registry._cmd_help()
     assert "Tools: N/A" in _help_footer(captured)
 
@@ -128,32 +129,32 @@ def test_help_tools_count_placeholder_when_registry_absent() -> None:
 @pytest.mark.asyncio
 async def test_dispatch_routes_an_exact_match_to_its_handler() -> None:
     registry = _make_registry()
-    registry._cmd_reload = MagicMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+    setattr(registry, "_cmd_reload", MagicMock())
 
     assert await registry.dispatch("/reload") is True
 
-    registry._cmd_reload.assert_called_once_with()
+    cast("Any", registry._cmd_reload).assert_called_once_with()
 
 
 @pytest.mark.asyncio
 async def test_dispatch_routes_a_prefix_command_with_its_arguments() -> None:
     """`/mcp` is the retained prefix command the routing is asserted on."""
     registry = _make_registry()
-    registry._cmd_mcp = AsyncMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+    setattr(registry, "_cmd_mcp", AsyncMock())
 
     assert await registry.dispatch("/mcp status") is True
 
-    registry._cmd_mcp.assert_awaited_once_with("status")
+    cast("Any", registry._cmd_mcp).assert_awaited_once_with("status")
 
 
 @pytest.mark.asyncio
 async def test_an_unmatched_line_calls_no_handler() -> None:
     registry = _make_registry()
-    registry._cmd_reload = MagicMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+    setattr(registry, "_cmd_reload", MagicMock())
 
     assert await registry.dispatch("/nosuchcommand") is False
 
-    registry._cmd_reload.assert_not_called()
+    cast("Any", registry._cmd_reload).assert_not_called()
 
 
 def test_construction_rejects_an_unknown_handler_name() -> None:
@@ -205,12 +206,12 @@ async def test_dispatch_exact_match_async_command_is_awaited() -> None:
     assert compact_cmd is not None, "/compact not found in _COMMANDS"
     assert compact_cmd.prefix is False
     assert compact_cmd.is_async is True
-    registry._cmd_compact = AsyncMock()  # type: ignore[method-assign] — intentional test-only monkeypatch of a bound method
+    setattr(registry, "_cmd_compact", AsyncMock())
 
     result = await registry.dispatch("/compact")
 
     assert result is True
-    registry._cmd_compact.assert_awaited_once_with()
+    cast("Any", registry._cmd_compact).assert_awaited_once_with()
 
 
 # --- CommandDef metadata integrity ---
@@ -283,7 +284,7 @@ def test_help_output_lists_every_usage_line() -> None:
     registry = _make_registry()
     captured: list[str] = []
     registry._out = MagicMock()
-    registry._out.write.side_effect = lambda s: captured.append(str(s))
+    cast("Any", registry._out.write).side_effect = lambda s: captured.append(str(s))
     registry._cmd_help()
     full_output = "\n".join(captured)
     missing = [u for cmd in _COMMANDS for u in cmd.usages() if u not in full_output]

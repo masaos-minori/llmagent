@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 from types import SimpleNamespace
+from typing import Any, Literal, cast
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -23,6 +24,7 @@ from agent.services.mcp_status import (
     _tier_for_server,
 )
 from agent.services.models import McpProbeResult
+from httpx import AsyncClient
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
@@ -111,7 +113,7 @@ class TestGetHttpStatusSandboxBackend:
                 return _FakeResponse()
 
         status = await service._get_http_status_with_interpretation(
-            _FakeClient(), "http://localhost:8009"
+            cast("AsyncClient", _FakeClient()), "http://localhost:8009"
         )
         assert status.availability == McpAvailability.OK
         assert status.sandbox == "firejail"
@@ -138,7 +140,7 @@ class TestGetHttpStatusSandboxBackend:
                 return _FakeResponse()
 
         status = await service._get_http_status_with_interpretation(
-            _FakeClient(), "http://localhost:8009"
+            cast("AsyncClient", _FakeClient()), "http://localhost:8009"
         )
         assert status.availability == McpAvailability.OK
         assert status.sandbox == ""
@@ -172,7 +174,7 @@ class TestGetHttpStatusInterpretation:
             {"status": "ok", "ready": True, "dependencies": {"db": "up"}}
         )
         status = await service._get_http_status_with_interpretation(
-            client, "http://localhost:8009"
+            cast("AsyncClient", client), "http://localhost:8009"
         )
         assert status.availability == McpAvailability.OK
         assert status.interpretation is not None
@@ -184,7 +186,7 @@ class TestGetHttpStatusInterpretation:
         empty, covered by the probe_all row test below."""
         service, client = self._service_with_body({})
         status = await service._get_http_status_with_interpretation(
-            client, "http://localhost:8009"
+            cast("AsyncClient", client), "http://localhost:8009"
         )
         assert status.availability == McpAvailability.OK
         assert status.sandbox == ""
@@ -205,7 +207,7 @@ class TestGetHttpStatusInterpretation:
             }
         )
         status = await service._get_http_status_with_interpretation(
-            client, "http://localhost:8009"
+            cast("AsyncClient", client), "http://localhost:8009"
         )
         assert status.availability == McpAvailability.OK
         assert status.sandbox == "firejail"
@@ -608,7 +610,9 @@ class TestPendingRows:
 
     @staticmethod
     def _record(
-        server_key: str, change: str, field_paths: tuple[str, ...]
+        server_key: str,
+        change: Literal["added", "changed", "removed"],
+        field_paths: tuple[str, ...],
     ) -> PendingMcpRecord:
         return PendingMcpRecord(
             server_key=server_key, change=change, field_paths=field_paths
@@ -664,7 +668,7 @@ class TestRowFieldHelpers:
         assert dataclasses.astuple(fields) == (False, None, None, None, None, "")
 
     def test_managed_server_copies_the_snapshot(self) -> None:
-        snapshot = SimpleNamespace(
+        snapshot: Any = SimpleNamespace(
             pid=1, pgid=2, running=True, last_exit_code=0, termination_outcome=None
         )
 
@@ -674,7 +678,7 @@ class TestRowFieldHelpers:
 
     @pytest.mark.parametrize("body", [None, {}, "text"])
     def test_interpretation_is_ignored_without_a_dict_body(self, body: object) -> None:
-        interp = SimpleNamespace(
+        interp: Any = SimpleNamespace(
             self_reported_status="ok",
             dependency_summary=["d"],
             details_summary=["x"],

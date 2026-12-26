@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock
 
 from agent.commands.cmd_mcp import _McpMixin
@@ -45,7 +46,7 @@ class _Ctx:
 class _Mcp(_McpMixin):
     """Concrete mixin over the stub context; `out` replaces the class-default port."""
 
-    def __init__(self, ctx: _Ctx, out: object | None = None) -> None:
-        self._ctx = ctx  # type: ignore[assignment] — the stub stands in for AgentContext
+    def __init__(self, ctx: Any, out: Any = None) -> None:
+        self._ctx = ctx
         if out is not None:
-            self._out = out  # type: ignore[assignment] — any object with the port methods
+            self._out = out

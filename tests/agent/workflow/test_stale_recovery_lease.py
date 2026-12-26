@@ -283,7 +283,7 @@ class TestFencingGateAC7:
 
     def test_finish_attempt_fence_not_yet_implemented(self) -> None:
         with pytest.raises(ImportError):
-            from agent.workflow.attempt_ops import (
+            from agent.workflow.attempt_ops import (  # type: ignore[attr-defined]  # — negative import test: the fenced-error type is intentionally not implemented
                 AttemptFencedError,  # noqa: F401 — the import itself is the assertion
             )
 

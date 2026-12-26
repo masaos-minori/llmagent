@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
+from typing import Any, cast
 
 import agent.services.posture_validator as posture_validator
 from agent.services.posture_validator import (
@@ -75,7 +76,7 @@ def _body(posture: dict[str, object] | None = None) -> dict[str, object]:
     return body
 
 
-def _posture(**overrides: object) -> SecurityPosture:
+def _posture(**overrides: Any) -> SecurityPosture:
     return SecurityPosture.from_dict(_posture_dict(**overrides))
 
 
@@ -101,7 +102,7 @@ class TestParsePosture:
         assert result.posture is None
 
     def test_non_mapping_security_block_is_rejected(self) -> None:
-        result = parse_posture(_body("not-a-posture"), SERVER_KEY)
+        result = parse_posture(_body(cast("Any", "not-a-posture")), SERVER_KEY)
         assert result.accepted is False
         assert result.reason_code == REASON_CONFIG_INVALID
 

@@ -9,6 +9,7 @@ import dataclasses
 import inspect
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -287,7 +288,7 @@ class TestCommandErrorContract:
             and node.func.id == "isinstance"
             and isinstance(node.args[1], ast.Tuple)
         )
-        assert [elt.id for elt in tuple_literal.elts] == [
+        assert [cast("ast.Name", elt).id for elt in tuple_literal.elts] == [
             "CommandValidationError",
             "CommandDispatchError",
         ], tuple_literal

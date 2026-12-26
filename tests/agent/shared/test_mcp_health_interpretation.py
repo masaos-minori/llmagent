@@ -102,7 +102,7 @@ class TestInterpretHealthBody:
 
     def test_dict_dependency_object_entry_keeps_its_reason(self) -> None:
         """A dict entry whose value is an object keeps the reason text."""
-        body = {
+        body: dict[str, object] = {
             "status": "degraded",
             "dependencies": {"db": {"status": "down", "reason": "connection refused"}},
         }
@@ -111,7 +111,7 @@ class TestInterpretHealthBody:
 
     def test_list_dependency_body_still_works(self) -> None:
         """T-04: the list shape producers used before is unchanged."""
-        body = {
+        body: dict[str, object] = {
             "status": "degraded",
             "dependencies": [{"name": "db", "status": "down", "reason": "timeout"}],
         }
@@ -129,7 +129,7 @@ class TestSummarizeDependencies:
     """Tests for summarize_dependencies()."""
 
     def test_structured_dependencies_handled_correctly(self) -> None:
-        deps: list[dict[str, object]] = [
+        deps: list[dict[str, object] | str] = [
             {
                 "name": "db",
                 "status": "down",
@@ -143,20 +143,20 @@ class TestSummarizeDependencies:
         assert not any("cache" in s for s in summaries)
 
     def test_string_dependencies_still_work(self) -> None:
-        deps: list[str] = ["database unreachable", "cache timeout"]
+        deps: list[dict[str, object] | str] = ["database unreachable", "cache timeout"]
         summaries = summarize_dependencies(deps)
         assert len(summaries) == 2
         assert "database unreachable" in summaries
         assert "cache timeout" in summaries
 
     def test_structured_dependency_missing_name_falls_back_to_status(self) -> None:
-        deps: list[dict[str, object]] = [{"status": "down", "required": True}]
+        deps: list[dict[str, object] | str] = [{"status": "down", "required": True}]
         summaries = summarize_dependencies(deps)
         assert len(summaries) == 1
         assert "down" in summaries[0]
 
     def test_ok_status_not_included(self) -> None:
-        deps: list[dict[str, object]] = [
+        deps: list[dict[str, object] | str] = [
             {"name": "db", "status": "ok"},
             {"name": "cache", "status": "ok"},
         ]
@@ -164,7 +164,7 @@ class TestSummarizeDependencies:
         assert summaries == []
 
     def test_partial_failure_only_failed_shown(self) -> None:
-        deps: list[dict[str, object]] = [
+        deps: list[dict[str, object] | str] = [
             {"name": "db", "status": "down"},
             {"name": "cache", "status": "ok"},
         ]
@@ -173,14 +173,14 @@ class TestSummarizeDependencies:
         assert "db" in summaries[0]
 
     def test_no_reason_fallback_to_status(self) -> None:
-        deps: list[dict[str, object]] = [{"name": "db", "status": "unreachable"}]
+        deps: list[dict[str, object] | str] = [{"name": "db", "status": "unreachable"}]
         summaries = summarize_dependencies(deps)
         assert "db" in summaries[0]
         assert "unreachable" in summaries[0]
 
     def test_large_reason_is_truncated(self) -> None:
         long_reason = "x" * 200
-        deps: list[dict[str, object]] = [
+        deps: list[dict[str, object] | str] = [
             {"name": "db", "status": "down", "reason": long_reason}
         ]
         summaries = summarize_dependencies(deps)

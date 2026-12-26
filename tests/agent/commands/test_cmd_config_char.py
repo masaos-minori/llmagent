@@ -324,7 +324,8 @@ class TestStatsHelpNamesPrintedRows:
     def _printed_output(self, capsys: Any) -> str:
         cmd = _Config(self._stats_ctx_with_memory())
         cmd._cmd_stats()
-        return capsys.readouterr().out
+        printed: str = capsys.readouterr().out
+        return printed
 
     def test_help_groups_all_have_printed_rows(self, capsys: Any) -> None:
         out = self._printed_output(capsys)

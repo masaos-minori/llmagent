@@ -142,6 +142,12 @@ files = [
     "tests/integration",
     "tests/mcp_servers",
     "tests/shared",
+    "tests/agent/commands",
+    "tests/agent/services",
+    "tests/agent/workflow",
+    "tests/agent/memory",
+    "tests/agent/shared",
+    "tests/agent/repository_context",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

@@ -35,12 +35,12 @@ changed since that command last ran in this cycle.
 
 **Full diagnosis** — if the cause is unknown, run all tools first, in their check-only forms
 (the CI `lint` job's commands in the table below; they do not modify files): `rules/toolchain.md`
-sections 1 (ruff), 2 (mypy), 3 (lint-imports), and 5 (bandit), each scoped to `scripts/` (mypy also covers `tools`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store`, `tests/tools`, `tests/db`, `tests/integration`, `tests/mcp_servers`, `tests/shared`, `tests/rag` and `tests/conftest.py`). Do not
+sections 1 (ruff), 2 (mypy), 3 (lint-imports), and 5 (bandit), each scoped to `scripts/` (mypy also covers `tools`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store`, `tests/tools`, `tests/db`, `tests/integration`, `tests/mcp_servers`, `tests/shared`, `tests/agent/commands`, `tests/agent/services`, `tests/agent/workflow`, `tests/agent/memory`, `tests/agent/shared`, `tests/agent/repository_context`, `tests/rag` and `tests/conftest.py`). Do not
 use the section 1 forms `uv run ruff format scripts/` or `ruff check --fix` for diagnosis: they
 rewrite files before you know what failed. Before the first edit, record `git status --short`;
 changes already in the working tree are not this task's (Step 10).
 When the failure is in `tools/` or `tests/`, scope the commands to those paths explicitly:
-`mypy`'s configured `files` covers `scripts/`, `tools`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store`, `tests/tools`, `tests/db`, `tests/integration`, `tests/mcp_servers`, `tests/shared`, `tests/rag` and `tests/conftest.py` (the pre-commit mypy hook uses the
+`mypy`'s configured `files` covers `scripts/`, `tools`, `tests/eventbus`, `tests/deploy`, `tests/docs`, `tests/audit_store`, `tests/tools`, `tests/db`, `tests/integration`, `tests/mcp_servers`, `tests/shared`, `tests/agent/commands`, `tests/agent/services`, `tests/agent/workflow`, `tests/agent/memory`, `tests/agent/shared`, `tests/agent/repository_context`, `tests/rag` and `tests/conftest.py` (the pre-commit mypy hook uses the
 same `files`), while CI's `ruff`/`bandit` steps run on `scripts/` only, so a bare `ruff` or `bandit` run says
 nothing about `tools/` (use `rules/pipeline.md` "Adding a new tool" for a `tools/` file) or the other `tests/`
 directories.
@@ -52,7 +52,7 @@ source of truth; re-read it if this table looks stale):
 |---|---|---|
 | Format check | `uv run ruff format --check scripts/` | Step 2 |
 | Lint check | `uv run ruff check scripts/` | Step 2 |
-| Type check | `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared` | Step 6 |
+| Type check | `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared tests/agent/commands tests/agent/services tests/agent/workflow tests/agent/memory tests/agent/shared tests/agent/repository_context` | Step 6 |
 | Security scan | `uv run bandit -r scripts/ -c pyproject.toml -ll` | Step 7 |
 | Architecture check | `PYTHONPATH=scripts uv run lint-imports` | Step 3 |
 | SQLite 4DB separation check, reference-docs drift, docstring format, module size | `tools/check_db_separation.py`, `tools/generate_reference_table.py --check`, `tools/check_docstrings.py`, `tools/check_module_size.py` | Step 9 (CI-only gates) |
@@ -170,7 +170,7 @@ transform recipe and post-transform verification commands in
 #### mypy — primary
 
 ```bash
-uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared --show-error-codes   # always include error codes
+uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared tests/agent/commands tests/agent/services tests/agent/workflow tests/agent/memory tests/agent/shared tests/agent/repository_context --show-error-codes   # always include error codes
 uv run mypy --no-namespace-packages scripts/<file>.py
 ```
 Expected: `Success: no issues found`.

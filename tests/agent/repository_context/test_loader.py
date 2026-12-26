@@ -19,6 +19,7 @@ import logging
 import os
 import stat
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agent.config_dataclasses import (
@@ -42,7 +43,7 @@ _PACKAGE_ROOT = Path(__file__).resolve().parents[3] / "scripts"
 _PACKAGE = "agent.repository_context"
 
 
-def _entry(path: str, **overrides: object) -> RepositoryContextSourceConfig:
+def _entry(path: str, **overrides: Any) -> RepositoryContextSourceConfig:
     """Return one configured source entry with the model defaults."""
     return dataclasses.replace(RepositoryContextSourceConfig(path=path), **overrides)
 

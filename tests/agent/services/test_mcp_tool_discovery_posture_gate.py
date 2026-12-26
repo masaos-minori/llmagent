@@ -6,6 +6,7 @@ are reduced to a server-key allowlist, and reach RuntimeToolRegistry unchanged.
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -173,8 +174,9 @@ class TestPostureGateReachesTheRegistry:
         http = _http({"http://127.0.0.1:9000/v1/tools": _tools_body("git_push")})
         ctx = _make_ctx({"git": _server()}, http)
 
+        svc_ctor: Any = McpToolDiscoveryService
         with pytest.raises(TypeError):
-            McpToolDiscoveryService(ctx)
+            svc_ctor(ctx)
 
     @pytest.mark.asyncio
     async def test_an_empty_gate_registers_no_mcp_tool(self) -> None:

@@ -18,10 +18,12 @@ from __future__ import annotations
 import sqlite3
 import threading
 from collections.abc import Generator
+from typing import cast
 from unittest.mock import patch
 
 import pytest
 from agent.services.rag_maintenance_service import RagMaintenanceService
+from db.helper import SQLiteHelper
 from db.models import RagConsistencyReport
 from db.rag_consistency import check_rag_consistency
 from rag.repository import RagRepository
@@ -241,7 +243,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
     _insert_chunk(conn, doc_id, "english text", None)
 
     # Verify FTS search returns the row before deletion
-    results = RagRepository(db).fts_search("english", top_k=5)
+    results = RagRepository(cast("SQLiteHelper", db)).fts_search("english", top_k=5)
     assert len(results) == 1
 
     # Manually delete all FTS entries
@@ -249,7 +251,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
     db.commit()
 
     # Verify FTS search returns nothing after deletion
-    results = RagRepository(db).fts_search("english", top_k=5)
+    results = RagRepository(cast("SQLiteHelper", db)).fts_search("english", top_k=5)
     assert len(results) == 0
 
     # Rebuild FTS
@@ -261,7 +263,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
         RagMaintenanceService(db_config=MIN_DB_CONFIG).rebuild_fts()
 
     # After rebuild, FTS search should return the row again
-    results = RagRepository(db).fts_search("english", top_k=5)
+    results = RagRepository(cast("SQLiteHelper", db)).fts_search("english", top_k=5)
     assert len(results) == 1
     assert results[0].content == "english text"
 
@@ -276,7 +278,7 @@ def test_chunks_fts_is_trigger_synced(db: _FakeSQLiteHelper) -> None:
     _insert_chunk(conn, doc_id, "trigger text", None)
 
     # Verify FTS search returns the row (trigger synced)
-    results = RagRepository(db).fts_search("trigger", top_k=5)
+    results = RagRepository(cast("SQLiteHelper", db)).fts_search("trigger", top_k=5)
     assert len(results) == 1
     assert results[0].content == "trigger text"
 
@@ -401,7 +403,7 @@ def test_consistency_check_detects_fts_gap(canonical_db: _FakeSQLiteHelper) -> N
     canonical_db.commit()
 
     # Check consistency — should detect the gap
-    report = check_rag_consistency(canonical_db)
+    report = check_rag_consistency(cast("SQLiteHelper", canonical_db))
     assert isinstance(report, RagConsistencyReport)
     assert report.fts_gap >= 1
 
@@ -426,7 +428,7 @@ def test_reconcile_url_fts_deletion(db: _FakeSQLiteHelper) -> None:
     assert result == {"found": True, "chunks": 1}
 
     # Verify FTS was re-inserted
-    results = RagRepository(db).fts_search("reconcile", top_k=5)
+    results = RagRepository(cast("SQLiteHelper", db)).fts_search("reconcile", top_k=5)
     assert len(results) == 1
     assert results[0].content == "reconcile text"
 

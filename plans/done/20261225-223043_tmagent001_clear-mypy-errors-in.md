@@ -221,9 +221,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 38 files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 38 files | Completed | — | 20261226-135704 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-135704 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-135656 | 20261226-135656 | plan-level gate: all 45 procedure docs closed with per-doc proofs; tests/agent six sub-packages mypy 273 -> 0 (81 source files) and the mypy gate now covers the six sub-packages as entries in pyproject.toml, CI, tox and the gate toolchain with identical scope quotes in the seven naming places; backlog re-measured 807 remaining; primary mypy Success (1353 source files); drift, skill-size, suppression and docs-consistency gates Pass; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -233,51 +233,51 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-002020_01_tests_agent_commands_test_agent_cmd_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_02_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_03_tests_agent_services_test_config_reload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_04_tests_agent_memory_test_memory_layer.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_05_tests_agent_workflow_test_persistence_failure_terminal.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_06_tests_agent_workflow_test_workflow_loader.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_07_tests_agent_memory_test_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_08_tests_agent_commands_test_command_def_sync.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_09_tests_agent_shared_test_mcp_health_interpretation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_10_tests_agent_services_test_agent_mcp_status.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_11_tests_agent_workflow_test_adapter_guards.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_12_tests_agent_services_test_session_title.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_13_tests_agent_services_test_rag_index_integrity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_14_tests_agent_services_test_export.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_15_tests_agent_services_test_session_transition.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_16_tests_agent_commands_test_command_blocking_offload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_17_tests_agent_services_test_typed_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_18_tests_agent_workflow_test_workflow_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_19_tests_agent_commands__mcp_stubs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_20_tests_agent_repository_context_test_loader.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_21_tests_agent_services_test_config_pending_state.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_22_tests_agent_commands_test_cmd_mcp.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_23_tests_agent_services_test_posture_validator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_24_tests_agent_memory_test_injection.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_25_tests_agent_memory_test_memory_injection_security.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_26_tests_agent_workflow_test_workflow_engine.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_27_tests_agent_services_test_config_reload_classification.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_28_tests_agent_commands_test_cmd_context_refactor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_29_tests_agent_memory_test_fts_text.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_30_tests_agent_memory_test_memory_vec_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_31_tests_agent_memory_test_memory_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_32_tests_agent_workflow_test_workflow_status_vocabulary.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_33_tests_agent_workflow_test_workflow_state_store.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_34_tests_agent_workflow_test_stale_recovery_lease.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_35_tests_agent_commands_test_cmd_config_char.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_36_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_37_tests_agent_commands_test_agent_cmd_tooling.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_38_tests_agent_commands_test_command_registry_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002020_39_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_40_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_41_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_42_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_43_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_44_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002020_45_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-002020_01_tests_agent_commands_test_agent_cmd_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_02_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_03_tests_agent_services_test_config_reload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_04_tests_agent_memory_test_memory_layer.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_05_tests_agent_workflow_test_persistence_failure_terminal.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_06_tests_agent_workflow_test_workflow_loader.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_07_tests_agent_memory_test_memory_retriever.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_08_tests_agent_commands_test_command_def_sync.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_09_tests_agent_shared_test_mcp_health_interpretation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_10_tests_agent_services_test_agent_mcp_status.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_11_tests_agent_workflow_test_adapter_guards.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_12_tests_agent_services_test_session_title.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_13_tests_agent_services_test_rag_index_integrity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_14_tests_agent_services_test_export.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_15_tests_agent_services_test_session_transition.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_16_tests_agent_commands_test_command_blocking_offload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_17_tests_agent_services_test_typed_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_18_tests_agent_workflow_test_workflow_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_19_tests_agent_commands__mcp_stubs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_20_tests_agent_repository_context_test_loader.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_21_tests_agent_services_test_config_pending_state.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_22_tests_agent_commands_test_cmd_mcp.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_23_tests_agent_services_test_posture_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_24_tests_agent_memory_test_injection.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_25_tests_agent_memory_test_memory_injection_security.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_26_tests_agent_workflow_test_workflow_engine.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_27_tests_agent_services_test_config_reload_classification.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_28_tests_agent_commands_test_cmd_context_refactor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_29_tests_agent_memory_test_fts_text.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_30_tests_agent_memory_test_memory_vec_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_31_tests_agent_memory_test_memory_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_32_tests_agent_workflow_test_workflow_status_vocabulary.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_33_tests_agent_workflow_test_workflow_state_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_34_tests_agent_workflow_test_stale_recovery_lease.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_35_tests_agent_commands_test_cmd_config_char.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_36_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_37_tests_agent_commands_test_agent_cmd_tooling.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_38_tests_agent_commands_test_command_registry_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002020_39_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_40_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_41_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_42_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_43_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_44_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002020_45_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

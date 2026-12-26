@@ -11,7 +11,11 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from agent.memory.embedding_client import EmbeddingClient, EmbeddingResult
+from agent.memory.embedding_client import (
+    EmbeddingClient,
+    EmbeddingErrorKind,
+    EmbeddingResult,
+)
 from agent.memory.enums import DedupPolicy, EventType
 from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.models import EpisodicEvent
@@ -42,7 +46,7 @@ def _service(tmp_path: Path, embedding: list[float] | None) -> MemoryIngestionSe
     client.fetch = AsyncMock(
         return_value=EmbeddingResult(success=True, embedding=embedding)
         if vector
-        else EmbeddingResult(success=False, error_kind="disabled")
+        else EmbeddingResult(success=False, error_kind=EmbeddingErrorKind.DISABLED)
     )
     return MemoryIngestionService(
         MemoryStore(embed_dim=_DIMS, db_config=cfg),

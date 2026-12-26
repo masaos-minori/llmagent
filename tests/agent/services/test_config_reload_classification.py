@@ -19,7 +19,8 @@ from tests.agent._config_test_defaults import reload_candidate, reload_fixture_c
 @pytest.fixture
 def ctx() -> MagicMock:
     """Live config built through the startup entry point, as the reload path expects."""
-    return reload_fixture_ctx()
+    fixture: MagicMock = reload_fixture_ctx()
+    return fixture
 
 
 @pytest.fixture
@@ -62,6 +63,7 @@ def test_memory_embed_dim_entry_is_startup_only_with_a_validator() -> None:
     assert entry.section_path == "memory"
     assert entry.hot_reloadable is False
     assert entry.validator_fn is validate_memory_embed_dim
+    assert entry.field_type is not None
     assert entry.field_type.name == "int"
 
 

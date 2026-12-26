@@ -5,7 +5,7 @@ Unit tests for _ContextMixin._print_token_line extracted helper.
 from __future__ import annotations
 
 import dataclasses
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 from agent.commands.cmd_context import _ContextMixin, _token_source_label
@@ -19,7 +19,7 @@ from agent.services.models import ContextBudget, ContextStateView
 
 class _CtxMixin(_ContextMixin):
     def __init__(self, ctx: Any) -> None:
-        self._ctx = ctx  # type: ignore[assignment]
+        self._ctx = ctx
 
 
 def _make_state(
@@ -47,7 +47,7 @@ def _make_state(
         tokenize_configured=tokenize_configured,
         git_branch=None,
         git_commit=None,
-        breakdown={},
+        breakdown=cast("ContextBudget", {}),
     )
 
 

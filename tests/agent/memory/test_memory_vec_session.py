@@ -12,6 +12,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from agent.memory import write_ops
@@ -272,7 +273,7 @@ async def test_vector_disabled_ingestion_persists_every_event(tmp_path: Path) ->
     service = MemoryIngestionService(
         store=MemoryStore(embed_dim=_DIMS, db_config=cfg),
         retriever=HybridRetriever(db_config=cfg),
-        embed_client=_StubEmbeddingClient(),
+        embed_client=cast("Any", _StubEmbeddingClient()),
         db_config=cfg,
     )
 

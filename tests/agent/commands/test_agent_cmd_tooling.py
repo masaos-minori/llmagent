@@ -7,6 +7,7 @@ Behavior-lock tests for _ToolingMixin._cmd_plan (/plan).
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from agent.commands.registry import _ToolingMixin
@@ -18,7 +19,7 @@ def _make_cmd(*, plan_mode: bool = False, plan_blocked_tools=None):
     conv = SimpleNamespace(plan_mode=plan_mode)
     tool = SimpleNamespace(plan_blocked_tools=plan_blocked_tools or [])
     cfg = SimpleNamespace(tool=tool)
-    ctx = SimpleNamespace(conv=conv, cfg=cfg)
+    ctx: Any = SimpleNamespace(conv=conv, cfg=cfg)
     cmd = object.__new__(_ToolingMixin)
     cmd._ctx = ctx
     return cmd

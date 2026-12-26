@@ -161,7 +161,12 @@ class TestUpdateTaskStatusCommitFlag:
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
         commits: list[int] = []
         real_commit = store._db.commit
-        store._db.commit = lambda: (commits.append(1), real_commit())[1]
+
+        def _commit() -> None:
+            commits.append(1)
+            real_commit()
+
+        store._db.commit = _commit
         try:
             update_task_status(store._db, task.task_id, "failed", commit=False)
         finally:

@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agent.workflow.workflow_loader import WorkflowLoader, WorkflowLoadError
@@ -18,7 +19,7 @@ def _write_json(tmp_path: Path, name: str, data: dict) -> Path:
     return p
 
 
-_VALID = {
+_VALID: dict[str, Any] = {
     "name": "default",
     "version": "1.0.0",
     "stages": [

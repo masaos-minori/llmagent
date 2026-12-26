@@ -47,11 +47,12 @@ def prompt_source_env(tmp_path, monkeypatch) -> None:
 
 def _make_ctx(**overrides: Any) -> MagicMock:
     """Build a reload ctx whose live config is what the startup entry point builds."""
-    return reload_fixture_ctx(**overrides)
+    result: MagicMock = reload_fixture_ctx(**overrides)
+    return result
 
 
 @pytest.fixture()
-def svc() -> object:
+def svc() -> Any:
     """Provide the service for the `apply_config_dict()` error-path tests."""
     from agent.services.config_reload import ConfigReloadService
 
@@ -59,7 +60,7 @@ def svc() -> object:
 
 
 @pytest.fixture()
-def svc_with_ctx() -> tuple[object, MagicMock]:
+def svc_with_ctx() -> tuple[Any, MagicMock]:
     from agent.services.config_reload import ConfigReloadService
 
     ctx = _make_ctx()
@@ -68,18 +69,18 @@ def svc_with_ctx() -> tuple[object, MagicMock]:
 
 class TestApplyConfig:
     def test_non_list_masked_fields_is_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         svc, ctx = svc_with_ctx
         before = list(ctx.cfg.tool.masked_fields)
         with pytest.raises(ConfigReloadValidationError, match="masked_fields"):
-            svc.apply_config_dict({"masked_fields": "not-a-list"})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"masked_fields": "not-a-list"})
         assert list(ctx.cfg.tool.masked_fields) == before
 
     def test_out_of_range_llm_temperature_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         svc, ctx = svc_with_ctx
         from agent.services.exceptions import ConfigReloadValidationError
@@ -90,7 +91,7 @@ class TestApplyConfig:
         assert ctx.cfg.llm.llm_temperature == 0.2
 
     def test_valid_llm_temperature_applied(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         svc, ctx = svc_with_ctx
         ctx.cfg.llm.llm_temperature = 0.2
@@ -98,7 +99,7 @@ class TestApplyConfig:
         assert ctx.cfg.llm.llm_temperature == 0.5
 
     def test_multi_field_reload_applies_all(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         svc, ctx = svc_with_ctx
         ctx.cfg.llm.llm_temperature = 0.2
@@ -119,7 +120,7 @@ class TestConfigReloadAtomicity:
     AC-003, AC-004)."""
 
     def test_invalid_tool_leaves_live_config_unchanged(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
@@ -132,7 +133,7 @@ class TestConfigReloadAtomicity:
             "max_tool_turns": 0,
         }
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
         assert ctx.cfg.llm == before_llm
         assert ctx.cfg.memory == before_memory
         # The tool policy is applied by the runtime_tools commit step, so a candidate
@@ -140,7 +141,7 @@ class TestConfigReloadAtomicity:
         ctx.services_required.runtime_tools.apply_policy.assert_not_called()
 
     def test_invalid_memory_embed_url_leaves_live_memory_unchanged(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """The typed Memory candidate is validated before commit: an empty endpoint
         while embedding is enabled raises before any section is applied (REQ-002, AC-002)."""
@@ -149,23 +150,23 @@ class TestConfigReloadAtomicity:
         svc, ctx = svc_with_ctx
         before_memory = copy.deepcopy(ctx.cfg.memory)
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict({"memory_embed_url": ""})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"memory_embed_url": ""})
         assert ctx.cfg.memory == before_memory
         ctx.services_required.runtime_tools.apply_policy.assert_not_called()
 
     def test_valid_memory_embed_url_is_applied_after_validation(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """A valid endpoint passes the candidate's validation and is committed (REQ-002)."""
         svc, ctx = svc_with_ctx
-        outcome = svc.apply_config_dict(  # type: ignore[attr-defined]
+        outcome = svc.apply_config_dict(
             {"memory_embed_url": "http://localhost:8082/embed"}
         )
         assert ctx.cfg.memory.memory_embed_url == "http://localhost:8082/embed"
         assert "memory" in outcome.applied
 
     def test_direct_fields_unchanged_on_later_failure(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
@@ -183,13 +184,13 @@ class TestConfigReloadAtomicity:
             "max_tool_turns": 0,
         }
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
         assert list(ctx.cfg.tool.allowed_tools) == before_allowed
         assert list(ctx.cfg.tool.masked_fields) == before_masked
         assert ctx.conv.system_prompt_content == before_system
 
     def test_mcp_cleanup_not_run_on_validation_failure(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
         from shared.mcp_config import McpServerConfig, TransportType
@@ -210,15 +211,15 @@ class TestConfigReloadAtomicity:
             "max_tool_turns": 0,
         }
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
         ctx.services_required.lifecycle.cleanup_server_resources.assert_not_called()
 
     def test_valid_reload_applies_everything(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         svc, ctx = svc_with_ctx
         ctx.conv.system_prompt_content = "original prompt"
-        outcome = svc.apply_config_dict(  # type: ignore[attr-defined]
+        outcome = svc.apply_config_dict(
             {
                 "llm_temperature": 0.5,
                 "memory_embed_url": "http://localhost:8081/embed",
@@ -245,7 +246,7 @@ class TestConfigReloadAtomicity:
         assert "approval" not in outcome.applied
 
     def test_prompt_source_read_error_leaves_ctx_unchanged(
-        self, svc_with_ctx: tuple[object, MagicMock], tmp_path: Path, monkeypatch
+        self, svc_with_ctx: tuple[Any, MagicMock], tmp_path: Path, monkeypatch
     ) -> None:
         """A source read error in the candidate phase mutates nothing (AC-4)."""
         from agent.prompt_source import PromptSourceError
@@ -259,12 +260,12 @@ class TestConfigReloadAtomicity:
         monkeypatch.setenv("LLMAGENT_REGISTRY_DIR", str(empty_dir))
         payload = {"allowed_tools": ["a", "b"], "max_tool_turns": 7}
         with pytest.raises(PromptSourceError, match="not found"):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
         assert list(ctx.cfg.tool.allowed_tools) == before_allowed
         assert ctx.conv.system_prompt_content == "original prompt"
 
     def test_removed_map_reload_keys_are_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """agentcfg003 REQ-005/REQ-011: a reload payload naming a removed map is
         rejected by the candidate build, and the live config is untouched."""
@@ -273,7 +274,7 @@ class TestConfigReloadAtomicity:
         svc, ctx = svc_with_ctx
         paths_before = list(ctx.cfg.approval.approval_protected_paths)
         with pytest.raises(ConfigReloadValidationError) as excinfo:
-            svc.apply_config_dict(  # type: ignore[attr-defined]
+            svc.apply_config_dict(
                 {
                     "tool_safety_tiers": {"read_file": "SUPERUSER"},
                     "approval_risk_rules": {"write_file": "extreme"},
@@ -286,7 +287,7 @@ class TestConfigReloadAtomicity:
         assert list(ctx.cfg.approval.approval_protected_paths) == paths_before
 
     def test_empty_allowed_root_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
@@ -294,12 +295,12 @@ class TestConfigReloadAtomicity:
         ctx.cfg.approval.allowed_root = "/opt/llm"
 
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict({"allowed_root": ""})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"allowed_root": ""})
 
         assert ctx.cfg.approval.allowed_root == "/opt/llm"
 
     def test_non_absolute_allowed_root_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
@@ -307,14 +308,12 @@ class TestConfigReloadAtomicity:
         ctx.cfg.approval.allowed_root = "/opt/llm"
 
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(  # type: ignore[attr-defined]
-                {"allowed_root": "relative/path"}
-            )
+            svc.apply_config_dict({"allowed_root": "relative/path"})
 
         assert ctx.cfg.approval.allowed_root == "/opt/llm"
 
     def test_non_string_allowed_tools_entry_rejected(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
@@ -322,14 +321,12 @@ class TestConfigReloadAtomicity:
         ctx.cfg.tool.allowed_tools = ["read_file"]
 
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(  # type: ignore[attr-defined]
-                {"allowed_tools": ["read_file", 42]}
-            )
+            svc.apply_config_dict({"allowed_tools": ["read_file", 42]})
 
         assert ctx.cfg.tool.allowed_tools == ["read_file"]
 
     def test_unchanged_approval_survives_unrelated_invalid_reload(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """An invalid approval value aborts the whole reload in the candidate
         phase, so a valid change to another section is not applied either."""
@@ -341,7 +338,7 @@ class TestConfigReloadAtomicity:
         ctx.cfg.approval.allowed_root = "/opt/llm"
 
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(  # type: ignore[attr-defined]
+            svc.apply_config_dict(
                 {
                     "max_tool_turns": turns_before + 3,
                     "allowed_root": "",
@@ -355,7 +352,7 @@ class TestConfigReloadAtomicity:
 class TestDiffMcpDefinitions:
     """diff_mcp_definitions is a pure, deterministic per-field comparison (M-1)."""
 
-    def _make_pair(self) -> tuple[object, object]:
+    def _make_pair(self) -> tuple[Any, Any]:
         from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 
         old = McpServerConfig(
@@ -374,7 +371,7 @@ class TestDiffMcpDefinitions:
         )
         return old, new
 
-    def _diff(self, old: object, new: object) -> tuple[str, ...]:
+    def _diff(self, old: Any, new: Any) -> tuple[str, ...]:
         """Return the field paths one changed server definition reports."""
         from agent.config_dataclasses import MCPConfig
 
@@ -528,7 +525,7 @@ class TestMcpServerChangeClassification:
         from agent.services.config_reload import ConfigReloadService
 
         ctx = _make_ctx(mcp_servers={"svc": self._server()})
-        outcome = ConfigReloadService(ctx).apply_config_dict(  # type: ignore[attr-defined]
+        outcome = ConfigReloadService(ctx).apply_config_dict(
             {"mcp_servers": {"other": self._server(url="http://localhost:8090")}}
         )
 
@@ -559,7 +556,8 @@ class TestMcpServerChangeClassification:
 
 def _candidate(ctx: MagicMock, **overrides: Any) -> AgentConfig:
     """Build the candidate the reload path builds for this payload (REQ-002)."""
-    return reload_candidate(ctx, **overrides)
+    result: AgentConfig = reload_candidate(ctx, **overrides)
+    return result
 
 
 class TestStartupOnlyDetection:
@@ -697,7 +695,7 @@ class TestRuntimeToolPolicyReapplication:
         assert delete_tool.agent_safety_tier == "WRITE_DANGEROUS"
         assert delete_tool.enabled_for_llm is False
 
-        ctx.services_required.http.get.assert_not_called()  # type: ignore[attr-defined]
+        ctx.services_required.http.get.assert_not_called()
 
     def test_empty_allowed_tools_denies_every_bound_tool(self) -> None:
         """REQ-002 fail-closed: an empty allowed_tools disables all bound tools."""
@@ -742,7 +740,7 @@ class TestRuntimeToolPolicyReapplication:
         assert registry.get("delete_file").enabled_for_llm is False
 
     def test_reload_empty_allowed_tools_fails_closed(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """REQ-002: apply_config_dict with allowed_tools=[] denies the call."""
 
@@ -754,7 +752,7 @@ class TestRuntimeToolPolicyReapplication:
         ctx.cfg.tool.allowed_tools = ["read_file"]
 
         try:
-            svc.apply_config_dict({"allowed_tools": []})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"allowed_tools": []})
         except ConfigReloadValidationError:
             # Rejected by validation: the live config keeps the old allow list.
             assert ctx.cfg.tool.allowed_tools == ["read_file"]
@@ -767,7 +765,7 @@ class TestRuntimeToolPolicyReapplication:
             check_preflight(ctx.cfg, "read_file", {})
 
     def test_reload_empty_allowed_root_fails_closed(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """REQ-003: apply_config_dict with allowed_root='' disables the path jail."""
 
@@ -778,7 +776,7 @@ class TestRuntimeToolPolicyReapplication:
         ctx.cfg.approval.allowed_root = "/"
 
         try:
-            svc.apply_config_dict({"allowed_root": ""})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"allowed_root": ""})
         except ConfigReloadValidationError:
             # Rejected by validation: the live config keeps the old jail root.
             assert ctx.cfg.approval.allowed_root == "/"
@@ -816,7 +814,7 @@ class TestRuntimeToolPolicyReapplication:
         return registry
 
     def test_reload_discovered_mode_preserves_base_visibility_minus_denylist(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """REQ-005/REQ-006: /reload with tool_policy_mode='discovered' re-applies
         apply_policy so base visibility survives; disabled_tools is still a hard
@@ -824,7 +822,7 @@ class TestRuntimeToolPolicyReapplication:
         svc, ctx = svc_with_ctx
         registry = self._bound_registry(svc, ctx)
 
-        outcome = svc.apply_config_dict(  # type: ignore[attr-defined]
+        outcome = svc.apply_config_dict(
             {
                 "tool_policy_mode": "discovered",
                 "allowed_tools": [],
@@ -840,7 +838,7 @@ class TestRuntimeToolPolicyReapplication:
         assert registry.get("delete_file").enabled_for_llm is False
 
     def test_reload_explicit_allowlist_preserves_allowlist_visibility(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """REQ-005/REQ-006: /reload with tool_policy_mode='explicit_allowlist' and
         a non-empty allowed_tools re-applies apply_policy so only allowlisted tools
@@ -848,7 +846,7 @@ class TestRuntimeToolPolicyReapplication:
         svc, ctx = svc_with_ctx
         registry = self._bound_registry(svc, ctx)
 
-        outcome = svc.apply_config_dict(  # type: ignore[attr-defined]
+        outcome = svc.apply_config_dict(
             {
                 "tool_policy_mode": "explicit_allowlist",
                 "allowed_tools": ["read_text_file"],
@@ -860,7 +858,7 @@ class TestRuntimeToolPolicyReapplication:
         assert registry.get("delete_file").enabled_for_llm is False
 
     def test_reload_unknown_mode_rejected_and_previous_survives(
-        self, svc_with_ctx: tuple[object, MagicMock]
+        self, svc_with_ctx: tuple[Any, MagicMock]
     ) -> None:
         """REQ-006: an unknown tool_policy_mode is rejected by the typed validator;
         the reload aborts atomically and the previous mode survives."""
@@ -870,7 +868,7 @@ class TestRuntimeToolPolicyReapplication:
         ctx.cfg.tool.tool_policy_mode = "explicit_allowlist"
 
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict({"tool_policy_mode": "bogus_mode"})  # type: ignore[attr-defined]
+            svc.apply_config_dict({"tool_policy_mode": "bogus_mode"})
 
         assert ctx.cfg.tool.tool_policy_mode == "explicit_allowlist"
 
@@ -878,7 +876,7 @@ class TestRuntimeToolPolicyReapplication:
 class TestApprovalGitopsPushBlocked:
     """gitops_push_blocked is startup-only: /reload reports it and leaves the live value alone."""
 
-    def _make_svc(self, gitops_push_blocked: bool = False) -> object:
+    def _make_svc(self, gitops_push_blocked: bool = False) -> Any:
         from agent.services.config_reload import ConfigReloadService
 
         return ConfigReloadService(_make_ctx(gitops_push_blocked=gitops_push_blocked))
@@ -902,69 +900,69 @@ class TestApprovalGitopsPushBlocked:
         outcome = svc.apply_config_dict({"gitops_push_blocked": True})
         assert outcome.startup_only == []
 
-    def test_invalid_llm_temperature_raises(self, svc: object) -> None:
+    def test_invalid_llm_temperature_raises(self, svc: Any) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"llm_temperature": -3.0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
-    def test_invalid_llm_max_tokens_raises(self, svc: object) -> None:
+    def test_invalid_llm_max_tokens_raises(self, svc: Any) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"llm_max_tokens": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
-    def test_invalid_http_timeout_raises(self, svc: object) -> None:
+    def test_invalid_http_timeout_raises(self, svc: Any) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"http_timeout": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
-    def test_empty_llm_url_does_not_raise(self, svc: object) -> None:
+    def test_empty_llm_url_does_not_raise(self, svc: Any) -> None:
         from agent.services.config_reload import ConfigReloadOutcome
         from agent.services.config_reload_transaction import ReloadStage
 
         payload = {"llm_url": ""}
-        result = svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+        result = svc.apply_config_dict(payload)
         assert isinstance(result, ConfigReloadOutcome)
         assert result.stage is ReloadStage.COMMITTED
 
     def test_empty_memory_embed_url_raises_when_embedding_is_enabled(
-        self, svc: object
+        self, svc: Any
     ) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"memory_embed_url": ""}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
-    def test_invalid_max_tool_turns_raises(self, svc: object) -> None:
+    def test_invalid_max_tool_turns_raises(self, svc: Any) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"max_tool_turns": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
-    def test_invalid_tool_result_max_llm_tokens_raises(self, svc: object) -> None:
+    def test_invalid_tool_result_max_llm_tokens_raises(self, svc: Any) -> None:
         from agent.services.exceptions import ConfigReloadValidationError
 
         payload = {"tool_result_max_llm_tokens": 0}
         with pytest.raises(ConfigReloadValidationError):
-            svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+            svc.apply_config_dict(payload)
 
     def test_startup_only_context_protected_tokens_is_not_applied(
-        self, svc: object
+        self, svc: Any
     ) -> None:
         """A startup-only field is validated by the candidate build but never applied:
         reload reports it as pending and leaves the live value alone (REQ-003)."""
         payload = {"context_protected_tokens": 5000}
-        result = svc.apply_config_dict(payload)  # type: ignore[attr-defined]
+        result = svc.apply_config_dict(payload)
         assert "context_protected_tokens" in result.startup_only
         assert "llm" not in result.applied
-        assert svc._ctx.cfg.llm.context_protected_tokens != 5000  # type: ignore[attr-defined]
+        assert svc._ctx.cfg.llm.context_protected_tokens != 5000
 
 
 class TestRegistryFieldClassification:
@@ -1127,38 +1125,30 @@ class TestRegistryFieldClassification:
             f"Duplicate field names found: {[n for n in names if names.count(n) > 1]}"
         )
 
-    def test_apply_config_dict_applies_llm_fields_via_registry(
-        self, svc: object
-    ) -> None:
-        svc.apply_config_dict({"llm_temperature": 0.8})  # type: ignore[attr-defined]
-        assert svc._ctx.cfg.llm.llm_temperature == 0.8  # type: ignore[attr-defined]
+    def test_apply_config_dict_applies_llm_fields_via_registry(self, svc: Any) -> None:
+        svc.apply_config_dict({"llm_temperature": 0.8})
+        assert svc._ctx.cfg.llm.llm_temperature == 0.8
 
     def test_apply_config_dict_applies_memory_fields_via_registry(
-        self, svc: object
+        self, svc: Any
     ) -> None:
-        svc.apply_config_dict({"memory_embed_url": "http://embed:8081"})  # type: ignore[attr-defined]
-        assert svc._ctx.cfg.memory.memory_embed_url == (  # type: ignore[attr-defined]
-            "http://embed:8081"
-        )
+        svc.apply_config_dict({"memory_embed_url": "http://embed:8081"})
+        assert svc._ctx.cfg.memory.memory_embed_url == ("http://embed:8081")
 
-    def test_apply_config_dict_applies_tool_fields_via_registry(
-        self, svc: object
-    ) -> None:
-        svc.apply_config_dict({"max_tool_turns": 10})  # type: ignore[attr-defined]
-        assert svc._ctx.cfg.tool.max_tool_turns == 10  # type: ignore[attr-defined]
+    def test_apply_config_dict_applies_tool_fields_via_registry(self, svc: Any) -> None:
+        svc.apply_config_dict({"max_tool_turns": 10})
+        assert svc._ctx.cfg.tool.max_tool_turns == 10
 
-    def test_apply_config_dict_skips_missing_fields(self, svc: object) -> None:
-        svc.apply_config_dict({})  # type: ignore[attr-defined]
-        assert svc._ctx.cfg.llm.llm_temperature == 0.7  # type: ignore[attr-defined]
+    def test_apply_config_dict_skips_missing_fields(self, svc: Any) -> None:
+        svc.apply_config_dict({})
+        assert svc._ctx.cfg.llm.llm_temperature == 0.7
 
-    def test_apply_config_dict_handles_partial_updates(self, svc: object) -> None:
-        svc.apply_config_dict(  # type: ignore[attr-defined]
+    def test_apply_config_dict_handles_partial_updates(self, svc: Any) -> None:
+        svc.apply_config_dict(
             {"llm_temperature": 0.9, "memory_embed_url": "http://embed:8081"}
         )
-        assert svc._ctx.cfg.llm.llm_temperature == 0.9  # type: ignore[attr-defined]
-        assert svc._ctx.cfg.memory.memory_embed_url == (  # type: ignore[attr-defined]
-            "http://embed:8081"
-        )
+        assert svc._ctx.cfg.llm.llm_temperature == 0.9
+        assert svc._ctx.cfg.memory.memory_embed_url == ("http://embed:8081")
 
 
 class TestConfigFieldRegistrySectionCategorization:
@@ -1316,14 +1306,14 @@ class TestSectionCandidateRuleEnforcement:
 class TestMaskedFieldsCandidateFold:
     """masked_fields is not a registry entry, so it folds into the tool candidate separately."""
 
-    def _svc(self, ctx: MagicMock) -> object:
+    def _svc(self, ctx: MagicMock) -> Any:
         from agent.services.config_reload import ConfigReloadService
 
         return ConfigReloadService(ctx)
 
     def test_a_changed_value_is_committed_with_the_tool_section(self) -> None:
         ctx = _make_ctx()
-        outcome = self._svc(ctx).apply_config_dict(  # type: ignore[attr-defined]
+        outcome = self._svc(ctx).apply_config_dict(
             {"masked_fields": ["api_key", "token"]}
         )
 
@@ -1334,7 +1324,7 @@ class TestMaskedFieldsCandidateFold:
         """A payload that does not name masked_fields leaves the live value alone (REQ-002)."""
         ctx = _make_ctx()
         before = list(ctx.cfg.tool.masked_fields)
-        outcome = self._svc(ctx).apply_config_dict({"llm_temperature": 0.4})  # type: ignore[attr-defined]
+        outcome = self._svc(ctx).apply_config_dict({"llm_temperature": 0.4})
 
         assert list(ctx.cfg.tool.masked_fields) == before
         assert "tool" not in outcome.applied

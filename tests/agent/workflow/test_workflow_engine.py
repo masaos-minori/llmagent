@@ -1023,7 +1023,7 @@ class TestBuildTurnControlMessage:
         classification. An engine built without one forwards None, so existing
         constructions classify rows exactly as before."""
         task = create_task(store._db, "s1", 1, "1.0.0", "wf")
-        resolver = object()
+        resolver: Any = object()
         seen: list[object] = []
 
         def fake(task_id, timeout_seconds, resolver=None):
@@ -1086,8 +1086,9 @@ class TestBuildTurnControlMessage:
     def test_pending_timeout_constructor_is_required(self, store) -> None:
         """flowrev017 REQ-002: the engine carries no default, so omitting the window
         raises TypeError naming pending_timeout_minutes."""
+        engine_ctor: Any = WorkflowEngine
         with pytest.raises(TypeError, match="pending_timeout_minutes"):
-            WorkflowEngine(_make_wdef(), store)
+            engine_ctor(_make_wdef(), store)
 
 
 class TestEngineFacadeRouting:

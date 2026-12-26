@@ -20,6 +20,7 @@ from agent.memory import write_ops
 from agent.memory.embedding_client import (
     EmbeddingClient,
     EmbeddingClientConfig,
+    EmbeddingErrorKind,
     EmbeddingResult,
 )
 from agent.memory.enums import EventType, RelationType
@@ -114,7 +115,11 @@ def _make_ingestion_svc(
 
 def _disabled_embed() -> AsyncMock:
     """The embed client as a disabled client reports, so retrieval runs without a vector."""
-    return AsyncMock(return_value=EmbeddingResult(success=False, error_kind="disabled"))
+    return AsyncMock(
+        return_value=EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.DISABLED
+        )
+    )
 
 
 # ── on_user_prompt() ─────────────────────────────────────────────────────────
@@ -214,7 +219,9 @@ class TestOnSessionStop:
     async def test_calls_extract_and_persists(self) -> None:
         svc, _, _ = _make_ingestion_svc()
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="disabled")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.DISABLED
+            )
         )
         history: list[HistoryMessage] = [
             HistoryMessage(role="user", content="What is the rule?"),
@@ -244,7 +251,9 @@ class TestOnSessionStop:
     async def test_raises_on_store_error(self) -> None:
         svc, _, _ = _make_ingestion_svc()
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="disabled")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.DISABLED
+            )
         )
         history: list[HistoryMessage] = [
             HistoryMessage(role="user", content="What is the rule?"),
@@ -272,7 +281,9 @@ class TestOnSessionStopSingleScan:
         svc, mock_store, _ = _make_ingestion_svc()
         mock_store.iter_events.return_value = []
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="disabled")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.DISABLED
+            )
         )
         return svc, mock_store
 
@@ -397,7 +408,9 @@ class TestEmbeddingInOnSessionStop:
         """on_session_stop falls back gracefully when the embed client reports a failure."""
         svc, _, _ = _make_ingestion_svc()
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="http_error")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+            )
         )
 
         history: list[HistoryMessage] = [
@@ -460,7 +473,9 @@ class TestEmbeddingClientTimeout:
 
         client = EmbeddingClient(cfg, MagicMock(spec=httpx.AsyncClient), enabled=True)
 
-        failed_result = EmbeddingResult(success=False, error_kind="http_error")
+        failed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+        )
         with patch(
             "agent.memory.embedding_client._fetch_embedding", return_value=failed_result
         ):
@@ -486,7 +501,9 @@ class TestEmbeddingClientTimeout:
         )
         client = EmbeddingClient(cfg, MagicMock(spec=httpx.AsyncClient), enabled=True)
 
-        failed_result = EmbeddingResult(success=False, error_kind="http_error")
+        failed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+        )
         with patch(
             "agent.memory.embedding_client._fetch_embedding", return_value=failed_result
         ):
@@ -517,7 +534,9 @@ class TestEmbeddingClientTimeout:
         )
         client = EmbeddingClient(cfg, MagicMock(spec=httpx.AsyncClient), enabled=True)
 
-        failed_result = EmbeddingResult(success=False, error_kind="http_error")
+        failed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+        )
         with patch(
             "agent.memory.embedding_client._fetch_embedding", return_value=failed_result
         ):
@@ -553,7 +572,9 @@ class TestEmbeddingClientTimeout:
         )
         client = EmbeddingClient(cfg, MagicMock(spec=httpx.AsyncClient), enabled=True)
 
-        failed_result = EmbeddingResult(success=False, error_kind="http_error")
+        failed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+        )
         with patch(
             "agent.memory.embedding_client._fetch_embedding", return_value=failed_result
         ):
@@ -587,7 +608,9 @@ class TestEmbeddingClientTimeout:
         )
         client = EmbeddingClient(cfg, MagicMock(spec=httpx.AsyncClient), enabled=True)
 
-        failed_result = EmbeddingResult(success=False, error_kind="http_error")
+        failed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+        )
         success_result = EmbeddingResult(success=True, embedding=[0.1])
 
         with patch(
@@ -860,7 +883,9 @@ class TestStatEmbedSkip:
         svc, _, mock_retriever = _make_ingestion_svc(dedup_threshold=0.3)
         mock_retriever.knn_search.return_value = []
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="http_error")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+            )
         )
         with patch("agent.memory.ingestion.save_event"):
             await _persist_with_index(svc, _make_event())
@@ -884,7 +909,9 @@ class TestStatEmbedSkip:
         svc, _, mock_retriever = _make_ingestion_svc(dedup_threshold=0.3)
         mock_retriever.knn_search.return_value = []
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="http_error")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+            )
         )
         history: list[HistoryMessage] = [
             HistoryMessage(role="user", content="What is the rule?"),
@@ -907,7 +934,9 @@ class TestStatEmbedSkip:
         svc, _, mock_retriever = _make_ingestion_svc(dedup_threshold=0.3)
         mock_retriever.knn_search.return_value = []
         svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
-            return_value=EmbeddingResult(success=False, error_kind="http_error")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR
+            )
         )
         history: list[HistoryMessage] = [
             HistoryMessage(role="user", content="What is the rule?"),
@@ -1030,7 +1059,7 @@ class TestMemoryCounters:
     def test_the_snapshot_is_frozen(self) -> None:
         services, _, _ = self._services(circuit_open=False)
         with pytest.raises(dataclasses.FrozenInstanceError):
-            services.get_counters().mode = "x"  # type: ignore[misc] — asserting immutability
+            setattr(services.get_counters(), "mode", "x")
 
 
 class TestCapacityAdmissionAtTheMemoryWritePath:

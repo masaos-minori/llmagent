@@ -31,7 +31,7 @@ _CONTENT = "DB接続が切れた原因を調べた。server は正常でした�
 
 @pytest.fixture
 def db_config(tmp_path: Path) -> DbConfig:
-    cfg = dataclasses.replace(
+    cfg: DbConfig = dataclasses.replace(
         MIN_DB_CONFIG,
         session_db_path=str(tmp_path / "session.sqlite"),
         session_vector_enabled=False,

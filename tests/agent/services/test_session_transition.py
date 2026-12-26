@@ -14,6 +14,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Generator
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -29,6 +30,7 @@ from agent.services.session_transition import (
 from agent.session import AgentSession
 from audit_store.client import AuditUnavailableError
 from db.config import CapacityThresholds
+from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
@@ -71,7 +73,7 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
         session.start()
         conv = ConversationState()
         conv.system_prompt_content = SYSTEM["content"]
-        conv.history = [dict(m) for m in OLD_HISTORY]
+        conv.history = [cast("LLMMessage", dict(m)) for m in OLD_HISTORY]
         conv.reduction = ReductionState(covered_rows=1, summary="old summary")
         stats = RuntimeStats(stat_turns=4, stat_tool_calls=2)
         tools = MagicMock()
@@ -119,7 +121,7 @@ def _state_of(ctx: SimpleNamespace) -> tuple:
 def _service(ctx: SimpleNamespace, order: list[str] | None = None):
     order = [] if order is None else order
     persister = _persister(order, ctx)
-    return SessionTransitionService(ctx, persister), persister, order  # type: ignore[arg-type] — SimpleNamespace stands in for AgentContext
+    return SessionTransitionService(cast("Any", ctx), persister), persister, order
 
 
 def _seed_all_stats(ctx: SimpleNamespace) -> None:
@@ -368,7 +370,7 @@ class TestIdleCheck:
         ctx.workflow.workflow_id = None
         ctx.workflow.current_task_id = None
         ctx.services_required.llm = None
-        emitter = AuditEventEmitter(ctx)
+        emitter = AuditEventEmitter(cast("Any", ctx))
 
         with patch(
             "agent.audit_event_emitter.append_event_async",
@@ -490,7 +492,7 @@ async def test_for_context_view_receives_finalization_warning(
     store = _diagnostics_drive_ctx(ctx)
     store.save.side_effect = RuntimeError("store down")
     view = MagicMock()
-    service = SessionTransitionService.for_context(ctx, view=view)
+    service = SessionTransitionService.for_context(cast("Any", ctx), view=view)
 
     with patch(
         "agent.workflow.state_store.StateStore", return_value=_mock_state_store()
@@ -510,7 +512,7 @@ async def test_for_context_without_view_logs_finalization_warning(
     """AC-2 (b): with no view the logging fallback carries the same warning body."""
     store = _diagnostics_drive_ctx(ctx)
     store.save.side_effect = RuntimeError("store down")
-    service = SessionTransitionService.for_context(ctx)
+    service = SessionTransitionService.for_context(cast("Any", ctx))
 
     with (
         caplog.at_level(logging.WARNING),

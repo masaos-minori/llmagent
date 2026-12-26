@@ -24,7 +24,7 @@ jobs:
       - name: Lint check
         run: uv run ruff check scripts/
       - name: Type check
-        run: uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared
+        run: uv run mypy --no-namespace-packages scripts/ tests/eventbus tools tests/deploy tests/docs tests/conftest.py tests/rag tests/audit_store tests/tools tests/db tests/integration tests/mcp_servers tests/shared tests/agent/commands tests/agent/services tests/agent/workflow tests/agent/memory tests/agent/shared tests/agent/repository_context
       - name: Security scan
         run: uv run bandit -r scripts/ -ll
       - name: Architecture check

@@ -4,9 +4,12 @@ Error-path and behavior tests for export_formatter service.
 
 from __future__ import annotations
 
+from typing import cast
 from unittest.mock import patch
 
 import pytest
+from agent.output_port import OutputPort
+from shared.types import LLMMessage
 
 
 class FakeOut:
@@ -28,7 +31,7 @@ class TestWriteExport:
         from agent.services.export_formatter import write_export
 
         out = FakeOut()
-        write_export("hello content", None, 3, out)
+        write_export("hello content", None, 3, cast("OutputPort", out))
         assert out.written == ["hello content"]
         assert out.file_written == []
 
@@ -37,7 +40,7 @@ class TestWriteExport:
 
         target = tmp_path / "out.md"
         out = FakeOut()
-        write_export("content", str(target), 5, out)
+        write_export("content", str(target), 5, cast("OutputPort", out))
         assert target.read_text(encoding="utf-8") == "content"
         assert len(out.file_written) == 1
         assert out.file_written[0][1] == str(target)
@@ -50,7 +53,9 @@ class TestWriteExport:
         out = FakeOut()
         with patch("pathlib.Path.write_text", side_effect=OSError("disk full")):
             with pytest.raises(ExportWriteError, match="disk full"):
-                write_export("content", str(tmp_path / "out.txt"), 5, out)
+                write_export(
+                    "content", str(tmp_path / "out.txt"), 5, cast("OutputPort", out)
+                )
 
 
 class TestRenderExport:
@@ -58,7 +63,7 @@ class TestRenderExport:
         from agent.services.enums import ExportFormat
         from agent.services.export_formatter import render_export
 
-        history = [{"role": "user", "content": "hi"}]
+        history: list[LLMMessage] = [{"role": "user", "content": "hi"}]
         result = render_export(history, ExportFormat.JSON)
         assert '"role"' in result
         assert '"user"' in result
@@ -67,7 +72,7 @@ class TestRenderExport:
         from agent.services.enums import ExportFormat
         from agent.services.export_formatter import render_export
 
-        history = [{"role": "user", "content": "hello"}]
+        history: list[LLMMessage] = [{"role": "user", "content": "hello"}]
         result = render_export(history, ExportFormat.MARKDOWN)
         assert "## User" in result
         assert "hello" in result
@@ -76,7 +81,7 @@ class TestRenderExport:
         from agent.services.enums import ExportFormat
         from agent.services.export_formatter import render_export
 
-        history = [
+        history: list[LLMMessage] = [
             {"role": "system", "content": "sys prompt"},
             {"role": "user", "content": "hello"},
         ]

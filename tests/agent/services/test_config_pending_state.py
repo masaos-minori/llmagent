@@ -10,7 +10,7 @@ the state: a new service instance per command, one container.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -65,7 +65,7 @@ def _live_registry() -> RuntimeToolRegistry:
 
 def _reload_ctx() -> MagicMock:
     """Return a reload ctx whose container carries the real pending state and registry."""
-    ctx = reload_fixture_ctx()
+    ctx: MagicMock = reload_fixture_ctx()
     services = ctx.services_required
     # `ctx.services` is the container `_pending_state()` reads; make both names the
     # same object the way a real AgentContext has them.
@@ -87,7 +87,8 @@ def _reload(ctx: Any, payload: dict[str, Any]) -> Any:
 
 def _pending(ctx: Any) -> PendingConfigState:
     """Read the pending state through the container, the way the display commands do."""
-    return ctx.services.pending_config
+    pending: PendingConfigState = ctx.services.pending_config
+    return pending
 
 
 def _mcp_record(ctx: Any, server_key: str) -> PendingMcpRecord:
@@ -230,7 +231,9 @@ class TestPendingSurvivesAcrossCommands:
         assert _mcp_record(ctx, "added_server").change == "added"
         assert any(
             record.server_key == "added_server"
-            for record in second_command._pending_state().pending_mcp_records()
+            for record in cast(
+                "PendingConfigState", second_command._pending_state()
+            ).pending_mcp_records()
         )
 
     def test_the_same_pending_change_is_not_recorded_twice(self) -> None:

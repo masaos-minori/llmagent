@@ -12,6 +12,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
@@ -84,48 +85,6 @@ def _captured_records(logger_name: str) -> Iterator[list[str]]:
         log.setLevel(previous)
 
 
-@contextmanager
-def _captured_records(logger_name: str) -> Iterator[list[str]]:
-    """Collect the lines one logger emits, so a redaction assertion can read both routes."""
-    records: list[str] = []
-
-    class _Capture(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            records.append(record.getMessage())
-
-    handler = _Capture()
-    log = logging.getLogger(logger_name)
-    log.addHandler(handler)
-    previous = log.level
-    log.setLevel(logging.DEBUG)
-    try:
-        yield records
-    finally:
-        log.removeHandler(handler)
-        log.setLevel(previous)
-
-
-@contextmanager
-def _captured_records(logger_name: str) -> Iterator[list[str]]:
-    """Collect the lines one logger emits, so a redaction assertion can read both routes."""
-    records: list[str] = []
-
-    class _Capture(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            records.append(record.getMessage())
-
-    handler = _Capture()
-    log = logging.getLogger(logger_name)
-    log.addHandler(handler)
-    previous = log.level
-    log.setLevel(logging.DEBUG)
-    try:
-        yield records
-    finally:
-        log.removeHandler(handler)
-        log.setLevel(previous)
-
-
 def _make_cmd(
     *,
     session_id: int | None = 1,
@@ -134,7 +93,7 @@ def _make_cmd(
     job_registry: MaintenanceJobRegistry | None = None,
     confirmed: bool = True,
     guard_ok: bool = True,
-) -> _SessionMixin:
+) -> Any:
     """Build one command instance with the registry and the approval answer.
 
     The existing fixture shape is kept: the single registry instance the command path
@@ -144,7 +103,7 @@ def _make_cmd(
     session = _make_session(
         session_id=session_id, list_return=sessions, title_pending=title_pending
     )
-    ctx = SimpleNamespace(
+    ctx: Any = SimpleNamespace(
         session=session,
         conv=SimpleNamespace(history=[], llm_url=""),
         cfg=SimpleNamespace(
@@ -173,17 +132,17 @@ def _make_cmd(
     # slot keeps the helper's mock client and the recorded events stay empty.
     attach_audit(ctx)
     cmd = object.__new__(_SessionMixin)
-    cmd._ctx = ctx  # type: ignore[attr-defined]
+    cmd._ctx = ctx
     from agent.commands.session_title import SessionTitleGen
 
-    cmd._title_gen = SessionTitleGen(ctx, cmd._out)  # type: ignore[attr-defined]
+    cmd._title_gen = SessionTitleGen(ctx, cmd._out)
     from agent.commands.db_session_ops import DbSessionOps
 
-    cmd._db_session_ops = DbSessionOps(ctx)  # type: ignore[attr-defined]
+    setattr(cmd, "_db_session_ops", DbSessionOps(ctx))
     # The approval step reads stdin; the fixture answers it so the run is recorded.
-    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)  # type: ignore[attr-defined]
-    cmd._job_runner._confirm_for_job = AsyncMock(return_value=confirmed)  # type: ignore[assignment]
-    cmd._job_runner._free_space_guard = MagicMock(return_value=guard_ok)  # type: ignore[assignment]
+    cmd._job_runner = MaintenanceJobRunner(ctx, cmd._out)
+    setattr(cmd._job_runner, "_confirm_for_job", AsyncMock(return_value=confirmed))
+    setattr(cmd._job_runner, "_free_space_guard", MagicMock(return_value=guard_ok))
     return cmd
 
 
@@ -822,7 +781,7 @@ class TestGenerateSessionTitleTargeting:
                 self.title_writes.append((title, target))
                 if target != SessionTarget(self.session_id, self.generation):
                     return False  # stale target: refused, nothing written
-                self.titles[self.session_id] = title
+                self.titles[cast("int", self.session_id)] = title
                 return True
 
         fake = _AdvancingSession()

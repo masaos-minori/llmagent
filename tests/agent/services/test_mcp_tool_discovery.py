@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 from types import ModuleType
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -116,7 +117,7 @@ def _gates_with_reports(
     its gate carries. A body without the capability block is read through the legacy `ready`
     fallback (D-6).
     """
-    gates = gates_from(servers)
+    gates: dict[str, PostureGate] = gates_from(servers)
     for key, body in reports.items():
         gates[key] = replace(gates[key], report=parse_health_body(body))
     return gates
@@ -1834,7 +1835,7 @@ async def test_non_string_capability_element_is_rejected_with_a_finding() -> Non
             200,
             {
                 "schema_version": "1.0",
-                "tools": [_tool_entry("bad_tool", ["filesystem.read", 7])],
+                "tools": [_tool_entry("bad_tool", cast("Any", ["filesystem.read", 7]))],
             },
         )
     )
@@ -2662,7 +2663,7 @@ class TestRequiredCapabilityCheck:
         }
 
     @staticmethod
-    def _capability_findings(result: DiscoveryResult) -> list[object]:
+    def _capability_findings(result: DiscoveryResult) -> list[Any]:
         mcp_findings = [f for f in result.findings if f.source == "mcp_tool_discovery"]
         return [
             f
@@ -3040,7 +3041,7 @@ class TestRequiredCapabilityProofFromTheReport:
         return _make_ctx({"required_srv": srv_cfg}, http)
 
     @staticmethod
-    def _fatal(result: DiscoveryResult) -> object:
+    def _fatal(result: DiscoveryResult) -> Any:
         capability_findings = [
             f
             for f in result.findings
@@ -3465,7 +3466,7 @@ class TestRegistryBuildingLayer:
         return {"name": name, **_ENTRY_SCHEMA}
 
     def test_unavailable_server_entries_never_reach_the_registry(self) -> None:
-        entries: list[tuple[str, str, dict[str, object]]] = [
+        entries: list[tuple[str, str, Any]] = [
             ("live", "http://127.0.0.1:9000", self._entry("read_file")),
             ("down", "http://127.0.0.1:9001", self._entry("grep")),
         ]
@@ -3480,7 +3481,7 @@ class TestRegistryBuildingLayer:
     def test_dedupe_and_build_excludes_a_duplicated_name_and_reports_it_fatal(
         self,
     ) -> None:
-        entries: list[tuple[str, str, dict[str, object]]] = [
+        entries: list[tuple[str, str, Any]] = [
             ("a", "http://127.0.0.1:9000", self._entry("read_file")),
             ("a", "http://127.0.0.1:9000", self._entry("grep")),
             ("b", "http://127.0.0.1:9001", self._entry("grep")),
@@ -3497,7 +3498,7 @@ class TestRegistryBuildingLayer:
 
     def test_empty_allowed_servers_registers_nothing(self) -> None:
         """An empty posture gate registers nothing (fail-closed)."""
-        entries: list[tuple[str, str, dict[str, object]]] = [
+        entries: list[tuple[str, str, Any]] = [
             ("srv", "http://127.0.0.1:9000", self._entry("read_file")),
         ]
         registry = _build_runtime_tools(
@@ -3508,11 +3509,12 @@ class TestRegistryBuildingLayer:
 
     def test_build_requires_allowed_servers(self) -> None:
         """`_build_runtime_tools()` has no default for `allowed_servers`; omitting it is a TypeError."""
-        entries: list[tuple[str, str, dict[str, object]]] = [
+        entries: list[tuple[str, str, Any]] = [
             ("srv", "http://127.0.0.1:9000", self._entry("read_file")),
         ]
+        ctor: Any = _build_runtime_tools
         with pytest.raises(TypeError):
-            _build_runtime_tools(entries, frozenset())
+            ctor(entries, frozenset())
 
     def test_raw_definition_keeps_producer_fields_beyond_the_validated_set(
         self,
@@ -3520,7 +3522,7 @@ class TestRegistryBuildingLayer:
         """`raw_definition` pins the producer entry content, extras included (REQ-005)."""
         entry = self._entry("read_file")
         entry["disabled_reason"] = "quota"
-        entries: list[tuple[str, str, dict[str, object]]] = [
+        entries: list[tuple[str, str, Any]] = [
             ("live", "http://127.0.0.1:9000", entry),
         ]
 
@@ -3553,7 +3555,7 @@ class TestDiscoverAllAuditAvailability:
             _resp(200, {"schema_version": "1.0", "tools": [self._entry("probe_tool")]})
         )
         servers = {server_key: _server()}
-        ctx = _make_ctx(servers, http)
+        ctx = _make_ctx(cast("Any", servers), http)
         gates = (
             gates_from(servers)
             if body is None

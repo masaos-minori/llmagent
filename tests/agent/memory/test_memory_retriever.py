@@ -74,12 +74,14 @@ def _ddl_table_names(ddl: str) -> set[str]:
 
 def _plain_ddl(ddl: str) -> str:
     """Canonical DDL with each vec0 table replaced by this file's plain stand-in."""
-    return plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    out: str = plainize_vec0(ddl, _VEC0_PLAIN_SUBSTITUTES)
+    return out
 
 
 def _no_vec_ddl(ddl: str) -> str:
     """The DDL text without the vec0 statements: the missing-Vector shape."""
-    return strip_vec0(ddl)
+    out: str = strip_vec0(ddl)
+    return out
 
 
 def _observed_tables(conn: sqlite3.Connection) -> set[str]:
@@ -148,8 +150,8 @@ def _recent_time() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _make_event(**kwargs) -> EpisodicEvent:
-    defaults = dict(
+def _make_event(**kwargs: Any) -> EpisodicEvent:
+    defaults: dict[str, Any] = dict(
         event_id="id",
         event_type=EventType.FAILURE,
         content="content",

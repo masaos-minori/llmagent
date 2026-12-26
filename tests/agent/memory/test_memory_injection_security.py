@@ -12,7 +12,11 @@ import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.memory.embedding_client import EmbeddingClient, EmbeddingResult
+from agent.memory.embedding_client import (
+    EmbeddingClient,
+    EmbeddingErrorKind,
+    EmbeddingResult,
+)
 from agent.memory.enums import EventType
 from agent.memory.injection import InjectionPolicy, MemoryInjectionService
 from agent.memory.models import EpisodicEvent, EpisodicHit
@@ -226,7 +230,7 @@ class TestSystemMessagePriority:
 
         policy = InjectionPolicy()
         with pytest.raises(Exception):  # frozen dataclass raises on assignment
-            policy.max_snippet_length = 10
+            setattr(policy, "max_snippet_length", 10)
 
 
 # ── Content Truncation Impact ──────────────────────────────────────────────────
@@ -396,7 +400,9 @@ class TestCanonicalInjectionPath:
         retriever = MagicMock(spec=HybridRetriever)
         embed_client = MagicMock(spec=EmbeddingClient)
         embed_client.fetch = AsyncMock(
-            return_value=EmbeddingResult(success=False, error_kind="disabled")
+            return_value=EmbeddingResult(
+                success=False, error_kind=EmbeddingErrorKind.DISABLED
+            )
         )
         service = MemoryInjectionService(
             policy=InjectionPolicy(

@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -187,7 +188,7 @@ async def test_generate_refuses_title_when_session_changes_during_llm_call(
     # Failing-test-first record (Plan step 2): the current `generate()` has no
     # `target` parameter, so this call raises TypeError until the contract commit.
     ctx = _llm_ctx(session)
-    resp = ctx.services_required.http.post.return_value
+    resp: MagicMock = ctx.services_required.http.post.return_value
 
     def _advance_then_respond(*_args: object, **_kwargs: object) -> MagicMock:
         session.start()  # the transition happens inside the awaited HTTP call
@@ -233,7 +234,7 @@ def real_session() -> Generator[tuple[AgentSession, sqlite3.Connection]]:
         yield session, conn
 
 
-def _titles(conn: sqlite3.Connection) -> dict[int, str | None]:
+def _titles(conn: sqlite3.Connection) -> dict[Any, str | None]:
     return dict(conn.execute("SELECT session_id, title FROM sessions").fetchall())
 
 

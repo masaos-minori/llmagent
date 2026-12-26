@@ -417,7 +417,7 @@ class TestLLMBudgetValidators:
     contract.
     """
 
-    def _llm(self, **values: object) -> LLMConfig:
+    def _llm(self, **values: Any) -> LLMConfig:
         return LLMConfig(**values)
 
     def test_unset_marker_is_accepted_by_every_rule(self) -> None:

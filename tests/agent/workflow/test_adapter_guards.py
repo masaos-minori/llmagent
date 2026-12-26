@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -37,7 +37,7 @@ _BOUNDARY.save = AsyncMock(return_value=None)
 
 def _adapter_with_engine(
     *,
-    workflow_engine: object,
+    workflow_engine: Any,
     state_store: Any = None,
     conversation_manager: Any = None,
     llm_executor: Any = None,
@@ -82,8 +82,9 @@ async def test_execute_turn_requires_a_boundary() -> None:
 
     audit = AsyncMock()
     with patch("agent.workflow_engine_adapter.audit_stage_completed", new=audit):
+        broken_call: Any = adapter.execute_turn
         with pytest.raises(TypeError):
-            await adapter.execute_turn("hello", 0.0, "s-boundary")
+            await broken_call("hello", 0.0, "s-boundary")
 
     assert audit.await_count == 0
 
@@ -170,9 +171,7 @@ async def test_cancelled_after_engine_started_writes_halted() -> None:
     engine = MagicMock()
     engine.version = "1.0.0"
 
-    async def _run(
-        task: object, plan_fn: object, execute_fn: object, verify_fn: object
-    ) -> None:
+    async def _run(task: Any, plan_fn: Any, execute_fn: Any, verify_fn: Any) -> None:
         # A cancellation surfaces only after the engine has started.
         raise asyncio.CancelledError()
 
@@ -227,9 +226,7 @@ async def test_post_engine_run_exception_still_records_status() -> None:
     engine = MagicMock()
     engine.version = "1.0.0"
 
-    async def _run(
-        task: object, plan_fn: object, execute_fn: object, verify_fn: object
-    ) -> None:
+    async def _run(task: Any, plan_fn: Any, execute_fn: Any, verify_fn: Any) -> None:
         # The engine records its terminal status, then fails with a fresh
         # exception type the adapter does not otherwise handle.
         store.update_task_status(task.task_id, "completed")
@@ -338,7 +335,7 @@ async def test_side_effect_attempt_is_terminal() -> None:
 
     async def _fake_stage(
         _self: object,
-        ctx: object,
+        ctx: Any,
         _workflow_id: object,
         _session_id: object,
         _task_id: object,
@@ -375,7 +372,7 @@ async def test_side_effect_attempt_is_terminal() -> None:
     ):
 
         async def _run(
-            task: object, plan_fn: object, execute_fn: object, verify_fn: object
+            task: Any, plan_fn: Any, execute_fn: Any, verify_fn: Any
         ) -> None:
             await plan_fn()
             await execute_fn()
@@ -473,7 +470,9 @@ async def test_completed_turn_retires_the_offered_directives() -> None:
 @pytest.mark.asyncio
 async def test_halted_turn_keeps_the_offered_directives() -> None:
     store = MagicMock()
-    failed = TurnResult(action="abort", answer="", error_kind="llm_failure")
+    failed = TurnResult(
+        action=cast("Any", "abort"), answer="", error_kind="llm_failure"
+    )
 
     assert await _drive(_retiring_adapter(store, failed)) is not None
 

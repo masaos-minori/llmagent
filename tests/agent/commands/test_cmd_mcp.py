@@ -5,6 +5,7 @@ Unit tests for agent.commands.cmd_mcp._McpMixin._cmd_mcp_status() and _cmd_mcp()
 from __future__ import annotations
 
 import os
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -1303,7 +1304,7 @@ class TestHealthInterpretationCarried:
     def _row(
         body: dict[str, object],
         *,
-        interpretation: object,
+        interpretation: Any,
         reachable: bool = True,
     ) -> McpProbeResult:
         return McpProbeResult(
@@ -1361,7 +1362,10 @@ class TestHealthInterpretationCarried:
 
         # A dict `details` body makes the real interpreter raise; the row built
         # without a carried interpretation keeps the error line (AC-3).
-        body = {"status": "ok", "details": {"sandbox_backend": "firejail"}}
+        body: dict[str, object] = {
+            "status": "ok",
+            "details": {"sandbox_backend": "firejail"},
+        }
         out = cmd_mcp._format_health_interpretation(
             self._row(body, interpretation=None)
         )
@@ -1393,7 +1397,7 @@ class TestHealthInterpretationCarried:
             patch.object(cmd_mcp, "interpret_health_body", wraps=real) as fmt_mock,
         ):
             status = await service._get_http_status_with_interpretation(
-                _FakeClient(), "http://localhost:8009"
+                cast("httpx.AsyncClient", _FakeClient()), "http://localhost:8009"
             )
             assert status.interpretation is not None
             row = self._row(

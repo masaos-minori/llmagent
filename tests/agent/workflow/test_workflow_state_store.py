@@ -1285,7 +1285,7 @@ class TestToolCallStateOps:
 
         def execute(sql: str, params: tuple = ()) -> sqlite3.Cursor:
             nonlocal guarded
-            cursor = original_execute(sql, params)
+            cursor: sqlite3.Cursor = original_execute(sql, params)
             if sql.startswith("UPDATE tool_call_state SET state=?, updated_at=?"):
                 guarded = True
                 # A second writer re-transitions the same row before the re-read.

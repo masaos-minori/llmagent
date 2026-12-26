@@ -4,6 +4,8 @@ Unit tests for agent/workflow/models.py — dataclass construction and WorkflowD
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from agent.workflow.models import (
     ArtifactRef,
@@ -65,8 +67,9 @@ class TestAttemptRecord:
 
     def test_requires_owner_and_lease(self) -> None:
         """REQ-004: owner_id and lease_expires_at are mandatory on AttemptRecord."""
+        attempt_ctor: Any = AttemptRecord
         with pytest.raises(TypeError):
-            AttemptRecord(
+            attempt_ctor(
                 attempt_id="a1",
                 task_id="t1",
                 stage_id="plan",
@@ -111,8 +114,9 @@ class TestWorkflowDef:
         assert wdef.get_stage("nonexistent") is None
 
     def test_retry_on_required(self) -> None:
+        policy_ctor: Any = RetryPolicy
         with pytest.raises(TypeError):
-            RetryPolicy(max_attempts=3, retry_wait_sec=1)
+            policy_ctor(max_attempts=3, retry_wait_sec=1)
 
     def test_workflow_def_requires_all_three(self) -> None:
         policy = RetryPolicy(max_attempts=3, retry_wait_sec=1, retry_on=("exception",))
@@ -120,10 +124,11 @@ class TestWorkflowDef:
         # All three supplied constructs.
         WorkflowDef(name="x", version="1.0.0", stages=stages, retry_policy=policy)
         # Omitting stages or retry_policy raises TypeError.
+        def_ctor: Any = WorkflowDef
         with pytest.raises(TypeError):
-            WorkflowDef(name="x", version="1.0.0", stages=stages)
+            def_ctor(name="x", version="1.0.0", stages=stages)
         with pytest.raises(TypeError):
-            WorkflowDef(name="x", version="1.0.0", retry_policy=policy)
+            def_ctor(name="x", version="1.0.0", retry_policy=policy)
 
     def test_empty_stages_raises_value_error(self) -> None:
         policy = RetryPolicy(max_attempts=3, retry_wait_sec=1, retry_on=("exception",))
