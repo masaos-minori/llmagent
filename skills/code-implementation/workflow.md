@@ -565,7 +565,7 @@ retry, a Rollback, a non-blocking `Needs confirmation`, a question asked of the 
 unrelated failure reported, or a failed Plan Execution Status update. Report three lines:
 the one-line traceability summary (`Source: ... | Completed: ...`, always required, values
 as in the full form); `Validation:` the stale check, the validators, the targeted tests and
-the full-suite or documentation-only result, and the documentation outcome; and `Next
+full-suite or docs-only result, docs outcome, `workflow-edge.md` independent check; `Next
 steps:` the commit through `git-commit-and-sync` (mention `deploy` when `scripts/` files
 were added, removed, or renamed). Every other fact stays in its persisted place. Any
 deviation requires the full form: read the "Final Report: full form" section of `skills/code-implementation/workflow-edge.md`.

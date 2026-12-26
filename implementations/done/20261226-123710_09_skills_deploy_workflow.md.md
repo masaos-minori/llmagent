@@ -1,31 +1,31 @@
 ## Goal
-- State that `direct` is the default and every Plan records its task path.
+- Show the pending list before deploying.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- In: `skills/issue-to-plan/SKILL.md`. Out: every other file.
+- In: `skills/deploy/workflow.md`. Out: every other file.
 
 ## Assumptions
-- Requirements: REQ-003.
+- Requirements: REQ-004, REQ-005.
 
 - Plan claims were checked against the repository on 2026-12-26; corrections are recorded in the Plan.
 - Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
 
 ## Design decisions
-- Keep the pointer to the edge section.
+- Report the marked commits to the user.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`skills/issue-to-plan/SKILL.md`
+`skills/deploy/workflow.md`
 ### Procedure
-- Replace the routing sentence under `### [Path A] Small Task`.
+- Add the listing command to Phase 1.
 ### Method
 - Edit in place, following the surrounding style.
 ### Details
-- Keep the pointer to the edge section.
+- Report the marked commits to the user.
 
 ## Compatibility considerations
 N/A: existing Plans and callers stay valid.
@@ -40,18 +40,18 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
 
 ## Completion criteria
-- State that `direct` is the default and every Plan records its task path.
+- Show the pending list before deploying.
 
 ## Out of Scope
-- Behavior not named by REQ-003.
+- Behavior not named by REQ-004, REQ-005.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-124427 | 20261226-124427 | Implemented and verified by the gates and tests of this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-124427 | 20261226-124427 | Implemented and verified by the gates and tests of this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -65,10 +65,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-003
-- **Source issue**: issues/20261226-074451_artsize001_widen-direct-route.md
+- **Requirement ID**: REQ-004, REQ-005
+- **Source issue**: issues/20261226-074452_planclose001_close-status-and-deploy.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261226-075401_artsize001_widen-direct-route.md
+- **Source plan**: plans/20261226-075402_planclose001_close-status-and-deploy.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261226-123702
-- **Related target files**: `skills/issue-to-plan/SKILL.md`
+- **Generated at**: 20261226-123710
+- **Related target files**: `skills/deploy/workflow.md`

@@ -1379,6 +1379,39 @@ def test_a_direct_plan_that_breaks_a_condition_is_reported(
     assert found[0]["file"] == "plans/20260101-000000_plan.md"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (_direct_plan(route=None), "states `**Implementation route**`"),
+        (_direct_plan(route="procedure"), "needs a reason"),
+        (_direct_plan(route="procedure -"), "needs a reason"),
+        (_direct_plan(route="procedure\nnext line"), "needs a reason"),
+    ],
+    ids=["route-missing", "reason-missing", "separator-only", "reason-on-next-line"],
+)
+def test_a_small_path_a_plan_that_leaves_the_default_route_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, expected: str
+) -> None:
+    found = _plan_route_findings(tmp_path, monkeypatch, text)
+    assert len(found) == 1
+    assert expected in found[0]["detail"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _direct_plan(route="procedure - the interface changes", details=None),
+        _direct_plan(route=None, task_path="B", details=None),
+        _direct_plan(route=None, details=None).replace("**Task path**: A\n", ""),
+    ],
+    ids=["reasoned-procedure", "path-b", "no-task-path"],
+)
+def test_a_plan_that_may_use_the_procedure_route_is_not_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    assert _plan_route_findings(tmp_path, monkeypatch, text) == []
+
+
 def test_archived_status_file_option_judges_only_the_named_documents(
     done_dir: Path,
 ) -> None:
@@ -1400,3 +1433,78 @@ def test_archived_status_file_option_judges_only_the_named_documents(
         )
         == []
     )
+
+
+def _archived_plan(procedures: tuple[str, ...], step: str, item: str) -> str:
+    items = "".join(
+        f"| implementations/{name} | 1 | Procedure | {item} | \u2014 | \u2014 |\n"
+        for name in procedures
+    )
+    return (
+        "### Execution Status\n"
+        "| Step | Description | Status | Started | Completed | Notes |\n"
+        "|---|---|---|---|---|---|\n"
+        f"| 1 | x | {step} | \u2014 | \u2014 | |\n\n"
+        "### Work Items Created\n"
+        "| Item ID | Related Step | Type | Status | Owner | Due Date |\n"
+        "|---|---|---|---|---|---|\n" + items
+    )
+
+
+@pytest.mark.parametrize(
+    ("procedures", "step", "item", "reported"),
+    [
+        (("a.md", "b.md"), "Pending", "Completed", True),
+        (("a.md", "b.md"), "Completed", "Pending", True),
+        (("a.md", "b.md"), "Completed", "Completed", False),
+        (("a.md", "open.md"), "Pending", "Pending", False),
+        ((), "Pending", "Pending", False),
+    ],
+    ids=["step-open", "item-open", "complete", "procedure-open", "no-procedure"],
+)
+def test_an_archived_plan_is_judged_once_all_its_procedures_are_archived(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    procedures: tuple[str, ...],
+    step: str,
+    item: str,
+    reported: bool,
+) -> None:
+    monkeypatch.setattr(cwis, "ROOT_DIR", tmp_path)
+    for name in ("a.md", "b.md"):
+        _write(tmp_path / "implementations" / "done", name, "x\n")
+    _write(tmp_path / "plans" / "done", "p.md", _archived_plan(procedures, step, item))
+
+    found = cwis.find_archived_status_findings(baseline=set())
+
+    assert [f["file"] for f in found] == (["plans/done/p.md"] if reported else [])
+
+
+@pytest.mark.parametrize(
+    ("baseline", "only", "reported"),
+    [
+        (set(), {"implementations/done/a.md"}, True),
+        (set(), {"plans/done/p.md"}, True),
+        (set(), {"implementations/done/other.md"}, False),
+        ({"plans/done/p.md"}, None, False),
+    ],
+    ids=["by-procedure", "by-plan", "unrelated", "baselined"],
+)
+def test_the_archived_plan_scan_honors_scope_and_baseline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    baseline: set[str],
+    only: set[str] | None,
+    reported: bool,
+) -> None:
+    monkeypatch.setattr(cwis, "ROOT_DIR", tmp_path)
+    _write(tmp_path / "implementations" / "done", "a.md", "x\n")
+    _write(
+        tmp_path / "plans" / "done",
+        "p.md",
+        _archived_plan(("a.md",), "Pending", "Pending"),
+    )
+
+    found = cwis.find_archived_status_findings(baseline=baseline, only=only)
+
+    assert bool(found) is reported

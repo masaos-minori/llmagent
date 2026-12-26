@@ -1,31 +1,31 @@
 ## Goal
-- Test the Plan scan.
+- Give the batch run a skill entry.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- In: `tests/tools/test_check_workitem_structure.py`. Out: every other file.
+- In: `skills/batch-review/SKILL.md`. Out: every other file.
 
 ## Assumptions
-- Requirements: REQ-001, REQ-002.
+- Requirements: REQ-001, REQ-002, REQ-003.
 
 - Plan claims were checked against the repository on 2026-12-26; corrections are recorded in the Plan.
 - Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
 
 ## Design decisions
-- Use `tmp_path` as the repository root.
+- Frontmatter, purpose, stages, and stop rule; cite the workflow.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`tests/tools/test_check_workitem_structure.py`
+`skills/batch-review/SKILL.md` (new)
 ### Procedure
-- Add fixtures for all-archived, one-open, no-procedure, baselined, and scoped Plans.
+- Create `skills/batch-review/SKILL.md` (new).
 ### Method
 - Edit in place, following the surrounding style.
 ### Details
-- Use `tmp_path` as the repository root.
+- Frontmatter, purpose, stages, and stop rule; cite the workflow.
 
 ## Compatibility considerations
 N/A: existing Plans and callers stay valid.
@@ -37,22 +37,21 @@ N/A: repository tooling and instructions only.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/tools/test_check_workitem_structure.py -q`
+- `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
 
 ## Completion criteria
-- Test the Plan scan.
+- Give the batch run a skill entry.
 
 ## Out of Scope
-- Behavior not named by REQ-001, REQ-002.
+- Behavior not named by REQ-001, REQ-002, REQ-003.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-124538 | 20261226-124538 | Implemented and verified by the gates and tests of this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-124538 | 20261226-124538 | Implemented and verified by the gates and tests of this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +65,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-002
-- **Source issue**: issues/20261226-074452_planclose001_close-status-and-deploy.md
+- **Requirement ID**: REQ-001, REQ-002, REQ-003
+- **Source issue**: issues/20261226-074453_batchskill001_skill-for-batch-runs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261226-075402_planclose001_close-status-and-deploy.md
+- **Source plan**: plans/20261226-075404_batchskill001_skill-for-batch-runs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261226-123710
-- **Related target files**: `tests/tools/test_check_workitem_structure.py`
+- **Generated at**: 20261226-123716
+- **Related target files**: `skills/batch-review/SKILL.md`

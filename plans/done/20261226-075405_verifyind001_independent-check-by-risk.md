@@ -113,11 +113,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rule | In Progress | — | — |  |
-| 2 | Document the Plan line | In Progress | — | — |  |
-| 3 | Add the verifier procedure | In Progress | — | — |  |
-| 4 | Add the report pointer | In Progress | — | — |  |
-| 5 | Add the direct route pointer | In Progress | — | — |  |
+| 1 | Add the rule | Completed | — | 20261226-124605 |  |
+| 2 | Document the Plan line | Completed | — | 20261226-124605 |  |
+| 3 | Add the verifier procedure | Completed | — | 20261226-124605 |  |
+| 4 | Add the report pointer | Completed | — | 20261226-124605 |  |
+| 5 | Add the direct route pointer | Completed | — | 20261226-124605 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -127,11 +127,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-123721_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123721_02_templates_plan.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-123721_03_skills_code-implementation_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-123721_04_skills_code-implementation_workflow.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261226-123721_05_skills_code-implementation_workflow-direct.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261226-123721_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123721_02_templates_plan.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-123721_03_skills_code-implementation_workflow-edge.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-123721_04_skills_code-implementation_workflow.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261226-123721_05_skills_code-implementation_workflow-direct.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

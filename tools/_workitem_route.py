@@ -1,8 +1,10 @@
 """tools/_workitem_route.py - Implementation route of a Plan: the `direct` route rules.
 
 A Plan may carry two single-line fields next to `**Freeze status**`:
-`**Task path**: A` and `**Implementation route**: direct`. A Plan without the route field uses the
-procedure route, so every existing Plan stays valid. `find_route_findings` checks a `direct`
+`**Task path**: A` and `**Implementation route**: direct`. `direct` is the default for a Path A Plan
+of at most `MAX_DIRECT_ROWS` target rows: such a Plan states its route, and `procedure` needs a reason
+on the same line. A Plan without a task path stays valid and uses the procedure route.
+`find_route_findings` reports a small Path A Plan that breaks that, and checks a `direct`
 Plan's entry condition: task path `A`, at most `MAX_DIRECT_ROWS` target rows, `Frozen`, no
 `Blocking? = True` Unknown, and a `### Direct route details` section that holds one entry per target
 file with its change location, method, and validation command. `is_direct` is the reader the
@@ -33,8 +35,9 @@ DETAILS_HEADING = "### Direct route details"
 UNKNOWNS_HEADING = "## Unknowns"
 _DETAIL_FIELDS = ("location", "method", "validation")
 
-_TASK_PATH_RE = re.compile(r"^\*\*Task path\*\*:\s*(\S+)", re.MULTILINE)
-_ROUTE_RE = re.compile(r"^\*\*Implementation route\*\*:\s*(\S+)", re.MULTILINE)
+_TASK_PATH_RE = re.compile(r"^\*\*Task path\*\*:[ \t]*(\S+)", re.MULTILINE)
+_ROUTE_RE = re.compile(r"^\*\*Implementation route\*\*:[ \t]*(\S+)(.*)$", re.MULTILINE)
+_REASON_SEPARATORS = " \t-:()\u2013\u2014"
 _BACKTICKED_LEAD_RE = re.compile(r"^\s*[-*]\s*`([^`]+)`")
 
 
@@ -48,6 +51,28 @@ def implementation_route(text: str) -> str | None:
     """The first token after `**Implementation route**:`, or `None` when the line is absent."""
     match = _ROUTE_RE.search(text)
     return match.group(1) if match else None
+
+
+def _route_reason(text: str) -> str:
+    """The text after the route token on its line, without separators."""
+    match = _ROUTE_RE.search(text)
+    return match.group(2).strip(_REASON_SEPARATORS) if match else ""
+
+
+def _default_route_problems(text: str, route: str | None) -> list[str]:
+    """Problems of a Plan that leaves the default route of a small Path A Plan."""
+    if task_path(text) != "A":
+        return []
+    if not 1 <= len(target_rows(text.splitlines())) <= MAX_DIRECT_ROWS:
+        return []
+    if route is None:
+        return [
+            f"a Path A Plan with at most {MAX_DIRECT_ROWS} target rows states "
+            "`**Implementation route**` (`direct` is the default)"
+        ]
+    if not _route_reason(text):
+        return ["`procedure` on this Plan needs a reason: `procedure - {reason}`"]
+    return []
 
 
 def is_direct(text: str) -> bool:
@@ -87,10 +112,10 @@ def _detail_entries(text: str) -> dict[str, str]:
 
 
 def route_problems(text: str) -> list[str]:
-    """Why the Plan breaks the `direct` route conditions; empty for a valid or procedure Plan."""
+    """Why the Plan breaks the route rules; empty for a valid Plan."""
     route = implementation_route(text)
     if route is None or route == PROCEDURE_ROUTE:
-        return []
+        return _default_route_problems(text, route)
     if route != DIRECT_ROUTE:
         return [f"unknown implementation route `{route}`; use `direct` or `procedure`"]
     lines = text.splitlines()
@@ -122,7 +147,7 @@ def route_problems(text: str) -> list[str]:
 
 
 def find_route_findings(doc_path: Path, root: Path) -> list[dict[str, str]]:
-    """Findings of a Plan's `direct` route conditions (category `direct-route`)."""
+    """Findings of a Plan's route rules (category `direct-route`)."""
     text = doc_path.read_text(encoding="utf-8")
     rel_path = doc_path.relative_to(root).as_posix()
     return [

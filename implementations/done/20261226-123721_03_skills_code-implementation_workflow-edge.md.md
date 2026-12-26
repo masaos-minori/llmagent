@@ -1,9 +1,9 @@
 ## Goal
-- Apply the check on the direct route.
+- Define the verifier procedure.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- In: `skills/code-implementation/workflow-direct.md`. Out: every other file.
+- In: `skills/code-implementation/workflow-edge.md`. Out: every other file.
 
 ## Assumptions
 - Requirements: REQ-003.
@@ -12,20 +12,20 @@
 - Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
 
 ## Design decisions
-- Point to the edge section.
+- After validation and tests, a separate agent gets the Plan path and the changed files, not the executor's conclusions; fix findings; report `run` or `skipped: {reason}`.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`skills/code-implementation/workflow-direct.md`
+`skills/code-implementation/workflow-edge.md`
 ### Procedure
-- Add a gate map row and one sentence in D8.
+- Add the section `Independent verification`.
 ### Method
 - Edit in place, following the surrounding style.
 ### Details
-- Point to the edge section.
+- After validation and tests, a separate agent gets the Plan path and the changed files, not the executor's conclusions; fix findings; report `run` or `skipped: {reason}`.
 
 ## Compatibility considerations
 N/A: existing Plans and callers stay valid.
@@ -40,7 +40,7 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
 
 ## Completion criteria
-- Apply the check on the direct route.
+- Define the verifier procedure.
 
 ## Out of Scope
 - Behavior not named by REQ-003.
@@ -50,8 +50,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-124605 | 20261226-124605 | Implemented and verified by the gates and tests of this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-124605 | 20261226-124605 | Implemented and verified by the gates and tests of this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261226-075405_verifyind001_independent-check-by-risk.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-123721
-- **Related target files**: `skills/code-implementation/workflow-direct.md`
+- **Related target files**: `skills/code-implementation/workflow-edge.md`

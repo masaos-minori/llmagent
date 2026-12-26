@@ -111,10 +111,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the entry file | In Progress | — | — |  |
-| 2 | Create the workflow | In Progress | — | — |  |
-| 3 | Create the command | In Progress | — | — |  |
-| 4 | Add the routing row | In Progress | — | — |  |
+| 1 | Create the entry file | Completed | — | 20261226-124538 |  |
+| 2 | Create the workflow | Completed | — | 20261226-124538 |  |
+| 3 | Create the command | Completed | — | 20261226-124538 |  |
+| 4 | Add the routing row | Completed | — | 20261226-124538 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,11 +124,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-123716_01_skills_batch-review_SKILL.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123716_02_skills_batch-review_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-123716_03_.claude_commands_batch-review.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-123716_04_routing.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261226-123716_05_skills_DESIGN.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-123716_01_skills_batch-review_SKILL.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123716_02_skills_batch-review_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-123716_03_.claude_commands_batch-review.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-123716_04_routing.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261226-123716_05_skills_DESIGN.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

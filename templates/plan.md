@@ -84,9 +84,8 @@ requires updating.]
    - [ ] Step description (Requirement ID; File Path from Implementation Target Files)
 2. **Phase 2: Core Logic Implementation**
    - [ ] Step description (Requirement ID; File Path from Implementation Target Files)
-3. **Phase 3: Deployment & Verification**
-   - [ ] Step description (Mandatory: include deployment validation/scripts check;
-     Requirement ID; File Path from Implementation Target Files)
+3. **Phase 3: Verification**
+   - [ ] Step description (Requirement ID; File Path from Implementation Target Files)
 
 ### Release units
 N/A: no release unit
@@ -175,12 +174,16 @@ Freeze) for the full validation procedure):
 - Write `itself` in a test file's `Related Tests` cell when that test file is its own target:
   a test file is never its own companion, so a cell that names only itself contributes no
   reference, whether it holds `itself` or the row's own path.
-- Implementation route (optional, a Path A Plan only): add `**Task path**: A` and
-  `**Implementation route**: direct` as single lines under `**Freeze status**`, and a
-  `### Direct route details` section right after the table with one bullet per row:
-  `` - `{path}`: location: {where}; method: {how}; validation: {command} ``. A Plan without the
-  route field uses the procedure route. `tools/check_workitem_structure.py` checks the entry
-  condition: at most 3 rows, `Frozen`, no `Blocking? = True` Unknown.
+- Verification class: `**Verification class**: independent - {reason}` or `standard` under
+  `**Freeze status**` (`rules/workflow-lifecycle.md` "Independent verification").
+- Task path and route: every Plan records `**Task path**: A` or `B` as a single line under
+  `**Freeze status**`. `direct` is the default for a Path A Plan of at most 3 rows: add
+  `**Implementation route**: direct` and a `### Direct route details` section right after the table
+  with one bullet per row:
+  `` - `{path}`: location: {where}; method: {how}; validation: {command} ``. A Plan that needs
+  procedure documents writes `**Implementation route**: procedure - {reason}`.
+  `tools/check_workitem_structure.py` checks both, and the `direct` entry condition: at most 3 rows,
+  `Frozen`, no `Blocking? = True` Unknown.
 
 Readers of the columns (a cell that no tool parses is free text, but every cell keeps the backticked paths it has):
 - `File Path`: every Plan and procedure tool through `target_rows` (`tools/_workitem_markdown.py`), `tools/audit_plan_target_paths.py`, `tools/check_plan_target_overlaps.py`.
@@ -226,8 +229,8 @@ validated alone}`. Phases that land together in one commit cannot be validated a
 as a unit; `N/A` is only for a Plan whose every phase passes validation alone.
 
 A step that can be carried out only after the change is pushed, such as reading the CI run of the
-pushed commit, is not a Plan step: an archived Plan's unfinished row is detected by no gate, so
-it would stay `Pending`. Report that check as a next step of the cycle instead.
+pushed commit, is not a Plan step, and neither is a deployment: once every procedure is archived,
+`--archived-status` reports an unfinished row. Report it as a next step of the cycle instead.
 
 Start each checklist item with an accepted first verb; `tools/propose_step_mapping.py` reports
 the step as `uncertain` otherwise.

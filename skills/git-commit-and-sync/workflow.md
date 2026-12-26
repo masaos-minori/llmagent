@@ -170,6 +170,8 @@ Phase 6, "Split commit by pathspec".
 
 ### Step 5c: Write the message
 
+A security fix adds a trailer: `workflow-edge.md` "Security-Fix trailer".
+
 Format:
 
 ```

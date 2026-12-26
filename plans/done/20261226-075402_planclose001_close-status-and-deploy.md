@@ -156,16 +156,16 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Plan scan | In Progress | — | — |  |
-| 2 | Add its tests | In Progress | — | — |  |
-| 3 | Add the baseline rows | In Progress | — | — |  |
-| 4 | Create the listing tool | In Progress | — | — |  |
-| 5 | Create its tests | In Progress | — | — |  |
-| 6 | Register the tool | In Progress | — | — |  |
-| 7 | Remove the deploy step rule | In Progress | — | — |  |
-| 8 | Update the skeleton | In Progress | — | — |  |
-| 9 | Add the listing step | In Progress | — | — |  |
-| 10 | Add the trailer rule | In Progress | — | — |  |
+| 1 | Add the Plan scan | Completed | — | 20261226-124427 |  |
+| 2 | Add its tests | Completed | — | 20261226-124427 |  |
+| 3 | Add the baseline rows | Completed | — | 20261226-124427 |  |
+| 4 | Create the listing tool | Completed | — | 20261226-124427 |  |
+| 5 | Create its tests | Completed | — | 20261226-124427 |  |
+| 6 | Register the tool | Completed | — | 20261226-124427 |  |
+| 7 | Remove the deploy step rule | Completed | — | 20261226-124427 |  |
+| 8 | Update the skeleton | Completed | — | 20261226-124427 |  |
+| 9 | Add the listing step | Completed | — | 20261226-124427 |  |
+| 10 | Add the trailer rule | Completed | — | 20261226-124427 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -175,19 +175,19 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-123710_01_tools__workitem_archived_check.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123710_02_tests_tools_test_check_workitem_structure.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-123710_03_tools_check_archived_status_baseline.txt.md | 3 | Procedure | Pending | — | — |
-| implementations/20261226-123710_04_tools_list_pending_deploy.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261226-123710_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261226-123710_07_skills_issue-to-plan_workflow.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261226-123710_08_templates_plan.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261226-123710_09_skills_deploy_workflow.md.md | 9 | Procedure | Pending | — | — |
-| implementations/20261226-123710_10_skills_git-commit-and-sync_workflow-edge.md.md | 10 | Procedure | Pending | — | — |
-| implementations/20261226-123710_11_tools_check_workitem_structure.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123710_12_rules_tool-gates.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-123710_13_skills_code-implementation_workflow-edge.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261226-123710_14_skills_git-commit-and-sync_workflow.md.md | 10 | Procedure | Pending | — | — |
+| implementations/20261226-123710_01_tools__workitem_archived_check.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123710_02_tests_tools_test_check_workitem_structure.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-123710_03_tools_check_archived_status_baseline.txt.md | 3 | Procedure | Completed | — | — |
+| implementations/20261226-123710_04_tools_list_pending_deploy.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261226-123710_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261226-123710_07_skills_issue-to-plan_workflow.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261226-123710_08_templates_plan.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261226-123710_09_skills_deploy_workflow.md.md | 9 | Procedure | Completed | — | — |
+| implementations/20261226-123710_10_skills_git-commit-and-sync_workflow-edge.md.md | 10 | Procedure | Completed | — | — |
+| implementations/20261226-123710_11_tools_check_workitem_structure.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123710_12_rules_tool-gates.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-123710_13_skills_code-implementation_workflow-edge.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261226-123710_14_skills_git-commit-and-sync_workflow.md.md | 10 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

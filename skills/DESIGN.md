@@ -252,3 +252,4 @@ but a change that violates them is a finding (`skills/python-code-review/workflo
 | `deploy` | `skills/deploy/` | Deploy changes to the production environment |
 | `git-commit-and-sync` | `skills/git-commit-and-sync/` | Safe Git commit, fetch-based sync (fast-forward or automatic rebase, abort-and-report on conflict), and push |
 | `test-audit` | `skills/test-audit/` | Whole-suite test audit: discovery, safety-gated execution, gap analysis, stabilization work plan |
+| `batch-review` | `skills/batch-review/` | Batch run of the pipeline skills over a target list: per-batch report, progress file, stop rule |
