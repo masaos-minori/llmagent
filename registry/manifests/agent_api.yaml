@@ -1122,6 +1122,11 @@ entries:
   summary: Validate that memory_embed_timeout_sec is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_embed_query_max_chars
+  signature: def validate_memory_embed_query_max_chars(cfg) -> None
+  summary: Validate that memory_embed_query_max_chars is a positive int.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_memory_episodic_retention_periods
   signature: def validate_memory_episodic_retention_periods(cfg) -> None
   summary: Validate that each retention period is an int of at least 1.
@@ -1751,6 +1756,11 @@ entries:
   name: refresh_session_correlation
   signature: def refresh_session_correlation(ctx) -> None
   summary: Refresh the MCP transport correlation id after a session-id change.
+- file: scripts/agent/session_message_repo.py
+  kind: class
+  name: SessionMissingError
+  signature: class SessionMissingError
+  summary: A write targeted a session whose row no longer exists.
 - file: scripts/agent/session_message_repo.py
   kind: class
   name: SessionMessageRepository
@@ -2512,6 +2522,11 @@ entries:
   name: get_execute_attempt_count
   signature: def get_execute_attempt_count(db, session_id) -> int
   summary: Return the number of execute-stage attempts for tasks in a session.
+- file: scripts/agent/workflow/task_ops.py
+  kind: function
+  name: detach_session_tasks
+  signature: def detach_session_tasks(db, session_id) -> int
+  summary: Rename the tasks that carry ``session_id`` so that no session matches them.
 - file: scripts/agent/workflow/tool_call_state_ops.py
   kind: class
   name: ToolCallState

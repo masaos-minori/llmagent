@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from shared.config_utils import get_str, get_typed
+from shared.session_lock import SessionLock
 
 from db.config import (
     DbConfig,
@@ -419,8 +420,44 @@ _EXPIRED_SESSION_IDS_SQL = (
 )
 
 
+type TryLock = Callable[[int], SessionLock | None]
+
+
+def _claim_deletable(
+    session_ids: list[int], try_lock: TryLock | None, held: list[SessionLock]
+) -> list[int]:
+    """Return the ids no other holder has locked; their locks are added to ``held``."""
+    if try_lock is None:
+        return session_ids
+    deletable: list[int] = []
+    for session_id in session_ids:
+        lock = try_lock(session_id)
+        if lock is None:
+            logger.info("Retention: skipped session %s in use", session_id)
+            continue
+        held.append(lock)
+        deletable.append(session_id)
+    return deletable
+
+
+def _delete_session_rows(db: SQLiteHelper, session_ids: list[int]) -> int:
+    """Delete the given sessions; returns the number of rows deleted."""
+    if not session_ids:
+        return 0  # IN () must not be built
+    placeholders = ",".join("?" * len(session_ids))
+    cur = db.execute(
+        f"DELETE FROM sessions WHERE session_id IN ({placeholders})",  # nosec B608 — placeholders is "?" * n, not user input
+        tuple(session_ids),
+    )
+    return int(cur.rowcount)
+
+
 def _delete_sessions_by_age(
-    db: SQLiteHelper, max_age_days: int, keep_session_id: int | None = None
+    db: SQLiteHelper,
+    max_age_days: int,
+    keep_session_id: int | None = None,
+    try_lock: TryLock | None = None,
+    held: list[SessionLock] | None = None,
 ) -> tuple[int, bool]:
     """Delete sessions inactive for more than max_age_days; returns (rows deleted, exempted).
 
@@ -432,28 +469,29 @@ def _delete_sessions_by_age(
     if retention_guard(max_age_days, "sqlite_retention_max_age_days"):
         return 0, False
     cutoff = f"-{max_age_days} days"
-    sql = f"DELETE FROM sessions WHERE session_id IN ({_EXPIRED_SESSION_IDS_SQL})"  # nosec B608 — constant SQL
-    params: tuple[object, ...] = (cutoff,)
-    expired: list = []
-    if keep_session_id is not None:
-        expired = db.fetchall(
-            f"SELECT 1 FROM ({_EXPIRED_SESSION_IDS_SQL}) WHERE session_id = ?",  # nosec B608 — constant SQL
-            (cutoff, keep_session_id),
-        )
-        sql += " AND session_id != ?"
-        params = (cutoff, keep_session_id)
-    deleted = db.execute(sql, params).rowcount
+    expired = [
+        row[0] for row in db.execute(_EXPIRED_SESSION_IDS_SQL, (cutoff,)).fetchall()
+    ]
+    exempted = keep_session_id is not None and keep_session_id in expired
+    candidates = [sid for sid in expired if sid != keep_session_id]
+    deleted = _delete_session_rows(
+        db, _claim_deletable(candidates, try_lock, [] if held is None else held)
+    )
     if deleted:
         logger.info(
             "Retention: removed %s sessions inactive for over %s days",
             deleted,
             max_age_days,
         )
-    return deleted, bool(expired)
+    return deleted, exempted
 
 
 def _delete_sessions_beyond_limit(
-    db: SQLiteHelper, max_sessions: int, keep_session_id: int | None = None
+    db: SQLiteHelper,
+    max_sessions: int,
+    keep_session_id: int | None = None,
+    try_lock: TryLock | None = None,
+    held: list[SessionLock] | None = None,
 ) -> tuple[int, bool]:
     """Delete sessions beyond the max_sessions most-recently-active limit; returns (rows deleted, exempted).
 
@@ -479,14 +517,10 @@ def _delete_sessions_beyond_limit(
     else:
         exempted = keep_session_id in candidates
         to_delete = [sid for sid in candidates if sid != keep_session_id]
+    to_delete = _claim_deletable(to_delete, try_lock, [] if held is None else held)
     if not to_delete:
-        return 0, exempted  # guard emptied the list; IN () must not be built
-    placeholders = ",".join("?" * len(to_delete))
-    cur = db.execute(
-        f"DELETE FROM sessions WHERE session_id IN ({placeholders})",  # nosec B608 — placeholders is "?" * n, not user input
-        tuple(to_delete),
-    )
-    deleted = cur.rowcount
+        return 0, exempted
+    deleted = _delete_session_rows(db, to_delete)
     logger.info(
         "Retention: removed %s sessions beyond limit of %s",
         deleted,
@@ -502,6 +536,7 @@ def purge_old_sessions(
     *,
     keep_session_id: int | None = None,
     stop: threading.Event | None = None,
+    try_lock: TryLock | None = None,
 ) -> MaintenanceResult:
     """Delete sessions exceeding the retention policy (age-based then count-based).
 
@@ -521,18 +556,22 @@ def purge_old_sessions(
     least one rule, it is exempted and surfaced as `data["kept_active_session"]`
     (None when nothing was exempted).
 
+    With `try_lock`, a candidate it returns None for is in use and is left in
+    place; the locks of the deleted ones are held until the transaction ends.
+
     `stop` is the job's cancellation event: an interrupt rolls the transaction back,
     so a stopped run leaves the previous state and is reported as stopped (REQ-002).
     """
     zeroed = {"age_deleted": 0, "count_deleted": 0, "kept_active_session": None}
     _install_stop(db, stop)
+    held: list[SessionLock] = []
     try:
         with db.begin_immediate():
             age_deleted, age_exempted = _delete_sessions_by_age(
-                db, cfg.max_age_days, keep_session_id
+                db, cfg.max_age_days, keep_session_id, try_lock, held
             )
             count_deleted, count_exempted = _delete_sessions_beyond_limit(
-                db, cfg.max_sessions, keep_session_id
+                db, cfg.max_sessions, keep_session_id, try_lock, held
             )
         kept = keep_session_id if (age_exempted or count_exempted) else None
         if kept is not None:
@@ -550,6 +589,9 @@ def purge_old_sessions(
         )
     except sqlite3.Error as e:
         return _stopped_or_error("purge", mode, e, data=zeroed)
+    finally:
+        for lock in held:
+            lock.close()
 
 
 def purge_corrupt_archives(

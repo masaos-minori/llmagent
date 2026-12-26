@@ -24,6 +24,9 @@ from shared.vector_validation import (
 logger = logging.getLogger(__name__)
 
 
+# 4xx statuses that describe a passing condition rather than a rejected input.
+_RETRYABLE_CLIENT_STATUSES = frozenset({408, 429})
+
 _LOCAL_PREFIXES = (
     "http://localhost",
     "http://127.0.0.1",
@@ -43,6 +46,7 @@ class EmbeddingErrorKind(StrEnum):
     CIRCUIT_OPEN = "circuit_open"
     TIMEOUT = "timeout"
     HTTP_ERROR = "http_error"
+    CLIENT_ERROR = "client_error"
     INVALID_RESPONSE = "invalid_response"
     UNKNOWN_ERROR = "unknown_error"
 
@@ -114,7 +118,13 @@ async def _fetch_embedding(
             e.response.status_code,
             e.response.text,
         )
-        return EmbeddingResult(success=False, error_kind=EmbeddingErrorKind.HTTP_ERROR)
+        status = e.response.status_code
+        kind = (
+            EmbeddingErrorKind.CLIENT_ERROR
+            if 400 <= status < 500 and status not in _RETRYABLE_CLIENT_STATUSES
+            else EmbeddingErrorKind.HTTP_ERROR
+        )
+        return EmbeddingResult(success=False, error_kind=kind)
     except httpx.RequestError as e:
         logger.warning("EmbeddingClient._fetch_embedding request error: %s", e)
         return EmbeddingResult(
@@ -229,6 +239,10 @@ class EmbeddingClient:
                 )
                 if result.success:
                     self._fail_count = 0
+                    return result
+                # The service refused this input: retrying cannot help, and it
+                # says nothing about the health of the service.
+                if result.error_kind == EmbeddingErrorKind.CLIENT_ERROR:
                     return result
                 last_result = result
             except TimeoutError:

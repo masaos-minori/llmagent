@@ -11,6 +11,8 @@ MEMORY_MAX_CONTENT_CHARS = 500
 # Summary length rule; the DTO enforcement and the extraction default both read it.
 MEMORY_MAX_SUMMARY_CHARS = 120
 MEMORY_EMBED_TIMEOUT_SEC = 5.0
+# Characters of a recall query that are sent to the embedding service.
+MEMORY_EMBED_QUERY_MAX_CHARS = 2000
 MEMORY_FTS_LIMIT = 50
 MEMORY_RRF_K = 60
 # Largest vector distance recalled; 0 disables the floor (the scale depends on the model).

@@ -118,6 +118,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_memory_max_inject_episodic` | `def validate_memory_max_inject_episodic(cfg) -> None` | Validate that memory_max_inject_episodic is a non-negative int. |
 |  | `validate_memory_max_content_chars` | `def validate_memory_max_content_chars(cfg) -> None` | Validate memory_max_content_chars is an int in 1..MEMORY_MAX_CONTENT_CHARS. |
 |  | `validate_memory_embed_timeout_sec` | `def validate_memory_embed_timeout_sec(cfg) -> None` | Validate that memory_embed_timeout_sec is positive. |
+|  | `validate_memory_embed_query_max_chars` | `def validate_memory_embed_query_max_chars(cfg) -> None` | Validate that memory_embed_query_max_chars is a positive int. |
 |  | `validate_memory_episodic_retention_periods` | `def validate_memory_episodic_retention_periods(cfg) -> None` | Validate that each retention period is an int of at least 1. |
 |  | `validate_memory_episodic_retention_batch_size` | `def validate_memory_episodic_retention_batch_size(cfg) -> None` | Validate that retention batch size is at least 1 and within the cycle bound. |
 |  | `validate_memory_episodic_retention_max_rows_per_cycle` | `def validate_memory_episodic_retention_max_rows_per_cycle(cfg) -> None` | Validate that the per-cycle bound is at least 1. |
@@ -275,6 +276,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `get_task_count` | `def get_task_count(db, session_id) -> int` | Return the number of tasks associated with a session. |
 |  | `get_workflow_count` | `def get_workflow_count(db, session_id) -> int` | Return the number of distinct workflows for a session. |
 |  | `get_execute_attempt_count` | `def get_execute_attempt_count(db, session_id) -> int` | Return the number of execute-stage attempts for tasks in a session. |
+|  | `detach_session_tasks` | `def detach_session_tasks(db, session_id) -> int` | Rename the tasks that carry ``session_id`` so that no session matches them. |
 | `scripts/agent/workflow/tool_call_state_ops.py` | `ToolCallState` | `class ToolCallState` | Database record for one tool-call lifecycle row. |
 |  | `CallStateResolver` | `class CallStateResolver` | The seam stale classification consults for an already-dispatched row. |
 |  | `record_tool_call` | `def record_tool_call(db, task_id, idempotency_key, tool, retry_class, args_hash) -> None` | Insert a tool-call row in state 'pending'. |

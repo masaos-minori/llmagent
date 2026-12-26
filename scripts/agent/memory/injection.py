@@ -11,13 +11,19 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS, MEMORY_MAX_INJECT_EPISODIC
+from shared.memory_defaults import (
+    MEMORY_EMBED_QUERY_MAX_CHARS,
+    MEMORY_MAX_CONTENT_CHARS,
+    MEMORY_MAX_INJECT_EPISODIC,
+)
 
 from agent.memory.embedding_client import EmbeddingClient
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import InjectionValidationError
-from agent.memory.models import EpisodicHit, MemorySnippet
+from agent.memory.models import EpisodicEvent, EpisodicHit, MemorySnippet
 from agent.memory.retriever import HybridRetriever
 from agent.memory.snippet_filter import (
+    author_role,
     filter_pii,
     label_as_past_observation,
     truncate_snippet,
@@ -33,6 +39,16 @@ class InjectionPolicy:
 
     max_episodic: int = MEMORY_MAX_INJECT_EPISODIC
     max_snippet_length: int = MEMORY_MAX_CONTENT_CHARS
+    embed_query_max_chars: int = MEMORY_EMBED_QUERY_MAX_CHARS
+
+
+def _failure_state(event: EpisodicEvent) -> str:
+    """State shown in the label of a recalled failure; empty for other events."""
+    if event.event_type != EventType.FAILURE:
+        return ""
+    if event.resolution_state == ResolutionState.UNRESOLVED:
+        return "unresolved"
+    return "resolved"
 
 
 class MemoryInjectionService:
@@ -91,7 +107,13 @@ class MemoryInjectionService:
         """
         return [
             MemorySnippet(
-                text=label_as_past_observation(self._snippet_text(hit.event.content)),
+                text=label_as_past_observation(
+                    self._snippet_text(hit.event.content),
+                    date=hit.event.event_time[:10],
+                    event_type=hit.event.event_type.value,
+                    role=author_role(hit.event.entities),
+                    state=_failure_state(hit.event),
+                ),
                 score=hit.score,
             )
             for hit in hits
@@ -113,7 +135,9 @@ class MemoryInjectionService:
         if not query.strip():
             raise InjectionValidationError("on_user_prompt query must not be empty")
         # The endpoint receives the masked query; the local text search keeps it as typed.
-        embed_result = await self._embed_client.fetch(mask_secrets(query))
+        embed_result = await self._embed_client.fetch(
+            mask_secrets(query)[: self._policy.embed_query_max_chars]
+        )
         embedding = embed_result.embedding if embed_result.success else None
         hits = self._retriever.search(
             query,

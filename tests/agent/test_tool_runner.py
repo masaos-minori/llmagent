@@ -1275,10 +1275,11 @@ class TestCancellationDispatchState:
     text. Never dispatched (later serial call, or cancelled before the
     execution phase): the call provably never ran → "not executed" text.
     A completed round keeps its real rows untouched (AC-003 characterization).
+    The completion is persisted before the cancellation propagates.
     """
 
     @pytest.mark.asyncio
-    async def test_cancellation_skips_completion_no_synthesized_rows(self) -> None:
+    async def test_cancellation_answers_dispatched_and_undispatched_calls(self) -> None:
         ctx = _make_ctx(_cfg(serial_tool_calls=True))
         started = asyncio.Event()
         block = asyncio.Event()
@@ -1306,8 +1307,10 @@ class TestCancellationDispatchState:
             with pytest.raises(asyncio.CancelledError):
                 await task
 
-        # Completion is skipped on cancellation: nothing is persisted or synthesized.
-        ctx.boundary.save_phase_grouped.assert_not_called()
+        assert _saved_tool_ids(ctx) == ["c0", "c1"]
+        assert _tool_history_ids(ctx) == ["c0", "c1"]
+        assert "did not complete" not in _saved_text(ctx, "c0")
+        assert _saved_text(ctx, "c0") != _saved_text(ctx, "c1")
 
     @pytest.mark.asyncio
     async def test_completed_round_keeps_real_results_and_synthesizes_nothing(
@@ -1329,7 +1332,7 @@ class TestCancellationDispatchState:
         assert _saved_tool_ids(ctx) == ["c0", "c1"]
 
     @pytest.mark.asyncio
-    async def test_cancellation_before_any_dispatch_skips_completion(self) -> None:
+    async def test_cancellation_before_any_dispatch_answers_every_call(self) -> None:
         ctx = _make_ctx(_cfg())
         approval_started = asyncio.Event()
         block = asyncio.Event()
@@ -1356,46 +1359,51 @@ class TestCancellationDispatchState:
             with pytest.raises(asyncio.CancelledError):
                 await task
 
-        # No completion runs on cancellation: nothing is persisted or synthesized.
-        ctx.boundary.save_phase_grouped.assert_not_called()
+        assert _saved_tool_ids(ctx) == ["c0", "c1"]
+        assert _saved_text(ctx, "c0") == _saved_text(ctx, "c1")
 
     @pytest.mark.asyncio
-    async def test_cancellation_skips_best_effort_completion(self) -> None:
+    async def test_second_cancellation_does_not_interrupt_completion(self) -> None:
         ctx = _make_ctx(_cfg(serial_tool_calls=True))
         started = asyncio.Event()
-        block = asyncio.Event()
+        saving = asyncio.Event()
+        release = asyncio.Event()
+        finished: list[bool] = []
 
         async def blocking_execute(
             name: str, args: dict, *, context: object | None = None
         ) -> ToolCallResult:
             started.set()
-            await block.wait()  # never set: the round is cancelled while here
+            await asyncio.Event().wait()
             return _ok("never-reached")
 
+        async def slow_save(rows: list[Any]) -> None:
+            saving.set()
+            await release.wait()
+            finished.append(True)
+
         ctx.services_required.tools.execute = blocking_execute
-        calls = [
-            {"id": "c0", "function": {"name": "read_text_file", "arguments": "{}"}},
-            {"id": "c1", "function": {"name": "read_text_file", "arguments": "{}"}},
-        ]
-        with (
-            patch(
-                "agent.tool_runner.complete_round",
-                new_callable=AsyncMock,
-            ) as complete_round,
-            _approve_all(),
-        ):
+        ctx.boundary.save_phase_grouped = AsyncMock(side_effect=slow_save)
+        with _approve_all():
             task = asyncio.create_task(
                 execute_all_tool_calls(
-                    ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+                    ctx,
+                    _declared("read_text_file"),
+                    0,
+                    guard=ToolLoopGuard(ctx),
+                    boundary=ctx.boundary,
                 )
             )
             await started.wait()
             task.cancel()
+            await saving.wait()
+            task.cancel()
+            await asyncio.sleep(0)
+            release.set()
             with pytest.raises(asyncio.CancelledError):
                 await task
 
-        # Completion is skipped on cancellation: complete_round is not awaited.
-        complete_round.assert_not_awaited()
+        assert finished == [True]
 
 
 class TestStatsForRealVsSynthesizedRows:

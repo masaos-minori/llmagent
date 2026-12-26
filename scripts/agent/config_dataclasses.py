@@ -33,6 +33,7 @@ from shared.mcp_config import McpServerConfig
 from shared.mcp_dedup_config import DEFAULT_PENDING_TIMEOUT_MINUTES
 from shared.memory_defaults import (
     MEMORY_DEDUP_THRESHOLD,
+    MEMORY_EMBED_QUERY_MAX_CHARS,
     MEMORY_EMBED_TIMEOUT_SEC,
     MEMORY_FTS_LIMIT,
     MEMORY_MAX_CONTENT_CHARS,
@@ -93,6 +94,9 @@ from agent.services.config_validators import (
 )
 from agent.services.config_validators import (
     validate_memory_embed_dim as _v_mem_dim,
+)
+from agent.services.config_validators import (
+    validate_memory_embed_query_max_chars as _v_mem_qmc,
 )
 from agent.services.config_validators import (
     validate_memory_embed_timeout_sec as _v_mem_met,
@@ -286,6 +290,8 @@ class MemoryConfig:
     memory_max_content_chars: int = MEMORY_MAX_CONTENT_CHARS
     # Timeout per embedding HTTP call
     memory_embed_timeout_sec: float = MEMORY_EMBED_TIMEOUT_SEC
+    # Characters of a recall query that are embedded
+    memory_embed_query_max_chars: int = MEMORY_EMBED_QUERY_MAX_CHARS
     # FTS5 candidate limit before rescoring
     memory_fts_limit: int = MEMORY_FTS_LIMIT
     # RRF fusion constant
@@ -332,6 +338,7 @@ class MemoryConfig:
         _v_mem_mie(self)
         _v_mem_mcc(self)
         _v_mem_met(self)
+        _v_mem_qmc(self)
         _v_mem_dim(self)
         _v_mem_unscoped(self)
         _v_mem_vmd(self)

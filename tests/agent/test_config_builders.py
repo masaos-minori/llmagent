@@ -400,6 +400,7 @@ _MEMORY_DEFAULTS = {
     "memory_dedup_threshold": 0.3,
     "memory_max_content_chars": 500,
     "memory_embed_timeout_sec": 5.0,
+    "memory_embed_query_max_chars": 2000,
     "memory_fts_limit": 50,
     "memory_rrf_k": 60,
     "memory_recency_days": 7.0,
@@ -469,6 +470,7 @@ class TestBuildMemoryConfig:
             "memory_dedup_threshold": 0.9,
             "memory_max_content_chars": 9,
             "memory_embed_timeout_sec": 9.0,
+            "memory_embed_query_max_chars": 9,
             "memory_fts_limit": 9,
             "memory_rrf_k": 9,
             "memory_recency_days": 9.0,
@@ -957,6 +959,15 @@ class TestBusinessRuleValidations:
         cfg = {**_MIN_CFG, "memory_embed_timeout_sec": 0}
         with pytest.raises(
             ConfigReloadValidationError, match="memory_embed_timeout_sec"
+        ):
+            _build_memory_config(cfg)
+
+    @pytest.mark.parametrize("value", [0, -1, "10"])
+    def test_memory_embed_query_max_chars_invalid_rejected(self, value: object) -> None:
+        cfg = {**_MIN_CFG, "memory_embed_query_max_chars": value}
+        with pytest.raises(
+            (ConfigReloadValidationError, TypeError, ValueError),
+            match="memory_embed_query_max_chars",
         ):
             _build_memory_config(cfg)
 

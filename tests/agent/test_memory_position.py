@@ -89,6 +89,8 @@ def _start_with_turn(db_config: DbConfig) -> AgentSession:
     session.start()
     session.save("user", _USER)
     session.save("assistant", _ASSISTANT)
+    # The first process has exited before any restart, so it holds no lock.
+    session.release_claims()
     return session
 
 
@@ -105,6 +107,7 @@ async def test_restart_without_new_messages_extracts_nothing(
         restarted = _new_process(db_config, session.session_id)
         assert restarted.memory_finalized_marker(session.session_id) > 0
         await _persister(db_config, restarted).persist_session_memories()
+        restarted.release_claims()
 
     assert _events(db_config) == first
 
@@ -144,6 +147,7 @@ async def test_position_rows_are_not_conversation(db_config: DbConfig) -> None:
     # Compensation of a later turn keeps the position.
     stored = session.memory_finalized_marker(sid)
     session.delete_messages_from(sid, stored)
+    session.release_claims()
     assert _new_process(db_config, sid).memory_finalized_marker(sid) == stored
 
 

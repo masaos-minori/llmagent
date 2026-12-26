@@ -8,12 +8,13 @@ canonical event set is the whole candidate set; the turn path removes nothing fr
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from agent.memory.embedding_client import EmbeddingErrorKind, EmbeddingResult
-from agent.memory.enums import EventType
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.injection import (
     InjectionPolicy,
     MemoryInjectionService,
@@ -26,7 +27,7 @@ pytestmark = pytest.mark.contract
 
 def _labelled(summary: str) -> str:
     """The snippet text the injected path produces for one summary."""
-    return f"{PAST_OBSERVATION_LABEL} {summary}"
+    return f"{PAST_OBSERVATION_LABEL} [unknown work_result unknown] {summary}"
 
 
 # Provenance session other than the current one, so the exclusion rule keeps the prepared
@@ -203,3 +204,69 @@ async def test_the_repository_identities_reach_the_search() -> None:
 
     called = retriever.search.call_args.kwargs
     assert (called["repo"], called["extra_repos"]) == ("remote:h/a", ("path:/a", ""))
+
+
+@pytest.mark.parametrize(
+    ("entities", "role"),
+    [
+        (["srcroleuser"], "user"),
+        (["SECRET", "srcroleassistant"], "assistant"),
+        ([], "unknown"),
+    ],
+    ids=["user", "assistant", "row-without-token"],
+)
+async def test_snippet_states_date_type_and_role(
+    entities: list[str], role: str
+) -> None:
+    event = replace(
+        _event("e1", "note"), entities=entities, event_time="2026-01-02T03:04:05Z"
+    )
+    service = MemoryInjectionService(
+        policy=InjectionPolicy(),
+        retriever=_retriever([EpisodicHit(event=event, score=1.0)]),
+        embed_client=_embed_client(),
+    )
+
+    snippets = await service.on_user_prompt("query", session_id=1)
+
+    assert snippets[0].text == (
+        f"{PAST_OBSERVATION_LABEL} [2026-01-02 work_result {role}] note"
+    )
+
+
+@pytest.mark.parametrize(
+    ("event_type", "resolution", "expected"),
+    [
+        (EventType.FAILURE, ResolutionState.UNRESOLVED, " unresolved]"),
+        (EventType.FAILURE, ResolutionState.RESOLVED, " resolved]"),
+        (EventType.FAILURE, ResolutionState.VERIFIED, " resolved]"),
+        (EventType.WORK_RESULT, ResolutionState.RESOLVED, " unknown]"),
+    ],
+)
+def test_only_a_recalled_failure_shows_its_state(
+    event_type: EventType, resolution: ResolutionState, expected: str
+) -> None:
+    event = EpisodicEvent(
+        event_id="h1",
+        event_type=event_type,
+        resolution_state=resolution,
+        content="the worker exited",
+    )
+    svc = _service([])
+
+    snippets = svc._build_snippets_from_hits([EpisodicHit(event=event, score=1.0)])
+
+    assert f"{expected} the worker exited" in snippets[0].text
+
+
+async def test_the_query_is_cut_after_masking() -> None:
+    embed_client = _embed_client()
+    svc = MemoryInjectionService(
+        policy=InjectionPolicy(embed_query_max_chars=10),
+        retriever=_retriever([]),
+        embed_client=embed_client,
+    )
+
+    await svc.on_user_prompt("x" * 25, session_id=1)
+
+    embed_client.fetch.assert_awaited_once_with("x" * 10)

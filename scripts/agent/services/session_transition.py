@@ -102,6 +102,8 @@ class SessionTransitionService:
         """Switch to a stored session; raises and leaves the old one on failure."""
         self._ensure_idle()
         snapshot = _capture(self._ctx)
+        # Before anything else: a session in use is refused with nothing changed.
+        self._ctx.session.claim(session_id)
         try:
             # Read-only: validates the target before the old session is finalized.
             state = await restore_session(self._ctx, session_id)
@@ -110,6 +112,7 @@ class SessionTransitionService:
         except BaseException:
             await self._rollback(snapshot)
             raise
+        self._ctx.session.release_claims(keep=session_id)
         logger.info("Session transition: loaded session %s", session_id)
         return state.result
 
@@ -127,7 +130,30 @@ class SessionTransitionService:
             await self._rollback(snapshot)
             self._discard_unused_session(new_session_id, snapshot.session_id)
             raise
+        self._ctx.session.release_claims(keep=new_session_id)
         logger.info("Session transition: started new session %s", new_session_id)
+        return new_session_id
+
+    async def restart_after_restore(self) -> int | None:
+        """Switch to a fresh session after the session database was restored.
+
+        Nothing of the old session is finalized: its state describes the replaced
+        database and must not be written into the restored one.
+        """
+        self._ensure_idle()
+        snapshot = _capture(self._ctx)
+        new_session_id: int | None = None
+        try:
+            self._ctx.session.reset_memory_finalized_markers()
+            self._ctx.session.start()
+            new_session_id = self._ctx.session.session_id
+            await self._commit_clear()
+        except BaseException:
+            await self._rollback(snapshot)
+            self._discard_unused_session(new_session_id, snapshot.session_id)
+            raise
+        self._ctx.session.release_claims(keep=new_session_id)
+        logger.info("Session transition: restarted as session %s", new_session_id)
         return new_session_id
 
     # ── Pipeline steps ───────────────────────────────────────────────────────
@@ -201,6 +227,7 @@ class SessionTransitionService:
             await ctx.conv.restore_messages(list(snapshot.history))
             ctx.conv.reduction = snapshot.reduction
             ctx.session.restore_identity(snapshot.session_id, snapshot.generation)
+            ctx.session.release_claims(keep=snapshot.session_id)
             for field in dataclasses.fields(snapshot.stats):
                 setattr(ctx.stats, field.name, getattr(snapshot.stats, field.name))
             _refresh_correlation(ctx)

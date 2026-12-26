@@ -9,6 +9,7 @@ proposal or an intention. Fenced blocks and quoted lines are not the author's st
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 # A fenced block, including one that is never closed, and a quoted line.
 _FENCE = re.compile(r"^[ \t]*```.*?(?:^[ \t]*```[^\n]*$|\Z)", re.MULTILINE | re.DOTALL)
@@ -43,6 +44,33 @@ _NEGATED_AFTER = re.compile(
 )
 
 
+# ASCII words of 4 or more characters, and katakana or kanji runs of 2 or more.
+_TERM = re.compile(r"[A-Za-z][A-Za-z0-9_]{3,}|[ァ-ヿ]{2,}|[々一-鿿]{2,}")
+
+# Words that say nothing about which problem a statement is about. The evidence
+# keywords themselves are removed by the caller's patterns; these add their other forms.
+_STOP_TERMS = frozenset(
+    "about after again also because been before being bugs call code could does done "
+    "error errors fail fails failure failures fixes from have here into issue just "
+    "more most need needs only over problem should some such than that them then there "
+    "these they this those time under very were what when where which while will with "
+    "would your".split()
+) | frozenset(
+    {"問題", "対応", "処理", "発生", "内容", "今回", "以下", "場合", "結果", "状態"}
+)
+
+
+def significant_terms(text: str, ignored: Iterable[re.Pattern[str]]) -> frozenset[str]:
+    """Return the words of *text* that can tell one problem from another.
+
+    Matches of the *ignored* patterns are removed first, so an evidence keyword such as
+    "timeout" does not relate two statements by itself.
+    """
+    for pattern in ignored:
+        text = pattern.sub(" ", text)
+    return frozenset(m.group().lower() for m in _TERM.finditer(text)) - _STOP_TERMS
+
+
 def authored_text(text: str) -> str:
     """Return *text* without fenced blocks and quoted lines."""
     return _QUOTED_LINE.sub("", _FENCE.sub("", text)).strip()
@@ -55,20 +83,33 @@ def _negated(sentence: str, start: int, end: int) -> bool:
     return bool(_NEGATED_BEFORE.search(before)) and not _NOT_BUT.search(sentence)
 
 
-def asserts(text: str, keywords: re.Pattern[str], *, proposal_counts: bool) -> bool:
-    """Return True when a sentence of *text* states one of *keywords*.
+# A cause or a fix that the sentence itself calls unknown is not a resolution.
+UNKNOWN_CAUSE = re.compile(r"不明|\bunknown\b|\bnot\s+yet\b", re.IGNORECASE)
+
+
+def asserting_sentences(
+    text: str,
+    keywords: re.Pattern[str],
+    *,
+    proposal_counts: bool,
+    excluded: re.Pattern[str] | None = None,
+) -> list[str]:
+    """Return the sentences of *text* that state one of *keywords*, in order.
 
     ``proposal_counts`` keeps proposal sentences, for event types whose content is a
-    proposal by nature.
+    proposal by nature. A sentence that matches *excluded* states nothing.
     """
+    found: list[str] = []
     for sentence in _SENTENCE_END.split(text):
         if _QUESTION.search(sentence):
             continue
         if not proposal_counts and _PROPOSAL.search(sentence):
             continue
+        if excluded is not None and excluded.search(sentence):
+            continue
         if any(
             not _negated(sentence, m.start(), m.end())
             for m in keywords.finditer(sentence)
         ):
-            return True
-    return False
+            found.append(sentence.strip())
+    return found

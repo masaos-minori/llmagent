@@ -8,15 +8,19 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from db.config import DbConfig
+from db.helper import SQLiteHelper
+from shared.session_lock import SessionLock, SessionLockedError, acquire
 from shared.types import LLMMessage
 
 from agent.services.models import SessionRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
 from agent.session_store_repo import SessionStoreRepository
 from agent.turn_persistence import TurnPersistence
+from agent.workflow.task_ops import detach_session_tasks
 
 if TYPE_CHECKING:
     from agent.context import ConversationState
@@ -130,7 +134,11 @@ class AgentSession:
         The generation gates task and snapshot freshness; the memory-finalized
         marker map gates finalization by content position. Both express
         monotonic session progress, and neither covers the other's map.
+
+        Raises SessionLockedError, changing nothing, when the session is in use.
         """
+        if session_id is not None:
+            self.claim(session_id)
         self._session_id = session_id
         self._generation += 1
 
@@ -157,8 +165,29 @@ class AgentSession:
         self._title_pending_ids: set[int | None] = set()
         # session_id -> high-water message_id finalized for that session.
         self._memory_finalized: dict[int, int] = {}
+        # session_id -> held lock: the current session, plus a transition's target.
+        self._locks: dict[int, SessionLock] = {}
         self._store_repo = SessionStoreRepository(db_config=db_config)
         self._message_repo = SessionMessageRepository(db_config=db_config)
+
+    # ── Single-writer lock ───────────────────────────────────────────────────
+
+    def claim(self, session_id: int) -> None:
+        """Take the lock of ``session_id``; a no-op when already held.
+
+        Raises SessionLockedError when another holder has it.
+        """
+        if session_id in self._locks:
+            return
+        lock = acquire(self._db_config.session_db_path, session_id)
+        if lock is None:
+            raise SessionLockedError(session_id)
+        self._locks[session_id] = lock
+
+    def release_claims(self, keep: int | None = None) -> None:
+        """Release every held lock except the one of ``keep``."""
+        for session_id in [sid for sid in self._locks if sid != keep]:
+            self._locks.pop(session_id).close()
 
     # ── SessionMessageRepository delegation ──────────────────────────────────
 
@@ -211,6 +240,12 @@ class AgentSession:
         """
         return self._message_repo.fetch_messages_after(session_id, marker, upto)
 
+    def fetch_message_ids_after(
+        self, session_id: int, marker: int, upto: int | None = None
+    ) -> list[int]:
+        """Delegate to the message repo: the ids of `fetch_messages_after`'s rows."""
+        return self._message_repo.fetch_message_ids_after(session_id, marker, upto)
+
     async def turn_boundary(self, conv: ConversationState) -> TurnPersistence:
         """Materialize the persistence boundary for one write scope (a turn or ``/compact``).
 
@@ -233,13 +268,44 @@ class AgentSession:
     # ── Session lifecycle ────────────────────────────────────────────────────
 
     def start(self) -> None:
-        """Create a new session record via the store owner and store its ID.
+        """Create a new session record via the store owner, claim it, and store its ID.
 
         Raises the store owner's schema-missing error when the sessions table
         is absent.
         """
-        self.session_id = self._store_repo.create_session()
+        session_id = self._store_repo.create_session()
+        self.claim(session_id)
+        self._detach_earlier_tasks(session_id)
+        self.session_id = session_id
         logger.info("Session started: id=%s", self.session_id)
+
+    def _detach_earlier_tasks(self, session_id: int) -> None:
+        """Detach workflow tasks left under a reissued session id (best effort)."""
+        if not Path(self._db_config.workflow_db_path).is_file():
+            return
+        try:
+            with SQLiteHelper("workflow", db_config=self._db_config).open(
+                write_mode=True
+            ) as db:
+                detached = detach_session_tasks(db, str(session_id))
+                db.commit()
+        except (sqlite3.Error, RuntimeError, OSError) as exc:
+            logger.warning(
+                "Earlier workflow tasks of session id %s not detached: %s",
+                session_id,
+                type(exc).__name__,
+            )
+            return
+        if detached:
+            logger.info(
+                "Detached %d workflow tasks of an earlier session %s",
+                detached,
+                session_id,
+            )
+
+    def reset_memory_finalized_markers(self) -> None:
+        """Forget the in-process markers, which describe the replaced database."""
+        self._memory_finalized.clear()
 
     def is_title_pending(self, session_id: int | None = None) -> bool:
         """Return True if title generation is in progress for a session.
@@ -323,9 +389,19 @@ class AgentSession:
         """Delete a session and all its messages from DB.
 
         ON DELETE CASCADE removes messages automatically.
-        Returns True when found and deleted, False when not found.
+        Returns True when found and deleted, False when not found. Raises
+        SessionLockedError when another holder has the session.
         """
-        if not self._store_repo.delete_session(session_id):
-            return False
+        probe: SessionLock | None = None
+        if session_id not in self._locks:
+            probe = acquire(self._db_config.session_db_path, session_id)
+            if probe is None:
+                raise SessionLockedError(session_id)
+        try:
+            if not self._store_repo.delete_session(session_id):
+                return False
+        finally:
+            if probe is not None:
+                probe.close()
         logger.info("Session %s deleted", session_id)
         return True

@@ -4,8 +4,9 @@
 Rule-based extraction of canonical episodic events from conversation history.
 
 Event types are decided from evidence in the message text: an event is emitted only from
-text that states it, so an unknown root cause is never inferred. Every evidence group
-that matches contributes one event, so a message can support several events.
+text that states it, so an unknown root cause is never inferred. A message yields at most
+one event: the first type by priority that it states, holding only the sentences that
+state it.
 
 Role and turn structure:
   - user and assistant messages are the only event sources; tool output is not one
@@ -35,8 +36,12 @@ from shared.memory_defaults import (
 
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
-from agent.memory.snippet_filter import filter_pii, truncate_snippet
-from agent.memory.statement_filter import asserts, authored_text
+from agent.memory.snippet_filter import ROLE_TOKENS, filter_pii, truncate_snippet
+from agent.memory.statement_filter import (
+    UNKNOWN_CAUSE,
+    asserting_sentences,
+    authored_text,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +103,19 @@ _EVIDENCE_GROUPS: dict[EventType, re.Pattern[str]] = {
     ),
 }
 
+# The type a message is stored as is the first of these that it states.
+_TYPE_PRIORITY = (
+    EventType.RESOLUTION,
+    EventType.FAILURE,
+    EventType.DECISION_HISTORY,
+    EventType.REVIEW_FINDING,
+    EventType.INVESTIGATION_RESULT,
+    EventType.WORK_RESULT,
+)
+
+# The keywords of every group: they state an event type, not what it is about.
+EVIDENCE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(_EVIDENCE_GROUPS.values())
+
 # A content block that is only fenced code is full code, not an observation.
 _CODE_ONLY_PATTERN = re.compile(
     r"^(?:```[^\n]*\n.*?\n```\s*$)+", re.IGNORECASE | re.DOTALL
@@ -141,18 +159,22 @@ def _is_excluded_content(content: str) -> bool:
     return len(lines) >= _MIN_LOG_LINES and log_lines >= _MIN_LOG_SHAPED_LINES
 
 
-def _classify_event_type(content: str) -> list[EventType]:
-    """Return the canonical event types the text states, in the order the groups are declared.
+def _evidence_sentences(content: str, event_type: EventType) -> list[str]:
+    """Return the sentences of *content* that state *event_type*.
 
     A review finding is proposal-shaped by nature, so proposals count for it only.
     """
-    return [
-        event_type
-        for event_type, group in _EVIDENCE_GROUPS.items()
-        if asserts(
-            content, group, proposal_counts=event_type is EventType.REVIEW_FINDING
-        )
-    ]
+    return asserting_sentences(
+        content,
+        _EVIDENCE_GROUPS[event_type],
+        proposal_counts=event_type is EventType.REVIEW_FINDING,
+        excluded=UNKNOWN_CAUSE if event_type is EventType.RESOLUTION else None,
+    )
+
+
+def _classify_event_type(content: str) -> list[EventType]:
+    """Return the canonical event types the text states, in the order the groups are declared."""
+    return [t for t in _EVIDENCE_GROUPS if _evidence_sentences(content, t)]
 
 
 def _importance_from_content(content: str, event_type: EventType) -> float:
@@ -174,36 +196,14 @@ def _make_summary(content: str, max_chars: int = MEMORY_MAX_SUMMARY_CHARS) -> st
     return content[:max_chars].rstrip() + "\u2026"
 
 
-def _split_content(content: str, max_chars: int) -> list[str]:
-    """Split content into chunks bounded by max_chars, preferring paragraph boundaries.
-
-    Splits on blank-line ("\n\n") paragraph boundaries first; a paragraph that alone
-    exceeds max_chars falls back to a hard character-slice cut. Returns a single-element
-    list containing the original content unchanged when max_chars <= 0 (no limit) or the
-    content already fits.
-    """
-    if max_chars <= 0 or len(content) <= max_chars:
-        return [content]
-    chunks: list[str] = []
-    current = ""
-    for para in content.split("\n\n"):
-        candidate = f"{current}\n\n{para}" if current else para
-        if len(candidate) <= max_chars:
-            current = candidate
-            continue
-        if current:
-            chunks.append(current)
-            current = ""
-        if len(para) <= max_chars:
-            current = para
-        else:
-            chunks.extend(
-                para[start : start + max_chars]
-                for start in range(0, len(para), max_chars)
-            )
-    if current:
-        chunks.append(current)
-    return chunks
+def _join_sentences(sentences: list[str]) -> str:
+    """Join sentences again, with no space after a Japanese terminator."""
+    joined = ""
+    for sentence in sentences:
+        if joined and not joined.endswith(("。", "！", "？")):
+            joined += " "
+        joined += sentence
+    return joined
 
 
 def _make_event(
@@ -258,8 +258,8 @@ def _try_extract_from_message(
     branch: str,
     max_content_chars: int,
     has_user_turn: bool,
-) -> list[EpisodicEvent]:
-    """Extract canonical events from one message; return an empty list when unqualified.
+) -> EpisodicEvent | None:
+    """Extract the canonical event of one message; return None when unqualified.
 
     Tool output, code-only content, and log blocks are not stored. The
     assistant message is read as a turn answer only when the neighboring message is a user
@@ -268,33 +268,31 @@ def _try_extract_from_message(
     content = msg.content.strip()
     if msg.role == _ASSISTANT_ROLE:
         if len(content) < policy.min_content_chars or not has_user_turn:
-            return []
+            return None
     elif msg.role == _USER_ROLE:
         if len(content) < policy.min_user_content_chars:
-            return []
+            return None
     else:
-        return []
+        return None
     if _is_excluded_content(content):
-        return []
+        return None
     filtered = filter_pii(authored_text(content))
-    entities = list(filtered.kinds)
-    events: list[EpisodicEvent] = []
-    for event_type in _classify_event_type(filtered.text):
-        importance = _importance_from_content(filtered.text, event_type)
-        for chunk in _split_content(filtered.text, max_content_chars):
-            events.append(
-                _make_event(
-                    event_type=event_type,
-                    content=truncate_snippet(chunk, max_content_chars).text,
-                    importance=importance,
-                    entities=entities,
-                    session_id=session_id,
-                    turn_id=turn_id,
-                    repo=repo,
-                    branch=branch,
-                )
-            )
-    return events
+    for event_type in _TYPE_PRIORITY:
+        sentences = _evidence_sentences(filtered.text, event_type)
+        if not sentences:
+            continue
+        stated = _join_sentences(sentences)
+        return _make_event(
+            event_type=event_type,
+            content=truncate_snippet(stated, max_content_chars).text,
+            importance=_importance_from_content(filtered.text, event_type),
+            entities=[*filtered.kinds, ROLE_TOKENS[msg.role]],
+            session_id=session_id,
+            turn_id=turn_id,
+            repo=repo,
+            branch=branch,
+        )
+    return None
 
 
 def extract_memories(
@@ -306,44 +304,75 @@ def extract_memories(
     max_content_chars: int = CONTENT_MAX_CHARS,
     policy: ExtractionPolicy | None = None,
 ) -> list[EpisodicEvent]:
-    """Extract canonical episodic events from a conversation history list.
+    """Return the events of `extract_indexed_memories` without their message indexes."""
+    return [
+        event
+        for _, event in extract_indexed_memories(
+            history,
+            session_id=session_id,
+            turn_id=turn_id,
+            repo=repo,
+            branch=branch,
+            max_content_chars=max_content_chars,
+            policy=policy,
+        )
+    ]
+
+
+def extract_indexed_memories(
+    history: list[HistoryMessage],
+    session_id: int | None = None,
+    turn_id: str | None = None,
+    repo: str = "",
+    branch: str = "",
+    max_content_chars: int = CONTENT_MAX_CHARS,
+    policy: ExtractionPolicy | None = None,
+    *,
+    resumed: bool = False,
+) -> list[tuple[int, EpisodicEvent]]:
+    """Extract canonical episodic events, each with the index of its source message.
 
     Runs synchronously; called at Stop time before HistoryManager compression.
     Returns an empty list when the conversation is too short or has no substance.
+    ``resumed`` marks a suffix of an already processed conversation: it has earlier
+    turns, so the minimum turn count does not apply and an assistant message counts as
+    a turn answer.
+    The most important events are selected up to the per-session limit and returned in
+    source order, so a failure is stored before the statement that resolves it.
     Pass a custom ExtractionPolicy to override extraction thresholds, including the
     per-session event limit.
     """
     _policy = policy or ExtractionPolicy()
     non_system = [m for m in history if m.role != "system"]
-    if len(non_system) < _policy.min_turns:
+    if not resumed and len(non_system) < _policy.min_turns:
         logger.debug(
             "extract_memories: skipping — only %s non-system turns",
             len(non_system),
         )
         return []
 
-    candidates: list[EpisodicEvent] = []
-    seen_user_turn = False
-    for msg in history:
+    candidates: list[tuple[int, EpisodicEvent]] = []
+    seen_user_turn = resumed
+    for index, msg in enumerate(history):
         if msg.role == _USER_ROLE:
             seen_user_turn = True
         if msg.role not in EVENT_ROLES:
             continue
-        candidates.extend(
-            _try_extract_from_message(
-                msg,
-                policy=_policy,
-                session_id=session_id,
-                turn_id=turn_id,
-                repo=repo,
-                branch=branch,
-                max_content_chars=max_content_chars,
-                has_user_turn=seen_user_turn,
-            )
+        event = _try_extract_from_message(
+            msg,
+            policy=_policy,
+            session_id=session_id,
+            turn_id=turn_id,
+            repo=repo,
+            branch=branch,
+            max_content_chars=max_content_chars,
+            has_user_turn=seen_user_turn,
         )
+        if event is not None:
+            candidates.append((index, event))
 
-    candidates.sort(key=lambda e: e.importance, reverse=True)
-    events = candidates[: _policy.max_events_per_session]
+    by_importance = sorted(candidates, key=lambda c: c[1].importance, reverse=True)
+    events = sorted(by_importance[: _policy.max_events_per_session], key=lambda c: c[0])
 
     logger.debug(
         "extract_memories: extracted %s events from %s history messages",

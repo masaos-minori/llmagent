@@ -28,6 +28,7 @@ from agent.memory.retriever import (
     VectorRetriever,
     _build_exclusion,
     _build_query_params,
+    _drop_weak_matches,
     _repo_filter,
     build_fts_query,
     rrf_merge,
@@ -164,9 +165,14 @@ def _make_event(**kwargs: Any) -> EpisodicEvent:
     return EpisodicEvent(**defaults)
 
 
-# The score of one fixture event with no factor applied: recurrence 1 at 0.05, an event_time outside
-# the recency window, no repository or branch match, and no resolution boost.
-_BASE_SCORE = 0.05
+# The raw factor sum of one fixture event with nothing but its recurrence of 1 applied: an
+# event_time outside the recency window, no repository or branch match, and no resolution boost.
+_BASE_RAW = 0.05
+
+
+def _boosted(raw: float) -> float:
+    """Score of relevance 1.0 for the raw factor sum *raw* (0.70 maps to a 5 percent boost)."""
+    return 1.0 + raw * 0.05 / 0.70
 
 
 def _make_hit(event_id: str, score: float = 0.5) -> EpisodicHit:
@@ -330,7 +336,7 @@ class TestScore:
             event=_make_event(event_id="id", resolution_state=ResolutionState.RESOLVED),
             score=0.0,
         )
-        assert _score(0.0, resolved, "") > _score(0.0, unresolved, "")
+        assert _score(-1.0, resolved, "") > _score(-1.0, unresolved, "")
 
     def test_verified_state_scores_higher_than_unresolved(self) -> None:
         unresolved = _make_hit("id")
@@ -338,57 +344,57 @@ class TestScore:
             event=_make_event(event_id="id", resolution_state=ResolutionState.VERIFIED),
             score=0.0,
         )
-        assert _score(0.0, verified, "") > _score(0.0, unresolved, "")
+        assert _score(-1.0, verified, "") > _score(-1.0, unresolved, "")
 
     def test_higher_recurrence_scores_higher(self) -> None:
         once = _make_hit("id")
         repeated = EpisodicHit(
             event=_make_event(event_id="id", recurrence=4), score=0.0
         )
-        assert _score(0.0, repeated, "") > _score(0.0, once, "")
+        assert _score(-1.0, repeated, "") > _score(-1.0, once, "")
 
     def test_recurrence_boost_is_capped(self) -> None:
         capped = EpisodicHit(event=_make_event(event_id="id", recurrence=10), score=0.0)
         # 10 occurrences at 0.05 each would be 0.5; the cap is _RECENCY_MAX_BOOST.
-        assert _score(0.0, capped, "") == pytest.approx(0.2)
+        assert _score(-1.0, capped, "") == pytest.approx(_boosted(0.2))
 
     def test_newer_event_time_scores_higher(self) -> None:
         old = _make_hit("id")
         recent = EpisodicHit(
             event=_make_event(event_id="id", event_time=_recent_time()), score=0.0
         )
-        assert _score(0.0, recent, "") > _score(0.0, old, "")
+        assert _score(-1.0, recent, "") > _score(-1.0, old, "")
 
     def test_empty_event_time_contributes_no_recency(self) -> None:
         no_time = EpisodicHit(
             event=_make_event(event_id="id", event_time=""), score=0.0
         )
-        assert _score(0.0, no_time, "") == pytest.approx(_BASE_SCORE)
+        assert _score(-1.0, no_time, "") == pytest.approx(_boosted(_BASE_RAW))
 
     def test_branch_match_beats_repository_match(self) -> None:
         event = _make_event(event_id="id", repository="llmagent", branch="master")
         hit = EpisodicHit(event=event, score=0.0)
-        repo_only = _score(0.0, hit, "llmagent", 7.0, "", "")
-        branch_match = _score(0.0, hit, "llmagent", 7.0, "master", "")
-        assert repo_only == pytest.approx(_BASE_SCORE + 0.10)
-        assert branch_match == pytest.approx(_BASE_SCORE + 0.15)
+        repo_only = _score(-1.0, hit, "llmagent", 7.0, "", "")
+        branch_match = _score(-1.0, hit, "llmagent", 7.0, "master", "")
+        assert repo_only == pytest.approx(_boosted(_BASE_RAW + 0.10))
+        assert branch_match == pytest.approx(_boosted(_BASE_RAW + 0.15))
 
     def test_unresolved_failure_is_boosted_for_a_matching_query(self) -> None:
         hit = _make_hit("id")
-        assert _score(0.0, hit, "", 7.0, "", "why the run failed") == pytest.approx(
-            _BASE_SCORE + 0.15
+        assert _score(-1.0, hit, "", 7.0, "", "why the run failed") == pytest.approx(
+            _boosted(_BASE_RAW + 0.15)
         )
 
     def test_unresolved_failure_is_boosted_for_a_japanese_failure_query(self) -> None:
         hit = _make_hit("id")
-        assert _score(0.0, hit, "", 7.0, "", "ビルドが失敗した理由") == pytest.approx(
-            _BASE_SCORE + 0.15
+        assert _score(-1.0, hit, "", 7.0, "", "ビルドが失敗した理由") == pytest.approx(
+            _boosted(_BASE_RAW + 0.15)
         )
 
     def test_unresolved_failure_is_not_boosted_for_an_unrelated_query(self) -> None:
         hit = _make_hit("id")
-        assert _score(0.0, hit, "", 7.0, "", "what is the weather") == pytest.approx(
-            _BASE_SCORE
+        assert _score(-1.0, hit, "", 7.0, "", "what is the weather") == pytest.approx(
+            _boosted(_BASE_RAW)
         )
 
     def test_resolved_state_is_boosted_for_an_unrelated_query(self) -> None:
@@ -398,8 +404,52 @@ class TestScore:
             score=0.0,
         )
         assert _score(
-            0.0, resolved, "", 7.0, "", "what is the weather"
-        ) == pytest.approx(_BASE_SCORE + 0.15)
+            -1.0, resolved, "", 7.0, "", "what is the weather"
+        ) == pytest.approx(_boosted(_BASE_RAW + 0.15))
+
+
+def test_all_factors_together_add_at_most_five_percent() -> None:
+    event = _make_event(
+        resolution_state=ResolutionState.VERIFIED,
+        recurrence=100,
+        event_time="2999-01-01T00:00:00Z",
+        repository="llmagent",
+        branch="master",
+    )
+    hit = EpisodicHit(event=event, score=0.0)
+
+    assert _score(-1.0, hit, "llmagent", 7.0, "master") == pytest.approx(1.05)
+
+
+def test_clearly_higher_relevance_beats_every_boost() -> None:
+    boosted = EpisodicHit(
+        event=_make_event(
+            resolution_state=ResolutionState.RESOLVED,
+            recurrence=4,
+            event_time=_recent_time(),
+        ),
+        score=0.0,
+    )
+
+    assert _score(-1.1, _make_hit("plain"), "") > _score(-1.0, boosted, "")
+
+
+@pytest.mark.parametrize(
+    ("ranks", "kept"),
+    [
+        ([-10.0, -2.0, -1.9], [-10.0, -2.0]),
+        ([-0.001], [-0.001]),
+        ([0.0, 0.0], [0.0, 0.0]),
+        ([], []),
+    ],
+    ids=["ratio-boundary", "lone-hit", "zero-best", "no-rows"],
+)
+def test_weak_full_text_matches_are_dropped(
+    ranks: list[float], kept: list[float]
+) -> None:
+    rows = [{"bm25_rank": rank} for rank in ranks]
+
+    assert [row["bm25_rank"] for row in _drop_weak_matches(rows)] == kept
 
 
 # ── MemoryRetriever.search() ───────────────────────────────────────────────────
@@ -1066,7 +1116,12 @@ def test_an_all_filtered_vector_result_is_not_a_fallback() -> None:
 def test_event_factors_reorder_the_merged_hits() -> None:
     vector = [
         _scored("open", -0.1),
-        _scored("resolved", -0.2, resolution_state=ResolutionState.RESOLVED),
+        _scored(
+            "resolved",
+            -0.2,
+            resolution_state=ResolutionState.RESOLVED,
+            recurrence=4,
+        ),
     ]
     retriever = HybridRetriever(db_config=MIN_DB_CONFIG)
     with (
@@ -1076,3 +1131,22 @@ def test_event_factors_reorder_the_merged_hits() -> None:
         found = retriever.search("query", embedding=[0.1])
 
     assert [h.event.event_id for h in found] == ["resolved", "open"]
+
+
+def test_rank_fusion_order_survives_full_boosts_on_a_far_lower_hit() -> None:
+    boosted = _scored(
+        "boosted",
+        -0.9,
+        resolution_state=ResolutionState.RESOLVED,
+        recurrence=4,
+        event_time=_recent_time(),
+    )
+    vector = [_scored(f"plain-{i}", -0.1 * i) for i in range(1, 6)] + [boosted]
+    retriever = HybridRetriever(db_config=MIN_DB_CONFIG)
+    with (
+        patch.object(retriever._fts, "search", return_value=[]),
+        patch.object(retriever._vec, "knn_search", return_value=vector),
+    ):
+        found = retriever.search("query", embedding=[0.1])
+
+    assert found[0].event.event_id == "plain-1"

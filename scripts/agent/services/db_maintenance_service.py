@@ -9,8 +9,10 @@ returns is the measured outcome and not the attempt (REQ-004).
 from __future__ import annotations
 
 import logging
+import sqlite3
 import threading
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 from db.config import DbConfig
@@ -25,6 +27,8 @@ from db.maintenance import (
     vacuum_db,
 )
 from db.recovery import recover_corruption
+from db.session_consistency import check_session_consistency
+from shared.session_lock import acquire
 
 from agent.services.models import (
     DbCheckpointResult,
@@ -64,10 +68,12 @@ class DbMaintenanceService:
         """Return DB health metrics from session.sqlite."""
         with SQLiteHelper("session", db_config=self._db_config).open() as db:
             raw = db.health_check()
+            warnings = _content_warnings(db)
         return DbHealth(
             integrity_ok=raw.integrity == "ok",
             wal_pages=0,
             size_bytes=raw.db_size_bytes,
+            warnings=warnings,
         )
 
     def checkpoint(
@@ -149,7 +155,11 @@ class DbMaintenanceService:
         ) as db:
             before = count_table(db, "sessions")
             raw = purge_old_sessions(
-                db, cfg, keep_session_id=current_session_id, stop=stop
+                db,
+                cfg,
+                keep_session_id=current_session_id,
+                stop=stop,
+                try_lock=partial(acquire, self._db_config.session_db_path),
             )
             data = raw.data or {}
             removed = data.get("age_deleted", 0) + data.get("count_deleted", 0)
@@ -232,14 +242,29 @@ class DbMaintenanceService:
             )
         with SQLiteHelper("session", db_config=self._db_config).open() as db:
             post_check = _pragma_text(db, "PRAGMA quick_check")
+            warnings = _content_warnings(db)
         return DbRecoverResult(
             integrity_ok=raw.success,
             recovered=raw.action == "restored",
-            detail=raw.detail or "",
+            detail="; ".join(part for part in (raw.detail, warnings) if part),
             logical_ok=raw.logical_ok,
             verified=raw.success and post_check == "ok",
             post_check=post_check,
         )
+
+
+def _content_warnings(db: SQLiteHelper) -> str:
+    """Describe damaged message content, or an empty string; never fails the caller."""
+    try:
+        report = check_session_consistency(db, vector_enabled=db.session_vector_enabled)
+    except (sqlite3.Error, RuntimeError) as exc:
+        logger.warning("Content check not run: %s", type(exc).__name__)
+        return ""
+    found = (
+        ("invalid tool_calls values", report.invalid_tool_calls_count),
+        ("unpaired tool rows", report.unpaired_tool_row_count),
+    )
+    return "; ".join(f"warning: {label}: {count}" for label, count in found if count)
 
 
 def _pragma_text(db: SQLiteHelper, sql: str) -> str:

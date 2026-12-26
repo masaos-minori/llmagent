@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol, cast
@@ -285,10 +286,10 @@ class SessionPersister:
         recorded finalized boundary, or ``deadline`` (a monotonic instant) has already
         passed, in which case the skip is reported rather than started. The write is
         refused when the Session store reports `critical` capacity. A failure is
-        contained as a warning and the finalized marker is recorded only after success.
-        A run that the deadline
+        contained as a warning. The finalized marker advances past each processed source
+        message and reaches the last row only after success. A run that the deadline
         stopped part way (the memory call reports it did not complete) is reported as a
-        warning and is not recorded as finalized.
+        warning and is not recorded as finalized as a whole.
         """
         snap = snapshot if snapshot is not None else self.capture_snapshot()
         if snap.session_id is None:
@@ -327,6 +328,8 @@ class SessionPersister:
                 history=self._history_messages(suffix),
                 turn_id=snap.turn_id,
                 deadline_spent=lambda: _deadline_spent(deadline),
+                resumed=marker > 0,
+                on_processed=self._progress_recorder(snap.session_id, marker),
             )
             if not completed:
                 logger.warning(
@@ -346,6 +349,21 @@ class SessionPersister:
             logger.exception(
                 "Memory on_session_stop failed; session data may be incomplete"
             )
+
+    def _progress_recorder(
+        self, session_id: int, marker: int, upto: int | None = None
+    ) -> Callable[[int], None]:
+        """Return the callback that records each processed row of a suffix.
+
+        The callback takes the index of a row in the suffix after ``marker``, so a run
+        that stops part way resumes after the last processed message.
+        """
+        ids = self._ctx.session.fetch_message_ids_after(session_id, marker, upto)
+
+        def record(index: int) -> None:
+            self._ctx.session.record_memory_finalized_marker(session_id, ids[index])
+
+        return record
 
     async def persist_rows_before_coverage(
         self, session_id: int, upto: int, turn_id: str | None
@@ -371,6 +389,8 @@ class SessionPersister:
                 history=self._history_messages(suffix),
                 turn_id=turn_id,
                 deadline_spent=lambda: False,
+                resumed=marker > 0,
+                on_processed=self._progress_recorder(session_id, marker, upto),
             )
             if completed:
                 self._ctx.session.record_memory_finalized_marker(session_id, high_water)

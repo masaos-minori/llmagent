@@ -19,6 +19,13 @@ _RECURRENCE_MAX_BOOST = 0.2  # caps the recurrence factor
 _CONTEXT_MATCH_BOOST = 0.1
 _BRANCH_MATCH_BOOST = _CONTEXT_MATCH_BOOST + 0.05  # repository match plus branch match
 
+# All factors together raise a relevance score by at most this fraction, so they only reorder
+# near-equal matches. Each factor keeps its share of the largest raw sum.
+_MAX_TOTAL_BOOST = 0.05
+_MAX_RAW_SUM = (
+    _RESOLUTION_BOOST + _RECURRENCE_MAX_BOOST + _RECENCY_MAX_BOOST + _BRANCH_MATCH_BOOST
+)
+
 # Seconds per day
 _SECS_PER_DAY = 86_400.0
 
@@ -58,17 +65,12 @@ def score(
     """Combined score for one canonical event; higher is better.
 
     Scoring formula:
-      score = -bm25_rank            # relevance: BM25 from FTS5 (negative = higher is better)
-            + resolution_factor     # 0.15 when resolved or verified, and when an unresolved failure
-                                    # is relevant to the query
-            + recurrence_factor     # 0.05 per occurrence, capped at 0.2
-            + recency_factor        # 0.0–0.2 based on event_time age (newer = higher)
-            + context_factor        # 0.1 for repository match, 0.15 when the branch also matches
+      score = -bm25_rank * (1 + event_factors(...))
 
-    The canonical context factor reads repository and branch. An empty event_time contributes
-    no recency factor rather than raising, because the recency helper keeps its unchanged contract.
+    ``-bm25_rank`` is the FTS5 BM25 relevance (positive for a match). The factors add at most
+    5 percent to it, the same rule the hybrid path applies to its rank-fusion score.
     """
-    return -bm25_rank + event_factors(hit, repo, recency_days, branch, query)
+    return -bm25_rank * (1.0 + event_factors(hit, repo, recency_days, branch, query))
 
 
 def event_factors(
@@ -78,7 +80,13 @@ def event_factors(
     branch: str = "",
     query: str = "",
 ) -> float:
-    """Sum of the resolution, recurrence, recency, and repository and branch factors."""
+    """Bounded boost (0.0 to 0.05) from the event's factors.
+
+    The raw factors are resolution (0.15 when resolved or verified, and when an unresolved
+    failure is relevant to the query), recurrence (0.05 per occurrence, capped at 0.2), recency
+    (0.0 to 0.2 by event_time age; an empty event_time contributes none), and context (0.1 for a
+    repository match, 0.15 when the branch also matches). Their sum is scaled to the maximum.
+    """
     event = hit.event
 
     resolution = 0.0
@@ -103,4 +111,5 @@ def event_factors(
 
     recency = recency_boost(event.event_time, recency_days) if event.event_time else 0.0
 
-    return resolution + recurrence + recency + context
+    raw = resolution + recurrence + recency + context
+    return min(raw, _MAX_RAW_SUM) * _MAX_TOTAL_BOOST / _MAX_RAW_SUM

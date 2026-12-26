@@ -266,6 +266,7 @@ def _build_memory_services(
         InjectionPolicy(
             max_episodic=memory_cfg.memory_max_inject_episodic,
             max_snippet_length=memory_cfg.memory_max_content_chars,
+            embed_query_max_chars=memory_cfg.memory_embed_query_max_chars,
         ),
         retriever,
         embed_client,

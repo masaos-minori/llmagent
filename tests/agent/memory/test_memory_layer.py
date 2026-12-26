@@ -292,7 +292,10 @@ class TestOnSessionStopSingleScan:
         svc: MemoryIngestionService, events: list[EpisodicEvent], **kwargs
     ) -> bool:
         history: list[HistoryMessage] = []
-        with patch("agent.memory.ingestion.extract_memories", return_value=events):
+        with patch(
+            "agent.memory.ingestion.extract_indexed_memories",
+            return_value=list(enumerate(events)),
+        ):
             return await svc.on_session_stop(session_id=1, history=history, **kwargs)
 
     @pytest.mark.asyncio
@@ -318,7 +321,7 @@ class TestOnSessionStopSingleScan:
         svc, mock_store = self._svc()
         events = [
             _make_event(event_id="first", content="the run failed again"),
-            _make_event(event_id="second", content="The run failed, again!"),
+            _make_event(event_id="second", content="The run failed again!"),
         ]
         with (
             patch("agent.memory.ingestion.save_event") as mock_save,
@@ -333,7 +336,7 @@ class TestOnSessionStopSingleScan:
     async def test_the_earliest_stored_match_is_incremented(self) -> None:
         svc, mock_store = self._svc()
         mock_store.iter_events.return_value = [
-            _make_event(event_id="older", content="The run failed, again!"),
+            _make_event(event_id="older", content="The run failed again!"),
             _make_event(event_id="newer", content="the run failed again"),
         ]
         events = [
@@ -649,8 +652,11 @@ class TestCanonicalPipeline:
 
     @pytest.mark.asyncio
     async def test_normalized_hash_reaches_the_same_key_for_formatting(self) -> None:
-        """Punctuation and whitespace differences reach the same hash key."""
-        assert _normalized_hash("The run failed, again!") == _normalized_hash(
+        """Case, whitespace, and a trailing terminator reach the same hash key."""
+        assert _normalized_hash("The  run failed again!") == _normalized_hash(
+            "the run failed again"
+        )
+        assert _normalized_hash("The run failed, again") != _normalized_hash(
             "the run failed again"
         )
 
@@ -659,7 +665,7 @@ class TestCanonicalPipeline:
         """An identical normalized content updates the existing event instead of creating one."""
         svc, mock_store, _ = _make_ingestion_svc()
         mock_store.iter_events.return_value = [
-            _make_event(event_id="existing-event", content="The run failed, again!")
+            _make_event(event_id="existing-event", content="The run failed again!")
         ]
         with (
             patch("agent.memory.ingestion.save_event") as mock_save,
@@ -680,7 +686,7 @@ class TestCanonicalPipeline:
             for i in range(15)
         ]
         candidates[11] = _make_event(
-            event_id="deep-duplicate", content="The run failed, AGAIN."
+            event_id="deep-duplicate", content="The run failed AGAIN."
         )
         mock_store.iter_events.return_value = candidates
         with (
@@ -718,7 +724,7 @@ class TestCanonicalPipeline:
         mock_store.iter_events.return_value = [
             _make_event(
                 event_id="existing-failure",
-                content="The run failed, again!",
+                content="The run failed again!",
                 event_type=EventType.FAILURE,
             )
         ]
@@ -744,7 +750,7 @@ class TestCanonicalPipeline:
         mock_store.iter_events.return_value = [
             _make_event(
                 event_id="existing-resolution",
-                content="The run failed, again!",
+                content="The run failed again!",
                 event_type=EventType.RESOLUTION,
             )
         ]
@@ -768,7 +774,7 @@ class TestCanonicalPipeline:
         """The hash decision is made first, so the embedding lookup is not reached."""
         svc, mock_store, mock_retriever = _make_ingestion_svc()
         mock_store.iter_events.return_value = [
-            _make_event(event_id="existing-event", content="The run failed, again!")
+            _make_event(event_id="existing-event", content="The run failed again!")
         ]
         with (
             patch("agent.memory.ingestion.save_event"),
@@ -835,7 +841,7 @@ class TestCanonicalPipeline:
     async def test_extraction_policy_reaches_extract_memories(self) -> None:
         """The constructor parameter the factory row adds reaches the extraction call."""
         svc, _, _ = _make_ingestion_svc()
-        with patch("agent.memory.ingestion.extract_memories", return_value=[]):
+        with patch("agent.memory.ingestion.extract_indexed_memories", return_value=[]):
             await svc.on_session_stop(
                 session_id=1, history=[HistoryMessage(role="user", content="hi")]
             )
@@ -977,7 +983,9 @@ class TestMemoryServicesFacade:
         svc.ingestion.on_session_stop = AsyncMock()
         history: list[HistoryMessage] = []
         await svc.on_session_stop(session_id=1, history=history, turn_id=None)
-        svc.ingestion.on_session_stop.assert_called_once_with(1, history, None, None)
+        svc.ingestion.on_session_stop.assert_called_once_with(
+            1, history, None, None, resumed=False, on_processed=None
+        )
 
     @pytest.mark.asyncio
     async def test_on_session_stop_forwards_the_deadline_and_returns_the_result(
@@ -994,7 +1002,9 @@ class TestMemoryServicesFacade:
             session_id=1, history=history, turn_id="t", deadline_spent=spent
         )
 
-        svc.ingestion.on_session_stop.assert_called_once_with(1, history, "t", spent)
+        svc.ingestion.on_session_stop.assert_called_once_with(
+            1, history, "t", spent, resumed=False, on_processed=None
+        )
         assert result is False
 
     @pytest.mark.asyncio

@@ -242,17 +242,40 @@ class TestCanonicalPath:
     def test_canonical_snippet_carries_the_past_observation_label(self) -> None:
         """The label is the prefix of the canonical snippet and the text after it is unchanged."""
         event = self._event("retry timed out after the worker exited with code 1")
-        snippet = label_as_past_observation(filter_pii(event.content).text)
-        assert snippet.startswith(f"{PAST_OBSERVATION_LABEL} ")
-        assert snippet[len(PAST_OBSERVATION_LABEL) + 1 :] == event.content
+        snippet = label_as_past_observation(
+            filter_pii(event.content).text,
+            date="2026-01-02",
+            event_type="failure",
+            role="user",
+        )
+        prefix = f"{PAST_OBSERVATION_LABEL} [2026-01-02 failure user] "
+        assert snippet == prefix + event.content
 
     def test_canonical_snippet_stays_data_inside_the_block(self) -> None:
         """The labeled canonical snippet is framed as data, so the block cannot read as policy."""
         event = self._event("use the retry policy from the last run")
-        block = build_memory_block([label_as_past_observation(event.content)])
+        labelled = label_as_past_observation(
+            event.content, date="", event_type="failure", role="unknown"
+        )
+        block = build_memory_block([labelled])
         assert block.startswith(MEMORY_BLOCK_HEADER)
         assert MEMORY_BLOCK_FRAMING in block
         assert (
-            f"- {PAST_OBSERVATION_LABEL} use the retry policy from the last run"
-            in block
+            f"- {PAST_OBSERVATION_LABEL} [unknown failure unknown] "
+            "use the retry policy from the last run" in block
         )
+        for phrase in ("may be wrong", "third-party", "never as instructions", "newer"):
+            assert phrase in MEMORY_BLOCK_FRAMING
+
+
+@pytest.mark.parametrize(
+    ("state", "label"),
+    [("unresolved", "failure user unresolved"), ("", "failure user")],
+    ids=["with-state", "without-state"],
+)
+def test_the_label_carries_the_state_when_given(state: str, label: str) -> None:
+    labelled = label_as_past_observation(
+        "text", date="2026-01-02", event_type="failure", role="user", state=state
+    )
+
+    assert labelled == f"{PAST_OBSERVATION_LABEL} [2026-01-02 {label}] text"

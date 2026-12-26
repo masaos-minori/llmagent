@@ -227,18 +227,21 @@ class WorkflowEngineAdapter:
             # Per-attempt side-effect flag reset: TurnState is not
             # recreated per attempt, so the adapter clears it at attempt start.
             self._ctx.turn.attempt_side_effect = False
-            (
-                outcome.answer,
-                outcome.error_kind,
-                outcome.is_partial,
-            ) = await self._run_execute_attempt(
-                workflow_id,
-                session_id,
-                task_id,
-                turn_started_at,
-                boundary=boundary,
-            )
-            self._ctx.turn.turn_side_effect |= self._ctx.turn.attempt_side_effect
+            try:
+                (
+                    outcome.answer,
+                    outcome.error_kind,
+                    outcome.is_partial,
+                ) = await self._run_execute_attempt(
+                    workflow_id,
+                    session_id,
+                    task_id,
+                    turn_started_at,
+                    boundary=boundary,
+                )
+            finally:
+                # A raising or cancelled stage must still report its side effect.
+                self._ctx.turn.turn_side_effect |= self._ctx.turn.attempt_side_effect
             if outcome.error_kind is not None:
                 # LLM-level failure results enter the engine as typed stage
                 # failures of kind llm_failure (AC-5).

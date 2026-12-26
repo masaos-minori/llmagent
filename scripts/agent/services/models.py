@@ -127,7 +127,8 @@ class SessionRestoreResult:
 
     ``fetched`` rows were read from the DB, ``synthesized`` tool rows were added to
     pair interrupted tool calls, ``dropped`` rows failed validation, and ``restored``
-    is the length of the rebuilt in-memory history.
+    is the length of the rebuilt in-memory history. ``excluded`` tool rows were left
+    out because no call declares them; they stay in the database.
     """
 
     session_id: int
@@ -135,6 +136,7 @@ class SessionRestoreResult:
     synthesized: int = 0
     dropped: int = 0
     restored: int = 0
+    excluded: int = 0
 
 
 @dataclass(frozen=True)
@@ -198,6 +200,7 @@ class DbHealth:
     integrity_ok: bool
     wal_pages: int
     size_bytes: int
+    warnings: str = ""
 
 
 @dataclass(frozen=True)

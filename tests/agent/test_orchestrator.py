@@ -4550,3 +4550,80 @@ class TestWorkflowCapacityGate:
         await orch.handle_turn("hello")
 
         assert self._task_count(cfg) == 1
+
+
+class TestInterruptedSideEffectTurn:
+    """A side-effecting turn survives every abort except a persistence failure."""
+
+    @staticmethod
+    def _wire(
+        error: BaseException, side_effect: bool
+    ) -> tuple[Orchestrator, MagicMock, MagicMock]:
+        ctx = _make_ctx()
+        ctx.turn = TurnState()
+        ctx.conv = ConversationState()
+        orch = _make_orchestrator(ctx)
+        boundary = _persistence_boundary_mock()
+        boundary.rollback_partial_turn = AsyncMock(return_value=True)
+        ctx.session.turn_boundary = AsyncMock(return_value=boundary)
+
+        async def _abort(*_args: object, **_kwargs: object) -> None:
+            ctx.turn.turn_side_effect = side_effect
+            ctx.conv.history = [
+                {"role": "user", "content": "go"},
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [{"id": "c0", "function": {"name": "delete_file"}}],
+                },
+            ]
+            raise error
+
+        orch._workflow_adapter.execute_turn = AsyncMock(side_effect=_abort)  # type: ignore[method-assign]
+        orch._audit_emitter.emit_turn_start = AsyncMock()  # type: ignore[method-assign]
+        orch._audit_emitter.emit_turn_end = AsyncMock()  # type: ignore[method-assign]
+        return orch, ctx, boundary
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("error", [asyncio.CancelledError(), RuntimeError("boom")])
+    async def test_side_effecting_turn_is_kept_and_calls_are_answered(
+        self, error: BaseException
+    ) -> None:
+        orch, ctx, boundary = self._wire(error, side_effect=True)
+
+        with pytest.raises(type(error)):
+            await orch.handle_turn("go")
+
+        boundary.rollback_partial_turn.assert_not_awaited()
+        assert [m["role"] for m in ctx.conv.history] == ["user", "assistant", "tool"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("error", [asyncio.CancelledError(), RuntimeError("boom")])
+    async def test_read_only_turn_is_rolled_back(self, error: BaseException) -> None:
+        orch, _ctx, boundary = self._wire(error, side_effect=False)
+
+        with pytest.raises(type(error)):
+            await orch.handle_turn("go")
+
+        boundary.rollback_partial_turn.assert_awaited_once_with()
+
+    @pytest.mark.asyncio
+    async def test_flag_is_merged_when_the_execute_stage_raises(self) -> None:
+        ctx = _make_ctx()
+        ctx.turn = TurnState()
+        orch = _make_orchestrator(ctx)
+        adapter = orch._workflow_adapter
+
+        async def _attempt(*_args: object, **_kwargs: object) -> None:
+            ctx.turn.attempt_side_effect = True
+            raise asyncio.CancelledError
+
+        adapter._run_execute_attempt = AsyncMock(side_effect=_attempt)  # type: ignore[method-assign]
+        execute_fn = adapter._execute_stage_fn(
+            MagicMock(), "wf", "s", "t", 0.0, boundary=_persistence_boundary_mock()
+        )
+
+        with pytest.raises(asyncio.CancelledError):
+            await execute_fn()
+
+        assert ctx.turn.turn_side_effect

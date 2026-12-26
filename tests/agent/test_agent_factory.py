@@ -77,6 +77,7 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.memory.memory_embed_enabled = False
     ctx.cfg.memory.memory_dedup_threshold = 0.9
     ctx.cfg.memory.memory_embed_timeout_sec = 5.0
+    ctx.cfg.memory.memory_embed_query_max_chars = 2000
     ctx.cfg.memory.memory_max_content_chars = 2000
     ctx.cfg.memory.memory_max_events_per_session = 20
     # services は初期状態で None

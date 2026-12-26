@@ -16,6 +16,7 @@ from typing import cast
 
 import pytest
 from agent.memory.enums import EventType, RelationType, ResolutionState
+from db.recovery_verification import verify_logical
 from db.schema_sql import build_session_schema_sql
 from db.session_consistency import (
     check_session_consistency,
@@ -492,3 +493,31 @@ class TestEpisodicVocabularyPins:
             "DEFAULT clause on episodic_events.resolution_state not found"
         )
         assert match.group(1) == RESOLUTION_STATE_DEFAULT
+
+
+class TestToolRowWarnings:
+    def test_damaged_content_is_counted_without_failing_the_check(self) -> None:
+        db = _make_session_db()
+        db.execute("INSERT INTO sessions (session_id) VALUES (1)")
+        for role, tool_calls, tool_call_id in (
+            ("assistant", '{"a": 1}', None),
+            ("tool", None, "c1"),
+            ("assistant", '[{"id": "c2", "function": {"name": "f"}}]', None),
+            ("tool", None, "c2"),
+        ):
+            db.execute(
+                "INSERT INTO messages (session_id, role, content, tool_calls,"
+                " tool_call_id) VALUES (1, ?, 'x', ?, ?)",
+                (role, tool_calls, tool_call_id),
+            )
+        db.commit()
+
+        report = check_session_consistency(db)  # type: ignore[arg-type]
+
+        assert report.invalid_tool_calls_count == 1
+        assert report.unpaired_tool_row_count == 1
+        assert is_consistent(report) is True
+        assert verify_logical(db, "session", session_vector_enabled=True) == (  # type: ignore[arg-type]
+            True,
+            None,
+        )

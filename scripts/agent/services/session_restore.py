@@ -8,8 +8,10 @@ The live context is never written here; the transition service commits the resul
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, cast
+
+from db.session_consistency import unpaired_tool_rows
 
 from agent.context import ConversationState
 from agent.reduction_state import (
@@ -124,6 +126,25 @@ class RestoredSessionState:
     reduction: ReductionState
 
 
+def _without_excluded_rows(
+    state: ReductionState, messages: list[LLMMessage], excluded: set[int]
+) -> ReductionState:
+    """Move the excluded rows inside the covered prefix from covered to hidden.
+
+    The covered count is a count of stored conversation rows; left as is, the summary
+    would reach past the rows it stands for once some of them are gone.
+    """
+    conversation = [i for i, m in enumerate(messages) if is_conversation_row(m)]
+    count = sum(1 for i in conversation[: state.covered_rows] if i in excluded)
+    if not count:
+        return state
+    return replace(
+        state,
+        covered_rows=state.covered_rows - count,
+        hidden_rows=state.hidden_rows + count,
+    )
+
+
 async def _validated_history(candidate: list[LLMMessage]) -> list[LLMMessage]:
     """Run ``candidate`` through the untrusted-restore validation on a scratch state."""
     scratch = ConversationState()
@@ -146,10 +167,19 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
         raise SessionNotFoundError(f"Session {session_id} not found.")
     if not messages:
         raise SessionNoMessagesError(f"Session {session_id} has no messages.")
-    # Pair orphaned tool_calls rows so the restored history is always well-formed.
-    repaired = repair_orphan_tool_calls(messages, session_id)
+    # Drop the tool rows no call declares, then pair the calls left unanswered, so
+    # the restored history is always well-formed. Stored rows are not changed.
+    excluded = set(unpaired_tool_rows(messages))
+    kept = [m for i, m in enumerate(messages) if i not in excluded]
+    if excluded:
+        logger.warning(
+            "Session %s excluded %d unpaired tool row(s) at load",
+            session_id,
+            len(excluded),
+        )
+    repaired = repair_orphan_tool_calls(kept, session_id)
     # Summary and state rows describe the payload, not the conversation.
-    reduction = decode_state(repaired)
+    reduction = _without_excluded_rows(decode_state(repaired), messages, excluded)
     candidate = [
         m
         for m in repaired
@@ -166,7 +196,8 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
     result = SessionRestoreResult(
         session_id=session_id,
         fetched=len(messages),
-        synthesized=len(repaired) - len(messages),
+        synthesized=len(repaired) - len(kept),
+        excluded=len(excluded),
         dropped=len(candidate) - len(history),
         restored=len(history),
     )

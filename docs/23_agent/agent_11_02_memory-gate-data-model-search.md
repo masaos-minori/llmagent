@@ -35,7 +35,7 @@ The memory layer is controlled by three independent gates: complete bypass via a
 - If `use_memory_layer = false` is set, the memory service is not constructed and all memory operations are completely bypassed.
 - `HybridRetriever.search()` degrades to the FTS-only path for that retrieval when no embedding is supplied, when the vector schema mode is off (`session_vector_enabled`), or when the Vector lookup fails because the capability itself is absent (the `episodic_events_vec` table or the `vec0` extension).
 - An `OperationalError` that does not name a missing vector capability is a query-integrity failure: it propagates out of `HybridRetriever.search()` and out of a direct `VectorRetriever.knn_search()` call instead of silently returning fewer hits.
-- A retrieval score is an ordering value for one retrieval: the hybrid score is the RRF merge rank, the FTS-only score is the FTS5 BM25 rank rescored by the retrieval factors. Scores are comparable only within results of the same mode, and neither is a semantic distance nor a probability.
+- A retrieval score is an ordering value for one retrieval: the hybrid score is the RRF merge rank, the FTS-only score is the FTS5 BM25 relevance raised by the retrieval factors. Scores are comparable only within results of the same mode, and neither is a semantic distance nor a probability.
 
 ## Operational Notes
 
@@ -60,7 +60,7 @@ Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no 
 
 ### MemorySnippet (Injected into LLM Context)
 
-A `MemorySnippet` carries the formatted text and its score, and no other field. The score is the ordering value of the mode that produced the hit (Key Constraints).
+A `MemorySnippet` carries the formatted text and its score, and no other field. The label of a recalled `failure` also states `unresolved` or `resolved`. There is no automatic contradiction detection: two recalled lines that disagree are told apart only by the date in the label, and the block framing asks the model to prefer the newer one. The score is the ordering value of the mode that produced the hit (Key Constraints).
 
 ## Search Strategies
 
@@ -69,7 +69,8 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Engine:** SQLite FTS5 with BM25 ranking
 - **Index:** `episodic_events_fts` indexes `content`, `summary`, and `entities`; `event_id` is unindexed
 - **Query terms:** A retrieval builds its terms scoped to `content` and `summary` only; a term matching only the `entities` column does not match
-- **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors (the branch factor applies only inside the same repository)
+- **Rescoring:** The BM25 relevance is multiplied by one plus the event factors: resolution, recurrence, recency, and repository and branch match (the branch factor applies only inside the same repository). All factors together add at most 5 percent, so they reorder only near-equal matches
+- **Relevance floor:** The query joins its terms with `OR`, so hits whose BM25 relevance is below 0.2 of the best hit of the same query are dropped; a lone hit is kept
 - **Fallback:** The FTS-only path (Key Constraints) needs no embedding API and no `vec0` load
 - **Japanese text:** the index and the query share one segmentation (`scripts/agent/memory/fts_text.py`): each Japanese run is replaced by Sudachi normalized forms (split mode C plus the differing mode A parts), and `episodic_events` keeps the original text. Queries keep only content words. A two-character term is found when Sudachi yields it as a word; a query with no content word returns no lexical hit. A segmentation failure falls back to the raw text with a warning. Segmentation was chosen over the `trigram` tokenizer, which changes the table definition and misses two-character words.
 - **Rebuild:** `/session memory-rebuild-fts` rebuilds the index from `episodic_events` in one transaction. Run it once for rows stored before segmentation; until then those rows match only non-Japanese words and exact whole runs.
@@ -79,6 +80,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Engine:** sqlite-vec extension using L2/Euclidean distance (explicit `distance_metric=L2` in the `vec0` DDL)
 - **Index:** Dense embedding vectors in `episodic_events_vec`, vector-enabled mode only
 - **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint; the hit score is the negated L2 distance and the embeddings are not normalized, so ranking is magnitude-sensitive
+- **Errors:** A 4xx response other than 408 and 429 means the service refused that input: it is not retried and does not count toward the circuit breaker. 408, 429, 5xx, and transport errors are retried and counted. The recall query is cut to `memory_embed_query_max_chars` after secret masking
 - **Scope and bound:** the repository and current-session filters are applied before the neighbour search, as a pre-filter on the vector query, so nearer out-of-scope vectors do not reduce the result; the neighbour count `k` is capped at 4096, the `vec0` maximum, and a larger request is truncated with a warning
 
 ### Hybrid (RRF Merge)
@@ -87,7 +89,7 @@ A `MemorySnippet` carries the formatted text and its score, and no other field. 
 - **Formula:** `rrf_score = 1.0 / (k + rank + 1)`. Where `k` is `memory_rrf_k` (value: see `MemoryConfig` in `scripts/agent/config_dataclasses.py`) and `rank` is 0-indexed
 - **Distance floor:** vector hits farther than `memory_vector_max_distance` are dropped before the merge (`0` keeps all). Dropping every vector hit is not counted as a text-only fallback
 - **Stop words:** the text query keeps content words only (English function words and light Japanese words are removed); a query without content words returns no text hit. The index text is unchanged
-- **Result:** De-duplicated; each RRF score is multiplied by one plus the event factors (resolution, recurrence, recency, repository and branch) and sorted in descending order. The text-only score is unchanged. Degrades to the FTS-only path per the Key Constraints when the Vector capability is absent
+- **Result:** De-duplicated; each RRF score is multiplied by one plus the event factors (resolution, recurrence, recency, repository and branch) and sorted in descending order. The boost has the same 5 percent maximum as in the FTS-only path; the relevance floor applies to the text candidates before fusion. Degrades to the FTS-only path per the Key Constraints when the Vector capability is absent
 
 ---
 

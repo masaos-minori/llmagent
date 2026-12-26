@@ -174,7 +174,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/session.py` | `AgentSession` | `class AgentSession` | Manages REPL session and message persistence in SQLite. |
 | `scripts/agent/session_lifecycle.py` | `reset_session_stats` | `def reset_session_stats(ctx) -> None` | Reset every per-session counter (all ``RuntimeStats`` fields) to fresh values. |
 |  | `refresh_session_correlation` | `def refresh_session_correlation(ctx) -> None` | Refresh the MCP transport correlation id after a session-id change. |
-| `scripts/agent/session_message_repo.py` | `SessionMessageRepository` | `class SessionMessageRepository` | Repository for session message operations. |
+| `scripts/agent/session_message_repo.py` | `SessionMissingError` | `class SessionMissingError` | A write targeted a session whose row no longer exists. |
+|  | `SessionMessageRepository` | `class SessionMessageRepository` | Repository for session message operations. |
 | `scripts/agent/session_persister.py` | `WarningSink` | `class WarningSink` | Where non-fatal persistence warnings are written (``CLIView`` satisfies it). |
 |  | `LogWarningSink` | `class LogWarningSink` | Logs session-finalization warnings when no presentation port is available. |
 |  | `SessionStatsSnapshot` | `class SessionStatsSnapshot` | Immutable copy of the session statistics the persisted summary reads. |

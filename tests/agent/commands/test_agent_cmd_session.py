@@ -37,8 +37,14 @@ from agent.services.maintenance_jobs import (
     MaintenanceJobRegistry,
     StoreTarget,
 )
-from agent.services.models import DbRecoverResult, SessionRow, SessionTarget
+from agent.services.models import (
+    DbRecoverResult,
+    SessionRestoreResult,
+    SessionRow,
+    SessionTarget,
+)
 from agent.session import AgentSession
+from shared.session_lock import SessionLockedError
 
 from tests.agent._config_test_defaults import (
     MEMORY_RETENTION_DEFAULTS,
@@ -1555,7 +1561,15 @@ class TestCmdSessionRecover:
         from unittest.mock import patch
 
         cmd = _make_cmd()
-        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+        transition = MagicMock()
+        transition.restart_after_restore = AsyncMock(return_value=2)
+        with (
+            patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc,
+            patch(
+                "agent.services.session_transition.SessionTransitionService.for_context",
+                return_value=transition,
+            ),
+        ):
             mock_svc = MagicMock()
             mock_svc.recover_session.return_value = self._make_recovery_result(
                 True, "restored"
@@ -2087,3 +2101,100 @@ class TestCmdSessionMemoryRebuildFts:
                 await cmd._cmd_session("memory-rebuild-fts now")
 
         rebuild.assert_not_called()
+
+
+class TestLockedSessionMessages:
+    def test_delete_of_a_session_in_use_is_reported(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _make_cmd()
+        cmd._ctx.session.delete_session = MagicMock(side_effect=SessionLockedError(5))
+
+        cmd._session_delete("5")
+
+        assert "Session 5 is in use by another process." in capsys.readouterr().out
+
+    @pytest.mark.asyncio
+    async def test_load_of_a_session_in_use_is_reported(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _make_cmd()
+        service = MagicMock()
+        service.load = AsyncMock(side_effect=SessionLockedError(9))
+        with patch(
+            "agent.services.session_transition.SessionTransitionService.for_context",
+            return_value=service,
+        ):
+            await cmd._load_session(9)
+
+        assert "Session 9 is in use by another process." in capsys.readouterr().out
+
+
+class TestRecoverSwitchesSession:
+    @pytest.mark.parametrize(
+        ("action", "interrupted", "switched"),
+        [("restored", False, True), ("restored", True, True), ("none", False, False)],
+        ids=["restored", "interrupted-after-restore", "not-restored"],
+    )
+    async def test_session_switches_only_after_a_restore(
+        self,
+        action: str,
+        interrupted: bool,
+        switched: bool,
+        capsys: pytest.CaptureFixture,
+    ) -> None:
+        cmd = _make_cmd()
+        service = MagicMock()
+        service.restart_after_restore = AsyncMock(return_value=7)
+        result = DbRecoverResult(
+            integrity_ok=True,
+            recovered=action == "restored",
+            detail="",
+            interrupted=interrupted,
+        )
+        with (
+            patch("agent.commands.db_session_ops.DbMaintenanceService") as svc,
+            patch(
+                "agent.services.session_transition.SessionTransitionService.for_context",
+                return_value=service,
+            ),
+        ):
+            svc.return_value.recover_session.return_value = result
+            await cmd._cmd_session("recover")
+
+        assert service.restart_after_restore.await_count == int(switched)
+        assert ("started session 7" in capsys.readouterr().out) is switched
+
+    async def test_failed_recovery_leaves_the_session(self) -> None:
+        cmd = _make_cmd()
+        with (
+            patch("agent.commands.db_session_ops.DbMaintenanceService") as svc,
+            patch(
+                "agent.services.session_transition.SessionTransitionService.for_context"
+            ) as for_context,
+        ):
+            svc.return_value.recover_session.side_effect = RuntimeError("broken")
+            with pytest.raises(RuntimeError, match="broken"):
+                await cmd._cmd_session("recover")
+
+        for_context.assert_not_called()
+
+
+class TestLoadReportsExcludedRows:
+    @pytest.mark.parametrize("excluded", [0, 2])
+    async def test_excluded_count_is_shown(
+        self, excluded: int, capsys: pytest.CaptureFixture
+    ) -> None:
+        cmd = _make_cmd()
+        service = MagicMock()
+        service.load = AsyncMock(
+            return_value=SessionRestoreResult(session_id=1, excluded=excluded)
+        )
+        with patch(
+            "agent.services.session_transition.SessionTransitionService.for_context",
+            return_value=service,
+        ):
+            await cmd._cmd_session("load 1")
+
+        out = capsys.readouterr()
+        assert ("left out" in out.out + out.err) is bool(excluded)

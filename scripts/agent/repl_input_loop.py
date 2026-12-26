@@ -25,6 +25,7 @@ from agent.repl_input_controller import (
     get_input_controller,
 )
 from agent.session_lifecycle import refresh_session_correlation
+from agent.session_message_repo import SessionMissingError
 from agent.session_store_repo import SchemaMissingError
 from agent.shutdown_budget import ShutdownBudget, ShutdownPhase
 from agent.turn_persistence import ConversationPersistenceError
@@ -411,6 +412,8 @@ class ReplInputLoop:
                 return _TurnFlow.BREAK
         except ConversationPersistenceError as exc:  # seq 10: compensated turn; surface distinctly before the generic handler
             self._view.write_turn_not_persisted()
+            if isinstance(exc.cause, SessionMissingError):
+                self._view.write_warning(str(exc.cause))
             # AC-3: the surfaced message reports which compensation outcome happened.
             self._view.write_warning(f"compensation: {exc.compensation}")
         except Exception as exc:  # noqa: BLE001 — contain unexpected per-turn errors so the interactive session stays usable after a failing turn

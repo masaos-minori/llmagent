@@ -146,12 +146,12 @@ class TestJsonSecretMasking:
         assert mask_secrets(sample) == sample
 
     def test_pattern_count_matches_inventory(self) -> None:
-        """REQ-006: the pattern inventory is 17 (8 secmask001 patterns, six diagmask001
-        shapes, and the prefixed-token, private-key and access-key patterns); no stray
-        bare-token pattern slipped in."""
+        """REQ-006: the pattern inventory is 25 (8 secmask001 patterns, six diagmask001
+        shapes, the prefixed-token, private-key and access-key patterns, and eight
+        memmask001 patterns); no stray bare-token pattern slipped in."""
         from agent.secrets_masker import SECRET_PATTERNS
 
-        assert len(SECRET_PATTERNS) == 17
+        assert len(SECRET_PATTERNS) == 25
 
 
 class TestColonFormMasking:
@@ -531,3 +531,98 @@ def test_access_key_assignment_is_masked_and_prose_is_unchanged() -> None:
     assert "abc/def" not in mask_secrets("aws_secret_access_key = abc/def+ghi")
     prose = "see task-123, ask-the-user and the sk-test fixture"
     assert mask_secrets(prose) == prose
+
+
+class TestMemoryMasking:
+    """memmask001: full-width, sentence and command-line credential forms.
+
+    Every value is fake.
+    """
+
+    @pytest.mark.parametrize(
+        ("text", "secret"),
+        [
+            ("パスワードは hunter2 です", "hunter2"),
+            ("パスワード：hunter2", "hunter2"),
+            ("暗証番号は「4821」です", "4821"),
+            ("APIキーを abc-12345 に変えた", "abc-12345"),
+            ("password：hunter2", "hunter2"),
+            ("password＝hunter2", "hunter2"),
+            ('password： "two words"', "two words"),
+            ("the password is hunter2", "hunter2"),
+            ("the api key is 'ab_cd_ef'", "ab_cd_ef"),
+            ("DB_PASS=hunter2", "hunter2"),
+            ("db_pass=hunter2", "hunter2"),
+            ("PASS=hunter2", "hunter2"),
+            ("curl -u admin:hunter2 http://h/x", "hunter2"),
+            ("curl -sSu admin:hunter2 http://h/x", "hunter2"),
+            ('curl "http://h/x?a=1&b=2" --user admin:hunter2', "hunter2"),
+            ("wget --user=admin:hunter2 http://h/x", "hunter2"),
+            ("curl --password hunter2 http://h/x", "hunter2"),
+            ("tool --passwd hunter2", "hunter2"),
+            ("tool --token hunter2", "hunter2"),
+            ("tool --api-key 'hunter two'", "hunter two"),
+            ("tool --secret=hunter2", "hunter2"),
+            ("sshpass -p hunter2 ssh host", "hunter2"),
+            ("mysql -u root -phunter2 db", "hunter2"),
+            ("mysqldump -phunter2 db", "hunter2"),
+            ("mariadb -phunter2", "hunter2"),
+        ],
+    )
+    def test_masks_the_value(self, text: str, secret: str) -> None:
+        masked = mask_secrets(text)
+
+        assert secret not in masked
+        assert "***MASKED***" in masked
+        assert mask_secrets(masked) == masked
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "パスワードは忘れました",
+            "パスワードは abc です",
+            "the password is required",
+            "the password is required.",
+            "the token is expired",
+            "git push -u origin main",
+            "docker run -u 1000:1000 image",
+            "curl http://h/x && docker run -u 1000:1000 image",
+            "curl -u admin http://h/x",
+            "echo pw | docker login --password-stdin",
+            "bypass=true",
+            "tests pass=12",
+            "PASS: test_login",
+            "mkdir -p dir",
+            "mysql -p dbname",
+            "mysql -P3306 -h host",
+            "ssh -p 22 host",
+        ],
+    )
+    def test_leaves_ordinary_text_unchanged(self, text: str) -> None:
+        assert mask_secrets(text) == text
+
+    @pytest.mark.parametrize(
+        "unit",
+        [
+            "curl ",
+            "mysql ",
+            "PASS ",
+            "a_pass ",
+            "パスワード ",
+            "token is ",
+            "password： ",
+        ],
+    )
+    def test_long_input_finishes_quickly(self, unit: str) -> None:
+        text = (unit * 40_000)[:40_000]
+        start = time.perf_counter()
+        mask_secrets(text)
+
+        assert time.perf_counter() - start < 5.0
+
+    def test_long_value_without_digit_or_symbol_finishes_quickly(self) -> None:
+        text = "token is " + "a" * 40_000 + " token is " + "." * 40_000
+        start = time.perf_counter()
+        mask_secrets(text)
+
+        assert time.perf_counter() - start < 5.0

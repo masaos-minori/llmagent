@@ -794,3 +794,25 @@ def stub_dns(monkeypatch: pytest.MonkeyPatch) -> StubDns:
         asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
     )
     return StubDns(dns, calls)
+
+
+@pytest.fixture(autouse=True)
+def _release_session_locks(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    """Release every session lock a test took.
+
+    Tests share one isolated session database per process and reuse small session ids,
+    so a lock kept alive by one test's objects would refuse the next test's claim.
+    """
+    from shared.session_lock import SessionLock
+
+    created: list[SessionLock] = []
+    original = SessionLock.__init__
+
+    def tracking_init(self: SessionLock, fd: int | None) -> None:
+        original(self, fd)
+        created.append(self)
+
+    monkeypatch.setattr(SessionLock, "__init__", tracking_init)
+    yield
+    for lock in created:
+        lock.close()

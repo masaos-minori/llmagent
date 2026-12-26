@@ -13,9 +13,12 @@ are added beside the referential group.
 import math
 import sqlite3
 import struct
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from itertools import groupby
 
+import orjson
 from shared.episodic_values import (
     EVENT_TYPE_VALUES,
     RELATION_TYPE_VALUES,
@@ -77,6 +80,76 @@ class _CanonicalValues:
     importance_out_of_range_count: int = 0
     embedding_dimension_mismatch_count: int = 0
     non_finite_embedding_count: int = 0
+
+
+def is_valid_tool_calls(value: object) -> bool:
+    """Return True for a list of objects that each carry an id and a function name."""
+    if not isinstance(value, list):
+        return False
+    for call in value:
+        if not isinstance(call, Mapping):
+            return False
+        function = call.get("function")
+        if not isinstance(call.get("id"), str) or not call["id"]:
+            return False
+        if not isinstance(function, Mapping) or not isinstance(
+            function.get("name"), str
+        ):
+            return False
+    return True
+
+
+def unpaired_tool_rows(rows: Sequence[Mapping[str, object]]) -> list[int]:
+    """Return the indexes of the tool rows that no preceding call declares.
+
+    A tool row is paired when it belongs to the run of tool rows directly after a
+    message whose ``tool_calls`` (parsed, valid shape) declare its
+    ``tool_call_id``; each declaration answers one row.
+    """
+    unpaired: list[int] = []
+    pending: Counter[object] = Counter()
+    for index, row in enumerate(rows):
+        if row.get("role") == "tool":
+            call_id = row.get("tool_call_id")
+            if pending[call_id] > 0:
+                pending[call_id] -= 1
+            else:
+                unpaired.append(index)
+            continue
+        calls = row.get("tool_calls")
+        pending = (
+            Counter(call["id"] for call in calls)
+            if row.get("role") == "assistant" and isinstance(calls, list)
+            else Counter()
+        )
+    return unpaired
+
+
+def _parsed_tool_calls(raw: str) -> list[object] | None:
+    """Return the stored ``tool_calls`` value, or None when it is unreadable."""
+    try:
+        value = orjson.loads(raw)
+    except orjson.JSONDecodeError:
+        return None
+    return value if is_valid_tool_calls(value) else None
+
+
+def _collect_tool_row_damage(db: SQLiteHelper) -> tuple[int, int]:
+    """Return (invalid tool_calls values, unpaired tool rows), as a load sees them."""
+    invalid = unpaired = 0
+    rows = db.execute(
+        "SELECT session_id, role, tool_calls, tool_call_id FROM messages"
+        " WHERE NOT (role = 'system' AND content LIKE '[Memory position]%')"
+        " ORDER BY session_id, message_id"
+    )
+    for _, group in groupby(rows, key=lambda r: r[0]):
+        parsed: list[dict[str, object]] = []
+        for _, role, raw, call_id in group:
+            calls = _parsed_tool_calls(raw) if raw else None
+            invalid += bool(raw) and calls is None
+            parsed.append({"role": role, "tool_calls": calls, "tool_call_id": call_id})
+        unpaired += len(unpaired_tool_rows(parsed))
+    return invalid, unpaired
 
 
 def _placeholders(values: tuple[str, ...]) -> str:
@@ -319,7 +392,17 @@ def check_session_consistency(
         lambda: _check_canonical_values(db, vector_enabled=vector_enabled),
     )
 
+    # Warnings only: damaged content must not fail a recovery verification.
+    invalid_tool_calls, unpaired_tools = _probe(
+        "Tool row check",
+        diagnostic_errors,
+        (0, 0),
+        lambda: _collect_tool_row_damage(db),
+    )
+
     report = SessionConsistencyReport(
+        invalid_tool_calls_count=invalid_tool_calls,
+        unpaired_tool_row_count=unpaired_tools,
         sessions=sessions,
         messages=messages,
         orphaned_message_count=orphaned_message_count,

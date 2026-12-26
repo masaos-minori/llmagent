@@ -51,7 +51,8 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `MemoryStorageError` | `class MemoryStorageError` | Raised when a DB write operation fails. |
 |  | `InjectionValidationError` | `class InjectionValidationError` | Raised when injection inputs fail validation (e.g. empty query). |
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
-|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
+|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy) -> list[EpisodicEvent]` | Return the events of `extract_indexed_memories` without their message indexes. |
+|  | `extract_indexed_memories` | `def extract_indexed_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy, *, resumed) -> list[tuple[int, EpisodicEvent]]` | Extract canonical episodic events, each with the index of its source message. |
 | `scripts/agent/memory/fts_text.py` | `index_text` | `def index_text(text) -> str` | Return the form of *text* that is written to the full-text index. |
 |  | `query_terms` | `def query_terms(text) -> list[str]` | Return the search terms of *text*: content words only, without stop words. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
@@ -70,18 +71,20 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |
 |  | `score` | `def score(bm25_rank, hit, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
-|  | `event_factors` | `def event_factors(hit, repo, recency_days, branch, query) -> float` | Sum of the resolution, recurrence, recency, and repository and branch factors. |
+|  | `event_factors` | `def event_factors(hit, repo, recency_days, branch, query) -> float` | Bounded boost (0.0 to 0.05) from the event's factors. |
 | `scripts/agent/memory/services.py` | `MemoryCounters` | `class MemoryCounters` | Live operator-facing view of the layer: mode, circuit state, and degradation counts. |
 |  | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
 | `scripts/agent/memory/snippet_filter.py` | `FilteredSnippet` | `class FilteredSnippet` | Result of PII filtering on a snippet. |
 |  | `TruncatedSnippet` | `class TruncatedSnippet` | Result of length enforcement on a snippet. |
 |  | `filter_pii` | `def filter_pii(text) -> FilteredSnippet` | Redact secrets and personal data from *text*. |
 |  | `truncate_snippet` | `def truncate_snippet(text, max_length) -> TruncatedSnippet` | Truncate *text* to *max_length* characters with an indicator suffix. |
-|  | `label_as_past_observation` | `def label_as_past_observation(text) -> str` | Return *text* with the past-observation label applied as its prefix. |
+|  | `author_role` | `def author_role(entities) -> str` | Return the author role recorded in *entities*, or ``unknown``. |
+|  | `label_as_past_observation` | `def label_as_past_observation(text, *, date, event_type, role, state) -> str` | Return *text* prefixed with the past-observation label and its provenance. |
 |  | `neutralize_snippet_text` | `def neutralize_snippet_text(text) -> str` | Return *text* as a single line that cannot forge the memory block header. |
 |  | `build_memory_block` | `def build_memory_block(snippets) -> str` | Return the memory block for *snippets*, or an empty string for none. |
-| `scripts/agent/memory/statement_filter.py` | `authored_text` | `def authored_text(text) -> str` | Return *text* without fenced blocks and quoted lines. |
-|  | `asserts` | `def asserts(text, keywords, *, proposal_counts) -> bool` | Return True when a sentence of *text* states one of *keywords*. |
+| `scripts/agent/memory/statement_filter.py` | `significant_terms` | `def significant_terms(text, ignored) -> frozenset[str]` | Return the words of *text* that can tell one problem from another. |
+|  | `authored_text` | `def authored_text(text) -> str` | Return *text* without fenced blocks and quoted lines. |
+|  | `asserting_sentences` | `def asserting_sentences(text, keywords, *, proposal_counts, excluded) -> list[str]` | Return the sentences of *text* that state one of *keywords*, in order. |
 | `scripts/agent/memory/store.py` | `MemoryStore` | `class MemoryStore` | Canonical event read accessors on the store's connection. |
 | `scripts/agent/memory/write_ops.py` | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
 |  | `EpisodicFtsRebuildResult` | `class EpisodicFtsRebuildResult` | Result of a memory FTS rebuild. |

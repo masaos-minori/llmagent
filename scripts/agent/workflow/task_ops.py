@@ -182,3 +182,19 @@ def get_execute_attempt_count(db: SQLiteHelper, session_id: str) -> int:
         " AND stage_id='execute'",
         (session_id,),
     )
+
+
+def detach_session_tasks(db: SQLiteHelper, session_id: str) -> int:
+    """Rename the tasks that carry ``session_id`` so that no session matches them.
+
+    Session ids restart in a recreated or restored session database, while the tasks
+    of earlier sessions stay in ``workflow.sqlite``. The detached form keeps the old
+    id readable and is not a number, so it equals no session id. Returns the number
+    of tasks renamed; repeating the call renames none. The caller commits.
+    """
+    detached = f"detached:{session_id}:{_now()}"
+    return int(
+        db.execute(
+            "UPDATE tasks SET session_id=? WHERE session_id=?", (detached, session_id)
+        ).rowcount
+    )

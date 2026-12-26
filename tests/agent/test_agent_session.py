@@ -10,6 +10,7 @@ real DB file or sqlite-vec extension is required.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
@@ -20,9 +21,15 @@ import pytest
 from agent.context import ConversationState
 from agent.services.models import SessionTarget
 from agent.session import AgentSession
+from agent.session_message_repo import SessionMissingError
 from agent.session_store_repo import SchemaMissingError
-from agent.turn_persistence import TurnPersistence
+from agent.turn_persistence import ConversationPersistenceError, TurnPersistence
+from agent.workflow.task_ops import create_task, get_task_count
+from db.config import DbConfig
+from db.create_schema import create_workflow_schema
+from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql
+from shared.session_lock import SessionLockedError
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import SESSION_FIXTURE_DIMS, session_ddl
@@ -51,7 +58,8 @@ def reset_fake_helper() -> Generator[None]:
 @pytest.fixture
 def session() -> Generator[AgentSession]:
     """AgentSession wired to a fresh in-memory SQLite DB."""
-    conn = sqlite3.connect(":memory:")
+    # check_same_thread=False: the turn boundary writes on worker threads.
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.execute("PRAGMA foreign_keys=ON")  # enable cascade deletes
     conn.executescript(_SCHEMA_SQL)
     conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
@@ -768,3 +776,116 @@ def test_shared_session_ddl_matches_production_schema() -> None:
     assert "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')" in ddl
     assert "datetime('now')" not in ddl
     assert "vec0" not in ddl
+
+
+# ── Single-writer lock ────────────────────────────────────────────────────────
+
+
+class TestSessionLockClaims:
+    """Two instances on one database: a session has one holder."""
+
+    def test_second_instance_cannot_switch_to_a_held_session(
+        self, session: AgentSession
+    ) -> None:
+        other = AgentSession(db_config=MIN_DB_CONFIG)
+        session.start()
+        other.start()
+        other_id = other.session_id
+        generation = other.generation
+
+        with pytest.raises(SessionLockedError):
+            other.switch_session(session.session_id)
+
+        assert (other.session_id, other.generation) == (other_id, generation)
+
+        session.release_claims()
+        other.switch_session(session.session_id)
+
+    def test_delete_refuses_a_session_held_elsewhere(
+        self, session: AgentSession
+    ) -> None:
+        other = AgentSession(db_config=MIN_DB_CONFIG)
+        session.start()
+        held = session.session_id
+        assert held is not None
+
+        with pytest.raises(SessionLockedError):
+            other.delete_session(held)
+
+        session.release_claims()
+        assert other.delete_session(held)
+
+    def test_write_to_a_deleted_session_names_the_condition(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        assert session.session_id is not None
+        session.delete_session(session.session_id)
+
+        with pytest.raises(SessionMissingError, match="/clear new"):
+            session.save_phase_grouped([("assistant", "lost", None, None)])
+        with pytest.raises(SessionMissingError, match="/clear new"):
+            session.save("user", "lost")
+
+    async def test_boundary_marks_a_missing_session_degraded(
+        self, session: AgentSession
+    ) -> None:
+        session.start()
+        assert session.session_id is not None
+        boundary = await session.turn_boundary(ConversationState())
+        session.delete_session(session.session_id)
+
+        with pytest.raises(ConversationPersistenceError, match="/clear new"):
+            await boundary.save("user", "lost")
+
+        assert session.is_degraded
+
+
+class TestReissuedSessionId:
+    def test_a_new_session_inherits_no_workflow_rows(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        cfg = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        )
+        create_workflow_schema(db_config=cfg)
+        with SQLiteHelper("workflow", db_config=cfg).open(write_mode=True) as db:
+            create_task(db, "1", 1, "v1", "wf")
+            db.commit()
+        # A recreated session database issues id 1 again.
+        conn = sqlite3.connect(tmp_path / "session.sqlite")
+        conn.executescript(_SCHEMA_SQL)
+        conn.close()
+        session = AgentSession(db_config=cfg)
+        monkeypatch.setattr(session._store_repo, "create_session", lambda: 1)
+
+        session.start()
+
+        with SQLiteHelper("workflow", db_config=cfg).open(row_factory=True) as db:
+            assert get_task_count(db, "1") == 0
+        session.release_claims()
+
+    def test_unreadable_workflow_store_does_not_block_the_session(
+        self,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        broken = tmp_path / "workflow.sqlite"
+        broken.write_bytes(b"not a database" * 100)
+        cfg = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(broken),
+        )
+        session = AgentSession(db_config=cfg)
+        monkeypatch.setattr(session._store_repo, "create_session", lambda: 1)
+        monkeypatch.setattr(logging.getLogger("agent.session"), "propagate", True)
+
+        session.start()
+
+        assert session.session_id == 1
+        assert "not detached" in caplog.text
+        session.release_claims()

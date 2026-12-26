@@ -6,11 +6,13 @@ Session and message persistence repository.
 """
 
 import logging
+import sqlite3
 from collections.abc import Sequence
 
 import orjson
 from db.config import DbConfig
 from db.helper import SQLiteHelper
+from db.session_consistency import is_valid_tool_calls
 from shared.json_utils import dumps as _json_dumps
 from shared.types import LLMMessage
 
@@ -40,6 +42,16 @@ type MessageRow = tuple[int, str, str, str | None, str | None]
 def _tool_calls_json(tool_calls: object | None) -> str | None:
     """Return tool_calls serialized to JSON, or None when empty/absent."""
     return _json_dumps(tool_calls) if tool_calls else None
+
+
+class SessionMissingError(sqlite3.IntegrityError):
+    """A write targeted a session whose row no longer exists."""
+
+    def __init__(self, session_id: int) -> None:
+        super().__init__(
+            f"Session {session_id} no longer exists; start a new session with "
+            "/clear new."
+        )
 
 
 class SessionMessageRepository:
@@ -109,10 +121,23 @@ class SessionMessageRepository:
         with SQLiteHelper("session", db_config=self._db_config).open(
             write_mode=True
         ) as db:
-            db.execute(_INSERT_MESSAGE_SQL, rows[0])
-            db.commit()
+            try:
+                db.execute(_INSERT_MESSAGE_SQL, rows[0])
+                db.commit()
+            except sqlite3.IntegrityError as exc:
+                self._raise_if_session_missing(db, session_id, exc)
+                raise
         # sqlite3.Error propagates to caller
         return 1
+
+    def _raise_if_session_missing(
+        self, db: SQLiteHelper, session_id: int, cause: sqlite3.IntegrityError
+    ) -> None:
+        """Raise SessionMissingError when the failed insert's session row is absent."""
+        if not db.fetchall(
+            "SELECT 1 FROM sessions WHERE session_id = ?", (session_id,)
+        ):
+            raise SessionMissingError(session_id) from cause
 
     def turn_start_marker(self, session_id: int | None) -> int:
         """Return the largest ``message_id`` for a session (``0`` when none yet).
@@ -183,13 +208,15 @@ class SessionMessageRepository:
             )
         if not rows:
             return 0
-        with (
-            SQLiteHelper("session", db_config=self._db_config).open(
-                write_mode=True
-            ) as db,
-            db.begin_immediate(),
-        ):
-            db.executemany(_INSERT_MESSAGE_SQL, rows)
+        with SQLiteHelper("session", db_config=self._db_config).open(
+            write_mode=True
+        ) as db:
+            try:
+                with db.begin_immediate():
+                    db.executemany(_INSERT_MESSAGE_SQL, rows)
+            except sqlite3.IntegrityError as exc:
+                self._raise_if_session_missing(db, session_id, exc)
+                raise
         # sqlite3.Error propagates to the boundary, which wraps and compensates
         return len(rows)
 
@@ -285,13 +312,33 @@ class SessionMessageRepository:
         messages = [self._parse_row(session_id, r) for r in rows]
         return (messages, rows[-1]["message_id"] if rows else 0)
 
+    def fetch_message_ids_after(
+        self, session_id: int, marker: int, upto: int | None = None
+    ) -> list[int]:
+        """Return the message ids of the rows `fetch_messages_after` returns, in order.
+
+        Raises sqlite3.Error on DB failure.
+        """
+        with SQLiteHelper("session", db_config=self._db_config).open() as db:
+            rows = db.fetchall(
+                "SELECT message_id FROM messages WHERE session_id = ?"
+                " AND message_id > ? AND (? IS NULL OR message_id <= ?)"
+                + _NOT_POSITION_SQL  # nosec B608 — constant SQL fragment; values are bound
+                + " ORDER BY message_id",
+                (session_id, marker, upto, upto),
+            )
+        return [int(row[0]) for row in rows]
+
     def _parse_row(self, session_id: int, r: dict) -> LLMMessage:
         """Parse one message row into an LLMMessage dict, warning on corrupt JSON."""
         msg: LLMMessage = {"role": r["role"], "content": r["content"]}
         if r["tool_calls"]:
             try:
-                msg["tool_calls"] = orjson.loads(r["tool_calls"])
-            except orjson.JSONDecodeError as e:
+                tool_calls = orjson.loads(r["tool_calls"])
+                if not is_valid_tool_calls(tool_calls):
+                    raise ValueError("tool_calls has an unexpected shape")
+                msg["tool_calls"] = tool_calls
+            except ValueError as e:
                 logger.warning(
                     "Invalid tool_calls JSON in session %s: %s",
                     session_id,

@@ -150,7 +150,7 @@ async def test_record_is_not_edited() -> None:
 
 
 async def test_earlier_tool_results_are_replaced_first() -> None:
-    result = await _assemble(_limits(600), memory_entries=["m" * 30])
+    result = await _assemble(_limits(700), memory_entries=["m" * 30])
 
     assert result.state.placeholder_ids == frozenset({"old"})
     assert result.report.removed == {STAGE_EARLIER_TOOL_RESULTS: 1}

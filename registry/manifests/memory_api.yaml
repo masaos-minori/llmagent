@@ -69,7 +69,13 @@ entries:
   name: extract_memories
   signature: def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars,
     policy) -> list[EpisodicEvent]
-  summary: Extract canonical episodic events from a conversation history list.
+  summary: Return the events of `extract_indexed_memories` without their message indexes.
+- file: scripts/agent/memory/extract.py
+  kind: function
+  name: extract_indexed_memories
+  signature: def extract_indexed_memories(history, session_id, turn_id, repo, branch,
+    max_content_chars, policy, *, resumed) -> list[tuple[int, EpisodicEvent]]
+  summary: Extract canonical episodic events, each with the index of its source message.
 - file: scripts/agent/memory/fts_text.py
   kind: function
   name: index_text
@@ -164,7 +170,7 @@ entries:
   kind: function
   name: event_factors
   signature: def event_factors(hit, repo, recency_days, branch, query) -> float
-  summary: Sum of the resolution, recurrence, recency, and repository and branch factors.
+  summary: Bounded boost (0.0 to 0.05) from the event's factors.
 - file: scripts/agent/memory/services.py
   kind: class
   name: MemoryCounters
@@ -198,9 +204,15 @@ entries:
   summary: Truncate *text* to *max_length* characters with an indicator suffix.
 - file: scripts/agent/memory/snippet_filter.py
   kind: function
+  name: author_role
+  signature: def author_role(entities) -> str
+  summary: Return the author role recorded in *entities*, or ``unknown``.
+- file: scripts/agent/memory/snippet_filter.py
+  kind: function
   name: label_as_past_observation
-  signature: def label_as_past_observation(text) -> str
-  summary: Return *text* with the past-observation label applied as its prefix.
+  signature: def label_as_past_observation(text, *, date, event_type, role, state)
+    -> str
+  summary: Return *text* prefixed with the past-observation label and its provenance.
 - file: scripts/agent/memory/snippet_filter.py
   kind: function
   name: neutralize_snippet_text
@@ -213,14 +225,20 @@ entries:
   summary: Return the memory block for *snippets*, or an empty string for none.
 - file: scripts/agent/memory/statement_filter.py
   kind: function
+  name: significant_terms
+  signature: def significant_terms(text, ignored) -> frozenset[str]
+  summary: Return the words of *text* that can tell one problem from another.
+- file: scripts/agent/memory/statement_filter.py
+  kind: function
   name: authored_text
   signature: def authored_text(text) -> str
   summary: Return *text* without fenced blocks and quoted lines.
 - file: scripts/agent/memory/statement_filter.py
   kind: function
-  name: asserts
-  signature: def asserts(text, keywords, *, proposal_counts) -> bool
-  summary: Return True when a sentence of *text* states one of *keywords*.
+  name: asserting_sentences
+  signature: def asserting_sentences(text, keywords, *, proposal_counts, excluded)
+    -> list[str]
+  summary: Return the sentences of *text* that state one of *keywords*, in order.
 - file: scripts/agent/memory/store.py
   kind: class
   name: MemoryStore

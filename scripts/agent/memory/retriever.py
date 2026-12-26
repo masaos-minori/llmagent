@@ -84,6 +84,8 @@ logger = logging.getLogger(__name__)
 
 # Maximum number of raw FTS5 candidates before rescoring
 _FTS_CANDIDATE_LIMIT = MEMORY_FTS_LIMIT
+# A full-text hit below this share of the best hit's relevance is dropped.
+_FTS_RELEVANCE_FLOOR_RATIO = 0.2
 
 
 # Hard repository filter and current-session exclusion clauses. The repository filter compares
@@ -138,6 +140,18 @@ def _missing_vector_capability(exc: sqlite3.OperationalError) -> bool:
         "no such table: episodic_events_vec" in message
         or "no such module: vec0" in message
     )
+
+
+def _drop_weak_matches(rows: list) -> list:
+    """Drop the rows whose BM25 relevance is far below the best row of the same query.
+
+    The query joins its terms with OR, so a row can match on one incidental token.
+    """
+    best = max((-float(row["bm25_rank"]) for row in rows), default=0.0)
+    if best <= 0:
+        return rows
+    floor = best * _FTS_RELEVANCE_FLOOR_RATIO
+    return [row for row in rows if -float(row["bm25_rank"]) >= floor]
 
 
 def _unique_content(hits: list[EpisodicHit]) -> list[EpisodicHit]:
@@ -232,7 +246,7 @@ class FtsRetriever:
             rows = db.fetchall(sql, params)
 
         hits: list[EpisodicHit] = []
-        for row in rows:
+        for row in _drop_weak_matches(rows):
             d = dict(row)
             bm25_rank = float(d.pop("bm25_rank", 0.0))
             event = row_to_event(d)

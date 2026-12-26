@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
+import unicodedata
 from collections.abc import Callable
 
 from db.config import DbConfig
@@ -28,9 +30,14 @@ from agent.memory.enums import (
     RelationType,
 )
 from agent.memory.exceptions import MemoryStorageError
-from agent.memory.extract import ExtractionPolicy, extract_memories
+from agent.memory.extract import (
+    EVIDENCE_PATTERNS,
+    ExtractionPolicy,
+    extract_indexed_memories,
+)
 from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever
+from agent.memory.statement_filter import significant_terms
 from agent.memory.store import MemoryStore
 from agent.memory.write_ops import (
     increment_recurrence,
@@ -44,16 +51,39 @@ from agent.memory.write_ops import (
 
 logger = logging.getLogger(__name__)
 
+_TRAILING_TERMINATOR = re.compile(r"(?<![.!?。\s])[\s.!?。]+$")
+
 
 def _normalized_hash(content: str) -> str:
     """Return the hash of the normalized content used for exact-hash dedup.
 
-    Punctuation and whitespace differences reach the same key, so the same statement written with a
-    different formatting cannot create a second event. Computed here with no external dependency.
+    Only width (NFKC), case, white space, and a trailing sentence terminator are folded.
+    Every other symbol stays significant, so "1.5" and "15" are different statements.
     """
-    kept = "".join(ch for ch in content.lower() if ch.isalnum() or ch.isspace())
-    normalized = " ".join(kept.split())
+    folded = unicodedata.normalize("NFKC", content).lower()
+    normalized = _TRAILING_TERMINATOR.sub("", " ".join(folded.split()))
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _matched_failures(failures: list[tuple[str, str]], resolution: str) -> list[str]:
+    """Return the ids of the open failures that *resolution* is evidence for.
+
+    Every failure with the same normalized content, plus the failures of one other
+    content when it is the only other content sharing a significant term.
+    """
+    own = _normalized_hash(resolution)
+    terms = significant_terms(resolution, EVIDENCE_PATTERNS)
+    exact: list[str] = []
+    related: dict[str, list[str]] = {}
+    for failure_id, content in failures:
+        key = _normalized_hash(content)
+        if key == own:
+            exact.append(failure_id)
+        elif terms & significant_terms(content, EVIDENCE_PATTERNS):
+            related.setdefault(key, []).append(failure_id)
+    if len(related) == 1:
+        exact.extend(next(iter(related.values())))
+    return exact
 
 
 class MemoryIngestionService:
@@ -98,6 +128,9 @@ class MemoryIngestionService:
         history: list[HistoryMessage],
         turn_id: str | None = None,
         deadline_spent: Callable[[], bool] | None = None,
+        *,
+        resumed: bool = False,
+        on_processed: Callable[[int], None] | None = None,
     ) -> bool:
         """Extract canonical events from history and persist them with dedup.
 
@@ -105,10 +138,12 @@ class MemoryIngestionService:
         scope are walked once per call into an index keyed by (event type, normalized hash), and
         each saved event is added to it, so a batch costs one scan and intra-batch duplicates are
         still found. `deadline_spent` is checked before each event; an event already started is
-        not interrupted. Returns `True` when every extracted event was processed (or none was
+        not interrupted. `on_processed` receives the history index of each source message
+        whose event was persisted, so a caller can record progress; `resumed` marks a
+        suffix of an already processed conversation. Returns `True` when every extracted event was processed (or none was
         extracted) and `False` when the deadline stopped the remaining events.
         """
-        events = extract_memories(
+        events = extract_indexed_memories(
             history=history,
             session_id=session_id,
             turn_id=turn_id,
@@ -116,12 +151,13 @@ class MemoryIngestionService:
             branch=self._branch,
             max_content_chars=self._max_content_chars,
             policy=self._extraction_policy,
+            resumed=resumed,
         )
         if not events:
             logger.debug("MemoryIngestionService.on_session_stop: no events extracted")
             return True
         index = self._build_dedup_index(self._repo)
-        for processed, event in enumerate(events):
+        for processed, (source, event) in enumerate(events):
             if deadline_spent is not None and deadline_spent():
                 logger.warning(
                     "MemoryIngestionService.on_session_stop: deadline spent after "
@@ -131,6 +167,8 @@ class MemoryIngestionService:
                 )
                 return False
             await self._persist_event_with_dedup(event, index)
+            if on_processed is not None:
+                on_processed(source)
         logger.info(
             "MemoryIngestionService.on_session_stop: processed %d events; %d embed_skipped",
             len(events),
@@ -149,9 +187,9 @@ class MemoryIngestionService:
 
         An identical normalized content of the same event type increments recurrence on the
         existing event instead of creating a second one, so the pipeline does not duplicate the
-        same statement. Identical content of a different type persists as its own event, so a
-        multi-evidence message keeps one row per classified type. `recurrence` therefore means
-        the same statement of the same type repeated (route A of the dedup decision).
+        same statement. Identical content of a different type persists as its own event.
+        `recurrence` therefore means the same statement of the same type repeated (route A of
+        the dedup decision).
         """
         existing = self._find_exact_hash_duplicate(event, index)
         if existing is not None:
@@ -205,25 +243,19 @@ class MemoryIngestionService:
     ) -> None:
         """Apply the state rules of one stored or repeated event.
 
-        A repeated failure is reopened. A resolution resolves the open failure of its
-        session that states the same content, or the only distinct one. A failed write is
-        logged and does not stop ingestion. `event_id` is the stored row.
+        A repeated failure is reopened. A resolution resolves the open failures of its
+        session that `_matched_failures` selects. A failed write is logged and does not
+        stop ingestion. `event_id` is the stored row.
         """
         try:
             if event.event_type == EventType.FAILURE and repeated:
                 reopen_failure(event_id, db_config=self._db_config)
             if event.event_type != EventType.RESOLUTION or event.session_id is None:
                 return
-            failures = [
-                (failure_id, _normalized_hash(content))
-                for failure_id, content in open_failures(
-                    self._repo, event.session_id, db_config=self._db_config
-                )
-            ]
-            own = _normalized_hash(event.content)
-            matched = [failure_id for failure_id, key in failures if key == own]
-            if not matched and len({key for _, key in failures}) == 1:
-                matched = [failure_id for failure_id, _ in failures]
+            matched = _matched_failures(
+                open_failures(self._repo, event.session_id, db_config=self._db_config),
+                event.content,
+            )
             if matched:
                 resolve_failures(event_id, matched, db_config=self._db_config)
         except MemoryStorageError as e:

@@ -156,6 +156,8 @@ memory_local_only = false
 # Also recall memories stored without a repository identity
 memory_recall_unscoped = true
 memory_embed_timeout_sec = 5.0
+# Characters of a recall query that are embedded
+memory_embed_query_max_chars = 2000
 memory_max_content_chars = 500
 memory_max_events_per_session = 20
 # FTS5 candidate limit before rescoring (the KNN bound is a fixed constant)

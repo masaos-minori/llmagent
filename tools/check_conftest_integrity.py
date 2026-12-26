@@ -81,6 +81,7 @@ REQUIRED_AUTOUSE_FIXTURES: tuple[str, ...] = (
     "_forbid_production_paths",
     "_guard_production_db_files",
     "_restore_rag_package_logger",
+    "_release_session_locks",
 )
 
 

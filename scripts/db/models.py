@@ -215,3 +215,6 @@ class SessionConsistencyReport:
     importance_out_of_range_count: int = 0
     embedding_dimension_mismatch_count: int = 0
     non_finite_embedding_count: int = 0
+    # Damaged message content: reported as warnings, not part of the pass/fail rule.
+    invalid_tool_calls_count: int = 0
+    unpaired_tool_row_count: int = 0

@@ -51,7 +51,7 @@ Context reduction appends `system` rows holding the summary and the reduction st
 
 ### Turn Persistence Boundary
 
-A single turn-persistence boundary makes one agent turn's session-DB persistence all-or-nothing. One boundary is materialized per turn and owns every `messages` write for that turn: each turn-path writer routes its writes through the boundary instead of writing the repository directly, so a whole turn commits atomically or not at all.
+A single turn-persistence boundary makes one agent turn's session-DB persistence all-or-nothing against persistence failures and against aborts of a turn that ran no side-effecting tool. One boundary is materialized per turn and owns every `messages` write for that turn: each turn-path writer routes its writes through the boundary instead of writing the repository directly. Each write and the compensation delete run to completion before a cancellation propagates, so a finished write always counts as committed. The guarantee is not a single transaction: the user row, each tool-call row, each tool round, and the final answer commit separately, so a killed process can leave a partial turn, which load-time repair pairs. One `messages` write is outside the boundary: the memory position row, which `save_memory_position` appends. It can be written during a turn for earlier turns' rows, and compensation leaves it, because the position it records belongs to rows that compensation retains.
 
 On any persistence failure inside the turn, the boundary compensates and surfaces a distinct error:
 
@@ -61,7 +61,19 @@ On any persistence failure inside the turn, the boundary compensates and surface
 
 A session whose compensation failed is marked degraded. While it stays degraded the next turn is refused at the turn entry, and the REPL reports the refusal instead of dispatching a turn; a session transition starts a fresh, non-degraded session because it advances the generation. While the session is degraded the REPL accepts exactly `/session load <id>` and `/clear new` and refuses every other line, including `/compact` and normal turns. A successful transition, including loading the same id, leaves the new session non-degraded; a failed transition rolls the identity back and the previous session stays degraded. The criteria that clear the state without a transition are not defined yet — clearing is a separate follow-up work item.
 
+**Other aborts.** When an exception other than a persistence failure escapes a turn, cancellation included, a turn that ran no side-effecting tool is rolled back. A turn that ran one keeps its rows and history, because they are the only record of the effect; an unanswered tool call left in live history is paired in memory. A persistence failure still compensates the whole turn, because its rows cannot be trusted to be complete.
+
 This boundary is a failure-triggered path, distinct from the save rules above; it does not change their semantics. Rows retained by compensation remain subject to context reduction.
+
+### Single Writer per Session
+
+One process at a time works on a session. The process holds an exclusive advisory lock (`flock`) per current session, on an empty file under `<session_db_path>.lock.d/` (`scripts/shared/session_lock.py`). The kernel releases the lock when the process ends, so a crash leaves nothing to clean up.
+
+- Starting, `/session load`, and `/clear new` hold the lock of the current session. A target in use by another process is refused and the current session and its lock stay unchanged; a transition that rolls back releases the lock it took.
+- `/session delete` and the retention purge leave a session in use in place.
+- A write to a session whose row no longer exists reports that condition, says to start a new session with `/clear new`, and marks the session degraded.
+
+Limits: the lock is per session, so processes on different sessions run side by side. It works on a single host with a local filesystem; it gives no protection across hosts that share a database over a network filesystem, or against tools that write the database without taking the lock. Lock files are never removed.
 
 ### DiagnosticStore Separation Design
 
@@ -81,7 +93,7 @@ If generation fails, the following fallbacks apply:
 | `first_input` is empty | `"(New Session)"` | WARNING |
 | Fallback title DB write failure | Title is not persisted | ERROR |
 
-All failure cases are non-blocking, and the session continues normally. When a fallback occurs, an audit log entry is issued: `session_title_fallback session_id=<id> generation=<n> error=<exception class>`. Neither the audit entry nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current and the session still has no title. Title pending for that session is reset in a `finally` block regardless of the result. The prompt input sent to the title LLM is capped by a fixed bound owned by the session title service; the cap limits only what the model sees, not the stored or displayed title.
+All failure cases are non-blocking, and the session continues normally. When the fallback title was persisted, an audit record is appended: a `privileged_action` event with `error_code` `provider_error`, the `generation`, and the `session_id`. The exception class appears only in the log line. Neither the audit record nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current and the session still has no title. Title pending for that session is reset in a `finally` block regardless of the result. The prompt input sent to the title LLM is capped by a fixed bound owned by the session title service; the cap limits only what the model sees, not the stored or displayed title.
 
 ## Responsibility Boundary
 
@@ -91,7 +103,7 @@ All failure cases are non-blocking, and the session continues normally. When a f
 
 ### Load-Time Orphan Repair
 
-A turn that was interrupted between the assistant tool-call row and its tool results leaves an assistant row carrying `tool_calls` with no matching `role="tool"` rows in `messages`. `/session load` repairs such an interrupted round in memory before the restored history is installed, so a resumed session never starts with dangling tool calls.
+A turn that was interrupted between the assistant tool-call row and its tool results (a killed process, or a cancel that landed before the tool round started) leaves an assistant row carrying `tool_calls` with no matching `role="tool"` rows in `messages`. `/session load` repairs such an interrupted round in memory before the restored history is installed, so a resumed session never starts with dangling tool calls.
 
 ```text
 messages (session.sqlite)
@@ -106,6 +118,9 @@ replace_history(paired)   # memory-only; DB row count unchanged
 - **Paired after load.** An assistant row whose `tool_calls` ids are unanswered by the following tool-row run is repaired at load; the restored history ends with that assistant row followed by synthesized tool rows whose `tool_call_id` values match.
 - **Synthesis.** Missing tool rows are synthesized in `tool_calls` order, carrying the original `tool_call_id` and an identifiable interrupted-marker content that conforms to the message whitelist. A WARNING names the repaired session. Canonical implementation: `scripts/agent/services/session_restore.py`.
 - **Memory-only and idempotent.** No row is written to `messages` at load, so the row count is unchanged and a second load reproduces identical history. Synthesized rows never reach the database.
+- **Unreadable calls.** A stored `tool_calls` value that is not a list of objects with an `id` and a function name is treated like broken JSON: the assistant row is restored without its calls, and a WARNING names the message.
+- **Unpaired tool rows.** A tool row that the preceding assistant call does not declare is left out of the restored history before the repair above. `/session load` reports the number left out; the stored rows are unchanged. Rows left out inside the prefix that a saved summary covers are counted as hidden instead of covered, so no other row is duplicated or dropped.
+- **Health warnings.** `/session health` and `/session recover` report the number of invalid `tool_calls` values and unpaired tool rows as warnings. These counts do not change the consistency verdict that recovery verification uses.
 
 Load-time repair is a distinct, failure-triggered path; it does not change the semantics of the save rules above.
 

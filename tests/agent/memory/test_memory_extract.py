@@ -14,6 +14,7 @@ from agent.memory.extract import (
     MIN_USER_CONTENT_CHARS,
     ExtractionPolicy,
     _classify_event_type,
+    extract_indexed_memories,
     extract_memories,
 )
 from agent.memory.models import EpisodicHit, HistoryMessage
@@ -49,9 +50,9 @@ class TestExtractedEventTimestamps:
 
     def test_the_recency_boost_applies_to_an_extracted_event(self) -> None:
         event = self._extract_one()
-        stamped = score(0.0, EpisodicHit(event=event, score=0.0), "")
+        stamped = score(-1.0, EpisodicHit(event=event, score=0.0), "")
         unstamped = score(
-            0.0,
+            -1.0,
             EpisodicHit(event=dataclasses.replace(event, event_time=""), score=0.0),
             "",
         )
@@ -158,18 +159,15 @@ class TestExtractMemories:
         result = extract_memories(history)
         assert [e.event_type for e in result] == [EventType.DECISION_HISTORY]
 
-    def test_message_supporting_several_types_yields_several_events(self) -> None:
-        """Each evidence group that matches contributes its own event for the same message."""
+    def test_message_supporting_several_types_yields_the_primary_one(self) -> None:
+        """A message of several types is stored once, under the first type by priority."""
         content = (
             "The job failed on the missing index, so the fix is documented; the "
             "decision is to rebuild the database instead of migrating it."
         )
         history = _hist(("user", "Summary?"), ("assistant", content))
         result = extract_memories(history)
-        assert {e.event_type for e in result} == {
-            EventType.FAILURE,
-            EventType.DECISION_HISTORY,
-        }
+        assert [e.event_type for e in result] == [EventType.FAILURE]
 
     def test_japanese_evidence_uses_the_same_decision_path(self) -> None:
         """The word-boundary rule serves Japanese terms as it serves English ones."""
@@ -181,8 +179,7 @@ class TestExtractMemories:
         assert len(content) >= 80
         history = _hist(("user", "何が原因ですか？"), ("assistant", content))
         result = extract_memories(history)
-        assert EventType.INVESTIGATION_RESULT in {e.event_type for e in result}
-        assert EventType.DECISION_HISTORY in {e.event_type for e in result}
+        assert [e.event_type for e in result] == [EventType.RESOLUTION]
 
     def test_generic_qa_without_evidence_is_not_persisted(self) -> None:
         """A long answer that states no canonical evidence produces no event."""
@@ -248,7 +245,7 @@ class TestExtractMemories:
             assert "team@example.com" not in event.content
             assert "[REDACTED_EMAIL]" in event.content
             assert "[REDACTED_API_KEY]" in event.content
-            assert sorted({"EMAIL", "API_KEY"}) == event.entities
+            assert event.entities == ["API_KEY", "EMAIL", "srcroleassistant"]
 
     def test_assistant_needs_a_neighboring_user_message(self) -> None:
         """Turn structure: a lone assistant statement is not a turn answer."""
@@ -325,31 +322,16 @@ class TestExtractMemories:
         result = extract_memories(msgs, policy=policy)
         assert len(result) == 3
 
-    def test_over_limit_message_yields_multiple_events_sharing_identity_fields(
-        self,
-    ) -> None:
+    def test_over_limit_message_is_truncated_into_one_event(self) -> None:
         content = (
             "The job failed with an exception on the first attempt. "
             "The retry crashed before the report was written to the database."
         )
         history = _hist(("user", "What happened?"), ("assistant", content))
-        result = extract_memories(
-            history,
-            session_id=42,
-            turn_id="turn-1",
-            repo="r",
-            branch="b",
-            max_content_chars=50,
-        )
-        assert len(result) > 1
-        for event in result:
-            assert event.session_id == 42
-            assert event.turn_id == "turn-1"
-            assert event.repository == "r"
-            assert event.branch == "b"
-            assert event.event_type == result[0].event_type
-        assert len({e.event_id for e in result}) == len(result)
-        assert "".join(e.content for e in result) == content
+        result = extract_memories(history, max_content_chars=50)
+
+        assert len(result) == 1
+        assert result[0].content == content[:50] + "...[truncated]"
 
     def test_under_limit_message_still_yields_single_event(self) -> None:
         content = (
@@ -360,42 +342,6 @@ class TestExtractMemories:
         result = extract_memories(history, max_content_chars=200)
         assert len(result) == 1
         assert result[0].content == content
-
-
-class TestSplitContent:
-    """Unit tests for the chunking-aware _split_content helper."""
-
-    def test_content_under_limit_returns_single_chunk(self) -> None:
-        from agent.memory.extract import _split_content
-
-        content = "short content well under the limit"
-        assert _split_content(content, 100) == [content]
-
-    def test_content_over_limit_splits_on_paragraph_boundary(self) -> None:
-        from agent.memory.extract import _split_content
-
-        para1 = "A" * 20
-        para2 = "B" * 20
-        content = f"{para1}\n\n{para2}"
-        result = _split_content(content, 25)
-        assert result == [para1, para2]
-
-    def test_single_paragraph_exceeding_limit_hard_cuts(self) -> None:
-        from agent.memory.extract import _split_content
-
-        content = "x" * 55
-        max_chars = 20
-        result = _split_content(content, max_chars)
-        assert all(len(chunk) <= max_chars for chunk in result)
-        assert "".join(result) == content
-        assert len(result) == -(-len(content) // max_chars)  # ceil division
-
-    def test_max_chars_zero_or_negative_disables_splitting(self) -> None:
-        from agent.memory.extract import _split_content
-
-        content = "z" * 1000
-        assert _split_content(content, 0) == [content]
-        assert _split_content(content, -5) == [content]
 
 
 class TestClassifyEventType:
@@ -439,7 +385,8 @@ def test_stored_events_hold_no_credentials_and_keep_hashes() -> None:
         assert "hunter2" not in stored
         assert "AKIAABCD1234ABCD1234" not in stored
         assert commit in event.content
-        assert event.entities == ["SECRET"]
+        assert event.entities[0] == "SECRET"
+        assert event.entities[1:] in (["srcroleuser"], ["srcroleassistant"])
 
 
 @pytest.mark.parametrize(
@@ -477,3 +424,118 @@ def test_quoted_text_is_absent_from_stored_content() -> None:
     assert events
     assert all("quoted:" not in e.content for e in events)
     assert all("traceback lines" not in e.content for e in events)
+
+
+def test_events_are_returned_in_source_order() -> None:
+    history = _hist(
+        (
+            "user",
+            "The connection pool failed with a timeout while the service was starting.",
+        ),
+        (
+            "assistant",
+            "I fixed the connection pool timeout by closing every cursor. The root"
+            " cause was resolved and the workaround was patched.",
+        ),
+    )
+
+    events = extract_memories(history)
+
+    types = [e.event_type for e in events]
+    assert types == [EventType.FAILURE, EventType.RESOLUTION]
+    assert events[0].importance < events[-1].importance
+
+
+def test_the_limit_keeps_the_most_important_events_in_source_order() -> None:
+    history = _hist(
+        ("user", "The first job failed with an error while the service was starting."),
+        ("assistant", "I will look into that for you now, one moment please, thanks."),
+        (
+            "user",
+            "A second error, a crash and a timeout: the build failed with an exception"
+            " and a traceback after the retry.",
+        ),
+        ("user", "Then a third job failed with an error while it was shutting down."),
+    )
+    everything = extract_memories(history)
+
+    limited = extract_memories(
+        history, policy=ExtractionPolicy(max_events_per_session=2)
+    )
+
+    kept = sorted(everything, key=lambda e: e.importance, reverse=True)[:2]
+    wanted = {e.content for e in kept}
+    assert [e.content for e in limited] == [
+        e.content for e in everything if e.content in wanted
+    ]
+
+
+def _events_of(text: str) -> list:
+    return extract_memories(_hist(("user", text), ("assistant", "ok")))
+
+
+def test_only_the_asserting_sentence_is_stored() -> None:
+    events = _events_of(
+        "Why is the session store so slow? Can you look at the schema? We decided to"
+        " keep SQLite for the session store."
+    )
+
+    assert [e.content for e in events] == [
+        "We decided to keep SQLite for the session store."
+    ]
+
+
+def test_a_long_message_of_several_types_yields_one_event() -> None:
+    paragraph = (
+        "I fixed the deadlock. We decided to keep SQLite. I investigated the logs and"
+        " updated the docs after the review. " * 6
+    )
+
+    events = _events_of(f"{paragraph}\n\n{paragraph}")
+
+    assert [e.event_type for e in events] == [EventType.RESOLUTION]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("I fixed the error and decided on a new rationale.", EventType.RESOLUTION),
+        ("The job failed, and we decided to keep the queue.", EventType.FAILURE),
+        ("We decided on it after the review.", EventType.DECISION_HISTORY),
+        ("The review finding was checked.", EventType.REVIEW_FINDING),
+        ("I checked the config and updated nothing.", EventType.INVESTIGATION_RESULT),
+        ("Implemented the retention rule.", EventType.WORK_RESULT),
+    ],
+)
+def test_the_primary_type_follows_the_priority(text: str, expected: EventType) -> None:
+    events = _events_of(text + " This sentence only pads the message length.")
+
+    assert [e.event_type for e in events] == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "このエラーの原因は不明です。調査を続けるかどうかは後で話します。あとで共有します。",
+        "The job failed and the root cause is unknown to everyone on the team today.",
+        "The job failed with a timeout and it has not yet been resolved by anybody.",
+    ],
+)
+def test_an_unknown_cause_is_not_a_resolution(text: str) -> None:
+    events = _events_of(text + " これは長さを満たすための補足の文章です。")
+
+    assert [e.event_type for e in events] == [EventType.FAILURE]
+
+
+def test_a_resumed_suffix_needs_no_earlier_user_turn() -> None:
+    history = _hist(
+        (
+            "assistant",
+            "I fixed the connection pool timeout by closing every cursor right after"
+            " its last use.",
+        )
+    )
+
+    assert extract_indexed_memories(history) == []
+    indexed = extract_indexed_memories(history, resumed=True)
+    assert [(i, e.event_type) for i, e in indexed] == [(0, EventType.RESOLUTION)]

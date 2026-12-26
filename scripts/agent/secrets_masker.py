@@ -14,6 +14,20 @@ _KEY_ALT = (
     "client_secret|bearer|authorization|credential|private_key"
 )
 
+# A quoted value is taken whole; an unquoted one stops at white space.
+_ARG_VALUE = r"""(?:"[^"\n]*"|'[^'\n]*'|\S+)"""
+
+# A value named in a sentence: at least 4 printable ASCII characters holding a digit
+# or a symbol. Trailing sentence punctuation alone does not count, so an ordinary
+# word such as "required." stays readable.
+_SENTENCE_VALUE = (
+    r"(?=[!-~]{4})(?=[A-Za-z]*(?![.,;:!?)\]'\"`]+(?![!-~]))[!-@\[-`{-~])[!-~]+"
+)
+
+# The text between a command name and one of its options, within one command. The
+# bound keeps a long line that repeats the command name from a quadratic scan.
+_SAME_COMMAND = r"(?:(?!&&)[^\n|;]){0,300}?"
+
 SECRET_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(?i)((?:password|passwd|pwd)\s*=\s*)(?!>)(\S+)"),
     re.compile(r"(?i)((?:api[_-]?key|apikey)\s*=\s*)(?!>)(\S+)"),
@@ -59,6 +73,37 @@ SECRET_PATTERNS: list[re.Pattern[str]] = [
     re.compile(
         r"(?i)((?:aws_)?(?:secret_access_key|secret_key|access_key_id|access_key)"
         r"\s*[=:]\s*)(?![>*])['\"]?([^\s'\"]+)['\"]?"
+    ),
+    # Full-width separators after the shared key names.
+    re.compile(rf"(?i)((?:{_KEY_ALT})[ \t\u3000]*[：＝][ \t\u3000]*){_ARG_VALUE}"),
+    # <NAME>_PASS and PASS assignments. A bare lower-case "pass" is left alone, and
+    # the ASCII colon is not a separator here: test output prints "PASS: name".
+    re.compile(
+        rf"((?:(?<=_)(?i:pass)|(?<![A-Za-z0-9_])PASS)[ \t]*[=＝：][ \t]*)(?!>){_ARG_VALUE}"
+    ),
+    # Japanese and English sentences that state a secret.
+    re.compile(
+        r"(?i)((?:パスワード|パスフレーズ|暗証番号|トークン|シークレット|APIキー|秘密鍵)"
+        r"[ \t\u3000]*(?:は|を|が|[:=：＝])[ \t\u3000]*[「『\"'`]?)" + _SENTENCE_VALUE
+    ),
+    re.compile(
+        r"(?i)((?:password|passphrase|secret|token|api[ _-]?key)[ \t]+is[ \t]+[\"'`]?)"
+        + _SENTENCE_VALUE
+    ),
+    # Credential arguments of command lines.
+    re.compile(
+        rf"((?<![\w-])(?:curl|wget)(?![\w-]){_SAME_COMMAND}"
+        r"""[ \t](?:-[A-Za-z]{0,6}u[ \t]*|--user(?:[ \t]+|=))["']?[^\s:"']*:)"""
+        r"""[^\s"']+"""
+    ),
+    re.compile(
+        r"((?<![\w-])--(?:password|passwd|token|api-key|secret)(?:[ \t]+|=))(?!-)"
+        + _ARG_VALUE
+    ),
+    re.compile(rf"((?<![\w-])sshpass[ \t]+-p[ \t]*){_ARG_VALUE}"),
+    re.compile(
+        rf"((?<![\w-])(?:mysql|mysqldump|mariadb)(?![\w-]){_SAME_COMMAND}[ \t]-p)"
+        + _ARG_VALUE
     ),
 ]
 

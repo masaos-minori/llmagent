@@ -237,6 +237,7 @@ The numeric guards in `scripts/agent/services/config_validators.py` fall into th
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
 | `memory_recall_unscoped` | memory service factory | boolean | n/a | `True` | [RESTART] |
 | `memory_embed_timeout_sec` | embedding client built by `_build_memory_services` | float | seconds | `5.0` | [RESTART] |
+| `memory_embed_query_max_chars` | `InjectionPolicy.embed_query_max_chars`, set by `_build_memory_services`; the masked recall query is cut to this length before embedding | integer | characters | `2000` | [RESTART] |
 | `memory_embed_dim` | startup validation (`agent/startup_validation.py`) | integer | dimensions | `1024` | [STARTUP-ONLY] |
 | `memory_max_content_chars` | `InjectionPolicy.max_snippet_length` and the ingestion service, set by `_build_memory_services`; validated 1 to 500 (the stored event content limit) | integer | characters | `500` | [STARTUP-ONLY] |
 | `memory_max_events_per_session` | `ExtractionPolicy`, set by `_build_memory_services` | integer | events | `20` | [STARTUP-ONLY] |

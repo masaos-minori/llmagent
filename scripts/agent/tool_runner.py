@@ -519,7 +519,8 @@ async def execute_all_tool_calls(
     execution-failure row) or a synthesized "not executed" row for a call that
     never ran. A call that raises during execution is converted into that error
     row rather than aborting its siblings; only a BaseException (e.g.
-    asyncio.CancelledError) propagates unchanged.
+    asyncio.CancelledError) propagates, after the round has been completed.
+    Completion runs to the end even when cancellation is repeated.
 
     Always DAG-scheduled via _execute_with_dag() — the single execution path.
     ctx.cfg.tool.serial_tool_calls feeds force_serial into the planner (one
@@ -548,6 +549,19 @@ async def execute_all_tool_calls(
             boundary=boundary,
         )
 
+    async def finish_settled(reason: ToolCallStopReason) -> None:
+        completion = asyncio.ensure_future(finish(reason))
+        cancellation: asyncio.CancelledError | None = None
+        while not completion.done():
+            try:
+                # wait() never cancels `completion`.
+                await asyncio.wait({completion})
+            except asyncio.CancelledError as exc:
+                cancellation = exc
+        completion.result()
+        if cancellation is not None:
+            raise cancellation
+
     try:
         # Fail-closed preparation phase: parse/resolve/validate before approval.
         prepared, state.prep_failures = prepare_tool_calls(ctx, tool_calls)
@@ -561,11 +575,9 @@ async def execute_all_tool_calls(
                 force_serial=ctx.cfg.tool.serial_tool_calls,
                 dispatched=state.dispatched_ids,
             )
-    except asyncio.CancelledError:
-        raise
     except BaseException:
         try:
-            await finish(ToolCallStopReason.ROUND_NOT_COMPLETED)
+            await finish_settled(ToolCallStopReason.ROUND_NOT_COMPLETED)
         except ConversationPersistenceError:
             # A persistence error from round completion is terminal: the turn is
             # already compensated, so propagate it with the round exception as
@@ -574,7 +586,7 @@ async def execute_all_tool_calls(
         except Exception:  # noqa: BLE001 — completion must never replace the round's own exception
             logger.exception("tool round completion failed")
         raise
-    await finish(guard.round_stop_reason())
+    await finish_settled(guard.round_stop_reason())
 
 
 async def _run_approval_gate(

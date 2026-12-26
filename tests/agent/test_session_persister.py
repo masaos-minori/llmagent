@@ -1004,3 +1004,58 @@ class TestPersistRowsBeforeCoverage:
         await persister.persist_rows_before_coverage(7, 12, "turn-1")
 
         ctx.session.record_memory_finalized_marker.assert_not_called()
+
+
+class TestMemoryProgress:
+    """memextract001: the finalized marker advances per processed source message."""
+
+    @staticmethod
+    def _ctx_that_stops_after_the_first_row() -> MagicMock:
+        ctx = _memory_ctx()
+        ctx.session.memory_finalized_marker.return_value = 10
+        ctx.session.fetch_messages_after.return_value = (
+            [
+                {"role": "user", "content": "one"},
+                {"role": "user", "content": "two"},
+            ],
+            14,
+        )
+        ctx.session.fetch_message_ids_after.return_value = [11, 14]
+
+        async def stop_after_the_first(**kwargs: object) -> bool:
+            kwargs["on_processed"](0)  # type: ignore[operator]
+            return False
+
+        ctx.services.memory.on_session_stop = AsyncMock(
+            side_effect=stop_after_the_first
+        )
+        return ctx
+
+    @pytest.mark.asyncio
+    async def test_a_stopped_run_records_only_the_processed_row(self) -> None:
+        ctx = self._ctx_that_stops_after_the_first_row()
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+
+        await persister.persist_session_memories()
+
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 11)
+        assert ctx.services.memory.on_session_stop.await_args.kwargs["resumed"] is True
+
+    @pytest.mark.asyncio
+    async def test_extraction_before_coverage_records_progress_too(self) -> None:
+        ctx = self._ctx_that_stops_after_the_first_row()
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+
+        await persister.persist_rows_before_coverage(7, 14, "turn-1")
+
+        ctx.session.fetch_message_ids_after.assert_called_once_with(7, 10, 14)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 11)
+
+    @pytest.mark.asyncio
+    async def test_a_run_from_the_start_is_not_resumed(self) -> None:
+        ctx = _memory_ctx()
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+
+        await persister.persist_session_memories()
+
+        assert ctx.services.memory.on_session_stop.await_args.kwargs["resumed"] is False

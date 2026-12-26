@@ -37,12 +37,15 @@ import asyncio
 import logging
 import sqlite3
 from enum import StrEnum
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from agent.reduction_state import rows_to_persist
 from agent.secrets_masker import mask_secrets
+from agent.session_message_repo import SessionMissingError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from shared.types import LLMMessage
 
     from agent.context import ConversationState
@@ -90,6 +93,26 @@ class ConversationPersistenceError(Exception):
             super().__init__(f"{message}: {mask_secrets(type(cause).__name__)}")
         self.cause = cause
         self.compensation = compensation
+
+
+async def _settle[T](
+    func: Callable[..., T], *args: Any
+) -> tuple[asyncio.Task[T], asyncio.CancelledError | None]:
+    """Run *func* on a worker thread until it finishes, even across cancellation.
+
+    The thread cannot be stopped, so abandoning it would leave a committed row
+    unrecorded. The caller reads the task result, then raises the returned
+    cancellation.
+    """
+    task = asyncio.ensure_future(asyncio.to_thread(func, *args))
+    cancellation: asyncio.CancelledError | None = None
+    while not task.done():
+        try:
+            # wait() never cancels `task`; a repeated cancel only interrupts the wait.
+            await asyncio.wait({task})
+        except asyncio.CancelledError as exc:
+            cancellation = exc
+    return task, cancellation
 
 
 class TurnPersistence:
@@ -171,17 +194,21 @@ class TurnPersistence:
     ) -> None:
         """Persist a single turn message (one phase transaction).
 
-        The repository call runs on a worker thread; its
-        ``sqlite3.Error`` propagates back to the caller unchanged.
+        The repository call runs on a worker thread and always finishes before a
+        cancellation propagates; its ``sqlite3.Error`` is handled as a
+        persistence failure.
         """
         self._validate_phase_group([role])
+        task, cancellation = await _settle(
+            self.session.save, role, content, tool_calls, tool_call_id
+        )
         try:
-            written = await asyncio.to_thread(
-                self.session.save, role, content, tool_calls, tool_call_id
-            )
+            written = task.result()
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
         await self._commit_write(1, written)
+        if cancellation is not None:
+            raise cancellation
 
     async def save_phase_grouped(
         self,
@@ -191,14 +218,19 @@ class TurnPersistence:
 
         Runs in a single ``begin_immediate`` transaction on a single connection,
         so a single injected failure leaves either all or none of the round's
-        rows (AC-005). The repository call runs on a worker thread; its ``sqlite3.Error`` propagates back to the caller unchanged.
+        rows (AC-005). The repository call runs on a worker thread and always
+        finishes before a cancellation propagates; its ``sqlite3.Error`` is
+        handled as a persistence failure.
         """
         self._validate_phase_group([role for role, _, _, _ in messages])
+        task, cancellation = await _settle(self.session.save_phase_grouped, messages)
         try:
-            written = await asyncio.to_thread(self.session.save_phase_grouped, messages)
+            written = task.result()
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
         await self._commit_write(len(messages), written)
+        if cancellation is not None:
+            raise cancellation
 
     async def save_reduction(
         self, before: ReductionState, after: ReductionState
@@ -217,15 +249,20 @@ class TurnPersistence:
     async def _compensate(self) -> int:
         """Delete the turn's rows, those strictly above the turn-start marker.
 
-        Offloaded to a worker thread like the writes.
+        Offloaded to a worker thread like the writes, and likewise run to the end
+        before a cancellation propagates.
         """
         if self.session_id is None:
             return 0
-        return await asyncio.to_thread(
+        task, cancellation = await _settle(
             self.session.delete_messages_from,
             self.session_id,
             self.turn_start_message_id,
         )
+        deleted = task.result()
+        if cancellation is not None:
+            raise cancellation
+        return deleted
 
     async def _restore_memory(self) -> None:
         """Return the history and the reduction state to their turn-start values."""
@@ -242,7 +279,8 @@ class TurnPersistence:
 
         The recorded status is ``NOT_NEEDED`` when no write had committed,
         ``COMPLETED`` on a clean rollback, and ``FAILED`` when the compensation
-        itself raised (REQ-003).
+        itself raised (REQ-003). A session whose row is gone is marked degraded
+        and its guidance stays on the raised error.
         """
         status = (
             CompensationStatus.NOT_NEEDED
@@ -259,8 +297,12 @@ class TurnPersistence:
             )
         finally:
             await self._restore_memory()
+        message = "turn not persisted; history rolled back"
+        if isinstance(exc, SessionMissingError):
+            self.session.mark_degraded()
+            message = f"{message}. {exc}"
         raise ConversationPersistenceError(
-            "turn not persisted; history rolled back", cause=exc, compensation=status
+            message, cause=exc, compensation=status
         ) from exc
 
     async def rollback_partial_turn(self) -> bool:

@@ -385,6 +385,14 @@ def validate_memory_embed_timeout_sec(cfg: MemoryConfig) -> None:
     )
 
 
+def validate_memory_embed_query_max_chars(cfg: MemoryConfig) -> None:
+    """Validate that memory_embed_query_max_chars is a positive int."""
+    _require_positive(
+        "memory_embed_query_max_chars",
+        strict_int(cfg.memory_embed_query_max_chars, "memory_embed_query_max_chars"),
+    )
+
+
 def validate_memory_episodic_retention_periods(cfg: MemoryConfig) -> None:
     """Validate that each retention period is an int of at least 1."""
     field_path = "memory_episodic_retention_periods"

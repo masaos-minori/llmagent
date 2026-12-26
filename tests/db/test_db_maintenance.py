@@ -9,6 +9,7 @@ import threading
 import time
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock, patch
@@ -47,6 +48,7 @@ from shared.capacity_metrics import (
     CapacityLevel,
     RevalidationTracker,
 )
+from shared.session_lock import acquire
 
 _TEST_EMBED_URL = "http://127.0.0.1:8081/embedding"
 
@@ -223,6 +225,38 @@ class TestPurgeOldSessions:
         assert result.data is not None
         assert result.data["age_deleted"] == 0
         assert result.data["count_deleted"] == 0
+
+    @pytest.mark.parametrize(
+        "cfg",
+        [
+            RetentionConfig(max_sessions=100, max_age_days=1),
+            RetentionConfig(max_sessions=1, max_age_days=0),
+        ],
+        ids=["age-rule", "count-rule"],
+    )
+    def test_locked_sessions_are_left_in_place(
+        self, cfg: RetentionConfig, tmp_path: Path
+    ) -> None:
+        db = _make_session_db(
+            [
+                ("held", "2000-01-01T00:00:00Z"),
+                ("free", "2000-01-02T00:00:00Z"),
+                ("new", "2099-01-01T00:00:00Z"),
+            ]
+        )
+        path = str(tmp_path / "session.sqlite")
+        holder = acquire(path, 1)
+        assert holder is not None
+
+        result = purge_old_sessions(db, cfg, try_lock=partial(acquire, path))
+
+        assert result.success is True
+        assert db.conn is not None
+        rows = db.conn.execute("SELECT title FROM sessions ORDER BY session_id")
+        assert [row[0] for row in rows] == ["held", "new"]
+        # The lock taken for the deleted session is released after the commit.
+        assert acquire(path, 2) is not None
+        holder.close()
 
     def test_age_based_deletion(self) -> None:
         # One very old session, one recent

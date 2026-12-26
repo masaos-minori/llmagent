@@ -18,6 +18,8 @@ import shlex
 import threading
 from collections.abc import Callable
 
+from shared.session_lock import SessionLockedError
+
 from agent.commands.command_defs_list import command_def
 from agent.commands.db_session_ops import DbSessionOps
 from agent.commands.exceptions import CommandValidationError, UnknownSubcommandError
@@ -76,7 +78,11 @@ class _SessionMixin(MixinBase):
         if sid == self._ctx.session.session_id:
             self._out.write_validation_error("Cannot delete the current session.")
             return
-        ok = self._ctx.session.delete_session(sid)
+        try:
+            ok = self._ctx.session.delete_session(sid)
+        except SessionLockedError as e:
+            self._out.write_validation_error(str(e))
+            return
         if ok:
             self._out.write_success(f"Session {sid} deleted.")
         else:
@@ -323,11 +329,42 @@ class _SessionMixin(MixinBase):
         route = routes.get(sub)
         if route is not None:
             store, operation, run = route
+            if sub == "recover":
+                await self._session_recover(store, operation, run)
+                return
             await self._job_runner.run(operation, store, run)
             return
 
         raise UnknownSubcommandError(
             sub, tuple(s.name for s in command_def("/session").subcommands)
+        )
+
+    async def _session_recover(
+        self,
+        store: StoreTarget,
+        operation: str,
+        run: Callable[[threading.Event | None], object],
+    ) -> None:
+        """Run the recovery job and, when it restored the database, switch sessions."""
+        outcomes: list[object] = []
+
+        def record(stop: threading.Event | None) -> object:
+            outcomes.append(run(stop))
+            return outcomes[0]
+
+        await self._job_runner.run(operation, store, record)
+        if not (outcomes and getattr(outcomes[0], "recovered", False)):
+            return
+        from agent.services.session_transition import (  # lazy import
+            SessionTransitionService,
+        )
+
+        new_session_id = await SessionTransitionService.for_context(
+            self._ctx, view=self._out
+        ).restart_after_restore()
+        self._out.write_success(
+            f"The session database was restored: started session {new_session_id}. "
+            "The previous conversation was not written to the restored database."
         )
 
     def _job_status_pairs(self, job: MaintenanceJob) -> list[tuple[str, str]]:
@@ -411,7 +448,7 @@ class _SessionMixin(MixinBase):
             ).load(session_id)
         except (SessionNotFoundError, SessionNoMessagesError) as e:
             self._out.write_no_data(str(e))
-        except SessionTransitionRefusedError as e:
+        except (SessionTransitionRefusedError, SessionLockedError) as e:
             self._out.write_validation_error(str(e))
         else:
             self._out.write_success(
@@ -419,3 +456,8 @@ class _SessionMixin(MixinBase):
                 f"{result.synthesized} synthesized, {result.dropped} dropped, "
                 f"{result.restored} restored."
             )
+            if result.excluded:
+                self._out.write_warning(
+                    f"{result.excluded} tool result(s) without a matching call were "
+                    "left out; the stored rows are unchanged."
+                )

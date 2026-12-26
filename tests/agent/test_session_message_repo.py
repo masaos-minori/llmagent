@@ -7,6 +7,7 @@ Uses the same in-memory SQLite pattern as test_agent_session.py.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Generator
 from typing import Any, cast
@@ -75,11 +76,20 @@ class TestSave:
     def test_saves_assistant_with_tool_calls(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save(1, "assistant", "", tool_calls=[{"id": "call_1", "type": "function"}])
+        repo.save(
+            1,
+            "assistant",
+            "",
+            tool_calls=[
+                {"id": "call_1", "type": "function", "function": {"name": "f"}}
+            ],
+        )
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 1
-        assert msgs[0]["tool_calls"] == [{"id": "call_1", "type": "function"}]
+        assert msgs[0]["tool_calls"] == [
+            {"id": "call_1", "type": "function", "function": {"name": "f"}}
+        ]
 
     def test_saves_tool_with_tool_call_id(self, repo: SessionMessageRepository) -> None:
         repo.save(1, "tool", "result", tool_call_id="call_1")
@@ -151,12 +161,12 @@ class TestSavePhaseGroupedRows:
         repo.save_phase_grouped(
             1,
             [
-                ("assistant", "", [{"id": "c1"}], None),
+                ("assistant", "", [{"id": "c1", "function": {"name": "f"}}], None),
             ],
         )
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
-        assert msgs[0]["tool_calls"] == [{"id": "c1"}]
+        assert msgs[0]["tool_calls"] == [{"id": "c1", "function": {"name": "f"}}]
 
     def test_handles_db_exception_gracefully(
         self, repo: SessionMessageRepository
@@ -245,13 +255,20 @@ class TestNoneContentNormalization:
     ) -> None:
         """assistant message with content=None is saved and restored as empty string."""
         repo.save(
-            1, "assistant", None, tool_calls=[{"id": "call_1", "type": "function"}]
+            1,
+            "assistant",
+            None,
+            tool_calls=[
+                {"id": "call_1", "type": "function", "function": {"name": "f"}}
+            ],
         )
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
         assert msgs[0]["content"] == ""
-        assert msgs[0]["tool_calls"] == [{"id": "call_1", "type": "function"}]
+        assert msgs[0]["tool_calls"] == [
+            {"id": "call_1", "type": "function", "function": {"name": "f"}}
+        ]
 
     def test_save_assistant_with_none_content_no_tool_calls(
         self, repo: SessionMessageRepository
@@ -716,3 +733,53 @@ class TestFetchMessagesAfter:
 
         assert messages == []
         assert high_water == 0
+
+    def test_ids_match_the_rows_of_the_suffix(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        for content in ("first", "second", "third"):
+            repo.save(1, "user", content)
+        repo.save_memory_position(1, 1)
+
+        assert repo.fetch_message_ids_after(1, 1) == [2, 3]
+        assert repo.fetch_message_ids_after(1, 0, upto=2) == [1, 2]
+        assert repo.fetch_message_ids_after(1, 3) == []
+
+
+class TestToolCallsShape:
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            '{"a": 1}',
+            '"str"',
+            '[{"x": 1}]',
+            '[{"id": "c1"}]',
+            '[{"id": 1, "function": {"name": "f"}}]',
+            "[1]",
+            "{broken",
+        ],
+    )
+    def test_invalid_value_is_dropped_as_unreadable(
+        self, repo: SessionMessageRepository, stored: str
+    ) -> None:
+        row = {
+            "message_id": 1,
+            "role": "assistant",
+            "content": "",
+            "tool_calls": stored,
+            "tool_call_id": None,
+        }
+
+        assert "tool_calls" not in repo._parse_row(1, row)
+
+    def test_valid_value_is_kept(self, repo: SessionMessageRepository) -> None:
+        calls = [{"id": "c1", "function": {"name": "f", "arguments": "{}"}}]
+        row = {
+            "message_id": 1,
+            "role": "assistant",
+            "content": "",
+            "tool_calls": json.dumps(calls),
+            "tool_call_id": None,
+        }
+
+        assert repo._parse_row(1, row)["tool_calls"] == calls

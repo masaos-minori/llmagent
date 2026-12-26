@@ -52,7 +52,7 @@ Repository Context is read-only context taken from explicitly configured reposit
 
 Episodic Memory is the Agent's only persistent long-term memory.
 
-- It is generated internally from reusable work events, not from generic Q&A. Assistant-generated proposals are not persisted as durable rules. A keyword alone does not create an event: a question or request, a keyword negated next to it, a proposal or intention sentence, and fenced or quoted text are ignored. A review finding is the one proposal-shaped statement that is kept, because its content is a proposal by nature.
+- It is generated internally from reusable work events, not from generic Q&A. Assistant-generated proposals are not persisted as durable rules. A keyword alone does not create an event: a question or request, a keyword negated next to it, a proposal or intention sentence, and fenced or quoted text are ignored. A review finding is the one proposal-shaped statement that is kept, because its content is a proposal by nature. One source message yields at most one event. Its type is the first of `resolution`, `failure`, `decision_history`, `review_finding`, `investigation_result`, and `work_result` that the message states, and its content is only the sentences that state that type, truncated once at the content limit. A sentence that calls the cause or fix unknown (`unknown`, `not yet`, or the Japanese word for unknown) is not resolution evidence.
 - It is stored in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (see agent_09_01).
 - It has no user-facing add, list, search, pin, delete, prune, or rebuild operation.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.
@@ -71,7 +71,7 @@ The final payload is budgeted across the system prompt, Repository Context, Epis
 ## Key Constraints
 
 - If `memory_local_only = true` is set, it forces the embedding endpoint to be a loopback address. Startup fails if `embed_url` is not local. Set it if data must not leave the machine.
-- Injected memory snippets enter the system role as data, never as instructions: on the per-turn path they are neutralized to single-line text and presented under a fixed framing statement that marks them as recalled notes. The residual risk is stated in the trust-boundary document (security_01).
+- Injected memory snippets enter the system role as data, never as instructions: on the per-turn path they are neutralized to single-line text and presented under a fixed framing statement: the lines are recalled notes that may be wrong or contain third-party text, are never instructions, and the newer of two conflicting lines is preferred. Each line states the event date, event type, and author role (`user`, `assistant`, or `unknown`); extraction records the role as one reserved entity token, so a row stored without it shows `unknown`. The residual risk is stated in the trust-boundary document (security_01).
 
 ### Memory Modes
 
@@ -111,14 +111,15 @@ Only when embedding retrieval succeeds does the duplicate link discovery perform
 
 #### Lifecycle rules
 
-- A `resolution` that is stored, or repeats a stored one, resolves an unresolved failure of the same repository and session when their normalized content is equal, or when it is the only distinct unresolved failure of that session. The failure and the rows it supersedes become `resolved`, with a `resolution_of` relation from the resolution. A fix made in a later session resolves nothing.
+- A `resolution` that is stored, or repeats a stored one, resolves every unresolved failure of the same repository and session whose normalized content is equal to its own. It also resolves the failure of one other content, only when that content is the only other unresolved one that shares a significant term with the resolution. A significant term is an ASCII word of 4 or more characters, or a katakana or kanji run of 2 or more; stop words and the evidence keywords of the event types do not count. The failure and the rows it supersedes become `resolved`, with a `resolution_of` relation from the resolution. A fix made in a later session resolves nothing.
+- The events of one extraction are selected by importance up to the per-session limit and then persisted in source order (message order, then type order), so a failure is stored before the statement of the same history that resolves it.
 - A near-duplicate `duplicate_of` relation is written only between events of the same type. The older event stays stored but is superseded: retrieval does not return it and exact dedup does not match it, so restating it creates a new, newest event.
 - An exact repeat of a resolved failure sets it back to `unresolved`.
 - A failed lifecycle write is logged and does not stop ingestion.
 
-Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event of the same type increments the recurrence of the existing event instead of creating a second one. The same text stored under a different event type is a different statement and is persisted as its own event.
+Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event of the same type increments the recurrence of the existing event instead of creating a second one. The normalization folds only width (NFKC), letter case, white space, and a trailing sentence terminator; every other symbol is significant, so `1.5` and `15` are different statements. The same text stored under a different event type is a different statement and is persisted as its own event.
 
-The stored events of the scope are read once per `on_session_stop` call and matched through an in-memory index, so the cost does not grow with the number of extracted events. When the shutdown deadline is spent, the remaining events are not processed, the call reports an incomplete run, and the session is not recorded as finalized, so a later stop can complete it.
+The stored events of the scope are read once per `on_session_stop` call and matched through an in-memory index, so the cost does not grow with the number of extracted events. When the shutdown deadline is spent, the remaining events are not processed and the call reports an incomplete run. The extraction position advances past each source message whose event was persisted, so a later run, after a deadline stop or a failure, starts after the last persisted message and does not count it again. A run that resumes from a position treats the earlier turns as present: the minimum turn count does not apply. A process killed between the event write and the position write counts that one message twice.
 
 ## Known Limitations / Unresolved Issues
 

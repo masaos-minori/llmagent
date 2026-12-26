@@ -273,7 +273,8 @@ class TestContentTruncationImpact:
 
         snippet = self._snippet(event, max_length=50)
 
-        assert len(snippet) < 100
+        # The bound applies to the content; the provenance label is added to it.
+        assert len(snippet.split("] ", 2)[2]) == 50 + len("...[truncated]")
         assert "...[truncated]" in snippet
 
     def test_content_is_redacted(self) -> None:
@@ -474,7 +475,7 @@ class TestCanonicalInjectionPath:
         ]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert len(snippets) == 2
-        prefix = f"{PAST_OBSERVATION_LABEL} "
+        prefix = f"{PAST_OBSERVATION_LABEL} [unknown failure unknown unresolved] "
         long_part = snippets[0].text[len(prefix) :]
         assert len(long_part) == 50 + len("...[truncated]")
         assert long_part.startswith("note " * 10)
@@ -486,7 +487,9 @@ class TestCanonicalInjectionPath:
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
         retriever.search.side_effect = [[self._hit("the deploy failed")]]
         snippets = await service.on_user_prompt("query", session_id=1)
-        assert snippets[0].text == f"{PAST_OBSERVATION_LABEL} the deploy failed"
+        assert snippets[0].text == (
+            f"{PAST_OBSERVATION_LABEL} [unknown failure unknown unresolved] the deploy failed"
+        )
 
     @pytest.mark.asyncio
     async def test_injected_events_do_not_enter_conversation_history(self) -> None:

@@ -18,7 +18,7 @@ from agent.memory.embedding_client import (
 )
 from agent.memory.enums import DedupPolicy, EventType
 from agent.memory.ingestion import MemoryIngestionService
-from agent.memory.models import EpisodicEvent
+from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever
 from agent.memory.store import MemoryStore
 from db.config import DbConfig
@@ -78,7 +78,10 @@ def _resolution(event_id: str, content: str, **kwargs: int | None) -> EpisodicEv
 
 
 async def _persist(svc: MemoryIngestionService, *events: EpisodicEvent) -> None:
-    with patch("agent.memory.ingestion.extract_memories", return_value=list(events)):
+    with patch(
+        "agent.memory.ingestion.extract_indexed_memories",
+        return_value=list(enumerate(events)),
+    ):
         await svc.on_session_stop(session_id=1, history=[])
 
 
@@ -89,12 +92,69 @@ def _states(svc: MemoryIngestionService) -> dict[str, str]:
         )
 
 
-async def test_the_fix_resolves_the_only_open_failure(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("failure", "resolution", "state"),
+    [
+        ("the pool timed out", "closing the cursor fixed the pool", "resolved"),
+        ("the pool timed out", "closing the cursor fixed it", "unresolved"),
+        ("the request timeout", "raised the timeout and fixed it", "unresolved"),
+        ("接続プールでエラーが起きた", "プールの上限を修正した", "resolved"),
+        ("接続プールでエラーが起きた", "画面の表示を修正した", "unresolved"),
+    ],
+)
+async def test_a_fix_needs_a_shared_term_to_resolve_the_only_open_failure(
+    tmp_path: Path, failure: str, resolution: str, state: str
+) -> None:
     svc = _service(tmp_path, None)
-    await _persist(svc, _failure("f1", "the pool timed out"))
-    await _persist(svc, _resolution("r1", "closing the cursor fixed it"))
+    await _persist(svc, _failure("f1", failure))
+    await _persist(svc, _resolution("r1", resolution))
 
-    assert _states(svc)["f1"] == "resolved"
+    assert _states(svc)["f1"] == state
+
+
+async def test_two_failures_sharing_a_term_stay_open(tmp_path: Path) -> None:
+    svc = _service(tmp_path, None)
+    await _persist(
+        svc,
+        _failure("f1", "the pool timed out"),
+        _failure("f2", "the pool leaked a cursor"),
+        _resolution("r1", "the pool is fixed"),
+    )
+
+    assert _states(svc)["f1"] == _states(svc)["f2"] == "unresolved"
+
+
+@pytest.mark.parametrize("resolution_is_more_important", [False, True])
+async def test_one_history_resolves_its_own_failure(
+    tmp_path: Path, resolution_is_more_important: bool
+) -> None:
+    failure = (
+        "The connection pool failed with a timeout while the service was starting."
+    )
+    fix = (
+        "I fixed the connection pool timeout by closing every cursor right after its"
+        " last use."
+    )
+    if resolution_is_more_important:
+        fix += " The root cause was resolved and the workaround was patched."
+    svc = _service(tmp_path, None)
+    await svc.on_session_stop(
+        session_id=1,
+        history=[
+            HistoryMessage(role="user", content=failure),
+            HistoryMessage(role="assistant", content=fix),
+        ],
+    )
+
+    with SQLiteHelper("session", db_config=svc._db_config).open() as db:
+        states = db.fetchall("SELECT event_type, resolution_state FROM episodic_events")
+        relations = db.fetchall(
+            "SELECT relation_type FROM episodic_relations"
+            " WHERE relation_type = 'resolution_of'"
+        )
+    failures = [state for event_type, state in states if event_type == "failure"]
+    assert failures == ["resolved"]
+    assert len(relations) == 1
 
 
 async def test_two_open_failures_need_identical_content(tmp_path: Path) -> None:
@@ -126,7 +186,8 @@ async def test_another_or_no_session_resolves_nothing(
 async def test_a_repeated_failure_is_reopened(tmp_path: Path) -> None:
     svc = _service(tmp_path, None)
     await _persist(svc, _failure("f1", "the pool timed out"))
-    await _persist(svc, _resolution("r1", "fixed it"))
+    await _persist(svc, _resolution("r1", "fixed the pool"))
+    assert _states(svc)["f1"] == "resolved"
     await _persist(svc, _failure("f2", "the pool timed out"))
 
     assert _states(svc) == {"f1": "unresolved", "r1": "unresolved"}
@@ -160,3 +221,76 @@ async def test_a_near_duplicate_of_the_same_type_hides_the_older_one(
 
     assert "d3" in _states(svc)
     assert "d2" not in found(embedding=vector)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("timeout is 1.5", "timeout is 15"),
+        ("check x != y", "check x = y"),
+        ("offset is -1", "offset is 1"),
+    ],
+)
+async def test_values_that_differ_in_symbols_are_two_events(
+    tmp_path: Path, first: str, second: str
+) -> None:
+    svc = _service(tmp_path, None)
+    await _persist(svc, _failure("f1", first))
+    await _persist(svc, _failure("f2", second))
+
+    assert set(_states(svc)) == {"f1", "f2"}
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        "The pool   timed out",
+        "the pool timed out.",
+        "ｔｈｅ ｐｏｏｌ ｔｉｍｅｄ ｏｕｔ。",
+    ],
+)
+async def test_width_case_space_and_terminator_are_folded(
+    tmp_path: Path, second: str
+) -> None:
+    svc = _service(tmp_path, None)
+    await _persist(svc, _failure("f1", "the pool timed out"))
+    await _persist(svc, _failure("f2", second))
+
+    assert set(_states(svc)) == {"f1"}
+
+
+def _recurrences(svc: MemoryIngestionService) -> list[int]:
+    with SQLiteHelper("session", db_config=svc._db_config).open() as db:
+        return [
+            row[0]
+            for row in db.fetchall(
+                "SELECT recurrence FROM episodic_events ORDER BY rowid"
+            )
+        ]
+
+
+async def test_resuming_after_a_deadline_does_not_recount(tmp_path: Path) -> None:
+    history = [
+        HistoryMessage(
+            role="user",
+            content=f"The {name} job failed with an error while the service started.",
+        )
+        for name in ("first", "second")
+    ]
+    svc = _service(tmp_path, None)
+    processed: list[int] = []
+    checks = iter([False, True])
+
+    completed = await svc.on_session_stop(
+        session_id=1,
+        history=history,
+        deadline_spent=lambda: next(checks),
+        on_processed=processed.append,
+    )
+    assert (completed, processed) == (False, [0])
+
+    await svc.on_session_stop(
+        session_id=1, history=history[processed[-1] + 1 :], resumed=True
+    )
+
+    assert _recurrences(svc) == [1, 1]

@@ -29,7 +29,7 @@ import ast
 import asyncio
 import sqlite3
 import threading
-from collections.abc import Generator
+from collections.abc import Awaitable, Callable, Generator
 from pathlib import Path
 from unittest.mock import patch
 
@@ -764,3 +764,94 @@ class TestPublicSeam:
             "assistant",
             "user",
         ]
+
+
+# ── Cancellation during a write or compensation ───────────────────────────────
+
+
+class TestCancelSafeWrites:
+    """A started write or compensation finishes before the cancel propagates."""
+
+    @staticmethod
+    async def _setup(
+        wired: tuple[sqlite3.Connection, dict[str, int]],
+    ) -> tuple[sqlite3.Connection, AgentSession, TurnPersistence]:
+        conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        conv = ConversationState()
+        boundary = await _boundary(session, conv, marker=0)
+        return conn, session, boundary
+
+    @staticmethod
+    async def _cancel_mid_call(
+        session: AgentSession, name: str, operation: Callable[[], Awaitable[object]]
+    ) -> None:
+        """Cancel the awaiting task twice while the worker thread is inside *name*."""
+        entered = threading.Event()
+        release = threading.Event()
+        original = getattr(session, name)
+
+        def slow(*args: object) -> object:
+            entered.set()
+            release.wait(5)
+            return original(*args)
+
+        with patch.object(session, name, side_effect=slow):
+            task: asyncio.Task[object] = asyncio.ensure_future(operation())
+            await asyncio.to_thread(entered.wait, 5)
+            task.cancel()
+            await asyncio.sleep(0)
+            task.cancel()
+            await asyncio.sleep(0)
+            assert not task.done()
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+    @pytest.mark.parametrize(
+        "role",
+        ["user", "assistant"],
+        ids=["first-write", "final-answer-write"],
+    )
+    async def test_cancel_during_save_counts_the_row_as_committed(
+        self, wired: tuple[sqlite3.Connection, dict[str, int]], role: str
+    ) -> None:
+        conn, session, boundary = await self._setup(wired)
+
+        await self._cancel_mid_call(
+            session, "save", lambda: boundary.save(role, "text")
+        )
+
+        assert len(_message_rows(conn)) == 1
+        assert await boundary.rollback_partial_turn()
+        assert _message_rows(conn) == []
+
+    async def test_cancel_during_grouped_write_counts_rows_as_committed(
+        self, wired: tuple[sqlite3.Connection, dict[str, int]]
+    ) -> None:
+        conn, session, boundary = await self._setup(wired)
+
+        await self._cancel_mid_call(
+            session,
+            "save_phase_grouped",
+            lambda: boundary.save_phase_grouped(
+                [("assistant", "a", None, None), ("tool", "t", None, "c0")]
+            ),
+        )
+
+        assert len(_message_rows(conn)) == 2
+        assert await boundary.rollback_partial_turn()
+        assert _message_rows(conn) == []
+
+    async def test_cancel_during_compensation_still_deletes_the_rows(
+        self, wired: tuple[sqlite3.Connection, dict[str, int]]
+    ) -> None:
+        conn, session, boundary = await self._setup(wired)
+        await boundary.save("user", "text")
+
+        await self._cancel_mid_call(
+            session, "delete_messages_from", boundary.rollback_partial_turn
+        )
+
+        assert _message_rows(conn) == []

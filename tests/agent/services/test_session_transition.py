@@ -30,6 +30,7 @@ from agent.services.session_transition import (
 from agent.session import AgentSession
 from audit_store.client import AuditUnavailableError
 from db.config import CapacityThresholds
+from shared.session_lock import SessionLockedError
 from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -387,6 +388,65 @@ class TestIdleCheck:
             service.load(200) if operation == "load" else service.clear_new()
         )
         assert result is not None
+
+
+class TestLockedSessions:
+    async def test_load_of_a_held_session_changes_nothing(
+        self, ctx: SimpleNamespace
+    ) -> None:
+        holder = AgentSession(db_config=MIN_DB_CONFIG)
+        holder.claim(200)
+        before = _state_of(ctx)
+        service, _, order = _service(ctx)
+
+        with pytest.raises(SessionLockedError):
+            await service.load(200)
+
+        assert _state_of(ctx) == before
+        assert order == []
+        holder.release_claims()
+
+    async def test_failed_load_releases_the_target_and_keeps_the_old_claim(
+        self, ctx: SimpleNamespace
+    ) -> None:
+        old_id = ctx.session.session_id
+        other = AgentSession(db_config=MIN_DB_CONFIG)
+        service, _, _ = _service(ctx)
+        ctx.conv.restore_messages = AsyncMock(side_effect=[RuntimeError("boom"), None])
+
+        with pytest.raises(RuntimeError, match="boom"):
+            await service.load(200)
+
+        other.claim(200)
+        with pytest.raises(SessionLockedError):
+            other.claim(old_id)
+        other.release_claims()
+
+
+class TestRestartAfterRestore:
+    async def test_starts_a_new_session_without_finalizing_the_old_one(
+        self, ctx: SimpleNamespace
+    ) -> None:
+        old_id = ctx.session.session_id
+        ctx.session._memory_finalized[old_id] = 9
+        service, _, order = _service(ctx)
+
+        new_id = await service.restart_after_restore()
+
+        assert new_id == ctx.session.session_id != old_id
+        assert order == []
+        assert ctx.session._memory_finalized == {}
+        assert ctx.conv.history == OLD_HISTORY[:1]
+
+    async def test_failure_leaves_the_old_session(self, ctx: SimpleNamespace) -> None:
+        old_id = ctx.session.session_id
+        ctx.conv.restore_messages = AsyncMock(side_effect=[RuntimeError("boom"), None])
+        service, _, _ = _service(ctx)
+
+        with pytest.raises(RuntimeError, match="boom"):
+            await service.restart_after_restore()
+
+        assert ctx.session.session_id == old_id
 
 
 class TestClearNew:

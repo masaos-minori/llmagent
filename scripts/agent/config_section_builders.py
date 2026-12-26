@@ -105,6 +105,7 @@ _MEMORY_KEYS: Mapping[str, Callable[..., Any]] = {
     "memory_embed_enabled": _get_bool,
     "memory_dedup_threshold": _get_float,
     "memory_embed_timeout_sec": _get_float,
+    "memory_embed_query_max_chars": _get_int,
     "memory_embed_dim": _get_int,
     "memory_fts_limit": _get_int,
     "memory_rrf_k": _get_int,

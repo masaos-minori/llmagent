@@ -73,14 +73,23 @@ class MemoryServices:
         history: list[HistoryMessage],
         turn_id: str | None = None,
         deadline_spent: Callable[[], bool] | None = None,
+        *,
+        resumed: bool = False,
+        on_processed: Callable[[int], None] | None = None,
     ) -> bool:
         """Extract and persist memories from session history.
 
         Returns whether every extracted event was processed; `False` means `deadline_spent`
-        stopped the remaining events.
+        stopped the remaining events. `resumed` and `on_processed` are those of
+        `MemoryIngestionService.on_session_stop`.
         """
         return await self.ingestion.on_session_stop(
-            session_id, history, turn_id, deadline_spent
+            session_id,
+            history,
+            turn_id,
+            deadline_spent,
+            resumed=resumed,
+            on_processed=on_processed,
         )
 
     async def on_user_prompt(

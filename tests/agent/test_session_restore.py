@@ -14,6 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.context import ConversationState
+from agent.reduction_state import ReductionState, encode_state_row
 from agent.services.exceptions import SessionNoMessagesError
 from agent.services.session_restore import RestoredSessionState, restore_session
 from agent.session import AgentSession
@@ -543,3 +544,80 @@ class TestRestorePersistenceRealDB:
         tool_rows = [m for m in state.history if m["role"] == "tool"]
         assert [m["tool_call_id"] for m in tool_rows] == ["call_orphan"]
         assert "interrupted" in cast("str", tool_rows[0]["content"])
+
+
+def _call(call_id: str) -> dict:
+    return {"id": call_id, "type": "function", "function": {"name": "f"}}
+
+
+def _asks(*ids: str) -> dict:
+    return {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [_call(i) for i in ids],
+    }
+
+
+def _result(call_id: str, content: str = "r") -> dict:
+    return {"role": "tool", "tool_call_id": call_id, "content": content}
+
+
+def _user(content: str) -> dict:
+    return {"role": "user", "content": content}
+
+
+class TestUnpairedToolRows:
+    @pytest.mark.parametrize(
+        ("messages", "excluded", "synthesized"),
+        [
+            ([_user("q"), {"role": "assistant", "content": ""}, _result("c1")], 1, 0),
+            ([_user("q"), _result("c1"), _asks("c1")], 1, 1),
+            ([_user("q"), _asks("c1", "c2"), _result("c2"), _result("c1")], 0, 0),
+            ([_user("q"), _asks("c1"), _result("c1"), _result("c1")], 1, 0),
+            (
+                [_asks("c1"), _result("c1"), _user("q"), _asks("c1"), _result("c1")],
+                0,
+                0,
+            ),
+        ],
+        ids=["no-call", "before-call", "parallel", "answered-twice", "repeated-id"],
+    )
+    async def test_only_declared_tool_rows_are_restored(
+        self, messages: list[dict], excluded: int, synthesized: int
+    ) -> None:
+        stored = list(messages)
+        ctx = _make_ctx(messages=messages)
+
+        state = await restore_session(ctx, session_id=5)
+
+        assert state.result.excluded == excluded
+        assert state.result.synthesized == synthesized
+        assert messages == stored
+
+    @pytest.mark.parametrize(
+        ("covered", "expected_covered", "expected_hidden"),
+        [(3, 2, 1), (2, 2, 0)],
+        ids=["inside-covered-prefix", "after-covered-prefix"],
+    )
+    async def test_reduction_counts_follow_the_excluded_rows(
+        self, covered: int, expected_covered: int, expected_hidden: int
+    ) -> None:
+        messages: list[dict] = [
+            _user("one"),
+            {"role": "assistant", "content": "damaged"},
+            _result("lost"),
+            _user("two"),
+            _summary_row("earlier"),
+            dict(
+                encode_state_row(
+                    ReductionState(covered_rows=covered, summary="earlier")
+                )
+            ),
+        ]
+        ctx = _make_ctx(messages=messages)
+
+        state = await restore_session(ctx, session_id=5)
+
+        assert state.reduction.covered_rows == expected_covered
+        assert state.reduction.hidden_rows == expected_hidden
+        assert [m["content"] for m in state.history] == ["one", "damaged", "two"]

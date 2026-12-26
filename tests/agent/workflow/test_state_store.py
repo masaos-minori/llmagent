@@ -19,8 +19,10 @@ from pathlib import Path
 import pytest
 from agent.workflow.models import TASK_STATUSES
 from agent.workflow.state_store import StateStore
+from agent.workflow.task_ops import create_task, detach_session_tasks, get_task_count
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema
+from db.helper import SQLiteHelper
 
 
 def _make_cfg(db_path: str) -> DbConfig:
@@ -657,3 +659,25 @@ class TestRecoveryReconcilesTaskStatus:
             and "tasks_reconciled=1" in rec.getMessage()
             for rec in caplog.records
         )
+
+
+class TestDetachSessionTasks:
+    def test_detached_tasks_keep_their_rows_and_match_no_session(
+        self, workflow_db: Path
+    ) -> None:
+        cfg = _make_cfg(str(workflow_db))
+        with SQLiteHelper("workflow", db_config=cfg).open(
+            write_mode=True, row_factory=True
+        ) as db:
+            create_task(db, "1", 1, "v1", "wf")
+            create_task(db, "2", 1, "v1", "wf")
+
+            assert detach_session_tasks(db, "1") == 1
+            assert detach_session_tasks(db, "1") == 0
+            db.commit()
+
+            assert get_task_count(db, "1") == 0
+            assert get_task_count(db, "2") == 1
+            rows = db.fetchall("SELECT session_id FROM tasks ORDER BY session_id")
+
+        assert [row[0].split(":")[:2] for row in rows] == [["2"], ["detached", "1"]]

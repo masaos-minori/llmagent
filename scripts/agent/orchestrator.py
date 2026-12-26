@@ -37,6 +37,7 @@ from agent.conversation_state_manager import ConversationStateManager
 from agent.diagnostic_store import DiagnosticStore
 from agent.llm_turn_executor import LlmTurnExecutor
 from agent.mcp_call_recovery import McpCallRecoveryService
+from agent.services.session_restore import repair_orphan_tool_calls
 from agent.turn_persistence import ConversationPersistenceError
 from agent.turn_result import ERROR_KIND_CONTEXT_BUDGET_EXCEEDED
 from agent.workflow import (
@@ -205,11 +206,16 @@ class Orchestrator:
         except BaseException as exc:
             error_kind = exc.__class__.__name__
             if boundary is not None:
-                compensated = await boundary.rollback_partial_turn()
                 # Partial text reaches the audit only through the adapter's typed
                 # returned_is_partial; an escaping exception carries none.
                 had_partial_text = False
-                was_compensated = bool(compensated)
+                if self._ctx.turn.turn_side_effect:
+                    # The turn's rows are the only record of the effect, so they
+                    # are kept. A cancel before the tool round leaves its calls
+                    # unanswered in live history; pair them as load repair does.
+                    await self._pair_unanswered_tool_calls()
+                else:
+                    was_compensated = bool(await boundary.rollback_partial_turn())
             raise
         finally:
             try:
@@ -230,6 +236,13 @@ class Orchestrator:
                     self._on_error(exc)
             finally:
                 self._workflow_adapter.deactivate_workflow(self._ctx)
+
+    async def _pair_unanswered_tool_calls(self) -> None:
+        """Answer any unanswered tool call in live history (memory only)."""
+        history = self._ctx.conv.history
+        repaired = repair_orphan_tool_calls(history, self._ctx.session.session_id or 0)
+        if len(repaired) != len(history):
+            await self._ctx.conv.restore_messages(repaired)
 
     def workflow_status(self) -> dict[str, str]:
         """Return the current workflow tracking status.

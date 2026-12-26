@@ -110,7 +110,7 @@ class TestCircuitBreaker:
         config.circuit_open_after = 2
         client = EmbeddingClient(config)
         mock_http = AsyncMock(spec=httpx.AsyncClient)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
             "error", request=MagicMock(), response=MagicMock(status_code=500)
         )
@@ -140,7 +140,7 @@ class TestSuccessfulEmbedding:
         self, config: EmbeddingClientConfig
     ) -> None:
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
         mock_resp.raise_for_status.return_value = None
 
@@ -173,7 +173,7 @@ class TestSuccessfulEmbedding:
     ) -> None:
         config.max_retries = 0
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.content = orjson.dumps(body)
         mock_resp.raise_for_status.return_value = None
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -195,7 +195,7 @@ class TestSuccessfulEmbedding:
     ) -> None:
         config.max_retries = 0
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.json.return_value = {"embedding": "not_a_list"}
         mock_resp.raise_for_status.return_value = None
 
@@ -214,7 +214,7 @@ class TestSuccessfulEmbedding:
     ) -> None:
         config.max_retries = 0
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.json.return_value = {"embedding": []}
         mock_resp.raise_for_status.return_value = None
 
@@ -236,7 +236,7 @@ class TestMalformedResponse:
 
     @staticmethod
     def _result_fixture(embedding: object) -> MagicMock:
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_resp.content = orjson.dumps({"embedding": embedding})
         mock_resp.raise_for_status.return_value = None
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -278,7 +278,7 @@ class TestErrorHandling:
     ) -> None:
         config.max_retries = 0
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_http = AsyncMock(spec=httpx.AsyncClient)
         mock_http.post = AsyncMock(
             side_effect=httpx.HTTPStatusError(
@@ -323,7 +323,7 @@ class TestRetry:
         async def _fake_post(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             if call_count <= 1:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
@@ -348,7 +348,7 @@ class TestRetry:
     ) -> None:
         config.max_retries = 1
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         mock_http = AsyncMock(spec=httpx.AsyncClient)
         mock_http.post = AsyncMock(
             side_effect=httpx.HTTPStatusError(
@@ -397,7 +397,7 @@ class TestRetry:
         async def _fake_post(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -417,7 +417,7 @@ class TestRetry:
     ) -> None:
         config.max_retries = 2
         client = EmbeddingClient(config)
-        mock_resp = MagicMock()
+        mock_resp = MagicMock(status_code=500)
         call_count = 0
 
         async def _fake_post(*a: object, **kw: object) -> MagicMock:
@@ -445,7 +445,7 @@ class TestRetry:
         async def _fake_post(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             if call_count == 1:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
@@ -478,7 +478,7 @@ class TestRetry:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
                 )
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -527,7 +527,7 @@ class TestRetry:
         async def _fake_post(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -583,7 +583,7 @@ class TestRecordFailureCount:
         async def _side_effect(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             raise httpx.HTTPStatusError("fail", request=MagicMock(), response=mock_resp)
 
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -631,7 +631,7 @@ class TestRecordFailureCount:
         async def _side_effect(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             if call_count <= 2:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
@@ -695,7 +695,7 @@ class TestTimeoutRetry:
             if call_count <= 1:
                 await asyncio.sleep(10)
                 return MagicMock()
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -754,7 +754,7 @@ class TestMixedFailure:
             if call_count == 1:
                 await asyncio.sleep(10)
                 return MagicMock()
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             raise httpx.HTTPStatusError("fail", request=MagicMock(), response=mock_resp)
 
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -779,14 +779,14 @@ class TestMixedFailure:
             nonlocal call_count
             call_count += 1
             if call_count == 1:
-                mock_resp = MagicMock()
+                mock_resp = MagicMock(status_code=500)
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=mock_resp
                 )
             if call_count == 2:
                 await asyncio.sleep(10)
                 return MagicMock()
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -815,7 +815,7 @@ class TestMixedFailure:
             if call_count == 1:
                 await asyncio.sleep(10)
                 return MagicMock()
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             raise httpx.HTTPStatusError("fail", request=MagicMock(), response=mock_resp)
 
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -844,7 +844,7 @@ class TestCircuitDuringRetry:
         async def _side_effect(*a: object, **kw: object) -> MagicMock:
             nonlocal call_count
             call_count += 1
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             raise httpx.HTTPStatusError("fail", request=MagicMock(), response=mock_resp)
 
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -873,7 +873,7 @@ class TestCircuitDuringRetry:
             if call_count == 1:
                 await asyncio.sleep(10)
                 return MagicMock()
-            mock_resp = MagicMock()
+            mock_resp = MagicMock(status_code=500)
             mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
@@ -998,3 +998,45 @@ class TestLocalOnly:
         )
         client = EmbeddingClient(cfg, enabled=True)
         assert client._config.local_only is False
+
+
+@pytest.mark.parametrize(
+    ("status", "requests", "circuit_open"),
+    [(400, 1, False), (404, 1, False), (408, 3, True), (429, 3, True), (500, 3, True)],
+)
+async def test_only_a_refused_input_is_final_and_uncounted(
+    status: int, requests: int, circuit_open: bool
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(status)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client = EmbeddingClient(
+            EmbeddingClientConfig(embed_url="http://localhost/embed"),
+            http,
+            enabled=True,
+        )
+
+        await client.fetch("text")
+
+        assert len(seen) == requests
+        assert client.get_status().circuit_open is circuit_open
+
+
+async def test_a_transport_error_is_retried_and_counted() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down", request=request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client = EmbeddingClient(
+            EmbeddingClientConfig(embed_url="http://localhost/embed"),
+            http,
+            enabled=True,
+        )
+
+        await client.fetch("text")
+
+        assert client.get_status().circuit_open is True
