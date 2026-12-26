@@ -22,7 +22,7 @@ On 2026-12-26 the CI Security scan on `master` failed with B608 findings that th
 Keep one gate definition and let fast mode select a toolchain gate that declares fast mode and matching path patterns.
 
 ## Requirements
-- `REQ-001`: Fast mode selects `bandit` when a changed path matches `scripts/**/*.py`, and only then.
+- `REQ-001`: Fast mode selects `bandit` when a changed path is a Python file under `scripts/` at any depth, and only then.
 - `REQ-002`: Full mode selects the same gates as before, and no other toolchain gate enters fast mode.
 - `REQ-003`: The descriptions of fast mode name this exception.
 
@@ -81,6 +81,8 @@ No `docs/*.md` change. `rules/toolchain.md` and `tools/TOOL_DESCRIPTIONS.md` sta
 ## Design
 Task path B (six target files and a change of the tool's default behavior).
 
+The patterns are `scripts/*.py` and `scripts/**/*.py`: the matcher of `select_gates` requires a slash after `**`, so the second pattern alone misses a file directly under `scripts/`.
+
 `select_gates` selects a toolchain gate in fast mode when the gate declares `mode=MODE_FAST` and one of its patterns matches. The gate keeps `source=SOURCE_TOOLCHAIN`, so full mode and the `rules/tool-gates.md` drift check are unaffected. A second routing gate with the same command was rejected: it would define the command twice.
 
 Consumer scan (`tools/scan_change_consumers.py`): `select_gates` and `TOOLCHAIN_GATES` are used by `tools/run_validation_gates.py` and `tests/tools/test_run_validation_gates.py`; `tools/check_procedures.py` runs the tool in its default mode and needs no change, it gets the added gate.
@@ -118,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Select bandit in fast mode and update the tests | Pending | — | — | |
-| 2 | State the exception in the descriptions | Pending | — | — | |
+| 1 | Select bandit in fast mode and update the tests | In Progress | — | — |  |
+| 2 | State the exception in the descriptions | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +131,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-150252_01_tools__validation_gate_toolchain.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-150252_02_tools_run_validation_gates.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-150252_03_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-150252_04_tests_tools_test_run_validation_gates.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-150252_05_rules_toolchain.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-150252_06_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +159,5 @@ N/A: no release unit
 | REQ-002 | Acceptance Criteria: full mode unchanged | `tests/tools/test_run_validation_gates.py` | 1 | AC-1, AC-2, AC-3 | Selection tests | Explicit in issue |
 | REQ-003 | Required Changes: fast mode description | `rules/toolchain.md` | 2 | AC-4 | Review of the descriptions | Explicit in issue |
 | REQ-003 | Required Changes: fast mode description | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | Review of the descriptions | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-150252 -->
