@@ -31,6 +31,7 @@ A short skill that orders the existing skills and owns only batching, progress, 
 ## Implementation Target Files
 **Freeze status**: Frozen
 **Task path**: B
+Amended 2026-12-26 (fallout): added skills/DESIGN.md — The table lists every skill.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -38,6 +39,7 @@ A short skill that orders the existing skills and owns only batching, progress, 
 | `skills/batch-review/workflow.md` | Create the new file with stages, report format, progress file, and stop rule. | The procedure lives here. | REQ-001, REQ-002, REQ-003 / AC-1, AC-2, AC-3 | Same layout as other skills (checked in Step 3) | N/A: documentation or data | Verified |
 | `.claude/commands/batch-review.md` | Create the new command file. | Each skill has a command. | REQ-004 / AC-4 | `.claude/commands/test-audit.md` (checked in Step 3) | N/A: documentation or data | Verified |
 | `routing.md` | Modify: add the task row. | Routing is the task map. | REQ-004 / AC-4 | `## Task → skill mapping` (checked in Step 3) | N/A: documentation or data | Verified |
+| `skills/DESIGN.md` | Modify: add the `batch-review` row to the skill table. | The table lists every skill. | REQ-001 / AC-1 | Row `test-audit` of the skill table (checked in Step 3) | N/A: documentation or data | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -74,6 +76,7 @@ N/A: skill files and `routing.md` only.
 | `skills/batch-review/workflow.md` | Create | Low | N/A | N/A | not applicable |
 | `.claude/commands/batch-review.md` | Create | Low | N/A | N/A | not applicable |
 | `routing.md` | Modify | Medium | 12 | High | not applicable |
+| `skills/DESIGN.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
 Task path: B (new module). The skill restates no step of the pipeline skills. The claim rule of the worktree Plan applies to the whole run.
@@ -87,6 +90,7 @@ Task path: B (new module). The skill restates no step of the pipeline skills. Th
    - [ ] Create the command in `.claude/commands/batch-review.md` (REQ-004).
 4. **Phase 4**
    - [ ] Add the routing row in `routing.md` (REQ-004).
+   - [ ] Modify: add the `batch-review` row to the skill table. (REQ-001; `skills/DESIGN.md`) — amendment 2026-12-26
 
 ### Release units
 N/A: no release unit
@@ -107,10 +111,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the entry file | Pending | — | — | |
-| 2 | Create the workflow | Pending | — | — | |
-| 3 | Create the command | Pending | — | — | |
-| 4 | Add the routing row | Pending | — | — | |
+| 1 | Create the entry file | In Progress | — | — |  |
+| 2 | Create the workflow | In Progress | — | — |  |
+| 3 | Create the command | In Progress | — | — |  |
+| 4 | Add the routing row | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +124,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-123716_01_skills_batch-review_SKILL.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123716_02_skills_batch-review_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-123716_03_.claude_commands_batch-review.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-123716_04_routing.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-123716_05_skills_DESIGN.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -130,7 +138,7 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261226-075404
 - **Evidence revision**: f4aaa8bd39f9327bd25953010c16b4749c1af159
-- **Related target files**: `skills/batch-review/SKILL.md`, `skills/batch-review/workflow.md`, `.claude/commands/batch-review.md`, `routing.md`
+- **Related target files**: `skills/batch-review/SKILL.md`, `skills/batch-review/workflow.md`, `.claude/commands/batch-review.md`, `routing.md`, `skills/DESIGN.md`
 
 ### Requirement Traceability
 
@@ -144,3 +152,6 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/batch-review/workflow.md` | 2 | AC-1, AC-2, AC-3 | N/A | Derived from confirmed evidence |
 | REQ-004 | Required Changes, Acceptance Criteria | `.claude/commands/batch-review.md` | 3 | AC-4 | N/A | Explicit in issue |
 | REQ-004 | Required Changes, Acceptance Criteria | `routing.md` | 4 | AC-4 | N/A | Explicit in issue |
+| REQ-001 | Amendment 2026-12-26: The table lists every skill. | skills/DESIGN.md | Phase 4 | AC-1 | N/A: documentation or data | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-123716 -->

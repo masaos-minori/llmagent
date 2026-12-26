@@ -32,6 +32,10 @@ Detect the gap when it can be decided, and derive the pending list from `/opt/ll
 ## Implementation Target Files
 **Freeze status**: Frozen
 **Task path**: B
+Amended 2026-12-26 (fallout): added tools/check_workitem_structure.py — The docstring says only procedures are judged for unfinished rows.
+Amended 2026-12-26 (fallout): added rules/tool-gates.md — The row describes the checker without the Plan rule.
+Amended 2026-12-26 (fallout): added skills/code-implementation/workflow-edge.md — The path says to leave check-only rows, which the new gate reports.
+Amended 2026-12-26 (fallout): added skills/git-commit-and-sync/workflow.md — The edge file is loaded only when the workflow names a section.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -45,6 +49,10 @@ Detect the gap when it can be decided, and derive the pending list from `/opt/ll
 | `templates/plan.md` | Modify: replace the Phase 3 deploy placeholder and the note that no gate detects unfinished rows. | The skeleton mandates deploy checks. | REQ-003 / AC-3 | `Phase 3: Deployment & Verification`; `detected by no gate` (checked in Step 3) | N/A: documentation or data | Verified |
 | `skills/deploy/workflow.md` | Modify: run the listing command in Phase 1. | The operator needs the list before deploying. | REQ-004, REQ-005 / AC-4, AC-5 | `## Phase 1: Pre-deploy check`; headroom 7128 B (checked in Step 3) | N/A: documentation or data | Verified |
 | `skills/git-commit-and-sync/workflow-edge.md` | Modify: add the `Security-Fix:` trailer rule. | The marking needs a source. | REQ-005 / AC-5 | Headroom 16773 B (checked in Step 3) | N/A: documentation or data | Verified |
+| `tools/check_workitem_structure.py` | Modify: state the Plan rule in the `--archived-status` paragraph of the module docstring. | The docstring says only procedures are judged for unfinished rows. | REQ-001 / AC-1 | Docstring paragraph `--archived-status [--baseline PATH]` (checked in Step 3) | `tests/tools/test_check_workitem_structure.py` | Verified |
+| `rules/tool-gates.md` | Modify: add the Plan rule to the archived-status row. | The row describes the checker without the Plan rule. | REQ-001 / AC-1 | Row `A procedure was added to or changed under` (checked in Step 3) | N/A: documentation or data | Verified |
+| `skills/code-implementation/workflow-edge.md` | Modify: state in the manual status path that no Plan row stays unfinished once every procedure is archived. | The path says to leave check-only rows, which the new gate reports. | REQ-001 / AC-1 | Section `Plan Execution Status update: manual path` (checked in Step 3) | N/A: documentation or data | Verified |
+| `skills/git-commit-and-sync/workflow.md` | Modify: name the trailer section of the edge file from Step 5c. | The edge file is loaded only when the workflow names a section. | REQ-005 / AC-5 | `### Step 5c: Write the message`; headroom 388 B (checked in Step 3) | N/A: documentation or data | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -69,13 +77,16 @@ N/A: tools, skills, and template only.
 
 ## Assumptions
 - The issue asked that no Plan be archived with an unfinished row; corrected, because Plans are archived before implementation. The rule applies once all procedures are archived.
-- Check-only steps such as validation are completed with `close_procedures_batch.py --complete-rows` when they were carried out.
+- Corrected by verification: `close_procedures_batch.py --complete-rows` completes rows of procedures only, and `--plan-steps` refuses a step that cites no target file. A carried-out check-only step is completed with `manage_workitem_stage.py set-step-status plan`; a step that will not be carried out is set to `N/A`. The finding message states this.
+- The Plan scan is skipped when a caller passes `done_dir` (test fixtures), as the value scan already follows it; otherwise existing tests would read the real archive.
+- With `--file`, a Plan is judged when its own path or one of its listed procedures is named, so archiving the last procedure reports the Plan.
+- A Plan that lists no procedure, or lists one that exists in neither directory, is not judged.
 - Overlap judged compatible: the other Frozen Plans of this review (titles: push route, session worktree, direct route, plan status and deploy, batch skill, independent verification) change different sections of the shared files; `Depends on` bullets record the order where one is needed.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The format of `/opt/llm/DEPLOYED_REV`. | The file is absent on this host. | Read `record-revision` in `tools/manage_binaries.py` during implementation. | False |
+| UNK-01 | None open: `record_revision` in `tools/manage_binaries.py` writes JSON with `commit`, `dirty`, `deployed_at`, and `binaries`. | N/A: resolved by verification | The tool reads `commit`. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -90,6 +101,10 @@ N/A: tools, skills, and template only.
 | `templates/plan.md` | Modify | Medium | 15 | High | not applicable |
 | `skills/deploy/workflow.md` | Modify | Low | 1 | High | not applicable |
 | `skills/git-commit-and-sync/workflow-edge.md` | Modify | Low | 3 | High | not applicable |
+| `tools/check_workitem_structure.py` | Modify | Low | N/A | N/A | not applicable |
+| `rules/tool-gates.md` | Modify | Low | N/A | N/A | not applicable |
+| `skills/code-implementation/workflow-edge.md` | Modify | Low | N/A | N/A | not applicable |
+| `skills/git-commit-and-sync/workflow.md` | Modify | Low | N/A | N/A | not applicable |
 
 ## Design
 Task path: B. Row completeness is judged from files, not from memory: a work item of type Procedure is done when its basename is in `implementations/done/`. The pending list is derived from git, so it cannot drift from what was pushed. Historical commits carry no trailer and are listed unmarked. Module size: the checker module is 4897 B.
@@ -97,6 +112,8 @@ Task path: B. Row completeness is judged from files, not from memory: a work ite
 ## Implementation steps
 1. **Phase 1**
    - [ ] Add the Plan scan in `tools/_workitem_archived_check.py` (REQ-001).
+   - [ ] Modify: state the Plan rule in the `--archived-status` paragraph of the module docstring. (REQ-001; `tools/check_workitem_structure.py`) — amendment 2026-12-26
+   - [ ] Modify: add the Plan rule to the archived-status row. (REQ-001; `rules/tool-gates.md`) — amendment 2026-12-26
 2. **Phase 2**
    - [ ] Add its tests in `tests/tools/test_check_workitem_structure.py` (REQ-001, REQ-002).
 3. **Phase 3**
@@ -109,12 +126,14 @@ Task path: B. Row completeness is judged from files, not from memory: a work ite
    - [ ] Register the tool in `tools/TOOL_DESCRIPTIONS.md` (REQ-004).
 7. **Phase 7**
    - [ ] Remove the deploy step rule in `skills/issue-to-plan/workflow.md` (REQ-003).
+   - [ ] Modify: state in the manual status path that no Plan row stays unfinished once every procedure is archived. (REQ-001; `skills/code-implementation/workflow-edge.md`) — amendment 2026-12-26
 8. **Phase 8**
    - [ ] Update the skeleton in `templates/plan.md` (REQ-003).
 9. **Phase 9**
    - [ ] Add the listing step in `skills/deploy/workflow.md` (REQ-004, REQ-005).
 10. **Phase 10**
    - [ ] Add the trailer rule in `skills/git-commit-and-sync/workflow-edge.md` (REQ-005).
+   - [ ] Modify: name the trailer section of the edge file from Step 5c. (REQ-005; `skills/git-commit-and-sync/workflow.md`) — amendment 2026-12-26
 
 ### Release units
 N/A: no release unit
@@ -137,16 +156,16 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Plan scan | Pending | — | — | |
-| 2 | Add its tests | Pending | — | — | |
-| 3 | Add the baseline rows | Pending | — | — | |
-| 4 | Create the listing tool | Pending | — | — | |
-| 5 | Create its tests | Pending | — | — | |
-| 6 | Register the tool | Pending | — | — | |
-| 7 | Remove the deploy step rule | Pending | — | — | |
-| 8 | Update the skeleton | Pending | — | — | |
-| 9 | Add the listing step | Pending | — | — | |
-| 10 | Add the trailer rule | Pending | — | — | |
+| 1 | Add the Plan scan | In Progress | — | — |  |
+| 2 | Add its tests | In Progress | — | — |  |
+| 3 | Add the baseline rows | In Progress | — | — |  |
+| 4 | Create the listing tool | In Progress | — | — |  |
+| 5 | Create its tests | In Progress | — | — |  |
+| 6 | Register the tool | In Progress | — | — |  |
+| 7 | Remove the deploy step rule | In Progress | — | — |  |
+| 8 | Update the skeleton | In Progress | — | — |  |
+| 9 | Add the listing step | In Progress | — | — |  |
+| 10 | Add the trailer rule | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,7 +175,19 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-123710_01_tools__workitem_archived_check.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123710_02_tests_tools_test_check_workitem_structure.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-123710_03_tools_check_archived_status_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-123710_04_tools_list_pending_deploy.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-123710_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261226-123710_07_skills_issue-to-plan_workflow.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261226-123710_08_templates_plan.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261226-123710_09_skills_deploy_workflow.md.md | 9 | Procedure | Pending | — | — |
+| implementations/20261226-123710_10_skills_git-commit-and-sync_workflow-edge.md.md | 10 | Procedure | Pending | — | — |
+| implementations/20261226-123710_11_tools_check_workitem_structure.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123710_12_rules_tool-gates.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123710_13_skills_code-implementation_workflow-edge.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261226-123710_14_skills_git-commit-and-sync_workflow.md.md | 10 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -166,7 +197,7 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261226-075402
 - **Evidence revision**: f4aaa8bd39f9327bd25953010c16b4749c1af159
-- **Related target files**: `tools/_workitem_archived_check.py`, `tests/tools/test_check_workitem_structure.py`, `tools/check_archived_status_baseline.txt`, `tools/list_pending_deploy.py`, `tests/tools/test_list_pending_deploy.py`, `tools/TOOL_DESCRIPTIONS.md`, `skills/issue-to-plan/workflow.md`, `templates/plan.md`, `skills/deploy/workflow.md`, `skills/git-commit-and-sync/workflow-edge.md`
+- **Related target files**: `tools/_workitem_archived_check.py`, `tests/tools/test_check_workitem_structure.py`, `tools/check_archived_status_baseline.txt`, `tools/list_pending_deploy.py`, `tests/tools/test_list_pending_deploy.py`, `tools/TOOL_DESCRIPTIONS.md`, `skills/issue-to-plan/workflow.md`, `templates/plan.md`, `skills/deploy/workflow.md`, `skills/git-commit-and-sync/workflow-edge.md`, `tools/check_workitem_structure.py`, `rules/tool-gates.md`, `skills/code-implementation/workflow-edge.md`, `skills/git-commit-and-sync/workflow.md`
 
 ### Requirement Traceability
 
@@ -184,3 +215,9 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-004 | Required Changes, Acceptance Criteria | `skills/deploy/workflow.md` | 9 | AC-4, AC-5 | N/A | Derived from confirmed evidence |
 | REQ-005 | Required Changes, Acceptance Criteria | `skills/deploy/workflow.md` | 9 | AC-4, AC-5 | N/A | Derived from confirmed evidence |
 | REQ-005 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/workflow-edge.md` | 10 | AC-5 | N/A | Derived from confirmed evidence |
+| REQ-001 | Amendment 2026-12-26: The docstring says only procedures are judged for unfinished rows. | tools/check_workitem_structure.py | Phase 1 | AC-1 | `tests/tools/test_check_workitem_structure.py` | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-26: The row describes the checker without the Plan rule. | rules/tool-gates.md | Phase 1 | AC-1 | N/A: documentation or data | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-26: The path says to leave check-only rows, which the new gate reports. | skills/code-implementation/workflow-edge.md | Phase 7 | AC-1 | N/A: documentation or data | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-26: The edge file is loaded only when the workflow names a section. | skills/git-commit-and-sync/workflow.md | Phase 10 | AC-5 | N/A: documentation or data | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-123710 -->

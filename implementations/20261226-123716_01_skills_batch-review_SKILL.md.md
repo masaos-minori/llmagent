@@ -1,0 +1,74 @@
+## Goal
+- Give the batch run a skill entry.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- In: `skills/batch-review/SKILL.md`. Out: every other file.
+
+## Assumptions
+- Requirements: REQ-001, REQ-002, REQ-003.
+
+- Plan claims were checked against the repository on 2026-12-26; corrections are recorded in the Plan.
+- Overlapping Frozen Plans change different sections of the shared files (compatible); the Plan order is the fix order.
+
+## Design decisions
+- Frontmatter, purpose, stages, and stop rule; cite the workflow.
+
+## Alternatives considered
+N/A: the Plan fixes the approach.
+
+## Implementation
+### Target file
+`skills/batch-review/SKILL.md` (new)
+### Procedure
+- Create `skills/batch-review/SKILL.md` (new).
+### Method
+- Edit in place, following the surrounding style.
+### Details
+- Frontmatter, purpose, stages, and stop rule; cite the workflow.
+
+## Compatibility considerations
+N/A: existing Plans and callers stay valid.
+
+## Security considerations
+N/A: repository tooling and instructions only.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- `uv run python tools/run_validation_gates.py; uv run python tools/check_skill_size.py`
+
+## Completion criteria
+- Give the batch run a skill entry.
+
+## Out of Scope
+- Behavior not named by REQ-001, REQ-002, REQ-003.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: REQ-001, REQ-002, REQ-003
+- **Source issue**: issues/20261226-074453_batchskill001_skill-for-batch-runs.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261226-075404_batchskill001_skill-for-batch-runs.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261226-123716
+- **Related target files**: `skills/batch-review/SKILL.md`
