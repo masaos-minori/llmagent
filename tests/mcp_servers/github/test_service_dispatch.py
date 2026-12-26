@@ -31,6 +31,7 @@ from __future__ import annotations
 import dataclasses
 import types
 from collections.abc import Iterator
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -144,8 +145,12 @@ class TestFmtSearchRepositories:
             language="Python",
             updated_at="2026-01-01T00:00:00Z",
         )
-        svc.search_repositories = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchRepositoriesResponse(query="q", results=[repo])
+        setattr(
+            svc,
+            "search_repositories",
+            AsyncMock(
+                return_value=SearchRepositoriesResponse(query="q", results=[repo])
+            ),
         )
 
         result = await svc.fmt_search_repositories({"query": "q"})
@@ -154,8 +159,10 @@ class TestFmtSearchRepositories:
 
     async def test_no_results_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.search_repositories = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchRepositoriesResponse(query="q", results=[])
+        setattr(
+            svc,
+            "search_repositories",
+            AsyncMock(return_value=SearchRepositoriesResponse(query="q", results=[])),
         )
 
         result = await svc.fmt_search_repositories({"query": "q"})
@@ -170,8 +177,10 @@ class TestFmtListBranches:
             BranchInfo(name="main", sha="abcdef1234567890", protected=True),
             BranchInfo(name="dev", sha="0123456789abcdef", protected=False),
         ]
-        svc.list_branches = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListBranchesResponse(branches=branches)
+        setattr(
+            svc,
+            "list_branches",
+            AsyncMock(return_value=ListBranchesResponse(branches=branches)),
         )
 
         result = await svc.fmt_list_branches({"owner": "org", "repo": "repo"})
@@ -180,8 +189,10 @@ class TestFmtListBranches:
 
     async def test_no_branches_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.list_branches = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListBranchesResponse(branches=[])
+        setattr(
+            svc,
+            "list_branches",
+            AsyncMock(return_value=ListBranchesResponse(branches=[])),
         )
 
         result = await svc.fmt_list_branches({"owner": "org", "repo": "repo"})
@@ -201,8 +212,10 @@ class TestFmtListCommits:
                 url="https://github.com/org/repo/commit/deadbeef",
             )
         ]
-        svc.list_commits = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListCommitsResponse(commits=commits)
+        setattr(
+            svc,
+            "list_commits",
+            AsyncMock(return_value=ListCommitsResponse(commits=commits)),
         )
 
         result = await svc.fmt_list_commits({"owner": "org", "repo": "repo"})
@@ -211,8 +224,10 @@ class TestFmtListCommits:
 
     async def test_no_commits_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.list_commits = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListCommitsResponse(commits=[])
+        setattr(
+            svc,
+            "list_commits",
+            AsyncMock(return_value=ListCommitsResponse(commits=[])),
         )
 
         result = await svc.fmt_list_commits({"owner": "org", "repo": "repo"})
@@ -231,8 +246,10 @@ class TestFmtGetCommit:
             url="https://github.com/org/repo/commit/cafebabe",
             files_changed=3,
         )
-        svc.get_commit = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=GetCommitResponse(commit=detail)
+        setattr(
+            svc,
+            "get_commit",
+            AsyncMock(return_value=GetCommitResponse(commit=detail)),
         )
 
         result = await svc.fmt_get_commit(
@@ -257,8 +274,10 @@ class TestFmtSearchCode:
                 score=1.0,
             )
         ]
-        svc.search_code = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchCodeResponse(query="q", results=results)
+        setattr(
+            svc,
+            "search_code",
+            AsyncMock(return_value=SearchCodeResponse(query="q", results=results)),
         )
 
         result = await svc.fmt_search_code({"query": "q"})
@@ -270,8 +289,10 @@ class TestFmtSearchCode:
 
     async def test_no_results_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.search_code = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchCodeResponse(query="q", results=[])
+        setattr(
+            svc,
+            "search_code",
+            AsyncMock(return_value=SearchCodeResponse(query="q", results=[])),
         )
 
         result = await svc.fmt_search_code({"query": "q"})
@@ -284,14 +305,18 @@ class TestFmtGetFileContents:
         from mcp_servers.github.github_models_file import GetFileContentsResponse
 
         svc = _make_service()
-        svc.get_file_contents = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=GetFileContentsResponse(
-                path="a.txt",
-                content="hello world",
-                sha="abc",
-                size=11,
-                encoding="utf-8",
-            )
+        setattr(
+            svc,
+            "get_file_contents",
+            AsyncMock(
+                return_value=GetFileContentsResponse(
+                    path="a.txt",
+                    content="hello world",
+                    sha="abc",
+                    size=11,
+                    encoding="utf-8",
+                )
+            ),
         )
 
         result = await svc.fmt_get_file_contents(
@@ -304,10 +329,14 @@ class TestFmtGetFileContents:
 class TestFmtCreateOrUpdateFileNonDryRun:
     async def test_execute_path_calls_service_and_formats_result(self) -> None:
         svc = _make_service()
-        svc.create_or_update_file = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=CreateOrUpdateFileResponse(
-                path="a.txt", commit_sha="1234567890abcdef", operation="created"
-            )
+        setattr(
+            svc,
+            "create_or_update_file",
+            AsyncMock(
+                return_value=CreateOrUpdateFileResponse(
+                    path="a.txt", commit_sha="1234567890abcdef", operation="created"
+                )
+            ),
         )
 
         result = await svc.fmt_create_or_update_file(
@@ -322,16 +351,20 @@ class TestFmtCreateOrUpdateFileNonDryRun:
         )
 
         assert result == "created: a.txt (commit: 12345678)"
-        svc.create_or_update_file.assert_awaited_once()
+        cast("AsyncMock", svc.create_or_update_file).assert_awaited_once()
 
 
 class TestFmtPushFilesNonDryRun:
     async def test_execute_path_calls_service_and_formats_result(self) -> None:
         svc = _make_service()
-        svc.push_files = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=PushFilesResponse(
-                branch="main", commit_sha="fedcba0987654321", files_pushed=2
-            )
+        setattr(
+            svc,
+            "push_files",
+            AsyncMock(
+                return_value=PushFilesResponse(
+                    branch="main", commit_sha="fedcba0987654321", files_pushed=2
+                )
+            ),
         )
 
         result = await svc.fmt_push_files(
@@ -349,16 +382,20 @@ class TestFmtPushFilesNonDryRun:
         )
 
         assert result == "Pushed: branch=main files=2 commit=fedcba09"
-        svc.push_files.assert_awaited_once()
+        cast("AsyncMock", svc.push_files).assert_awaited_once()
 
 
 class TestFmtDeleteFileNonDryRun:
     async def test_execute_path_calls_service_and_formats_result(self) -> None:
         svc = _make_service()
-        svc.delete_repo_file = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=DeleteRepoFileResponse(
-                path="a.txt", commit_sha="1122334455667788"
-            )
+        setattr(
+            svc,
+            "delete_repo_file",
+            AsyncMock(
+                return_value=DeleteRepoFileResponse(
+                    path="a.txt", commit_sha="1122334455667788"
+                )
+            ),
         )
 
         result = await svc.fmt_delete_file(
@@ -372,15 +409,17 @@ class TestFmtDeleteFileNonDryRun:
         )
 
         assert result == "Deleted: a.txt (commit: 11223344)"
-        svc.delete_repo_file.assert_awaited_once()
+        cast("AsyncMock", svc.delete_repo_file).assert_awaited_once()
 
 
 class TestFmtListIssues:
     async def test_issues_render_via_shared_issue_line_formatter(self) -> None:
         svc = _make_service()
         issue = _make_issue(number=5, state="open", title="Bug", labels=[])
-        svc.list_issues = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListIssuesResponse(issues=[issue])
+        setattr(
+            svc,
+            "list_issues",
+            AsyncMock(return_value=ListIssuesResponse(issues=[issue])),
         )
 
         result = await svc.fmt_list_issues({"owner": "org", "repo": "repo"})
@@ -389,8 +428,10 @@ class TestFmtListIssues:
 
     async def test_no_issues_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.list_issues = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListIssuesResponse(issues=[])
+        setattr(
+            svc,
+            "list_issues",
+            AsyncMock(return_value=ListIssuesResponse(issues=[])),
         )
 
         result = await svc.fmt_list_issues({"owner": "org", "repo": "repo"})
@@ -404,8 +445,10 @@ class TestFmtGetIssue:
         issue = _make_issue(
             number=7, state="closed", title="Fixed", body="Details here"
         )
-        svc.get_issue = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=GetIssueResponse(issue=issue)
+        setattr(
+            svc,
+            "get_issue",
+            AsyncMock(return_value=GetIssueResponse(issue=issue)),
         )
 
         result = await svc.fmt_get_issue(
@@ -419,8 +462,10 @@ class TestFmtSearchIssues:
     async def test_results_render_via_shared_issue_line_formatter(self) -> None:
         svc = _make_service()
         issue = _make_issue(number=3, state="open", title="Found", labels=["bug"])
-        svc.search_issues = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchIssuesResponse(query="q", results=[issue])
+        setattr(
+            svc,
+            "search_issues",
+            AsyncMock(return_value=SearchIssuesResponse(query="q", results=[issue])),
         )
 
         result = await svc.fmt_search_issues({"query": "q"})
@@ -429,8 +474,10 @@ class TestFmtSearchIssues:
 
     async def test_no_results_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.search_issues = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchIssuesResponse(query="q", results=[])
+        setattr(
+            svc,
+            "search_issues",
+            AsyncMock(return_value=SearchIssuesResponse(query="q", results=[])),
         )
 
         result = await svc.fmt_search_issues({"query": "q"})
@@ -444,8 +491,10 @@ class TestFmtListPullRequests:
         pr = _make_pr(
             number=2, state="open", title="Feature", head_ref="f", base_ref="main"
         )
-        svc.list_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListPullRequestsResponse(pull_requests=[pr])
+        setattr(
+            svc,
+            "list_pull_requests",
+            AsyncMock(return_value=ListPullRequestsResponse(pull_requests=[pr])),
         )
 
         result = await svc.fmt_list_pull_requests({"owner": "org", "repo": "repo"})
@@ -454,8 +503,10 @@ class TestFmtListPullRequests:
 
     async def test_no_prs_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.list_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListPullRequestsResponse(pull_requests=[])
+        setattr(
+            svc,
+            "list_pull_requests",
+            AsyncMock(return_value=ListPullRequestsResponse(pull_requests=[])),
         )
 
         result = await svc.fmt_list_pull_requests({"owner": "org", "repo": "repo"})
@@ -474,8 +525,10 @@ class TestFmtGetPullRequest:
             base_ref="main",
             body="Why this matters",
         )
-        svc.get_pull_request = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=GetPullRequestResponse(pull_request=pr)
+        setattr(
+            svc,
+            "get_pull_request",
+            AsyncMock(return_value=GetPullRequestResponse(pull_request=pr)),
         )
 
         result = await svc.fmt_get_pull_request(
@@ -494,8 +547,12 @@ class TestFmtSearchPullRequests:
         svc = _make_service()
         # Search PR results reuse IssueInfo (GitHub search API returns Issue objects for PRs).
         issue = _make_issue(number=21, state="open", title="Search hit")
-        svc.search_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchPullRequestsResponse(query="q", results=[issue])
+        setattr(
+            svc,
+            "search_pull_requests",
+            AsyncMock(
+                return_value=SearchPullRequestsResponse(query="q", results=[issue])
+            ),
         )
 
         result = await svc.fmt_search_pull_requests({"query": "q"})
@@ -508,8 +565,12 @@ class TestFmtSearchPullRequests:
         issue = _make_issue(
             number=22, state="open", title="Labelled hit", labels=["bug", "docs"]
         )
-        svc.search_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchPullRequestsResponse(query="q", results=[issue])
+        setattr(
+            svc,
+            "search_pull_requests",
+            AsyncMock(
+                return_value=SearchPullRequestsResponse(query="q", results=[issue])
+            ),
         )
 
         result = await svc.fmt_search_pull_requests({"query": "q"})
@@ -527,11 +588,17 @@ class TestFmtSearchPullRequests:
             base_ref="main",
         )
         issue = _make_issue(number=21, state="open", title="Search hit")
-        svc.search_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchPullRequestsResponse(query="q", results=[issue])
+        setattr(
+            svc,
+            "search_pull_requests",
+            AsyncMock(
+                return_value=SearchPullRequestsResponse(query="q", results=[issue])
+            ),
         )
-        svc.list_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=ListPullRequestsResponse(pull_requests=[pr])
+        setattr(
+            svc,
+            "list_pull_requests",
+            AsyncMock(return_value=ListPullRequestsResponse(pull_requests=[pr])),
         )
 
         search_line = (await svc.fmt_search_pull_requests({"query": "q"})).splitlines()[
@@ -546,8 +613,10 @@ class TestFmtSearchPullRequests:
 
     async def test_no_results_returns_placeholder(self) -> None:
         svc = _make_service()
-        svc.search_pull_requests = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=SearchPullRequestsResponse(query="q", results=[])
+        setattr(
+            svc,
+            "search_pull_requests",
+            AsyncMock(return_value=SearchPullRequestsResponse(query="q", results=[])),
         )
 
         result = await svc.fmt_search_pull_requests({"query": "q"})
@@ -558,7 +627,11 @@ class TestFmtSearchPullRequests:
 class TestFmtUpdatePullRequest:
     async def test_dry_run_preview_lists_title_and_state_changes(self) -> None:
         svc = _make_service()
-        svc.update_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_update_pull_request(
             {
@@ -575,7 +648,7 @@ class TestFmtUpdatePullRequest:
             '{"dry_run":true,"preview":"Would update PR #4 in org/repo: '
             "title='New title', state=closed\"}"
         )
-        svc.update_pull_request.assert_not_awaited()
+        cast("AsyncMock", svc.update_pull_request).assert_not_awaited()
 
     async def test_update_with_no_field_to_change_is_rejected(self) -> None:
         """REQ-004: the request model rejects an update that changes nothing.
@@ -584,18 +657,26 @@ class TestFmtUpdatePullRequest:
         the caller never sees `pydantic.ValidationError`.
         """
         svc = _make_service()
-        svc.update_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(),
+        )
 
         with pytest.raises(GitHubValidationError, match="UpdatePullRequestRequest"):
             await svc.fmt_update_pull_request(
                 {"owner": "org", "repo": "repo", "pr_number": 4, "dry_run": True}
             )
-        svc.update_pull_request.assert_not_awaited()
+        cast("AsyncMock", svc.update_pull_request).assert_not_awaited()
 
     async def test_dry_run_preview_lists_a_body_only_change(self) -> None:
         """A body-only update is a change the preview has to report."""
         svc = _make_service()
-        svc.update_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_update_pull_request(
             {
@@ -611,11 +692,15 @@ class TestFmtUpdatePullRequest:
             '{"dry_run":true,"preview":"Would update PR #4 in org/repo: '
             "body='first line' (22 chars)\"}"
         )
-        svc.update_pull_request.assert_not_awaited()
+        cast("AsyncMock", svc.update_pull_request).assert_not_awaited()
 
     async def test_dry_run_preview_caps_a_long_body_to_one_line(self) -> None:
         svc = _make_service()
-        svc.update_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_update_pull_request(
             {
@@ -632,7 +717,11 @@ class TestFmtUpdatePullRequest:
     async def test_dry_run_preview_reports_an_empty_body_as_a_change(self) -> None:
         """body="" clears the body, so it is a change rather than an absent field."""
         svc = _make_service()
-        svc.update_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_update_pull_request(
             {
@@ -649,8 +738,10 @@ class TestFmtUpdatePullRequest:
     async def test_non_dry_run_calls_service_and_formats_result(self) -> None:
         svc = _make_service()
         pr = _make_pr(number=4, state="closed", title="New title")
-        svc.update_pull_request = AsyncMock(  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
-            return_value=UpdatePullRequestResponse(pull_request=pr)
+        setattr(
+            svc,
+            "update_pull_request",
+            AsyncMock(return_value=UpdatePullRequestResponse(pull_request=pr)),
         )
 
         result = await svc.fmt_update_pull_request(
@@ -664,7 +755,7 @@ class TestFmtUpdatePullRequest:
         )
 
         assert result == f"Updated: #4 [closed] New title\n{pr.url}"
-        svc.update_pull_request.assert_awaited_once()
+        cast("AsyncMock", svc.update_pull_request).assert_awaited_once()
 
 
 class TestGetDispatchTable:
@@ -756,7 +847,11 @@ class TestDryRunPreviewContractCharacterization:
 
     async def test_create_branch_uses_default_branch_placeholder(self) -> None:
         svc = _make_service()
-        svc.create_branch = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_branch",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_create_branch(
             {
@@ -770,11 +865,15 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would create branch 'feature' from '(default branch)' in org/repo"
         )
-        svc.create_branch.assert_not_awaited()
+        cast("AsyncMock", svc.create_branch).assert_not_awaited()
 
     async def test_create_branch_names_the_from_branch(self) -> None:
         svc = _make_service()
-        svc.create_branch = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_branch",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_create_branch(
             {
@@ -792,7 +891,11 @@ class TestDryRunPreviewContractCharacterization:
 
     async def test_create_or_update_file_reports_update_when_sha_present(self) -> None:
         svc = _make_service()
-        svc.create_or_update_file = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_or_update_file",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_create_or_update_file(
             {
@@ -809,11 +912,15 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would update file 'a.txt' on branch '(default branch)' in org/repo"
         )
-        svc.create_or_update_file.assert_not_awaited()
+        cast("AsyncMock", svc.create_or_update_file).assert_not_awaited()
 
     async def test_create_or_update_file_reports_create_without_sha(self) -> None:
         svc = _make_service()
-        svc.create_or_update_file = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_or_update_file",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_create_or_update_file(
             {
@@ -833,7 +940,11 @@ class TestDryRunPreviewContractCharacterization:
 
     async def test_push_files_lists_count_and_paths(self) -> None:
         svc = _make_service()
-        svc.push_files = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "push_files",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_push_files(
             {
@@ -852,11 +963,15 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would push 2 file(s) to branch 'main' in org/repo: ['a.txt', 'b.txt']"
         )
-        svc.push_files.assert_not_awaited()
+        cast("AsyncMock", svc.push_files).assert_not_awaited()
 
     async def test_delete_file_uses_default_branch_placeholder(self) -> None:
         svc = _make_service()
-        svc.delete_repo_file = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "delete_repo_file",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_delete_file(
             {
@@ -872,11 +987,15 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would delete 'a.txt' from branch '(default branch)' in org/repo"
         )
-        svc.delete_repo_file.assert_not_awaited()
+        cast("AsyncMock", svc.delete_repo_file).assert_not_awaited()
 
     async def test_delete_file_names_the_branch(self) -> None:
         svc = _make_service()
-        svc.delete_repo_file = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "delete_repo_file",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_delete_file(
             {
@@ -896,7 +1015,11 @@ class TestDryRunPreviewContractCharacterization:
 
     async def test_create_issue_lists_labels_only_when_present(self) -> None:
         svc = _make_service()
-        svc.create_issue = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_issue",
+            AsyncMock(),
+        )
 
         with_labels = await svc.fmt_create_issue(
             {
@@ -915,11 +1038,15 @@ class TestDryRunPreviewContractCharacterization:
             "Would create issue 'Title' labels=['bug'] in org/repo"
         )
         assert without_labels == _preview_json("Would create issue 'Title' in org/repo")
-        svc.create_issue.assert_not_awaited()
+        cast("AsyncMock", svc.create_issue).assert_not_awaited()
 
     async def test_add_issue_comment_names_the_issue(self) -> None:
         svc = _make_service()
-        svc.add_issue_comment = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "add_issue_comment",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_add_issue_comment(
             {
@@ -932,11 +1059,15 @@ class TestDryRunPreviewContractCharacterization:
         )
 
         assert result == _preview_json("Would post comment on issue #4 in org/repo")
-        svc.add_issue_comment.assert_not_awaited()
+        cast("AsyncMock", svc.add_issue_comment).assert_not_awaited()
 
     async def test_create_pull_request_shows_head_and_base(self) -> None:
         svc = _make_service()
-        svc.create_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_create_pull_request(
             {
@@ -952,11 +1083,15 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would create PR 'Title' (feature → main) in org/repo"
         )
-        svc.create_pull_request.assert_not_awaited()
+        cast("AsyncMock", svc.create_pull_request).assert_not_awaited()
 
     async def test_merge_pull_request_shows_the_method(self) -> None:
         svc = _make_service()
-        svc.merge_pull_request = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "merge_pull_request",
+            AsyncMock(),
+        )
 
         result = await svc.fmt_merge_pull_request(
             {
@@ -971,7 +1106,7 @@ class TestDryRunPreviewContractCharacterization:
         assert result == _preview_json(
             "Would merge PR #4 in org/repo using method='squash'"
         )
-        svc.merge_pull_request.assert_not_awaited()
+        cast("AsyncMock", svc.merge_pull_request).assert_not_awaited()
 
     async def test_denied_repo_raises_before_any_preview(
         self, audit: AuditClientFixture
@@ -980,7 +1115,11 @@ class TestDryRunPreviewContractCharacterization:
         from mcp_servers.github.github_models_config import GitHubAuthorizationError
 
         svc = _make_service()
-        svc.create_branch = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only fmt_* formatting is under test here
+        setattr(
+            svc,
+            "create_branch",
+            AsyncMock(),
+        )
 
         with pytest.raises(GitHubAuthorizationError, match="not in allowed_repos"):
             await svc.fmt_create_branch(
@@ -991,7 +1130,7 @@ class TestDryRunPreviewContractCharacterization:
                     "dry_run": True,
                 }
             )
-        svc.create_branch.assert_not_awaited()
+        cast("AsyncMock", svc.create_branch).assert_not_awaited()
 
 
 # ── Intent audit in the dry-run funnel ────────────────────────────────────────
@@ -1016,7 +1155,11 @@ class TestIntentAuditInFunnel:
             order.append(f"{op}:{kwargs.get('phase')}")
             real_write(op, **kwargs)
 
-        svc._write_github_audit_log = spy  # type: ignore[method-assign]  — instance-level spy replaces the audit call to record ordering
+        setattr(
+            svc,
+            "_write_github_audit_log",
+            spy,
+        )
 
         def fake_create_issue(req: object) -> object:
             order.append("callback")
@@ -1024,7 +1167,11 @@ class TestIntentAuditInFunnel:
                 issue=types.SimpleNamespace(number=1, title="t", url="u")
             )
 
-        svc.create_issue = AsyncMock(side_effect=fake_create_issue)  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call to record call order
+        setattr(
+            svc,
+            "create_issue",
+            AsyncMock(side_effect=fake_create_issue),
+        )
         result = await svc.fmt_create_issue(
             {"owner": "org", "repo": "repo", "title": "t", "dry_run": False}
         )
@@ -1032,7 +1179,7 @@ class TestIntentAuditInFunnel:
         assert order == ["create_issue:intent", "callback"]
         record = records(audit)[0]
         assert record["tool_name"] == "create_issue"
-        assert record["details_json"]["phase"] == "intent"
+        assert cast("dict[str, str]", record["details_json"])["phase"] == "intent"
         # `repo` names the target, so it enters as `target_id`, not as a details key.
         assert record["target_id"] == "org/repo"
 
@@ -1073,9 +1220,13 @@ class TestIntentAuditInFunnel:
             cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
         )
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
-        svc.create_issue = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only the intent audit is under test here
+        setattr(
+            svc,
+            "create_issue",
+            AsyncMock(),
+        )
         with pytest.raises(GitHubAuditError, match="Audit append failed"):
             await svc.fmt_create_issue(
                 {"owner": "org", "repo": "repo", "title": "t", "dry_run": False}
             )
-        svc.create_issue.assert_not_awaited()
+        cast("AsyncMock", svc.create_issue).assert_not_awaited()

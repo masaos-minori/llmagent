@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -154,7 +154,7 @@ class TestIntentAudit:
         record = records(audit)[0]
         # `call` groups one operation's records, so it is the contract `operation_id`.
         assert record["tool_name"] == "create_issue"
-        assert record["details_json"]["phase"] == "intent"
+        assert cast("dict[str, str]", record["details_json"])["phase"] == "intent"
         assert record["session_id"] == "s1"
         assert record["request_id"] == "r1"
         assert record["operation_id"] == "c1"
@@ -182,7 +182,9 @@ class TestIntentAudit:
         before = audit_module.audit_failure_count()
         svc._write_intent_audit("create_issue", repo="org/repo")
         svc._complete_write_audit("create_issue", repo="org/repo")
-        assert [r["details_json"]["phase"] for r in records(audit)] == [
+        assert [
+            cast("dict[str, str]", r["details_json"])["phase"] for r in records(audit)
+        ] == [
             "intent",
             "completion",
         ]
@@ -214,7 +216,7 @@ class TestCompletionAudit:
             svc._complete_write_audit("merge_pull_request", repo="org/repo")
         record = records(audit)[0]
         assert record["tool_name"] == "merge_pull_request"
-        assert record["details_json"]["phase"] == "completion"
+        assert cast("dict[str, str]", record["details_json"])["phase"] == "completion"
         assert record["session_id"] == "s2"
         assert record["request_id"] == "r2"
         assert record["operation_id"] == "c2"

@@ -13,7 +13,7 @@ import dataclasses
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -222,7 +222,7 @@ class TestWriteGithubAuditLog:
         # `repo` and `branch` name the target, so they enter as `target_id`; `commit` is the
         # operation identifier the writer carries as a details key.
         assert content["target_id"] == "org/repo|branch:main"
-        assert content["details_json"]["commit"] == "abc12345"
+        assert cast("dict[str, str]", content["details_json"])["commit"] == "abc12345"
 
     def test_multiple_calls_append_two_records(self, audit: AuditClientFixture) -> None:
         svc = _make_service({})
@@ -262,8 +262,8 @@ class TestWriteGithubAuditLog:
             assert line["session_id"] == "s1"
             assert line["request_id"] == "r1"
             assert line["operation_id"] == "c1"
-        assert lines[0]["details_json"]["phase"] == "intent"
-        assert lines[1]["details_json"]["phase"] == "completion"
+        assert cast("dict[str, str]", lines[0]["details_json"])["phase"] == "intent"
+        assert cast("dict[str, str]", lines[1]["details_json"])["phase"] == "completion"
 
     def test_completion_failure_reports_applied_and_counts(
         self, audit: AuditClientFixture

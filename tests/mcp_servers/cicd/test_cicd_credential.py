@@ -10,6 +10,8 @@ the `server.github_credential` posture check this file asserts against.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from mcp_servers.cicd.cicd_models import CicdConfig
 from mcp_servers.cicd.cicd_server import resolve_effective_credential
@@ -70,10 +72,11 @@ def test_startup_refusal_without_an_effective_credential(
     the posture unvalidated and the bind gate closed (REQ-002, AC-2).
     """
     monkeypatch.delenv(_ENV_VAR, raising=False)
+    backend: Any = _NoProbeBackend()
     checks = {
         result.check_id: result
         for result in validate_cicd_security(
-            _NoProbeBackend(),
+            backend,
             ("o/r",),
             ("ci.yml",),
             resolve_effective_credential(_cfg("")),

@@ -66,6 +66,7 @@ from mcp_servers.github.github_models_pull_requests import (
     UpdatePullRequestResponse,
 )
 from mcp_servers.github.github_models_repository import (
+    CommitDetail,
     CreateBranchResponse,
     GetCommitResponse,
     ListBranchesResponse,
@@ -210,14 +211,14 @@ def _stub_response(method_name: str) -> Any:
         "list_branches": ListBranchesResponse(branches=[]),
         "list_commits": ListCommitsResponse(commits=[]),
         "get_commit": GetCommitResponse(
-            commit={
-                "sha": "abc12345def",
-                "message": "commit message",
-                "author": "author",
-                "authored_at": "2026-01-01T00:00:00Z",
-                "url": "https://github.com/org/repo/commit/abc12345def",
-                "files_changed": 1,
-            }
+            commit=CommitDetail(
+                sha="abc12345def",
+                message="commit message",
+                author="author",
+                authored_at="2026-01-01T00:00:00Z",
+                url="https://github.com/org/repo/commit/abc12345def",
+                files_changed=1,
+            ),
         ),
         "search_code": SearchCodeResponse(query="q", results=[]),
         "get_file_contents": GetFileContentsResponse(

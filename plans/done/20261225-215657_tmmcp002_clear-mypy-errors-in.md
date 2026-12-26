@@ -172,9 +172,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 14 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 14 test files | Completed | — | 20261226-095021 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-095021 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-094944 | 20261226-094944 | 2026-12-26 end-of-batch: tests/mcp_servers github and cicd mypy 146->0 across 14 files; pytest 1085 passed equal to the HEAD worktree baseline; primary mypy Success (1060 files); drift/skill-size/gates Pass; full suite 21164 passed, 12 skipped, 0 failed |
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
@@ -183,27 +183,27 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-000632_01_tests_mcp_servers_github_test_service_dispatch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_02_tests_mcp_servers_cicd_test_cicd_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_03_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_04_tests_mcp_servers_cicd_test_cicd_security_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_05_tests_mcp_servers_github_test_service_security.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_06_tests_mcp_servers_github_test_service_file.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_07_tests_mcp_servers_github_test_github_mcp_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_08_tests_mcp_servers_github_test_github_write_outcomes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_09_tests_mcp_servers_cicd_test_service_github_actions_error_edges.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_10_tests_mcp_servers_cicd_test_cicd_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_11_tests_mcp_servers_github_test_github_request_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_12_tests_mcp_servers_cicd_test_mcp_cicd_edge_cases.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_13_tests_mcp_servers_cicd_test_cicd_credential.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_14_tests_mcp_servers_github_test_github_server_endpoints.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000632_15_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_16_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_17_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_18_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_19_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_20_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000632_21_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-000632_01_tests_mcp_servers_github_test_service_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_02_tests_mcp_servers_cicd_test_cicd_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_03_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_04_tests_mcp_servers_cicd_test_cicd_security_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_05_tests_mcp_servers_github_test_service_security.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_06_tests_mcp_servers_github_test_service_file.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_07_tests_mcp_servers_github_test_github_mcp_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_08_tests_mcp_servers_github_test_github_write_outcomes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_09_tests_mcp_servers_cicd_test_service_github_actions_error_edges.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_10_tests_mcp_servers_cicd_test_cicd_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_11_tests_mcp_servers_github_test_github_request_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_12_tests_mcp_servers_cicd_test_mcp_cicd_edge_cases.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_13_tests_mcp_servers_cicd_test_cicd_credential.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_14_tests_mcp_servers_github_test_github_server_endpoints.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000632_15_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_16_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_17_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_18_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_19_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_20_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000632_21_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

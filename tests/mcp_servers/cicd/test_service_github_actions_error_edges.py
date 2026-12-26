@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import datetime
 import re
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -52,7 +53,7 @@ from shared.write_outcome import OUTCOME_UNKNOWN
 
 
 @pytest.fixture(autouse=True)
-def _clear_correlation() -> None:
+def _clear_correlation() -> Iterator[None]:
     """The correlation record is module-level in-process state; isolate each test."""
     backend_module._CORRELATION.clear()
     yield
@@ -362,7 +363,7 @@ class TestTriggerWorkflowUrlPathSegment:
     @staticmethod
     def _segment(http: AsyncMock) -> str:
         """Return the workflow segment of the URL the backend posted."""
-        url = http.post.call_args.args[0]
+        url: str = http.post.call_args.args[0]
         return url.rsplit("/dispatches", 1)[0].rsplit("/", 1)[1]
 
     @pytest.mark.asyncio

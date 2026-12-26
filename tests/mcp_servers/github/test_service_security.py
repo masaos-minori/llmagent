@@ -27,6 +27,7 @@ import dataclasses
 from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -227,9 +228,13 @@ class TestGithubAuditLog:
         # fields carry the full identity string the writer builds.
         identity = "org/repo|path:src/app.py|branch:main"
         assert record["target_id"] == identity
-        assert record["details_json"]["pre_condition"] == identity
-        assert record["details_json"]["post_condition"] == identity
-        assert record["details_json"]["approved"] == "true"
+        assert (
+            cast("dict[str, str]", record["details_json"])["pre_condition"] == identity
+        )
+        assert (
+            cast("dict[str, str]", record["details_json"])["post_condition"] == identity
+        )
+        assert cast("dict[str, str]", record["details_json"])["approved"] == "true"
 
 
 # ── Guard sufficiency (REQ-002, REQ-004) ──────────────────────────────────────

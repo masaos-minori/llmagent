@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test behavior unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-094943 | 20261226-094943 |  |
+| 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-094943 | 20261226-094943 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-094943 | 20261226-094943 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 85 warnings in 376.44s (0:06:16) (no new tests in this batch); tests/mcp_servers github and cicd pytest 1085 passed, equal to the HEAD worktree baseline 1085 passed (type-only edits); the two sub-directories mypy 146 -> 0 errors across the 14 test files; primary mypy Success (1060 files, the two sub-directories now in the gate scope); drift, skill-size, taxonomy and docs gates Pass; mutation proof: reverting the file to its pre-fix state reports 95 mypy errors in its sub-directory; the applied fix (setattr replaces the 47 method assignments and their 47 malformed suppressions, cast("AsyncMock", ...) pins the 17 stub assertions and one details_json cast) leaves 0 errors |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

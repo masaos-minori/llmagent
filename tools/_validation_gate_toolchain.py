@@ -75,6 +75,8 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
                 "tests/mcp_servers/rag_pipeline",
                 "tests/mcp_servers/web_search",
                 "tests/mcp_servers/shell",
+                "tests/mcp_servers/github",
+                "tests/mcp_servers/cicd",
             ),
         ),
         source=SOURCE_TOOLCHAIN,

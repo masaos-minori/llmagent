@@ -16,6 +16,7 @@ import gc
 import logging
 import weakref
 from collections.abc import Callable, Generator
+from typing import Any
 
 import httpx
 import pytest
@@ -110,7 +111,7 @@ def test_repeated_construction_does_not_create_a_client(
     live: list[weakref.ref[httpx.AsyncClient]] = []
     original = httpx.AsyncClient
 
-    def tracking(*args: object, **kwargs: object) -> httpx.AsyncClient:
+    def tracking(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
         http = original(*args, **kwargs)
         live.append(weakref.ref(http))
         return http

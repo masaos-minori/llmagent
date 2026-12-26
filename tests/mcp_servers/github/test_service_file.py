@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Iterator
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -312,7 +313,7 @@ class TestCreateOrUpdateFile:
         # `operation` has no contract field; the repo and path identifiers are the record's target.
         assert content["target_id"] == "org/repo|path:f.txt|branch:(default)"
         # commit sha is truncated to 8 chars in the audit record
-        assert content["details_json"]["commit"] == "01234567"
+        assert cast("dict[str, str]", content["details_json"])["commit"] == "01234567"
 
 
 # ── push_files ──────────────────────────────────────────────────────────────────
@@ -405,7 +406,7 @@ class TestPushFiles:
         assert content["tool_name"] == "push_files"
         # The retired `paths` list has no contract field; the branch identifier is the target.
         assert content["target_id"] == "org/repo|branch:main"
-        assert content["details_json"]["commit"] == "abcdef12"
+        assert cast("dict[str, str]", content["details_json"])["commit"] == "abcdef12"
 
 
 # ── delete_repo_file ──────────────────────────────────────────────────────────
@@ -472,4 +473,4 @@ class TestDeleteRepoFile:
         assert content["tool_name"] == "delete_repo_file"
         # The default-branch label is part of the target identity, not a detail key.
         assert content["target_id"] == "org/repo|path:old.txt|branch:(default)"
-        assert content["details_json"]["commit"] == "00112233"
+        assert cast("dict[str, str]", content["details_json"])["commit"] == "00112233"

@@ -185,55 +185,55 @@ def _mdq_schema() -> list[dict[str, Any]]:
 def _web_search_schema() -> list[dict[str, Any]]:
     from mcp_servers.web_search.web_search_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _git_schema() -> list[dict[str, Any]]:
     from mcp_servers.git.git_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _shell_schema() -> list[dict[str, Any]]:
     from mcp_servers.shell.shell_server import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _cicd_schema() -> list[dict[str, Any]]:
     from mcp_servers.cicd.cicd_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _github_schema() -> list[dict[str, Any]]:
     from mcp_servers.github.github_server import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _rag_pipeline_schema() -> list[dict[str, Any]]:
     from mcp_servers.rag_pipeline.rag_pipeline_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _file_read_schema() -> list[dict[str, Any]]:
     from mcp_servers.file.read_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _file_write_schema() -> list[dict[str, Any]]:
     from mcp_servers.file.write_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 def _file_delete_schema() -> list[dict[str, Any]]:
     from mcp_servers.file.delete_tools import TOOL_LIST
 
-    return list(TOOL_LIST)
+    return cast("list[dict[str, Any]]", list(TOOL_LIST))
 
 
 class _ServerLayers:

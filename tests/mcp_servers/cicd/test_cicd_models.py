@@ -139,7 +139,7 @@ def test_trigger_workflow_request_applies_defaults() -> None:
 
 def test_trigger_workflow_request_rejects_extra_field() -> None:
     with pytest.raises(ValidationError):
-        TriggerWorkflowRequest(repo="o/r", workflow="ci.yml", unexpected="x")
+        TriggerWorkflowRequest(repo="o/r", workflow="ci.yml", unexpected="x")  # type: ignore[call-arg]  # — the extra keyword is the rejection contract under test
 
 
 @pytest.mark.parametrize("field", ["repo", "workflow", "ref"])

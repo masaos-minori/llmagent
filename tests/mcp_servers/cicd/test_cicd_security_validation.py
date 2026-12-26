@@ -9,6 +9,7 @@ allowlist entry or the token. probe_check() maps the lifespan probe outcome to a
 from __future__ import annotations
 
 from collections.abc import Generator
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -68,7 +69,7 @@ class _AwaitableResult:
     """A probe result that can only be awaited, never evaluated synchronously."""
 
     def __await__(self) -> Generator[None, None, bool]:
-        return iter((True,))
+        return cast("Generator[None, None, bool]", iter((True,)))
 
 
 class _AsyncProbeBackend:
@@ -95,7 +96,7 @@ class _UnavailableBackend:
 def _results(
     repo_allowlist: tuple[str, ...],
     workflow_allowlist: tuple[str, ...],
-    backend: object = _NoProbeBackend(),
+    backend: Any = _NoProbeBackend(),
     effective_credential: str = _CREDENTIAL,
 ) -> dict[str, SecurityCheckResult]:
     """CI/CD's check results keyed by check id."""
@@ -239,11 +240,12 @@ class TestCheckSet:
         assert CICD_SERVER_CHECK_IDS[len(required) :] == ("server.github_credential",)
 
     def test_order_is_fixed(self) -> None:
-        produced = validate_cicd_security(_NoProbeBackend(), (), (), _CREDENTIAL)
+        backend: Any = _NoProbeBackend()
+        produced = validate_cicd_security(backend, (), (), _CREDENTIAL)
         assert [result.check_id for result in produced] == list(CICD_SERVER_CHECK_IDS)
 
     def test_check_set_is_identical_across_configurations(self) -> None:
-        configurations = (
+        configurations: tuple[tuple[tuple[str, ...], tuple[str, ...], Any], ...] = (
             ((), (), _NoProbeBackend()),
             ((_REPO,), ("build",), _AvailableBackend()),
             ((_REPO,), (_SLASH_PATTERN,), _UnavailableBackend()),
@@ -262,7 +264,8 @@ class TestCheckSet:
             assert len(produced) == len(CICD_SERVER_CHECK_IDS)
 
     def test_never_raises_for_a_policy_violation(self) -> None:
-        produced = validate_cicd_security(_NoProbeBackend(), (), (), "")
+        backend: Any = _NoProbeBackend()
+        produced = validate_cicd_security(backend, (), (), "")
         assert all(isinstance(result, SecurityCheckResult) for result in produced)
 
 
@@ -270,8 +273,9 @@ class TestMessages:
     """Allowlist entries are raw allowlist values (REQ-002)."""
 
     def test_no_message_names_an_allowlist_entry(self) -> None:
+        backend: Any = _NoProbeBackend()
         produced = validate_cicd_security(
-            _NoProbeBackend(),
+            backend,
             (_REPO,),
             (_SLASH_PATTERN, _BACKSLASH_PATTERN),
             _CREDENTIAL,
@@ -282,8 +286,9 @@ class TestMessages:
             assert _BACKSLASH_PATTERN not in result.message
 
     def test_every_message_is_a_non_secret_summary(self) -> None:
+        backend: Any = _NoProbeBackend()
         produced = validate_cicd_security(
-            _NoProbeBackend(),
+            backend,
             (_REPO,),
             ("*",),
             _CREDENTIAL,

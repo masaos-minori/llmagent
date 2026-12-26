@@ -842,7 +842,7 @@ class TestRepositoryModel:
         ],
     )
     def test_default_per_page_is_thirty(
-        self, model: type[BaseModel], payload: dict[str, Any]
+        self, model: type[Any], payload: dict[str, Any]
     ) -> None:
         """The four paginated repository tools publish a default of 30 (seq 06 decision)."""
         assert model.model_validate(payload).per_page == 30

@@ -51,7 +51,11 @@ def _make_backend(
     )
     # The jobs API call keeps the injected client; the tests pin the log path, so the
     # jobs payload is supplied without a live response object.
-    backend._fetch_jobs = AsyncMock(return_value=_jobs_payload(job_ids))
+    setattr(
+        backend,
+        "_fetch_jobs",
+        AsyncMock(return_value=_jobs_payload(job_ids)),
+    )
     return backend
 
 
