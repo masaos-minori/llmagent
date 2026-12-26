@@ -17,8 +17,8 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
-from typing import Any
 from tempfile import mkstemp
+from typing import Any
 
 import pytest
 from mcp_servers.mdq.mdq_models import (
