@@ -16,7 +16,9 @@ First run on the development host, 2026-12-26:
 - Reported by the session that ran it: the eleven binaries took about 2 hours to build, `llmctl` 55 minutes, `eventbus` 28 minutes, the last two from `c3abb8a1c`.
 
 ## Problem
-- `init_db.sh`, `setup_services.sh`, and `start_agent.sh` were not run. Reported: `rag`, `session`, `workflow`, `eventbus`, and `mdq` databases under `/opt/llm/db` are rejected by the current schema check, and `session.sqlite` holds 36 memory entries.
+- `setup_services.sh` and `start_agent.sh` were not run. Reported: the owner had the databases recreated; `rag`, `session`, `workflow`, and `eventbus` pass the schema check, `eventbus` only after creating it through `deploy/dev_ctl.sh` from the source tree; `mdq` is created when its server starts. The previous files are in `/opt/llm/db.bak`.
+- `init_db.sh` does not set `LLMAGENT_CONFIG_DIR`, so `llmctl` looks for its configuration next to the compiled binary and fails (reported: `/home/sugimoto/config/agent.toml`). Setting `LLMAGENT_CONFIG_DIR=/opt/llm/config` gets past it. `setup_services.sh` exports the variable only when the caller set it (`Explicit in code`).
+- `build_llmctl_binary.sh` and `build_eventbus_binary.sh` do not include `scripts/eventbus/schema.sql`, which `scripts/eventbus/db_conn.py` reads next to its own file (`Explicit in code`). Reported: `llmctl eventbus.db_tools ensure` raises `FileNotFoundError`, and `/opt/llm/bin/eventbus` fails to start even with an existing database.
 - `python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo .` reports all eleven binaries `stale`. `deploy.sh` only warned, so `DEPLOYED_REV` names a newer commit than the binaries were built from (`Operationally observed`).
 - `tools/manage_binaries.py` names neither `llmctl` nor `eventbus`, and `DEPLOYED_REV` does not record them.
 - `deploy/deploy.sh` places neither of the two.
@@ -27,10 +29,10 @@ First run on the development host, 2026-12-26:
 - The old `/opt/llm/scripts` and `/opt/llm/tests` remain on the host.
 
 ## Reason for Change
-Today's security fixes are placed on the host, but no service has been started on them and the schema rejection blocks that.
+Today's security fixes are placed on the host, but the Event Bus binary cannot start, so the services cannot be brought up on them.
 
 ## Implementation Intent
-Settle the database question with the owner first, then make one documented build and deploy order that covers every binary and its build prerequisites, track all binaries the same way, and confirm the order up to a running agent.
+Fix the two startup defects first, then make one documented build and deploy order that covers every binary and its build prerequisites, track all binaries the same way, and confirm the order up to a running agent.
 
 ## Target Files or Areas
 - `deploy/deploy.sh`
@@ -41,12 +43,14 @@ Settle the database question with the owner first, then make one documented buil
 - `docs/90_deployment/deployment_01_deployment.md`
 
 ## Required Changes
+- Include `schema.sql` in the `llmctl` and `eventbus` builds, and let each build's smoke check load it.
+- Make `init_db.sh` and `setup_services.sh` use the deployed configuration directory without a variable from the caller.
 - Include `llmctl` and `eventbus` in placement, freshness check, and revision record.
 - Make the three build scripts share the `patchelf` and ccache handling.
 - Decide whether a deployment with stale binaries fails by default.
 - State the full build order for a first deployment and for an update.
 - Remove the statements that production needs or holds `scripts/`.
-- With the owner's decision on the databases, run database initialization, service setup, and agent start, and record the result.
+- Run database initialization, service setup, and agent start, and record the result.
 
 ## Constraints
 Existing databases are not recreated or deleted without the owner's approval. A deployment runs only on the user's instruction.
@@ -55,6 +59,8 @@ Existing databases are not recreated or deleted without the owner's approval. A 
 - Build, deploy, database initialization, service setup, and agent start complete by following the documented order only.
 - `/opt/llm/DEPLOYED_REV` records every binary, including `llmctl` and `eventbus`.
 - The freshness check reports no stale binary after the deployment, and reports a stale `llmctl` or `eventbus`.
+- `init_db.sh` succeeds with `LLMAGENT_CONFIG_DIR` unset.
+- The built `eventbus` starts, and `llmctl eventbus.db_tools ensure` creates a database, without the source tree.
 - The three build scripts run on a host with the default `CCACHE_DIR` above.
 - No deployment document or skill says that production runs from `scripts/`.
 
@@ -72,10 +78,11 @@ Migration of database contents; the listing of undeployed commits; the move from
 - `plans/20261226-075402_planclose001_close-status-and-deploy.md` adds the pending-deployment list. Either order works.
 
 ## Unresolved Questions
-- `Needs confirmation`: whether the five rejected databases may be recreated, and what happens to the 36 memory entries. The owner decides.
+- `Needs confirmation`: another session is fixing the missing `schema.sql` and the `LLMAGENT_CONFIG_DIR` defect as of 2026-12-26; re-verify those two items and their criteria against current source before planning.
+- `Needs confirmation`: whether the 36 memory entries of the previous `session.sqlite` in `/opt/llm/db.bak` are to be restored.
 - `Needs confirmation`: only `mcp_mdq` was reported as started and checked (`health`, `grep_docs`); the other servers were not started.
 - `Needs confirmation`: what to do with the old `/opt/llm/scripts` and `/opt/llm/tests`.
-- `Needs confirmation`: whether to do the build script changes at all, given that the `binmod` issues remove these scripts later.
+- `Needs confirmation`: whether to do the build script changes at all, given that the `binmod` issues remove these scripts later. The two startup defects block the current deployment regardless.
 
 ## AI Implementation Instruction
 Report the open questions before changing anything that touches database files. Do not run a deployment or delete anything under `/opt/llm` without the user's instruction.
