@@ -148,7 +148,7 @@ class SessionMessageRepository:
         ) as db:
             deleted = db.execute(
                 "DELETE FROM messages WHERE session_id = ? AND message_id > ?"
-                + _NOT_POSITION_SQL,
+                + _NOT_POSITION_SQL,  # nosec B608 — constant SQL fragment; values are bound
                 (session_id, marker),
             ).rowcount
             db.commit()
@@ -246,7 +246,7 @@ class SessionMessageRepository:
                 db.fetchall(
                     "SELECT message_id, role, content, tool_calls, tool_call_id"
                     " FROM messages WHERE session_id = ?"
-                    + _NOT_POSITION_SQL
+                    + _NOT_POSITION_SQL  # nosec B608 — constant SQL fragment; values are bound
                     + " ORDER BY message_id",
                     (session_id,),
                 )
@@ -278,7 +278,7 @@ class SessionMessageRepository:
                 "SELECT message_id, role, content, tool_calls, tool_call_id"
                 " FROM messages WHERE session_id = ? AND message_id > ?"
                 " AND (? IS NULL OR message_id <= ?)"
-                + _NOT_POSITION_SQL
+                + _NOT_POSITION_SQL  # nosec B608 — constant SQL fragment; values are bound
                 + " ORDER BY message_id",
                 (session_id, marker, upto, upto),
             )

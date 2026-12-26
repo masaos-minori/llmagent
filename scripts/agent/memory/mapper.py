@@ -187,10 +187,10 @@ def superseded_condition(alias: str) -> str:
     `alias` names the `episodic_events` row of the enclosing statement. Such a row stays
     stored but is neither recalled nor matched by exact dedup.
     """
-    return (
+    return (  # nosec B608 — alias is a literal table alias chosen by the caller
         "EXISTS (SELECT 1 FROM episodic_relations r"
         " JOIN episodic_events s ON s.event_id = r.source_event_id"
-        f" WHERE r.target_event_id = {alias}.event_id"
+        f" WHERE r.target_event_id = {alias}.event_id"  # nosec B608 — alias is a literal
         " AND r.relation_type = 'duplicate_of'"
         f" AND s.event_type = {alias}.event_type)"
     )

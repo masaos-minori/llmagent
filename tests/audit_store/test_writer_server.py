@@ -61,7 +61,7 @@ def _event(n: int = 1, **overrides: object) -> AuditEvent:
         "stream_id": STREAM,
     }
     base.update(overrides)
-    return AuditEvent(**base)  # type: ignore[arg-type] — dict unpacking
+    return AuditEvent(**base)  # type: ignore[arg-type]  # — dict unpacking
 
 
 @pytest.fixture()
@@ -425,7 +425,7 @@ class TestQueueAndThreading:
             gate.wait(timeout=10)
             return proto.ok_reply()
 
-        instance._execute = slow  # type: ignore[method-assign]
+        instance._execute = slow  # type: ignore[method-assign]  # — the test replaces the method to delay it
         await instance.start()
         try:
             reply = await _call(
@@ -971,7 +971,7 @@ class TestMaintenanceKindSelection:
             future=Future(),
         )
         with pytest.raises(KeyError):
-            instance._execute(None, None, job)  # type: ignore[arg-type] — never reached
+            instance._execute(None, None, job)  # type: ignore[arg-type]  # — never reached
 
 
 class TestMaintenanceSocket:

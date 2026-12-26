@@ -413,7 +413,7 @@ async def test_cancelled_live_stream_leaves_no_pending_task() -> None:
 
     sub = SimpleNamespace(queue=asyncio.Queue(), disconnect=asyncio.Event())
     cfg = SimpleNamespace(sse_heartbeat_interval=60.0, sse_idle_timeout=60.0)
-    stream = _live_events(MagicMock(), sub, cfg, _CONSUMER_ID, _Cursor(0))  # type: ignore[arg-type]
+    stream = _live_events(MagicMock(), sub, cfg, _CONSUMER_ID, _Cursor(0))  # type: ignore[arg-type]  # — a MagicMock stands in for the request
     before = asyncio.all_tasks()
     reader = asyncio.ensure_future(anext(stream))
     await asyncio.sleep(0.01)
