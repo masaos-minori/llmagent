@@ -12,13 +12,12 @@ Python source tree.
 from __future__ import annotations
 
 import glob
-import sqlite3
 import sys
 import tomllib
 from pathlib import Path
 
 from shared.config_loader import ConfigMissingError, ConfigParseError
-from shared.mcp_dedup import DedupStoreError, open_dedup_store
+from shared.mcp_dedup import DedupStoreError, open_dedup_store, read_store_version
 from shared.mcp_dedup_config import load_dedup_section
 from shared.mcp_dedup_schema import _INSTALL_MARKER_NAME, _USER_VERSION
 from shared.runtime_paths import resolve_config_dir
@@ -38,14 +37,7 @@ def _store_problems(path: Path) -> list[str]:
     if not path.is_file():
         problems.append(f"store file missing: {path}")
     else:
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        try:
-            user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
-            has_identity = (
-                conn.execute("SELECT 1 FROM store_meta LIMIT 1").fetchone() is not None
-            )
-        finally:
-            conn.close()
+        user_version, has_identity = read_store_version(path)
         if user_version != _USER_VERSION:
             problems.append(
                 f"PRAGMA user_version={user_version}, expected {_USER_VERSION}"

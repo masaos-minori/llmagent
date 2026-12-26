@@ -193,6 +193,11 @@ CONNECTION_EXCEPTIONS: tuple[ConnectionException, ...] = (
         "read-only diagnostic of an isolated restored copy",
     ),
     ConnectionException(
+        "scripts/db/schema_gate.py",
+        "read-only",
+        "deploy gate comparing a store file with its canonical schema fingerprint",
+    ),
+    ConnectionException(
         "scripts/eventbus/db_tools.py",
         "read-only",
         "read-only integrity check of the Event Bus store",

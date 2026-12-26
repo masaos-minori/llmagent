@@ -106,6 +106,7 @@ __all__ = [
     "load_dedup_section",
     "open_dedup_store",
     "read_store_identity",
+    "read_store_version",
     "resolve_store",
 ]
 
@@ -422,6 +423,20 @@ def read_store_identity(db_path: str | Path) -> tuple[int, str] | None:
     if rec is None:
         return None
     return (int(rec[0]), str(rec[1]))
+
+
+def read_store_version(db_path: str | Path) -> tuple[int, bool]:
+    """Read-only (PRAGMA user_version, identity row present) for deploy verification.
+
+    Unlike `read_store_identity`, an unreadable store raises `sqlite3.Error`.
+    """
+    conn = sqlite3.connect(f"file:{Path(db_path)}?mode=ro", uri=True)
+    try:
+        user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+        row = conn.execute("SELECT 1 FROM store_meta LIMIT 1").fetchone()
+    finally:
+        conn.close()
+    return user_version, row is not None
 
 
 def open_dedup_store(

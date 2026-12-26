@@ -47,7 +47,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Owner**: the RAG layer (`scripts/rag/`, `scripts/mcp_servers/rag_pipeline/`); the agent accesses it only through `rag-pipeline-mcp` and the admin-only maintenance services
 - **Config source**: `rag_db_path` (set in `config/agent.toml`, `config/rag_pipeline_mcp_server.toml`, `config/ingester.toml`, and `config/crawler.toml`; the values must refer to the same database)
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_rag_schema_sql(dims)`)
-- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("rag")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic), `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (read-only probe that must not log the database or extension path)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("rag")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic), `scripts/db/schema_gate.py` (read-only deploy gate), `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (read-only probe that must not log the database or extension path)
 - **Lifecycle**: Created on first RAG pipeline use; persists until deleted
 - **Vector schema**: `chunks_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`
 - **Role**: authoritative system of record for `documents` and `chunks`; its FTS5 and vector indexes are derived data
@@ -61,7 +61,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Owner**: the Agent layer (`scripts/agent/`)
 - **Config source**: `session_db_path` in `config/agent.toml`
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_session_schema_sql(dims)`)
-- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("session")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("session")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic), `scripts/db/schema_gate.py` (read-only deploy gate)
 - **Lifecycle**: Created on first agent use; persists until deleted
 - **Vector schema**: `episodic_events_vec` with an L2 distance metric exists only while `session_vector_enabled` is true (the default); the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`. FTS, canonical events and relations exist in both modes, and a database of the other mode is refused by the schema fingerprint and needs operator Archive/Recreate.
 - **Role**: authoritative system of record for sessions, messages, and conversation state; its Episodic FTS and vector indexes are derived data
@@ -74,7 +74,7 @@ Exceptions are recorded with a reason in that checker and fall in three categori
 - **Owner**: the workflow engine in the Agent layer (`scripts/agent/workflow/`)
 - **Config source**: `workflow_db_path` (read by `scripts/db/config.py`; optional key of the `agent.toml` configuration, with a code-level default)
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_workflow_schema_sql()`)
-- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("workflow")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("workflow")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic), `scripts/db/schema_gate.py` (read-only deploy gate)
 - **Lifecycle**: Created on first workflow use; persists until deleted
 - **Role**: authoritative system of record for tasks, attempts, artifacts, and processed events
 - **Status**: optional database (its path key is optional in `config/agent.toml` with a code-level default); active when configured
