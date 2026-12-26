@@ -21,6 +21,7 @@ def _module_names() -> list[str]:
     return sorted(p.stem for p in _COMMANDS_DIR.glob("*.py") if p.stem != "__init__")
 
 
+@pytest.mark.repo_scan
 def test_the_discovered_module_list_covers_the_registry_and_mcp_modules() -> None:
     names = _module_names()
 
@@ -29,6 +30,7 @@ def test_the_discovered_module_list_covers_the_registry_and_mcp_modules() -> Non
     assert len(names) >= 16
 
 
+@pytest.mark.repo_scan
 @pytest.mark.parametrize("name", _module_names())
 def test_the_command_module_imports(name: str) -> None:
     module = importlib.import_module(f"agent.commands.{name}")

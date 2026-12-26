@@ -427,6 +427,7 @@ class TestPerServerEnvironmentIsExact:
 class TestSubprocessConfigClassification:
     """What the per-server environment must cover, and what it must never be asked to cover."""
 
+    @pytest.mark.repo_scan
     def test_every_shipped_config_is_in_exactly_one_class(self) -> None:
         files = _shipped_config_files()
         assert files, "no configuration files found under config/"

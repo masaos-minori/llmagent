@@ -157,6 +157,7 @@ def test_no_exception_record_remains() -> None:
     assert EXCEPTIONS == ()
 
 
+@pytest.mark.repo_scan
 def test_scan_covers_both_filename_patterns() -> None:
     names = {path.name for path in tools_modules()}
     assert "git_tools.py" in names

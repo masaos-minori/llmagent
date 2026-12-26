@@ -250,12 +250,42 @@ N/A: no release unit
   **Mitigation**: the count line is informational (exit code unchanged); update both `TOOL_DESCRIPTIONS.md`
   entries in the same change and run the doc-sync gate in Phase 3.
 
+## Verification Record
+
+### Verification Record (implementation 20261226-213344)
+- **UNK-01 (predicate on the live tree)**: the first predicate run produced 3 hard findings
+  (`test_command_modules_import.py` line 24, `test_http_lifecycle_env_allowlist_integration.py` line 430,
+  `test_input_schema_source.py` line 160). Each reads the live tree through a same-module helper
+  (`_module_names()` glob, `_CONFIG_DIR.glob` via helper, `tools_modules()` glob), so each was triaged as
+  **drift, not a predicate gap**, and marked with `@pytest.mark.repo_scan` per the section 6 boundary
+  (4 defs marked across the 3 modules). Calibration also added the boundary's exclusion clauses: defs whose
+  inputs a fixture builds or redirects (`tmp_path`/`monkeypatch` params, `monkeypatch.chdir`, `sys.argv`
+  override) and readers of a single named repository file (`load_registry`, `load_template_specs`) are not
+  flagged. The calibrated predicate reproduces the `taudit001` rejected corpus exactly (39 `build_parser`
+  defs, 16 synthetic-content defs, 13 `run_validation_gates` defs, 5 `load_registry` defs,
+  2 `load_template_specs` defs, the Problem D false positives): zero hard findings on the normalized tree.
+- **Re-derived counts (REQ-003/AC-3 amendment)**: the count line at implementation reads
+  `62 decorator line(s) across 43 gated module(s), 76 collected test def(s)`. The issue's `56`/`79` are
+  stale (measured 57/71 at plan HEAD); the +5 delta is the four drift marks plus this plan's own
+  live-reading companion test, which carries `repo_scan` itself. pytest cross-check:
+  `pytest tests/ -m repo_scan --collect-only` collects 100 cases = 76 unique defs + 24 parametrized
+  duplicates; `-m repo_scan` runs 100 passed. AC-3 is met against the AST-computed numbers, not the issue's.
+- **Module-size fallout realized**: the checker grew to 41888 B, over the 32768 B tools gate. Split per
+  `rules/tool-gates.md` row 22 with `split_module_nodes.py extract`: 21 nodes moved to
+  `tools/_test_taxonomy_repo_scan.py` (16793 B, stdlib-only shared base); the checker is 25135 B. Both
+  `TOOL_DESCRIPTIONS.md` tables gained the new module's rows; doc-sync gate passes.
+- **Gates**: fast validation gates all Pass; drift 55/55 mapped with pre-commit parity;
+  `check_suppression_justification` and `check_skill_size` pass; mypy Success on the changed sources;
+  companion module 43 passed (7 `repo_scan` fixture cases, 1 live-tree case, the pre-existing cases).
+
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Preparation: read the taudit001 corpus and the section 6 boundary; baseline checker and companion green | Completed | 20261226-224407 | 20261226-224407 | taaudit001 Problems A-D and the rules/toolchain.md section 6 boundary read; baseline checker and companion green before edits |
+| 2 | Implement the repo_scan rule (both directions), companion tests, and the two TOOL_DESCRIPTIONS entries | Completed | 20261226-224407 | 20261226-224407 | repo_scan rule implemented in tools/check_test_taxonomy.py and its extracted shared base tools/_test_taxonomy_repo_scan.py; companion module extended (43 pass); both TOOL_DESCRIPTIONS.md entries updated plus new rows for the shared base; four drift defs marked |
+| 3 | Deployment and verification: live-tree run, counts re-derived, gates | Completed | 20261226-224407 | 20261226-224407 | plan-level gate: live checker exit 0 with zero hard findings and zero orphan findings; counts re-derived 62 decorator lines, 43 gated modules, 76 collected test defs (issue 56/79 stale, see Verification Record); pytest -m repo_scan 100 collected and 100 passed; fast validation gates, drift, suppression and skill-size gates Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

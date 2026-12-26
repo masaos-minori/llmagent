@@ -67,9 +67,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the repo_scan rule block (both directions) and count line | Pending | — | — | |
-| 2 | Add companion test cases per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the repo_scan rule block (both directions) and count line | Completed | 20261226-224407 | 20261226-224407 | repo_scan rule block (both directions) plus the report-only count line implemented in tools/check_test_taxonomy.py; live-tree calibration narrowed the predicate to the section 6 boundary (argv-override, fixture-derived-input and single-named-file-reader exclusions reproduce the taudit001 rejected corpus); UNK-01 triage: the 3 live findings were drift and were marked with @pytest.mark.repo_scan (4 defs in tests/agent/commands/test_command_modules_import.py x2, tests/agent/test_http_lifecycle_env_allowlist_integration.py x1, tests/mcp_servers/test_input_schema_source.py x1); the tools size gate forced a Path C split, 21 nodes extracted with split_module_nodes.py to tools/_test_taxonomy_repo_scan.py (checker 41888 B to 25135 B, new module 16793 B) |
+| 2 | Add companion test cases per Validation plan | Completed | 20261226-224407 | 20261226-224407 | 7 fixture cases in class TestRepoScanRule (unmarked live def, fixture-built pass, same-module helper hop, orphan decorator on def, marked def pass with count line, marked Test class pass, orphan class) plus a live-tree case marked repo_scan itself; repo_scan added to REGISTERED_PYPROJECT; the four Problem C checkers named in the companion module docstring (REQ-004); 43 companion tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-224407 | 20261226-224407 | live checker exit 0 with no findings; count line 62 decorator lines across 43 gated modules and 76 collected test defs; pytest -m repo_scan collect-only 100 cases (76 unique defs plus 24 parametrized duplicates) and -m repo_scan run 100 passed; mypy Success on 3 source files; ruff clean and formatted; fast validation gates all Pass (check_module_size_tools, check_tool_descriptions_sync, check_mock_patch_targets, adr x3, check_test_taxonomy --changed, ruff); drift 55 checkers mapped with pre-commit parity; suppression and skill-size gates pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

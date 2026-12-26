@@ -1,5 +1,11 @@
 """tests/tools/test_check_test_taxonomy.py
 Tests for tools/check_test_taxonomy.py.
+
+The `repo_scan` rule (the `taudit001` section 6 boundary, enforced by this gate) carries the coverage
+for the four checkers that have neither a pre-commit hook nor a validation gate:
+`check_canonical_document_prose`, `memory_package_surface_scan`, `no_compatibility_policy_gate`, and
+the in-process runner exercised by `tests/tools/test_inprocess_checks.py`; the marked set is what
+selects their live-reading tests.
 """
 
 from __future__ import annotations
@@ -12,9 +18,7 @@ import tools.check_test_taxonomy as ctt
 
 REASON = "issues/done/20261119-145310_cliplc012_characterization-test-split.md"
 
-REGISTERED_PYPROJECT = (
-    '[tool.pytest.ini_options]\nmarkers = ["characterization", "contract"]\n'
-)
+REGISTERED_PYPROJECT = '[tool.pytest.ini_options]\nmarkers = ["characterization", "contract", "repo_scan"]\n'
 
 
 def _write(path: Path, text: str) -> None:
@@ -568,6 +572,164 @@ class TestUnconditionalSkipRule:
         assert _run(root, baseline, "--junit-xml", str(report)) == 0
         junit_out = capsys.readouterr().out
         assert self._skip_lines(plain_out) == self._skip_lines(junit_out)
+
+
+class TestRepoScanRule:
+    """Fixture cases for the `repo_scan` rule (the section 6 boundary, both directions)."""
+
+    def test_repo_scan_unmarked_live_def_finding(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pathlib\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "_ROOT = pathlib.Path(__file__).resolve().parents[2]\n\n"
+            "def test_a():\n"
+            "    names = sorted(p.name for p in _ROOT.rglob('*.toml'))\n"
+            "    assert names\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 1
+        assert (
+            "repo_scan-unmarked-live-def: tests/agent/test_x.py"
+            in capsys.readouterr().out
+        )
+
+    def test_repo_scan_unmarked_live_def_pass_when_fixture_built(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "def test_a(tmp_path):\n"
+            "    names = sorted(p.name for p in tmp_path.rglob('*.toml'))\n"
+            "    assert names == []\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 0
+        assert "no findings" in capsys.readouterr().out
+
+    def test_repo_scan_unmarked_live_def_through_same_module_helper(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pathlib\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "_ROOT = pathlib.Path(__file__).resolve().parents[2]\n\n"
+            "def _shipped_names():\n"
+            "    return sorted(p.name for p in _ROOT.glob('*.toml'))\n\n"
+            "def test_a():\n    assert 'pyproject.toml' in _shipped_names()\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 1
+        assert (
+            "repo_scan-unmarked-live-def: tests/agent/test_x.py"
+            in capsys.readouterr().out
+        )
+
+    def test_repo_scan_orphan_decorator_finding(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "@pytest.mark.repo_scan\n"
+            "def _helper():\n    return 1\n\n"
+            "def test_a():\n    assert _helper() == 1\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 1
+        out = capsys.readouterr().out
+        assert "repo_scan-orphan-decorator: tests/agent/test_x.py" in out
+
+    def test_repo_scan_decorator_on_test_def_passes(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pathlib\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "_ROOT = pathlib.Path(__file__).resolve().parents[2]\n\n"
+            "@pytest.mark.repo_scan\n"
+            "def test_a():\n"
+            "    names = sorted(p.name for p in _ROOT.glob('*.toml'))\n"
+            "    assert names\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 0
+        out = capsys.readouterr().out
+        assert "no findings" in out
+        assert (
+            "repo_scan markers (report-only, never blocking): "
+            "1 decorator line(s) across 1 gated module(s), 1 collected test def(s)"
+            in out
+        )
+
+    def test_repo_scan_decorator_on_test_class_passes(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pathlib\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "_ROOT = pathlib.Path(__file__).resolve().parents[2]\n\n"
+            "@pytest.mark.repo_scan\n"
+            "class TestLive:\n"
+            "    def test_a(self):\n"
+            "        names = sorted(p.name for p in _ROOT.glob('*.toml'))\n"
+            "        assert names\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 0
+        out = capsys.readouterr().out
+        assert "no findings" in out
+        assert (
+            "repo_scan markers (report-only, never blocking): "
+            "1 decorator line(s) across 1 gated module(s), 1 collected test def(s)"
+            in out
+        )
+
+    def test_repo_scan_orphan_decorator_on_non_test_class(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        _write(
+            root / "tests" / "agent" / "test_x.py",
+            '"""REQ-003."""\nimport pytest\n\n'
+            "pytestmark = pytest.mark.contract\n\n"
+            "@pytest.mark.repo_scan\n"
+            "class Helper:\n"
+            "    def test_a(self):\n        assert True\n",
+        )
+
+        assert _run(root, _baseline(root, [])) == 1
+        out = capsys.readouterr().out
+        assert "repo_scan-orphan-decorator: tests/agent/test_x.py" in out
+
+
+@pytest.mark.repo_scan
+def test_live_tree_reports_zero_repo_scan_findings(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The normalized live tree satisfies the boundary: zero hard findings, count line present.
+
+    This def reads the live repository tree through the checker's own root, so per the section 6
+    boundary it carries the `repo_scan` marker itself.
+    """
+    assert ctt.main([]) == 0
+    out = capsys.readouterr().out
+    assert "no findings" in out
+    assert "repo_scan markers (report-only, never blocking):" in out
 
 
 @pytest.mark.parametrize(

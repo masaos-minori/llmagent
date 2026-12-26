@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the two `check_test_taxonomy.py` rows | Pending | — | — | |
-| 2 | Run the documentation checkers (`check_tool_descriptions_sync.py`) | Pending | — | — | |
+| 1 | Update the two `check_test_taxonomy.py` rows | Completed | 20261226-224407 | 20261226-224407 | summary and detail rows for check_test_taxonomy.py updated (eight hard-finding categories, the repo_scan predicate with its exclusions, the Problem C checker gate role, the report-only count line); Shared base rows for the extracted tools/_test_taxonomy_repo_scan.py added to both tables following the _docs_content_policy_helpers precedent |
+| 2 | Run the documentation checkers (`check_tool_descriptions_sync.py`) | Completed | 20261226-224407 | 20261226-224407 | check_tool_descriptions_sync.py reports No issues found, exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

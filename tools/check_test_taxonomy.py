@@ -22,11 +22,19 @@ Findings (hard failures):
 5. marker-not-registered: a taxonomy marker not registered in `pyproject.toml`.
 6. test-claims-both-kinds: an individual test that carries both taxonomy markers, which REQ-003's
    per-test-marker rule cannot resolve.
+7. repo_scan-unmarked-live-def: a collected `test` def that reaches the live repository tree (a
+   `glob`/`rglob`/`iterdir` call on a live root, transitively through a same-module helper, or a
+   `tools/` checker call with no fixture-supplied root) and carries no `repo_scan` marker. A def whose
+   tree access is rooted only at fixture parameters (`tmp_path`, `monkeypatch`, ...) is excluded.
+8. repo_scan-orphan-decorator: a `pytest.mark.repo_scan` decorator on a def not named `test*` or a
+   class not named `Test*`, which gates a def pytest never collects.
 
 Report-only output:
 - unconditional-skip: a `pytest.mark.skip` or `pytest.mark.skipif(<literal true>)` marker at module,
   class, or function level; reported as a separate printed list, never a blocking finding, never an
   exit-code change; only `pytest.mark.*` spellings are detected, so an aliased marker is not.
+- repo_scan counts: a printed line with the `repo_scan` decorator-line count and the collected-test-def
+  count gated by the marker, never a blocking finding, never an exit-code change.
 
 Report mode (`--junit-xml <file>`) prints a characterization section and a contract section with counts
 grouped by the JUnit testcase classname, which is the module. Parametrized testcase ids do not match
@@ -66,6 +74,8 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._test_taxonomy_repo_scan import RepoScanInfo, _is_pytestmark, scan_repo_scan
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "test_taxonomy_baseline.txt"
 
@@ -103,6 +113,7 @@ class ModuleScan:
     test_markers: dict[str, frozenset[str]]
     has_citation: bool
     unconditional_skips: frozenset[str] = frozenset()
+    repo_scan: RepoScanInfo = RepoScanInfo()
 
     @property
     def classified(self) -> bool:
@@ -243,20 +254,6 @@ def _pytestmark_values(
     return [value]
 
 
-def _is_pytestmark(statement: ast.stmt) -> bool:
-    """True when a module-level statement assigns `pytestmark`."""
-    targets: list[ast.expr]
-    if isinstance(statement, ast.Assign):
-        targets = list(statement.targets)
-    elif isinstance(statement, (ast.AnnAssign, ast.AugAssign)):
-        targets = [statement.target]
-    else:
-        return False
-    return any(
-        isinstance(target, ast.Name) and target.id == "pytestmark" for target in targets
-    )
-
-
 def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> ModuleScan:
     """Read the module's taxonomy markers from its AST; the module is never imported."""
     text = path.read_text(encoding="utf-8")
@@ -302,6 +299,7 @@ def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> Modul
         test_markers=test_markers,
         has_citation=has_requirement_citation(text, registry_paths),
         unconditional_skips=frozenset(unconditional_skips),
+        repo_scan=scan_repo_scan(tree),
     )
 
 
@@ -349,6 +347,14 @@ def find_findings(
     """Apply the classification rule to the scanned modules."""
     findings: list[dict[str, str]] = []
     for module in modules:
+        for orphan in module.repo_scan.orphans:
+            findings.append(
+                make_finding("repo_scan-orphan-decorator", module.path, orphan)
+            )
+        for live_def in module.repo_scan.unmarked_live:
+            findings.append(
+                make_finding("repo_scan-unmarked-live-def", module.path, live_def)
+            )
         unregistered = module.kinds() - set(registered)
         if unregistered:
             findings.append(
@@ -588,6 +594,18 @@ def main(argv: list[str] | None = None) -> int:
             print("Unconditional-skip markers (report-only, never blocking):")
             for entry in skips:
                 print(f"  {entry['file']}: {entry['detail']}")
+        decorators = sum(module.repo_scan.decorators for module in modules)
+        gated_modules = sum(
+            1
+            for module in modules
+            if module.repo_scan.decorators or module.repo_scan.collected_tests
+        )
+        collected = sum(module.repo_scan.collected_tests for module in modules)
+        print(
+            f"repo_scan markers (report-only, never blocking): "
+            f"{decorators} decorator line(s) across {gated_modules} gated module(s), "
+            f"{collected} collected test def(s)"
+        )
         exit_code = 1 if findings else 0
         if args.junit_xml is not None:
             run = read_junit(args.junit_xml)
