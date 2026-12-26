@@ -83,7 +83,10 @@ reports zero hard findings, so the gate stays green; the counts line is informat
   reaches the live repository tree per the section 6 boundary and carries no `repo_scan` marker. The
   detection predicate is the glob-anchored form in Design, not the broad `taudit001` candidate heuristic.
 - `REQ-002`: The rule reports a `repo_scan-orphan-decorator` finding for any `@pytest.mark.repo_scan`
-  decorator that gates a def whose name does not start with `test` (a helper, the `_headroom` case).
+  decorator that gates a def whose name does not start with `test`, or a class whose name does not start
+  with `Test` (a helper, the `_headroom` case). The section 6 boundary admits the decorator on a collected
+  test def and on a test class, so class decorators with the collected `Test` prefix pass (two exist on
+  the live tree: `TestNoLiveReferences`, `TestRegressionFullDocsTree`).
 - `REQ-003`: On the live tree at implementation HEAD the rule reports zero hard findings and the gate
   exits `0`; the informational `repo_scan` count line matches the re-derived decorator inventory and
   collected-test count (the issue's `56`/`79` are stale `taudit001`-time values; the implementation
@@ -119,8 +122,8 @@ reports zero hard findings, so the gate stays green; the counts line is informat
   identical def reading only a `tmp_path`-built tree produces no finding. Demonstrated in the companion
   test with a fixture tree, not by adding a real unmarked def.
 - `AC-2` (`REQ-002`): A fixture `@pytest.mark.repo_scan` decorator on a non-`test`-named helper produces
-  a `repo_scan-orphan-decorator` finding; the same decorator on a `test`-named def produces no finding.
-  Demonstrated with a fixture tree.
+  a `repo_scan-orphan-decorator` finding; the same decorator on a `test`-named def or on a `Test`-prefixed
+  class produces no finding. Demonstrated with a fixture tree.
 - `AC-3` (`REQ-003`): `uv run python tools/check_test_taxonomy.py` passes on the live tree (exit `0`, zero
   hard findings) and its report prints a `repo_scan` count line whose decorator/collected numbers equal
   the values re-derived at implementation HEAD (`uv run pytest tests/ -m repo_scan --collect-only -q`
@@ -184,10 +187,12 @@ gate checks. `rules/toolchain.md` section 6 is citation-only (the predicate alre
   or that calls a `tools/` checker entry with no fixture-supplied root. The boundary's exclusion clause
   (a `tmp_path`/`monkeypatch`-built tree) is honored by not flagging defs whose tree root is a fixture
   argument. Measured at implementation: expected zero findings on the normalized tree (UNK-01).
-- **Predicate for Direction 2**: an AST name-proxy — every `@pytest.mark.repo_scan` decorator must sit on
-  a def whose name starts with `test`. This catches the exact `_headroom` case (Problem B) without a
-  pytest collection run, keeping the gate fast. The collection-based "collects zero" edge for a `test`-named
-  def is out of scope (UNK-02).
+- **Predicate for Direction 2**: an AST name-proxy — every `@pytest.mark.repo_scan` decorator must sit
+  directly on a `FunctionDef` whose name starts with `test` or on a `ClassDef` whose name starts with
+  `Test`, the two collected positions the section 6 boundary names (`pytestmark` entries carry no
+  decorator node). This catches the exact `_headroom` case (Problem B) without a pytest collection run,
+  keeping the gate fast. The collection-based "collects zero" edge for a `test`-named def is out of
+  scope (UNK-02).
 - **Baseline file is not a target**: `tools/test_taxonomy_baseline.txt` tracks *unclassified modules in
   classified areas*, which is orthogonal to `repo_scan` drift. The `repo_scan` passing state is zero hard
   findings; the decorator/collected counts are an **informational report line** (like the existing
@@ -276,3 +281,5 @@ N/A: no release unit
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-213344 -->
