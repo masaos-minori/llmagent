@@ -78,14 +78,33 @@ Migration of database contents; the listing of undeployed commits; the move from
 - `plans/20261226-075402_planclose001_close-status-and-deploy.md` adds the pending-deployment list. Either order works.
 
 ## Unresolved Questions
-- `Needs confirmation`: another session is fixing the missing `schema.sql` and the `LLMAGENT_CONFIG_DIR` defect as of 2026-12-26; re-verify those two items and their criteria against current source before planning.
-- `Needs confirmation`: whether the 36 memory entries of the previous `session.sqlite` in `/opt/llm/db.bak` are to be restored.
-- `Needs confirmation`: only `mcp_mdq` was reported as started and checked (`health`, `grep_docs`); the other servers were not started.
-- `Needs confirmation`: what to do with the old `/opt/llm/scripts` and `/opt/llm/tests`.
-- `Needs confirmation`: whether to do the build script changes at all, given that the `binmod` issues remove these scripts later. The two startup defects block the current deployment regardless.
+Resolved at closure on 20261227; see the Closure record.
+- `Resolved`: the `schema.sql` inclusion and the `LLMAGENT_CONFIG_DIR` defect were re-verified against current source: the module set carries `scripts/eventbus/schema.sql` as package data, `init_db.sh` sets the configuration directory itself, and the host run confirmed both (see Closure record).
+- `Resolved`: the 36 memory entries are not restored. `/opt/llm/db.bak` no longer exists on the host (removal by whom is unrecorded), and the surviving session backups (`/opt/llm/db/session.sqlite.bak-20261219`, `bak-20261227`) contain 0 rows in their memory tables, so there is nothing to restore; database content migration stays out of scope.
+- `Resolved`: all 13 program processes (agent, eventbus, llmctl-capable stubs, 10 MCP servers) were started and checked after the 20261227 module cutover; the Readiness Summary was all OK and both LLM service health endpoints return ok.
+- `Resolved` (recommended option applied): the old host trees were renamed, not deleted, to prevent accidental use: `/opt/llm/scripts.superseded-20261227`, `/opt/llm/tests.superseded-20261227`, `/opt/llm/.venv.superseded-20261227`. Nothing under systemd, cron, or the running processes referenced them; the runtime venv the deploy provisions is `/opt/llm/venv`. Deletion remains a separate owner decision.
+- `Resolved`: the three onefile build scripts were never given the shared `patchelf`/ccache handling — `binmod004` retired them on 20261227 (commit `72b449772`), and `deploy/build_modules.sh` (with `deploy/nuitka_ccache_wrapper.sh`) now owns the build prerequisites.
 
 ## AI Implementation Instruction
 Report the open questions before changing anything that touches database files. Do not run a deployment or delete anything under `/opt/llm` without the user's instruction.
+
+## Closure record (20261227)
+Closed as completed. The flow was completed on the host on 20261227 through the module-set path that
+`binmod004` introduced (commits `050e11749`, `72b449772`, `8ff15ef41`); the onefile-era Required Changes
+that named the three `build_*binary.sh` scripts are superseded by their retirement.
+
+Acceptance criteria, verified against current source and the host run:
+- Documented order completed: `deploy/build_modules.sh` (8 packages, 628 s) → `deploy/build_launcher_stub.sh` → `deploy/deploy.sh` (rc 0) → `deploy/init_db.sh` (rc 0) → `deploy/setup_services.sh` → `deploy/start_agent.sh`; order as written in `skills/deploy/workflow.md`.
+- `DEPLOYED_REV` records every binary in module form: a `module_set` block with `source_commits` for all nine staged packages (including `entrypoints` for `llmctl` and `eventbus`); `binaries` is intentionally empty in module form (`tools/manage_binaries.py record_revision`).
+- Freshness check: `tools/manage_binaries.py check --modules` from the repo reports no stale package after the deployment, and `deploy.sh` runs it strictly before the swap; stale detection for `llmctl`/`eventbus` changes is covered by `tests/tools/test_manage_binaries.py` (`test_eventbus_change_marks_only_eventbus_and_llmctl_stale`).
+- `init_db.sh` succeeded with `LLMAGENT_CONFIG_DIR` unset (the script sets it from the deployed configuration directory; verified with the variable absent from the environment).
+- `eventbus` starts from `/opt/llm/bin/eventbus` and `llmctl eventbus.db_tools ensure` ran without the source tree; a missing `idx_messages_session` on the recreated `session.sqlite` was fixed in place (backup `session.sqlite.bak-20261227`), no database was recreated.
+- Build-prerequisite handling (patchelf 0.19 check, ccache fallback) lives in `deploy/build_modules.sh` and `deploy/nuitka_ccache_wrapper.sh`; the three per-binary scripts no longer exist.
+- Deployment docs and the deploy skill describe the module layout; no statement that production runs from `scripts/` remains (`AGENTS.md` production-venv path corrected to `/opt/llm/venv` at closure).
+
+Host disposition at closure: module set `f5d30fd22eda88cb` live, previous one-file binaries kept in
+`/opt/llm/bin.onefile` (802 MB), obsolete trees renamed `*.superseded-20261227` (see Unresolved
+Questions), memory/tmpfs measurements recorded in `plans/done/20261226-175642_binmod004_retire-onefile-binaries.md` Unknowns.
 
 ## Traceability
 - **Workflow phase**: issue-creator
