@@ -69,9 +69,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Fix `resolve_target` and the package threading, delete the dead branch, correct the `:12` docstring | Pending | — | — | |
-| 2 | Flip the three characterization defs to contract pins and update the companion docstring | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Fix `resolve_target` and the package threading, delete the dead branch, correct the `:12` docstring | Completed | 20261226-225553 | 20261226-225553 | package_name helper added (directory parts under SCRIPTS); resolve_target takes the package and appends node.names[0].name when module is None; the unreachable module.endswith(__init__) branch deleted; collect_edges and main thread the package; docstring bullet at :12 states both forms resolve to their referent |
+| 2 | Flip the three characterization defs to contract pins and update the companion docstring | Completed | 20261226-225553 | 20261226-225553 | three characterization defs flipped to contract pins and renamed (test_from_sibling_import_form_unchanged, test_from_package_import_form_resolves_to_the_sibling_and_reports_the_cycle, test_package_init_relative_import_resolves_to_the_referent); corrected outputs pinned: the from . import pair exits 1 with the cycle component line, the package-init case prints only 0 multi-node cycles among 0 agent.* modules (both edges composition); companion module docstring updated, SCRIPTS line reference refreshed to :34; 10 passed, no characterization marker left |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-225553 | 20261226-225553 | live checker exit 0 with byte-identical report (0 multi-node cycles among 164 agent.* modules plus the pre-existing composition info line); rg relative-import forms in scripts/ re-verified 0; companion 10 passed; all fast validation gates Pass (module size, tool-descriptions sync, workitem structure, mock-patch targets, metadata field policy, adr x3, plan target overlaps, taxonomy --changed, ruff); mypy Success on the two sources; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

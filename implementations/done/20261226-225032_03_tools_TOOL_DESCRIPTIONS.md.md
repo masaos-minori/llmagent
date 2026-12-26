@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `check_import_cycles.py` detail row | Pending | — | — | |
-| 2 | Run the documentation checker (`check_tool_descriptions_sync.py`) | Pending | — | — | |
+| 1 | Update the `check_import_cycles.py` detail row | Completed | 20261226-225553 | 20261226-225553 | detail row :225 replaced: both relative forms resolve to their referent (from .b import y to <package>.b, from . import name to <package>.<name>), characterization and open-follow-up prose removed; phrased as package init module because a backticked __init__.py mention trips the sync gate mention scan |
+| 2 | Run the documentation checker (`check_tool_descriptions_sync.py`) | Completed | 20261226-225553 | 20261226-225553 | check_tool_descriptions_sync.py reports No issues found, exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

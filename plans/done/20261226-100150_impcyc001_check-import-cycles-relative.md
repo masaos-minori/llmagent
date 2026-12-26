@@ -221,12 +221,38 @@ N/A: no release unit
 - **Risk**: The doc-sync gate fails because the detail row still describes the old behavior → **Mitigation**:
   update the row in the same change and run `check_tool_descriptions_sync.py` in Phase 3 (REQ-006).
 
+## Verification Record
+
+### Verification Record (implementation 20261226-225032)
+- **UNK-01 resolution**: the importing package is supplied by a new path-side helper
+  `package_name(path)` — the directory parts of the path under `SCRIPTS`, so a package init module
+  resolves to its own package and a module file to its containing package; `resolve_target` now takes
+  the package (the dead `module.endswith("__init__")` branch is gone) and appends `node.names[0].name`
+  when `module is None`.
+- **Fixture outcomes**: the `from . import b` pair exits `1` with
+  `cycle component: ['agent.pkg.a', 'agent.pkg.b']` (was exit `0` hiding the cycle); the package-init
+  case now prints only `0 multi-node cycles among 0 agent.* modules` — the edge `agent.pkg -> agent.pkg.a`
+  is a composition edge, so both the gated set and the full edge set are cycle-free and the former info
+  line disappears; the sibling-form pair is unchanged. The three characterization markers are gone from
+  the companion module (10 passed).
+- **Live tree (REQ-004)**: `rg` relative-import count re-verified `0`; the run exits `0` with the byte-
+  identical report (`0 multi-node cycles among 164 agent.* modules` plus the pre-existing composition info
+  line) — no new cycle exposed.
+- **Doc-sync**: the detail row now states both resolutions; a backticked `__init__.py` mention trips the
+  sync gate's mention scan (`mentioned in TOOL_DESCRIPTIONS.md but does not exist in tools/`), so the row
+  phrases it as "package init module"; `check_tool_descriptions_sync.py` reports `No issues found.`
+- **Gates**: all fast validation gates Pass (module size, tool-descriptions sync, workitem structure,
+  mock-patch targets, metadata field policy, three ADR gates, plan target overlaps, taxonomy `--changed`,
+  ruff); mypy Success on the two changed sources.
+
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Preparation: read the checker and the three characterization defs; baseline runs green | Completed | 20261226-225553 | 20261226-225553 | checker and the three characterization defs read in full; baseline green: live run exit 0 with 164 modules, companion 10 passed, rg count 0 |
+| 2 | Fix `resolve_target` and the package threading, flip the pins, update the detail row | Completed | 20261226-225553 | 20261226-225553 | resolve_target fixed via the package_name threading (UNK-01), dead branch deleted, docstring claim corrected; three pins flipped to contract with corrected outputs; detail row updated |
+| 3 | Deployment and verification: live run, companion, doc-sync, gates | Completed | 20261226-225553 | 20261226-225553 | plan-level gate: live tree exit 0 with unchanged verdict (no new cycle), companion 10 passed with the corrected pins, doc-sync No issues found, fast validation gates all Pass; see the Verification Record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -236,7 +262,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-225032_01_tools_check_import_cycles.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261226-225032_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -252,3 +279,5 @@ N/A: no release unit
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-225032 -->

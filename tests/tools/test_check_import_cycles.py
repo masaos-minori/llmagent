@@ -1,11 +1,12 @@
 """Tests for tools/check_import_cycles.py.
 
 Pins the clean run, the seeded cycle, the four scan semantics the checker
-docstring states, the two relative-import forms and their mis-resolution
-(characterization, `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`),
-and one live-tree run marked `repo_scan`. Every fixture case patches the module
-global `SCRIPTS` (`tools/check_import_cycles.py:33`) so no case reads the
-repository tree.
+docstring states, the two relative-import forms resolved to their referent
+(the `from . import name` mis-resolution was fixed per
+`issues/20261225-124541_impcyc001_check-import-cycles-relative.md`; the pins
+flipped from characterization to contract), and one live-tree run marked
+`repo_scan`. Every fixture case patches the module global `SCRIPTS`
+(`tools/check_import_cycles.py:34`) so no case reads the repository tree.
 """
 
 from __future__ import annotations
@@ -135,14 +136,12 @@ def test_package_composition_edge_is_reported_as_info_only(
     ]
 
 
-@pytest.mark.characterization
-def test_from_sibling_import_form_resolves_and_reports_the_cycle(
+def test_from_sibling_import_form_unchanged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The `from .b import y` form resolves to the sibling and its cycle is
-    reported — the documented behavior at `tools/check_import_cycles.py:12`
-    holds for this form only. Follow-up:
-    `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`.
+    reported — unchanged by the impcyc001 fix (regression guard for the form
+    that already resolved correctly).
     """
     _scripts(
         tmp_path,
@@ -157,39 +156,36 @@ def test_from_sibling_import_form_resolves_and_reports_the_cycle(
     assert out == ["cycle component: ['agent.pkg.a', 'agent.pkg.b']"]
 
 
-@pytest.mark.characterization
-def test_from_package_import_form_resolves_to_the_package_and_hides_the_cycle(
+def test_from_package_import_form_resolves_to_the_sibling_and_reports_the_cycle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The `from . import b` form carries `module=None`, so `resolve_target`
-    (`tools/check_import_cycles.py:70-78`) returns the containing package
-    `agent.pkg` instead of the sibling: the edges `agent.pkg.a -> agent.pkg`
-    and `agent.pkg.b -> agent.pkg` hide a package-internal cycle and the run
-    exits 0. Follow-up:
-    `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`.
+    """The `from . import b` form carries `module=None`; the fixed
+    `resolve_target` appends the first imported name to the importing package,
+    so the edges `agent.pkg.a -> agent.pkg.b` and `agent.pkg.b -> agent.pkg.a`
+    report the package-internal cycle (fixed from the mis-resolution
+    characterized in
+    `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`).
     """
     _scripts(
         tmp_path,
         monkeypatch,
         {"agent/pkg/a.py": "from . import b\n", "agent/pkg/b.py": "from . import a\n"},
     )
-    assert ci.main() == 0
-    assert capsys.readouterr().out == "0 multi-node cycles among 3 agent.* modules\n"
+    assert ci.main() == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["cycle component: ['agent.pkg.a', 'agent.pkg.b']"]
 
 
-@pytest.mark.characterization
-def test_package_init_relative_import_resolves_one_level_too_high(
+def test_package_init_relative_import_resolves_to_the_referent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`from . import a` in `agent/pkg/__init__.py` names the referent
-    `agent.pkg.a`, but `resolve_target` resolves it to the parent package
-    `agent` (the `module.endswith("__init__")` branch at
-    `tools/check_import_cycles.py:73` is unreachable because `module_name`
-    strips `__init__.py`). The mis-resolved edge `agent.pkg -> agent` pairs
-    with the composition edge `agent -> agent.pkg` into a cycle the gated scan
-    cannot report, so the printed cycle names the parent package, not the
-    submodule, and appears only as the info line. Follow-up:
-    `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`.
+    """`from . import a` in `agent/pkg/__init__.py` now resolves to the
+    referent `agent.pkg.a`: the importing package of a package `__init__.py`
+    is the package itself. The edge `agent.pkg -> agent.pkg.a` is a
+    composition edge, like `agent -> agent.pkg`, so the gated scan is empty
+    and no cycle exists in the full edge set either: only the summary line
+    prints (fixed from the one-level-too-high mis-resolution characterized in
+    `issues/20261225-124541_impcyc001_check-import-cycles-relative.md`).
     """
     _scripts(
         tmp_path,
@@ -202,11 +198,7 @@ def test_package_init_relative_import_resolves_one_level_too_high(
     )
     assert ci.main() == 0
     out = capsys.readouterr().out.splitlines()
-    assert out == [
-        "info: pre-existing package-internal cycle (composition edges): "
-        "['agent', 'agent.pkg']",
-        "0 multi-node cycles among 2 agent.* modules",
-    ]
+    assert out == ["0 multi-node cycles among 0 agent.* modules"]
 
 
 @pytest.mark.repo_scan
