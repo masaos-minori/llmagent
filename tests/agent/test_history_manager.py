@@ -5,6 +5,7 @@ History size measurement of HistoryManager.
 
 from __future__ import annotations
 
+from typing import cast
 from unittest.mock import AsyncMock
 
 import httpx
@@ -18,7 +19,10 @@ def _make_manager() -> HistoryManager:
 
 
 def _history(*pairs: tuple[str, str]) -> list[LLMMessage]:
-    return [{"role": role, "content": content} for role, content in pairs]  # type: ignore[typeddict-item] — test roles are literals
+    return [
+        cast("LLMMessage", {"role": role, "content": content})
+        for role, content in pairs
+    ]
 
 
 class TestCountChars:
@@ -35,7 +39,10 @@ class TestCountChars:
             "function": {"name": "f", "arguments": "{}"},
         }
         h: list[LLMMessage] = [
-            {"role": "assistant", "content": None, "tool_calls": [tc]}
+            cast(
+                "LLMMessage",
+                {"role": "assistant", "content": None, "tool_calls": [tc]},
+            )
         ]
         chars = mgr.count_chars(h)
         assert chars == len(orjson.dumps(tc))

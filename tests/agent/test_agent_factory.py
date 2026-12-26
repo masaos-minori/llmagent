@@ -11,7 +11,7 @@ import asyncio
 import inspect
 import logging
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -275,18 +275,24 @@ class TestBuildAgentContext:
         client = MagicMock(name="created_http_client")
 
         mocks = _apply_patches(monkeypatch)
-        mocks["agent.factory.httpx.AsyncClient"].side_effect = lambda *args, **kwargs: (
-            order.append("AsyncClient"),
-            client,
-        )[1]
-        mocks["agent.factory.LLMClient"].side_effect = lambda *args, **kwargs: (
-            order.append("LLMClient"),
-            MagicMock(),
-        )[1]
-        mocks["agent.factory.ToolExecutor"].side_effect = lambda *args, **kwargs: (
-            order.append("ToolExecutor"),
-            MagicMock(),
-        )[1]
+
+        def _async_client_hook(*args: Any, **kwargs: Any) -> MagicMock:
+            order.append("AsyncClient")
+            return client
+
+        mocks["agent.factory.httpx.AsyncClient"].side_effect = _async_client_hook
+
+        def _llm_client_hook(*args: Any, **kwargs: Any) -> MagicMock:
+            order.append("LLMClient")
+            return MagicMock()
+
+        mocks["agent.factory.LLMClient"].side_effect = _llm_client_hook
+
+        def _tool_executor_hook(*args: Any, **kwargs: Any) -> MagicMock:
+            order.append("ToolExecutor")
+            return MagicMock()
+
+        mocks["agent.factory.ToolExecutor"].side_effect = _tool_executor_hook
 
         hook = MagicMock()
         ctx = _make_ctx()
@@ -385,7 +391,7 @@ class TestShutdownGuard:
         await router.shutdown_all()
         with pytest.raises(RestartSuppressedError):
             await router.restart("srv")
-        router._http_mgr.restart.assert_not_called()
+        cast("Any", router._http_mgr.restart).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_shutdown_guard_blocks_ensure_ready(self) -> None:
@@ -393,7 +399,7 @@ class TestShutdownGuard:
         await router.shutdown_all()
         with pytest.raises(EnsureSuppressedError):
             await router.ensure_ready("srv")
-        router._http_mgr.start.assert_not_called()
+        cast("Any", router._http_mgr.start).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_repeated_shutdown_all_is_idempotent(self) -> None:
@@ -499,7 +505,7 @@ class TestTerminatorConfirmWindowWiring:
         ctx = _make_ctx()
         ctx.cfg.shutdown_termination_confirm_seconds = 7.5
         _, lifecycle, _ = _build_tool_executor(ctx, MagicMock())
-        terminator = lifecycle._http_mgr._process_terminator
+        terminator = cast("Any", lifecycle)._http_mgr._process_terminator
         assert terminator._kill_confirm_timeout_sec == 7.5
 
 
@@ -554,7 +560,7 @@ class TestLifecycleStateTracking:
     @pytest.mark.asyncio
     async def test_state_failed_when_start_raises(self) -> None:
         router, _ = _make_router()
-        router._http_mgr.start.side_effect = RuntimeError("startup error")
+        cast("Any", router._http_mgr.start).side_effect = RuntimeError("startup error")
         cfg = router._server_configs["srv"]
         with pytest.raises(RuntimeError):
             await router.start_http_subprocess("srv", cfg)
@@ -588,7 +594,7 @@ class TestLifecycleStateTracking:
         ) -> None:
             states_during_start.append(router.get_transport_state(server_key))
 
-        router._http_mgr.start.side_effect = capture_state_start
+        cast("Any", router._http_mgr.start).side_effect = capture_state_start
         cfg = router._server_configs["srv"]
 
         await router.start_http_subprocess("srv", cfg)
@@ -834,7 +840,7 @@ class TestPromptTokenDifferenceWarning:
     """ADR-021: a large difference from the server's prompt count is logged."""
 
     @staticmethod
-    def _ctx(total: int) -> SimpleNamespace:
+    def _ctx(total: int) -> Any:
         return SimpleNamespace(
             conv=SimpleNamespace(last_assembly=SimpleNamespace(total_tokens=total)),
             cfg=SimpleNamespace(llm=SimpleNamespace(llm_safety_margin_tokens=100)),

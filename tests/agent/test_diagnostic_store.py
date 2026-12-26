@@ -56,7 +56,7 @@ class _FakeSQLiteHelper:
         if row_factory:
             self._conn.row_factory = sqlite3.Row
         else:
-            self._conn.row_factory = None  # type: ignore[assignment]
+            self._conn.row_factory = None
         return self
 
     def __enter__(self) -> _FakeSQLiteHelper:

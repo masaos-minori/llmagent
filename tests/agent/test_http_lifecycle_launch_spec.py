@@ -11,6 +11,7 @@ import dataclasses
 import os
 import subprocess
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -40,8 +41,8 @@ _FIXED_RUNTIME_VARS = [
 ]
 
 
-def _make_cfg(key: str, **overrides: object) -> McpServerConfig:
-    defaults: dict[str, object] = dict(
+def _make_cfg(key: str, **overrides: Any) -> McpServerConfig:
+    defaults: dict[str, Any] = dict(
         transport=TransportType.HTTP,
         url="http://localhost:8080",
         startup_mode=StartupMode.SUBPROCESS,

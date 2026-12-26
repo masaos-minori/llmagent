@@ -141,7 +141,7 @@ class TestStartupFailure:
         )
         error = HttpStartupError(failure)
         assert isinstance(error, RuntimeError)
-        assert error.failure is failure  # type: ignore[attr-defined]
+        assert error.failure is failure
         # REQ-002 (AC-1): the rendered form carries the stable code and no absolute path.
         assert str(error) == "my_server: general: Test failure"
 

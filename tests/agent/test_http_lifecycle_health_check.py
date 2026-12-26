@@ -31,6 +31,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace, TracebackType
+from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import agent.http_lifecycle as hl_module
@@ -60,8 +61,8 @@ from shared.security.result_dto import (
 from starlette.requests import Request
 
 
-def _make_cfg(**overrides: object) -> McpServerConfig:
-    defaults = dict(
+def _make_cfg(**overrides: Any) -> McpServerConfig:
+    defaults: dict[str, Any] = dict(
         transport=TransportType.HTTP,
         url="http://localhost:8080",
         startup_mode=StartupMode.SUBPROCESS,
@@ -70,7 +71,7 @@ def _make_cfg(**overrides: object) -> McpServerConfig:
         auth_token="test-token",
     )
     defaults.update(overrides)
-    return McpServerConfig(**defaults)  # type: ignore[arg-type] — test helper merges arbitrary override kwargs into a typed dict; mypy cannot narrow the value types
+    return McpServerConfig(**defaults)
 
 
 @pytest.fixture
@@ -331,7 +332,7 @@ def _loopback_health_app(server_token: str) -> tuple[object, list[str]]:
     return app, seen
 
 
-def _asgi_client_factory(app: object):
+def _asgi_client_factory(app: Any):
     """AsyncClient replacement: a real client over an in-process (loopback) ASGI transport."""
     import httpx
 
@@ -339,7 +340,7 @@ def _asgi_client_factory(app: object):
     # attribute the factory would otherwise resolve.
     real_client = httpx.AsyncClient
 
-    def _factory(*args: object, **kwargs: object) -> httpx.AsyncClient:
+    def _factory(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
         return real_client(transport=httpx.ASGITransport(app=app), **kwargs)
 
     return _factory
@@ -676,7 +677,7 @@ class TestTimeoutReasonNamesTheRequiredCapability:
     @staticmethod
     async def _timeout_reason(
         mgr: HttpServerLifecycleManager,
-        router_response: object,
+        router_response: Any,
         required_capability: str | None,
     ) -> str:
         """Run one timed-out poll and return the raised failure's reason string."""
@@ -898,7 +899,7 @@ class TestPerServerTimeoutAndDeadlineCap:
 
         cfg = _make_cfg(health_timeout=7.5)
         proc = Mock(pid=1234, poll=Mock(return_value=None))
-        recorded: list[object] = []
+        recorded: list[Any] = []
         clients: list[_RecordingTimeoutClient] = []
 
         def _factory(*args: object, **kwargs: object) -> _RecordingTimeoutClient:
@@ -954,7 +955,7 @@ class TestPerServerTimeoutAndDeadlineCap:
         clock = _FakeClock(0.0)
         cfg = _make_cfg(health_timeout=7.5)
         proc = Mock(pid=1234, poll=Mock(return_value=None))
-        recorded: list[object] = []
+        recorded: list[Any] = []
         client = _RecordingTimeoutClient(recorded, [])
 
         async def _advance(shutdown_event: object, delay: float) -> bool:

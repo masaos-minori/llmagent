@@ -11,12 +11,17 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent import capacity_monitor as capacity_monitor_module
 from agent.capacity_monitor import _FRESHNESS_WINDOW_SECONDS, CapacityMonitor
-from agent.memory.embedding_client import EmbeddingClient, EmbeddingResult
+from agent.memory.embedding_client import (
+    EmbeddingClient,
+    EmbeddingErrorKind,
+    EmbeddingResult,
+)
 from agent.memory.enums import EventType
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.ingestion import MemoryIngestionService
@@ -112,7 +117,7 @@ class TestMonitorSampling:
         ]
 
 
-def _persist_ctx() -> SimpleNamespace:
+def _persist_ctx() -> Any:
     """A context whose memory service records calls, for the persister chains."""
     services = MagicMock()
     services.memory.on_session_stop = AsyncMock()
@@ -221,7 +226,9 @@ class TestMemoryGateChain:
             capacity=monitor.tracker,
         )
         helper, connection = _fake_helper()
-        embed_result = EmbeddingResult(success=False, error_kind="disabled")
+        embed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.DISABLED
+        )
 
         with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
             with pytest.raises(MemoryStorageError, match="critical"):
@@ -245,7 +252,9 @@ class TestMemoryGateChain:
             capacity=monitor.tracker,
         )
         helper, connection = _fake_helper()
-        embed_result = EmbeddingResult(success=False, error_kind="disabled")
+        embed_result = EmbeddingResult(
+            success=False, error_kind=EmbeddingErrorKind.DISABLED
+        )
 
         with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
             await svc._persist_event_with_embedding(_event(), embed_result)

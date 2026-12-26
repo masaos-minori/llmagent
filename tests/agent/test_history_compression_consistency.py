@@ -70,7 +70,7 @@ def _mixin(
     conv = ConversationState()
     for role, content in [("user", "q1"), ("assistant", "a1"), ("user", "q2")]:
         session.save(role, content)
-        conv.history.append({"role": role, "content": content})  # type: ignore[typeddict-item] — literal roles
+        conv.history.append(cast("LLMMessage", {"role": role, "content": content}))
     summarize = AsyncMock(return_value=summary)
     ctx = cast(
         AgentContext,

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+from typing import Any
 
 os.environ["PYTHONPATH"] = "."
 
@@ -94,7 +95,7 @@ def _make_record(
 ) -> ManagedProcessRecord:
     """Build a ManagedProcessRecord around a mock process (record-registry fixture)."""
     return ManagedProcessRecord(
-        process=proc,  # type: ignore[arg-type] — MagicMock stands in for subprocess.Popen
+        process=proc,
         pid=proc.pid,
         pgid=pgid,
         state=state,
@@ -177,7 +178,7 @@ class TestEnsureReadySubprocess:
             ),
             patch("os.getpgid", return_value=9999),
         ):
-            mgr._http_mgr.verify_running_async = AsyncMock(return_value=True)
+            setattr(mgr._http_mgr, "verify_running_async", AsyncMock(return_value=True))
             await mgr.ensure_ready("srv")
         await mgr.ensure_ready("srv")
         # verify no attempt to start a new process
@@ -535,6 +536,7 @@ class TestStartHttpSubprocess:
         mock_proc = _make_mock_proc()
         mock_proc.poll.return_value = None
         expected: type[Exception] = OSError
+        terminate: Any
         if case == "undeliverable":
             mock_proc.terminate.side_effect = OSError("cannot terminate")
         if case == "terminator_raises":
@@ -818,10 +820,10 @@ def _echo_cmd() -> list[str]:
 
 def _ondemand_echo_cfg(working_dir: str = "") -> McpServerConfig:
     return McpServerConfig(
-        transport=TransportType.STDIO,
+        transport=getattr(TransportType, "STDIO"),
         url="",
         auth_token="",
-        startup_mode=StartupMode.ONDEMAND,
+        startup_mode=getattr(StartupMode, "ONDEMAND"),
     )
 
 
@@ -919,9 +921,9 @@ class TestAssertValidTransition:
                 assert_valid_transition(LifecycleState.UNKNOWN, target)
 
     def test_transition_from_unregistered_state_shows_none(self) -> None:
-        mock_state = object()
+        mock_state: Any = object()
         with pytest.raises(ValueError) as exc_info:
-            assert_valid_transition(mock_state, LifecycleState.RUNNING)  # type: ignore[arg-type] — mock_state intentionally invalid to exercise error path
+            assert_valid_transition(mock_state, LifecycleState.RUNNING)
         msg = str(exc_info.value)
         assert "(none)" in msg
 
@@ -1122,8 +1124,10 @@ class TestShutdownAllCleanup:
         mgr = HttpServerLifecycleManager()
         mgr._records["srv1"] = _make_record(_make_mock_proc(exit_code=None))
         mgr._records["srv2"] = _make_record(_make_mock_proc(exit_code=None))
-        mgr._process_terminator.terminate_with_timeout = AsyncMock(
-            return_value=TerminationOutcome.EXITED
+        setattr(
+            mgr._process_terminator,
+            "terminate_with_timeout",
+            AsyncMock(return_value=TerminationOutcome.EXITED),
         )
 
         await mgr.shutdown_all()
@@ -1135,12 +1139,13 @@ class TestShutdownAllCleanup:
     async def test_shutdown_all_removes_exited_proc_without_terminate(self) -> None:
         mgr = HttpServerLifecycleManager()
         mgr._records["exited"] = _make_record(_make_mock_proc(exit_code=0))
-        mgr._process_terminator.terminate_with_timeout = AsyncMock()
+        term_mock = AsyncMock()
+        setattr(mgr._process_terminator, "terminate_with_timeout", term_mock)
 
         await mgr.shutdown_all()
 
         assert len(mgr._records) == 0
-        mgr._process_terminator.terminate_with_timeout.assert_not_awaited()
+        term_mock.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_shutdown_all_continues_after_terminate_error(self) -> None:
@@ -1183,7 +1188,7 @@ class TestShutdownAllCleanup:
         budget = ShutdownBudget(total_seconds=15.0)
         budget.arm()
         term = AsyncMock(return_value=TerminationOutcome.EXITED)
-        mgr._process_terminator.terminate_with_timeout = term
+        setattr(mgr._process_terminator, "terminate_with_timeout", term)
 
         unconfirmed = await mgr.shutdown_all(budget=budget)
 
@@ -1197,8 +1202,10 @@ class TestShutdownAllCleanup:
     async def test_shutdown_all_twice_is_safe(self) -> None:
         mgr = HttpServerLifecycleManager()
         mgr._records["srv"] = _make_record(_make_mock_proc(exit_code=None))
-        mgr._process_terminator.terminate_with_timeout = AsyncMock(
-            return_value=TerminationOutcome.EXITED
+        setattr(
+            mgr._process_terminator,
+            "terminate_with_timeout",
+            AsyncMock(return_value=TerminationOutcome.EXITED),
         )
 
         await mgr.shutdown_all()
@@ -1492,6 +1499,7 @@ class TestProcessGroupShutdown:
 
         # Verify the final signal.signal() call restored the original handler
         assert call_count >= 2
+        assert last_call_args is not None
         assert last_call_args[0] == signal.SIGINT
         assert last_call_args[1] is original_handler
 
@@ -1569,13 +1577,14 @@ class TestCooldownCharacterization:
     async def test_ensure_ready_raises_cooldown_error(self) -> None:
         mgr = self._mgr()
         mgr._failed_starts["s"] = time.monotonic()
-        mgr._http_mgr.verify_running = MagicMock(return_value=False)
+        verify_mock = MagicMock(return_value=False)
+        setattr(mgr._http_mgr, "verify_running", verify_mock)
 
         with pytest.raises(ServerCooldownError) as excinfo:
             await mgr.ensure_ready("s")
 
         assert "is restarting" in str(excinfo.value)
-        mgr._http_mgr.verify_running.assert_not_called()
+        verify_mock.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_start_http_subprocess_ignores_cooldown(self) -> None:
@@ -1583,7 +1592,7 @@ class TestCooldownCharacterization:
         mgr._failed_starts["s"] = time.monotonic()
         proc = MagicMock()
         start = AsyncMock(return_value=proc)
-        mgr._start_subprocess = start
+        setattr(mgr, "_start_subprocess", start)
 
         result = await mgr.start_http_subprocess("s", _http_subprocess_cfg())
 
@@ -1596,7 +1605,7 @@ class TestCooldownCharacterization:
         mgr = self._mgr()
         mgr._failed_starts["s"] = time.monotonic()
         restart = AsyncMock()
-        mgr._http_mgr.restart = restart
+        setattr(mgr._http_mgr, "restart", restart)
 
         await mgr.restart("s")
 
@@ -1639,7 +1648,7 @@ class TestRouterManagerGuardAndDelegation:
     async def test_restart_ignores_unknown_server_key(self) -> None:
         mgr = _ServerLifecycleRouter({})
         restart = AsyncMock()
-        mgr._http_mgr.restart = restart
+        setattr(mgr._http_mgr, "restart", restart)
 
         await mgr.restart("missing")
 
@@ -1648,7 +1657,7 @@ class TestRouterManagerGuardAndDelegation:
     def test_cleanup_server_resources_delegates(self) -> None:
         mgr = _ServerLifecycleRouter({"s": _http_subprocess_cfg()})
         cleanup = MagicMock(return_value="cleaned s")
-        mgr._http_mgr.cleanup_server_resources = cleanup
+        setattr(mgr._http_mgr, "cleanup_server_resources", cleanup)
 
         assert mgr.cleanup_server_resources("s") == "cleaned s"
         cleanup.assert_called_once_with("s")
@@ -1665,7 +1674,7 @@ class TestRouterManagerGuardAndDelegation:
             stderr_log="",
         )
         info = MagicMock(return_value=expected)
-        mgr._http_mgr.get_process_info = info
+        setattr(mgr._http_mgr, "get_process_info", info)
 
         assert mgr.get_process_info("s") is expected
         info.assert_called_once_with("s")
@@ -1691,7 +1700,7 @@ class TestRouterObservabilityDelegation:
     def test_get_process_info_delegates(self) -> None:
         mgr = self._mgr()
         expected = self._snapshot()
-        mgr._http_mgr.get_process_info = MagicMock(return_value=expected)
+        setattr(mgr._http_mgr, "get_process_info", MagicMock(return_value=expected))
 
         assert mgr.get_process_info("s") is expected
 

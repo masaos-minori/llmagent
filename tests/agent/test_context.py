@@ -1,3 +1,4 @@
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -7,6 +8,10 @@ from shared.runtime_paths import resolve_config_dir
 from shared.types import LLMMessage
 
 _AGENT_TOML = resolve_config_dir() / "agent.toml"
+
+# Negative-construction alias: the None-rejection tests pass stand-in arguments
+# that intentionally bypass the container's declared parameter types.
+_services_ctor: Any = AppServices
 
 
 class TestServicesRequired:
@@ -20,7 +25,7 @@ class TestServicesRequired:
 
     def test_returns_services_when_set(self) -> None:
         ctx = AgentContext.__new__(AgentContext)
-        sentinel = object()
+        sentinel: Any = object()
         ctx.services = sentinel
         assert ctx.services_required is sentinel
 
@@ -53,7 +58,7 @@ class TestRestrictToUnconditional:
             "MCP_RAG_PIPELINE_AUTH_TOKEN": "test-token",
             "MCP_MDQ_AUTH_TOKEN": "test-token",
         }
-        saved_tokens = {}
+        saved_tokens: dict[str, str | None] = {}
         for k, v in mcp_tokens.items():
             saved_tokens[k] = os.environ.get(k)
             os.environ[k] = v
@@ -68,11 +73,11 @@ class TestRestrictToUnconditional:
             assert ConfigLoader._allowed_files == frozenset({"agent.toml"})
         finally:
             # Restore original env var values
-            for k, v in saved_tokens.items():
-                if v is None:
-                    os.environ.pop(k, None)
+            for key, value in saved_tokens.items():
+                if value is None:
+                    os.environ.pop(key, None)
                 else:
-                    os.environ[k] = v
+                    os.environ[key] = value
             if original_value is not None:
                 os.environ["AGENT_RESTRICT_CONFIG"] = original_value
 
@@ -130,7 +135,7 @@ class TestAppServicesValidation:
     def test_rejects_none_http_service(self) -> None:
         """RuntimeError raised when http service is None."""
         with pytest.raises(RuntimeError, match="required service 'http' is None"):
-            AppServices(
+            _services_ctor(
                 http=None,
                 llm=object(),
                 tools=object(),
@@ -144,7 +149,7 @@ class TestAppServicesValidation:
     def test_rejects_none_llm_service(self) -> None:
         """RuntimeError raised when llm service is None."""
         with pytest.raises(RuntimeError, match="required service 'llm' is None"):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=None,
                 tools=object(),
@@ -158,7 +163,7 @@ class TestAppServicesValidation:
     def test_rejects_none_tools_service(self) -> None:
         """RuntimeError raised when tools service is None."""
         with pytest.raises(RuntimeError, match="required service 'tools' is None"):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=None,
@@ -172,7 +177,7 @@ class TestAppServicesValidation:
     def test_rejects_none_lifecycle_service(self) -> None:
         """RuntimeError raised when lifecycle service is None."""
         with pytest.raises(RuntimeError, match="required service 'lifecycle' is None"):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=object(),
@@ -186,7 +191,7 @@ class TestAppServicesValidation:
     def test_rejects_none_hist_mgr_service(self) -> None:
         """RuntimeError raised when hist_mgr service is None."""
         with pytest.raises(RuntimeError, match="required service 'hist_mgr' is None"):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=object(),
@@ -202,7 +207,7 @@ class TestAppServicesValidation:
         with pytest.raises(
             RuntimeError, match="required service 'audit_client' is None"
         ):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=object(),
@@ -218,7 +223,7 @@ class TestAppServicesValidation:
         with pytest.raises(
             RuntimeError, match="required service 'job_registry' is None"
         ):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=object(),
@@ -232,7 +237,7 @@ class TestAppServicesValidation:
     def test_rejects_none_gateway_service(self) -> None:
         """RuntimeError raised when the gateway is None."""
         with pytest.raises(RuntimeError, match="required service 'gateway' is None"):
-            AppServices(
+            _services_ctor(
                 http=object(),
                 llm=object(),
                 tools=object(),
@@ -246,7 +251,7 @@ class TestAppServicesValidation:
     def test_carries_the_registry_instance_unchanged(self) -> None:
         """The container holds the instance it was given, so the guard has one owner."""
         registry = object()
-        svc = AppServices(
+        svc = _services_ctor(
             http=object(),
             llm=object(),
             tools=object(),

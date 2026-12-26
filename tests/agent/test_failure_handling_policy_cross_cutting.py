@@ -198,7 +198,7 @@ class TestFailureHandlingPolicy:
     async def test_partial_config_failure_produces_targeted_error(self) -> None:
         """ADR-004 INV-07/INV-10: the failure names only the server whose posture failed."""
         servers = {key: _server(key) for key in ("shell", "git", "github")}
-        postures = {key: _posture(key) for key in servers}
+        postures: dict[str, object] = {key: _posture(key) for key in servers}
         postures["git"] = _posture(
             "git", failed=(("server.protected_branch_config", "ref_guard_invalid"),)
         )

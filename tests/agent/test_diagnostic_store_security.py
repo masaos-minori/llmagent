@@ -93,7 +93,8 @@ def _save(
 def _stored_content(conn: MockConnection) -> str:
     """Return the content argument of the single recorded INSERT."""
     assert len(conn.executed_calls) == 1
-    return conn.executed_calls[0][1][2]
+    content: str = conn.executed_calls[0][1][2]
+    return content
 
 
 class TestArtifactURISanitization:

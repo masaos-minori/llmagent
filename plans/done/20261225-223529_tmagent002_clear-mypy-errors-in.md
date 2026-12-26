@@ -191,9 +191,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 22 files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 22 files | Completed | — | 20261226-150248 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-150248 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-150248 | 20261226-150248 | plan-level gate: all 29 procedure docs closed with per-doc proofs; the 22 named tests/agent top-level files went mypy 211 -> 0 and joined the mypy gate as individual entries in pyproject.toml, CI, tox and the gate toolchain; the seven naming places agree (coding.md and toolchain.md enumerate the full scope, workflow.md compresses its quotes to the canonical Type check row per the Plan headroom assumption); backlog re-measured 596 remaining across 42 files; primary mypy Success (1375 source files); drift, skill-size, suppression and docs-consistency gates Pass; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -203,35 +203,35 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-002633_01_tests_agent_test_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_02_tests_agent_test_http_lifecycle_health_check.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_03_tests_agent_test_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_04_tests_agent_test_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_05_tests_agent_test_http_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_06_tests_agent_test_http_lifecycle_launch_spec.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_07_tests_agent_test_agent_factory.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_08_tests_agent_test_http_lifecycle_integration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_09_tests_agent_test_agent_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_10_tests_agent_test_audit_log_format.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_11_tests_agent_test_capacity_monitor.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_12_tests_agent_test_history_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_13_tests_agent__state_manager_stubs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_14_tests_agent_test_context_payload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_15_tests_agent_test_history_compression_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_16_tests_agent_test_http_lifecycle_process_terminator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_17_tests_agent_test_http_lifecycle_command_validator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_18_tests_agent_test_context_assembly.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_19_tests_agent_test_diagnostic_store_security.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_20_tests_agent_test_diagnostic_store.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_21_tests_agent_test_failure_handling_policy_cross_cutting.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_22_tests_agent__startup_check_harness.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002633_23_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_24_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_25_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_26_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_27_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_28_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002633_29_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-002633_01_tests_agent_test_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_02_tests_agent_test_http_lifecycle_health_check.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_03_tests_agent_test_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_04_tests_agent_test_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_05_tests_agent_test_http_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_06_tests_agent_test_http_lifecycle_launch_spec.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_07_tests_agent_test_agent_factory.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_08_tests_agent_test_http_lifecycle_integration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_09_tests_agent_test_agent_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_10_tests_agent_test_audit_log_format.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_11_tests_agent_test_capacity_monitor.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_12_tests_agent_test_history_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_13_tests_agent__state_manager_stubs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_14_tests_agent_test_context_payload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_15_tests_agent_test_history_compression_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_16_tests_agent_test_http_lifecycle_process_terminator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_17_tests_agent_test_http_lifecycle_command_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_18_tests_agent_test_context_assembly.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_19_tests_agent_test_diagnostic_store_security.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_20_tests_agent_test_diagnostic_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_21_tests_agent_test_failure_handling_policy_cross_cutting.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_22_tests_agent__startup_check_harness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002633_23_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_24_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_25_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_26_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_27_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_28_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002633_29_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

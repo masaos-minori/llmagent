@@ -14,6 +14,7 @@ import os
 import signal
 import subprocess
 import time
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import httpx
@@ -34,8 +35,8 @@ from agent.shutdown_budget import ShutdownBudget
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 
 
-def _make_cfg(**overrides: object) -> McpServerConfig:
-    defaults = dict(
+def _make_cfg(**overrides: Any) -> McpServerConfig:
+    defaults: dict[str, Any] = dict(
         transport=TransportType.HTTP,
         url="http://localhost:8080",
         startup_mode=StartupMode.SUBPROCESS,
@@ -43,8 +44,8 @@ def _make_cfg(**overrides: object) -> McpServerConfig:
         cmd=["node", "/fake/server.js"],
         auth_token="test-token",
     )
-    defaults.update(overrides)  # type: ignore[arg-type]
-    return McpServerConfig(**defaults)  # type: ignore[arg-type]
+    defaults.update(overrides)
+    return McpServerConfig(**defaults)
 
 
 def _unproven_client() -> MagicMock:
@@ -84,8 +85,8 @@ def _make_record(
     failed_start: bool = False,
 ) -> ManagedProcessRecord:
     """Build a minimal ownership record for tests that seed the registry."""
-    return ManagedProcessRecord(  # type: ignore[arg-type] — test helper passes Mock process objects
-        process=proc,
+    return ManagedProcessRecord(
+        process=proc,  # type: ignore[arg-type]  # — test helper passes Mock process objects
         pid=getattr(proc, "pid", 0),
         pgid=pgid,
         state=state,
@@ -109,7 +110,7 @@ class TestSignalHandling:
             "_absorb_sigint_during_shutdown",
             new=capture,
         ):
-            old = signal.default_int_handler
+            old: Any = signal.default_int_handler
             try:
                 old = signal.getsignal(signal.SIGINT)
                 signal.signal(
@@ -298,7 +299,7 @@ class TestSignalHandling:
         terminate_keys: list[str] = []
 
         async def track_terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             terminate_keys.append(key)
             return TerminationOutcome.EXITED
@@ -632,7 +633,7 @@ class TestShutdownSequence:
         terminate_keys: list[str] = []
 
         async def track_terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             terminate_keys.append(key)
             return TerminationOutcome.EXITED
@@ -854,7 +855,7 @@ class TestShutdownSequence:
         terminate_keys: list[str] = []
 
         async def track_terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             terminate_keys.append(key)
             return TerminationOutcome.EXITED
@@ -893,7 +894,7 @@ class TestShutdownSequenceWithBudget:
         windows: list[float] = []
 
         async def _terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             windows.append(float(kwargs["timeout"]))
             return TerminationOutcome.EXITED
@@ -922,7 +923,7 @@ class TestShutdownSequenceWithBudget:
         budget.arm()
 
         async def _terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             # The terminator is handed a zero window, signals anyway, and cannot observe
             # the exit inside it.
@@ -952,7 +953,7 @@ class TestShutdownSequenceWithBudget:
         interrupt_seen: list[bool] = []
 
         async def _terminate(
-            proc: object, key: str, **kwargs: object
+            proc: object, key: str, **kwargs: Any
         ) -> TerminationOutcome:
             handler = signal.getsignal(signal.SIGINT)
             assert callable(handler)
@@ -1325,7 +1326,7 @@ class TestStartupFailureTerminateOrTrack:
         captured_pgid: int | None = None
         real_popen = subprocess.Popen
 
-        def spy_popen(*args: object, **kwargs: object) -> subprocess.Popen[bytes]:
+        def spy_popen(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
             nonlocal captured_pgid
             proc = real_popen(*args, **kwargs)
             captured_pgid = os.getpgid(proc.pid)

@@ -6,6 +6,7 @@ Shared harness for the startup check-services tests.
 from __future__ import annotations
 
 from contextlib import ExitStack
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from agent.shared.health_models import HealthCheckResult, StartupValidationResult
@@ -102,7 +103,7 @@ async def _run_check_services(
 
 
 async def _run_check_config(
-    ctx: MagicMock, **overrides: object
+    ctx: MagicMock, **overrides: Any
 ) -> tuple[StartupValidationResult, Exception | None]:
     """Run StartupOrchestrator._check_config() and return (captured result, exception or None)."""
     return await _run_check_services(ctx, stage="config", **overrides)

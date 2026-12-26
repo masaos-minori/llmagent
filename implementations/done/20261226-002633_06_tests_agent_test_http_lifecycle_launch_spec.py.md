@@ -1,5 +1,5 @@
 ## Goal
-- Make `tests/agent/test_context_assembly.py` mypy-clean with type-only edits so the 22 named `tests/agent` top-level files can move from the measured backlog into the mypy gate.
+- Make `tests/agent/test_http_lifecycle_launch_spec.py` mypy-clean with type-only edits so the 22 named `tests/agent` top-level files can move from the measured backlog into the mypy gate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -13,9 +13,9 @@
 
 ## Implementation
 ### Target file
-`tests/agent/test_context_assembly.py`
+`tests/agent/test_http_lifecycle_launch_spec.py`
 ### Procedure
-- Run `uv run mypy --no-namespace-packages tests/agent/test_context_assembly.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
+- Run `uv run mypy --no-namespace-packages tests/agent/test_http_lifecycle_launch_spec.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
 ### Method
 - Type-only edits: annotations, narrowing, casts; no assertion or runtime-behavior change.
 ### Details
@@ -34,8 +34,8 @@ N/A: test-only change.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run mypy --no-namespace-packages tests/agent/test_context_assembly.py`: no error.
-- `uv run pytest tests/agent/test_context_assembly.py -q`: same pass count as before the change.
+- `uv run mypy --no-namespace-packages tests/agent/test_http_lifecycle_launch_spec.py`: no error.
+- `uv run pytest tests/agent/test_http_lifecycle_launch_spec.py -q`: same pass count as before the change.
 
 ## Completion criteria
 - The file is mypy-clean with no malformed suppression comments and its pytest results are unchanged.
@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test behavior unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-150024 | 20261226-150024 |  |
+| 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-150024 | 20261226-150024 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-150024 | 20261226-150024 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 83 warnings in 1166.14s (0:19:26) (no new tests in this batch); tests/agent 22-file pytest 772 passed, equal to the HEAD baseline 772 passed (type-only edits); the 22 named tests/agent top-level files mypy 211 -> 0 errors; primary mypy Success (1375 files, the 22 files now individual gate entries); drift, skill-size, suppression and docs gates Pass; mutation proof: reverting the file to its pre-fix state reports 10 mypy errors in the 22-file gate slice; the applied fix (the _make_cfg overrides kwargs and the defaults dict are retyped from object to Any) leaves 0 errors |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261225-223529_tmagent002_clear-mypy-errors-in.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-002633
-- **Related target files**: `tests/agent/test_context_assembly.py`
+- **Related target files**: `tests/agent/test_http_lifecycle_launch_spec.py`

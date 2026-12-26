@@ -13,6 +13,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -182,7 +183,7 @@ class TestGenerationAndTarget:
     def test_target_is_immutable(self, session: AgentSession) -> None:
         target = session.capture_target()
         with pytest.raises(AttributeError):
-            target.generation = 5  # type: ignore[misc] — frozen dataclass write is the assertion
+            target.generation = 5  # type: ignore[misc]  # — frozen dataclass write is the assertion
 
     def test_is_current_target_detects_stale_generation(
         self, session: AgentSession
@@ -219,7 +220,8 @@ class TestStartSchemaMissing:
         def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
             if "INSERT INTO sessions" in sql:
                 raise self.injected
-            return super().execute(sql, params)
+            cursor: sqlite3.Cursor = super().execute(sql, params)
+            return cursor
 
     def _make_exploding(self, error: sqlite3.OperationalError):
         conn = sqlite3.connect(":memory:")
@@ -483,7 +485,9 @@ class TestSetTitle:
         target = session.capture_target()
         session.start()
         assert session.set_title("Stale", target=target) is False
-        rows = {r.session_id: r.title for r in session.list_sessions()}
+        rows: dict[Any, str | None] = {
+            r.session_id: r.title for r in session.list_sessions()
+        }
         assert rows[old_id] is None
         assert rows[session.session_id] is None
 

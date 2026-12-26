@@ -271,7 +271,7 @@ class TestTerminationOutcomeContract:
     @pytest.mark.asyncio
     async def test_timeout_has_no_default(self):
         with pytest.raises(TypeError):
-            await _fast_terminator().terminate_with_timeout(  # type: ignore[call-arg] — intentionally omitting the required timeout
+            await _fast_terminator().terminate_with_timeout(  # — negative test: the timeout argument is intentionally omitted
                 _proc(), "srv"
             )
 

@@ -8,8 +8,9 @@ factory, and the section writer.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import cast
 
-from agent.context import ConversationState, TurnState
+from agent.context import AgentContext, ConversationState, TurnState
 from agent.conversation_state_manager import ConversationStateManager
 from agent.repository_context import RepositoryContextSnapshot
 from shared.token_counter import TokenizerUnavailableError
@@ -67,7 +68,8 @@ class StubCtx:
 
     @property
     def repository_context(self) -> RepositoryContextSnapshot | None:
-        return self.services.repository_context
+        snapshot: RepositoryContextSnapshot | None = self.services.repository_context
+        return snapshot
 
 
 class TokenizerStub:
@@ -101,7 +103,9 @@ class TokenizerStub:
 
 def make_manager(ctx: StubCtx) -> ConversationStateManager:
     """Return a manager over the stub ctx, with no background tasks."""
-    return ConversationStateManager(ctx, tasks=set(), on_discard=lambda task: None)
+    return ConversationStateManager(
+        cast("AgentContext", ctx), tasks=set(), on_discard=lambda task: None
+    )
 
 
 def write_sections(tmp_path) -> None:

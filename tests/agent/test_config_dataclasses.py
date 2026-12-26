@@ -8,7 +8,7 @@ from __future__ import annotations
 import dataclasses
 import inspect
 import re
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from agent.config_dataclasses import (
@@ -271,7 +271,7 @@ class TestApprovalConfigValidation:
         no compatibility field)."""
         assert not hasattr(ApprovalConfig(), removed_field)
         with pytest.raises(TypeError, match="unexpected keyword argument"):
-            ApprovalConfig(**{removed_field: {}})
+            ApprovalConfig(**cast("Any", {removed_field: {}}))
 
     def test_operational_exception_fields_accepted(self) -> None:
         cfg = ApprovalConfig(
@@ -361,11 +361,11 @@ class TestDiagnosticsConfigValidation:
         with pytest.raises(
             ValueError, match="retention_days must be an int, got float"
         ):
-            DiagnosticsConfig(retention_days=30.0)
+            DiagnosticsConfig(retention_days=cast("Any", 30.0))
 
     def test_construction_non_frozenset_fields_raises(self) -> None:
         with pytest.raises(ValueError, match="sensitive_fields must be a frozenset"):
-            DiagnosticsConfig(sensitive_fields=["artifacts"])
+            DiagnosticsConfig(sensitive_fields=cast("Any", ["artifacts"]))
 
     def test_encryption_key_empty_passes(self) -> None:
         cfg = DiagnosticsConfig(encryption_key="")
@@ -389,7 +389,7 @@ class TestDiagnosticsConfigValidation:
 
     def test_retention_days_float_raises(self) -> None:
         cfg = DiagnosticsConfig.__new__(DiagnosticsConfig)
-        cfg.retention_days = 30.0
+        setattr(cfg, "retention_days", 30.0)
         with pytest.raises(
             ValueError, match="retention_days must be an int, got float"
         ):
@@ -407,13 +407,13 @@ class TestDiagnosticsConfigValidation:
 
     def test_sensitive_fields_non_frozenset_raises(self) -> None:
         cfg = DiagnosticsConfig.__new__(DiagnosticsConfig)
-        cfg.sensitive_fields = ["artifacts"]
+        setattr(cfg, "sensitive_fields", ["artifacts"])
         with pytest.raises(ValueError, match="sensitive_fields must be a frozenset"):
             validate_diagnostics_sensitive_fields(cfg)
 
     def test_sensitive_fields_non_string_members_raises(self) -> None:
         cfg = DiagnosticsConfig.__new__(DiagnosticsConfig)
-        cfg.sensitive_fields = frozenset((1, 2))
+        setattr(cfg, "sensitive_fields", frozenset((1, 2)))
         with pytest.raises(ValueError, match="sensitive_fields must be a frozenset"):
             validate_diagnostics_sensitive_fields(cfg)
 
@@ -563,7 +563,7 @@ class TestMemoryConfigValidation:
             ValueError,
             match=re.escape("config key 'memory_embed_dim' must be int, got str"),
         ):
-            MemoryConfig(memory_embed_dim="1024")
+            MemoryConfig(memory_embed_dim=cast("Any", "1024"))
 
 
 # ── Repository Context models (amem002 row 17) ────────────────────────────────
@@ -596,10 +596,12 @@ class TestRepositoryContextConfigValidation:
         # REQ-011: a key the model does not declare is rejected, not ignored. The
         # accepted-key set itself is row 28's, asserted in row 29.
         with pytest.raises(TypeError, match="unexpected keyword argument"):
-            RepositoryContextConfig(**{"repository_context_authority": "canonical"})
+            RepositoryContextConfig(
+                **cast("Any", {"repository_context_authority": "canonical"})
+            )
         with pytest.raises(TypeError, match="unexpected keyword argument"):
             RepositoryContextSourceConfig(
-                path="docs/AGENTS.md", **{"authority_level": 1}
+                path="docs/AGENTS.md", **cast("Any", {"authority_level": 1})
             )
 
     def test_negative_max_files_is_rejected_before_any_file_is_read(self) -> None:
@@ -635,7 +637,7 @@ class TestRepositoryContextConfigValidation:
             ),
         ):
             validate_repository_context_max_files(
-                RepositoryContextConfig(repository_context_max_files="10")
+                RepositoryContextConfig(repository_context_max_files=cast("Any", "10"))
             )
 
 
@@ -701,6 +703,7 @@ class TestValidatorTypeRuleBeforeRange:
         self, validator: Any, field: str, value: Any
     ) -> None:
         cfg = ApprovalConfig.__new__(ApprovalConfig)
+        target: Any
         if field.startswith("memory_") or field == "use_memory_layer":
             target = MemoryConfig.__new__(MemoryConfig)
         else:
@@ -731,6 +734,7 @@ class TestValidatorTypeRuleBeforeRange:
     def test_bool_validators_accept_bool(
         self, validator: Any, field: str, value: Any
     ) -> None:
+        target: Any
         if field.startswith("memory_") or field == "use_memory_layer":
             target = MemoryConfig.__new__(MemoryConfig)
         else:

@@ -11,6 +11,7 @@ import os
 import subprocess
 import tempfile
 import time
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import agent.http_lifecycle as hl_module
@@ -41,16 +42,16 @@ def _make_record(
     state: LifecycleState = LifecycleState.RUNNING,
 ) -> ManagedProcessRecord:
     """Build a minimal ownership record for tests that seed the registry."""
-    return ManagedProcessRecord(  # type: ignore[arg-type] — test helper passes Mock process objects
-        process=proc,
+    return ManagedProcessRecord(
+        process=proc,  # type: ignore[arg-type]  # — test helper passes Mock process objects
         pid=getattr(proc, "pid", 0),
         pgid=pgid,
         state=state,
     )
 
 
-def _make_cfg(**overrides: object) -> McpServerConfig:
-    defaults = dict(
+def _make_cfg(**overrides: Any) -> McpServerConfig:
+    defaults: dict[str, Any] = dict(
         transport=TransportType.HTTP,
         url="http://localhost:8080",
         startup_mode=StartupMode.SUBPROCESS,
@@ -58,8 +59,8 @@ def _make_cfg(**overrides: object) -> McpServerConfig:
         cmd=["node", "/fake/server.js"],
         auth_token="test-token",
     )
-    defaults.update(overrides)  # type: ignore[arg-type] — test helper merges arbitrary override kwargs into a typed dict; mypy cannot narrow the value types
-    return McpServerConfig(**defaults)  # type: ignore[arg-type] — test helper merges arbitrary override kwargs into a typed dict; mypy cannot narrow the value types
+    defaults.update(overrides)
+    return McpServerConfig(**defaults)
 
 
 @pytest.fixture(autouse=True)

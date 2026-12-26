@@ -46,7 +46,7 @@ def counter() -> Generator[None]:
 
 def _ctx(summary: str | None) -> tuple[AgentContext, AsyncMock, MagicMock]:
     conv = ConversationState()
-    conv.history = [dict(m) for m in _HISTORY]  # type: ignore[misc] — copies of TypedDicts
+    conv.history = [cast("LLMMessage", dict(m)) for m in _HISTORY]
     summarize = AsyncMock(return_value=summary)
     hist_mgr = SimpleNamespace(summarize=summarize, stat_fallback_truncate_count=0)
     ctx = SimpleNamespace(

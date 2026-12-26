@@ -248,9 +248,7 @@ async def test_every_reduction_keeps_calls_with_their_results(
     )
 
     calls = [
-        str(call["id"])  # type: ignore[index] — tool calls are dicts
-        for m in result.messages
-        for call in m.get("tool_calls") or []
+        str(call["id"]) for m in result.messages for call in m.get("tool_calls") or []
     ]
     results = [m["tool_call_id"] for m in result.messages if m.get("role") == "tool"]
     assert calls == results

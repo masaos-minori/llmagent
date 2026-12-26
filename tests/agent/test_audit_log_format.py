@@ -15,7 +15,7 @@ import dataclasses
 import hashlib
 import json
 import re
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import orjson
@@ -64,7 +64,8 @@ class TestMcpAuditRecordShape:
         fixture = audit_client_fixture()
         append_event(fixture.client, build_event(**kwargs))
         assert len(fixture.events) == 1
-        return fixture.events[0]
+        event: AuditEvent = fixture.events[0]
+        return event
 
     def _record(self, audit_client_fixture: Any, **kwargs: Any) -> dict[str, str]:
         """The recorded event as the dict view a reader sees."""
@@ -124,7 +125,9 @@ class TestMcpAuditRecordShape:
             details={"requested_target": requested},
         )
         # A path-shaped value enters as sha256 hex, never as the path itself (REQ-009).
-        assert record["details_json"]["requested_target"] == _sha256(requested)
+        assert cast("Any", record["details_json"])["requested_target"] == _sha256(
+            requested
+        )
         assert "/tmp/requested.txt" not in json.dumps(record)
 
     def test_requested_target_absent_when_empty(
@@ -330,8 +333,12 @@ class TestMcpAuditRecordShape:
             outcome="ok",
             details={"requested_target": requested, "canonical_target": canonical},
         )
-        assert record["details_json"]["requested_target"] == _sha256(requested)
-        assert record["details_json"]["canonical_target"] == _sha256(canonical)
+        assert cast("Any", record["details_json"])["requested_target"] == _sha256(
+            requested
+        )
+        assert cast("Any", record["details_json"])["canonical_target"] == _sha256(
+            canonical
+        )
 
     def test_requested_target_omitted_when_not_supplied(
         self, audit_client_fixture: Any
@@ -382,7 +389,7 @@ class TestMcpAuditRecordShape:
             json.loads(orjson.dumps(record, option=orjson.OPT_SORT_KEYS).decode())
         )
         assert keys == sorted(keys), f"Keys not sorted: {keys}"
-        assert record["details_json"]["requested_target"] == _sha256(
+        assert cast("Any", record["details_json"])["requested_target"] == _sha256(
             "/repo/../private/x"
         )
 
