@@ -1023,7 +1023,7 @@ class TestMemoryProgress:
         ctx.session.fetch_message_ids_after.return_value = [11, 14]
 
         async def stop_after_the_first(**kwargs: object) -> bool:
-            kwargs["on_processed"](0)  # type: ignore[operator]
+            kwargs["on_processed"](0)  # type: ignore[operator]  # — kwargs is a fixture dict typed object; on_processed holds the callback the persister received
             return False
 
         ctx.services.memory.on_session_stop = AsyncMock(

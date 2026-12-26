@@ -512,12 +512,12 @@ class TestToolRowWarnings:
             )
         db.commit()
 
-        report = check_session_consistency(db)  # type: ignore[arg-type]
+        report = check_session_consistency(db)  # type: ignore[arg-type]  # — test-only: _make_session_db() returns a sqlite3.Connection stand-in
 
         assert report.invalid_tool_calls_count == 1
         assert report.unpaired_tool_row_count == 1
         assert is_consistent(report) is True
-        assert verify_logical(db, "session", session_vector_enabled=True) == (  # type: ignore[arg-type]
+        assert verify_logical(db, "session", session_vector_enabled=True) == (  # type: ignore[arg-type]  # — test-only: _make_session_db() returns a sqlite3.Connection stand-in
             True,
             None,
         )
