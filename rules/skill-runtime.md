@@ -59,7 +59,7 @@ or planning a change (currently used by `python-refactoring` Step 3 (Preparation
 | `<path>` | create / rename / delete | modules/callers affected | see below |
 
 `deploy.sh Impact` follows `rules/env.md`, section "Architecture". Valid values:
-`not applicable (rsynced)`, `add cp line`, `remove cp line`.
+`not applicable (rsynced)`, `not applicable (not deployed)`, `add cp line`, `remove cp line`.
 
 A skill MAY append columns to this schema (e.g. `issue-to-plan` adds `Churn (30d)` and `Bus
 Factor`) but MUST NOT redefine the meaning of the four base columns above, and MUST NOT
