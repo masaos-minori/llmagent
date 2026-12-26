@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -86,7 +86,7 @@ def _record(
     assert len(fixture.events) == 1
     event = fixture.events[0]
     assert event.event_type == "round_exec"
-    return event.details_json
+    return cast("dict[str, str]", event.details_json)
 
 
 class TestRoundExecPlanShapes:
@@ -255,7 +255,11 @@ class TestSerializationEventRecording:
                 is_write=True,
             ),
         )
-        asyncio.run(_record_round_serialization_events(ctx, events, "round-1", 12.34))
+        asyncio.run(
+            _record_round_serialization_events(
+                cast("Any", ctx), events, "round-1", 12.34
+            )
+        )
         recorded = ctx.stats.stat_serialization_events
         assert len(recorded) == 1
         assert recorded[0]["trigger_tool"] == "write_file"
@@ -273,6 +277,8 @@ class TestSerializationEventRecording:
             SerializationEvent(trigger_tool="w1", reason="", tools_count=1),
             SerializationEvent(trigger_tool="w2", reason="", tools_count=2),
         )
-        asyncio.run(_record_round_serialization_events(ctx, events, "round-2", 5.0))
+        asyncio.run(
+            _record_round_serialization_events(cast("Any", ctx), events, "round-2", 5.0)
+        )
         assert diagnostics.save_serialization_event.call_count == 2
         assert len(ctx.stats.stat_serialization_events) == 2

@@ -13,6 +13,7 @@ prompt-source contract.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -23,7 +24,7 @@ from agent.startup import PromptSetup
 
 
 @pytest.fixture(autouse=True)
-def prompt_source_env(tmp_path, monkeypatch) -> Path:
+def prompt_source_env(tmp_path: Path, monkeypatch: Any) -> Path:
     """Point the prompt reader at a temporary typed source for every test (row 18).
 
     ``setup_prompt()`` resolves the initial prompt through ``agent.prompt_source``;

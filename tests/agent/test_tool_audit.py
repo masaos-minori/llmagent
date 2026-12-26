@@ -22,7 +22,7 @@ import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -132,7 +132,7 @@ def _make_ctx(
 def _appended(fixture: Any) -> AuditEvent:
     """The one event the client recorded, asserted to have been appended (Plan row 41)."""
     assert len(fixture.events) == 1
-    return fixture.events[0]
+    return cast("AuditEvent", fixture.events[0])
 
 
 def _sha(text: str) -> str:
@@ -141,7 +141,7 @@ def _sha(text: str) -> str:
 
 def _scope(event: AuditEvent) -> dict[str, str]:
     """`resource_scope` as a mapping: the contract carries it as canonical JSON string."""
-    return json.loads(event.details_json["resource_scope"])
+    return cast("dict[str, str]", json.loads(event.details_json["resource_scope"]))
 
 
 class TestAuditApprovalInv11:

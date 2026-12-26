@@ -16,6 +16,7 @@ come back silently.
 from __future__ import annotations
 
 import sqlite3
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -114,7 +115,7 @@ class TestCompleteRoundPersistence:
                 "c1": ToolExecutionResult(
                     tc_id="c1",
                     name="t",
-                    args="{}",
+                    args=cast("dict[str, Any]", "{}"),
                     full_text="r",
                     is_error=False,
                     llm_text="r",
@@ -218,7 +219,7 @@ class TestCompleteRoundDispatchPartition:
                 "a": ToolExecutionResult(
                     tc_id="a",
                     name="t",
-                    args="{}",
+                    args=cast("dict[str, Any]", "{}"),
                     full_text="real",
                     is_error=False,
                     llm_text="llm",
@@ -259,7 +260,7 @@ class TestCompleteRoundDispatchPartition:
                 "a": ToolExecutionResult(
                     tc_id="a",
                     name="t",
-                    args="{}",
+                    args=cast("dict[str, Any]", "{}"),
                     full_text="real",
                     is_error=False,
                     llm_text="llm",
@@ -295,7 +296,7 @@ class TestCompleteRoundDispatchPartition:
                 "a": ToolExecutionResult(
                     tc_id="a",
                     name="t",
-                    args="{}",
+                    args=cast("dict[str, Any]", "{}"),
                     full_text="real",
                     is_error=False,
                     llm_text="llm",
@@ -396,7 +397,7 @@ class TestCompleteRoundRoundAtomicity:
             real_spg = session._message_repo.save_phase_grouped  # bound method
             calls = {"n": 0}
 
-            def _counting_spg(session_id, messages) -> None:
+            def _counting_spg(session_id, messages) -> Any:
                 # Round 1 (call 1) persists; round 2 (call 2) fails and the
                 # boundary compensates every row after the turn-start marker.
                 calls["n"] += 1
@@ -420,7 +421,7 @@ class TestCompleteRoundRoundAtomicity:
                             "c1": ToolExecutionResult(
                                 tc_id="c1",
                                 name="t",
-                                args="{}",
+                                args=cast("dict[str, Any]", "{}"),
                                 full_text="r",
                                 is_error=False,
                                 llm_text="r",
@@ -444,7 +445,7 @@ class TestCompleteRoundRoundAtomicity:
                                 "c2": ToolExecutionResult(
                                     tc_id="c2",
                                     name="t",
-                                    args="{}",
+                                    args=cast("dict[str, Any]", "{}"),
                                     full_text="r",
                                     is_error=False,
                                     llm_text="r",

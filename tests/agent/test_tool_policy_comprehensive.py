@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -100,7 +100,11 @@ class TestEscalateForPath:
         reg = _stub_registry(write_file={"path": "path"})
         assert (
             _escalate_for_path(
-                cfg, "write_file", "medium", {"other": "/opt/llm/x"}, reg
+                cfg,
+                "write_file",
+                cast("RiskLevel", "medium"),
+                {"other": "/opt/llm/x"},
+                reg,
             )
             is None
         )
@@ -108,7 +112,9 @@ class TestEscalateForPath:
     def test_unregistered_tool_fails_closed_to_high(self) -> None:
         cfg = _cfg()
         assert (
-            _escalate_for_path(cfg, "write_file", "medium", {"path": "/opt/llm/x"})
+            _escalate_for_path(
+                cfg, "write_file", cast("RiskLevel", "medium"), {"path": "/opt/llm/x"}
+            )
             == "high"
         )
 
@@ -117,7 +123,11 @@ class TestEscalateForPath:
         reg = _stub_registry(write_file={"path": "path"})
         assert (
             _escalate_for_path(
-                cfg, "write_file", "medium", {"path": "/etc/passwd"}, reg
+                cfg,
+                "write_file",
+                cast("RiskLevel", "medium"),
+                {"path": "/etc/passwd"},
+                reg,
             )
             == "high"
         )
@@ -132,7 +142,7 @@ class TestEscalateForGithubBranch:
         reg = _stub_registry(write_file={"path": "path"})
         assert (
             _escalate_for_github_branch(
-                cfg, "write_file", "medium", {"branch": "main"}, reg
+                cfg, "write_file", cast("RiskLevel", "medium"), {"branch": "main"}, reg
             )
             is None
         )
@@ -142,7 +152,11 @@ class TestEscalateForGithubBranch:
         reg = _stub_registry(github_push_files={"branch": "branch"})
         assert (
             _escalate_for_github_branch(
-                cfg, "github_push_files", "medium", {"branch": "feature"}, reg
+                cfg,
+                "github_push_files",
+                cast("RiskLevel", "medium"),
+                {"branch": "feature"},
+                reg,
             )
             is None
         )
@@ -153,7 +167,10 @@ class TestEscalateForGithubBranch:
         cfg = _cfg(approval_high_risk_branches=["main"])
         assert (
             _escalate_for_github_branch(
-                cfg, "github_push_files", "medium", {"branch": "main"}
+                cfg,
+                "github_push_files",
+                cast("RiskLevel", "medium"),
+                {"branch": "main"},
             )
             is None
         )

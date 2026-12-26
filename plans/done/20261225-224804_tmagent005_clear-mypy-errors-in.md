@@ -187,9 +187,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 19 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate entry collapse and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 19 test files | Completed | — | 20261226-182215 | Phase 1 |
+| 2 | Gate entry collapse and rule update | Completed | — | 20261226-182215 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-182215 | 20261226-182215 | plan-level gate: all 26 procedure docs closed with per-doc proofs; the 19 named tests/agent top-level files went mypy 198 -> 0; the six sub-package entries and the 45 named-file entries were replaced by the single tests/agent directory entry in pyproject.toml, CI, tox and the gate toolchain; the seven naming places agree (coding.md and toolchain.md name the tests/agent directory in the quoted scope list and command, workflow.md names it in both quoted scope lists); the toolchain backlog is closed (no open test-directory backlog as of 2026-12-26); primary mypy Success (1480 source files); gate-entry injection probe: an injected error in the newly gated tests/agent/test_tool_audit.py is reported by the bare CI mypy command (Found 1 error) and disappears when removed (Success); drift, skill-size, suppression and docs-consistency gates Pass; the REQ-006 scripts-gate set reduces to the pytest gate (no scripts/ file changed, diff-cover skipped per rules/toolchain.md section 7) and the end-of-batch full suite run covers it; full suite green 21164 passed 12 skipped, equal to the standing baseline |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -199,32 +199,32 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-003317_01_tests_agent_test_startup_rollback.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_02_tests_agent_test_tool_loop_guard.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_03_tests_agent_test_startup_mcp_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_04_tests_agent_test_tool_policy_comprehensive.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_05_tests_agent_test_tool_policy.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_06_tests_agent_test_tool_approval_request_binding.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_07_tests_agent_test_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_08_tests_agent_test_tool_round_completion.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_09_tests_agent_test_startup_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_10_tests_agent_test_tool_arg_validator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_11_tests_agent_test_tool_run_recorder.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_12_tests_agent_test_tool_loop_guard_wiring.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_13_tests_agent_test_tool_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_14_tests_agent_test_startup_reporter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_15_tests_agent_test_turn_path_write_offload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_16_tests_agent_test_tool_preparation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_17_tests_agent_test_tool_approval_preflight.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_18_tests_agent_test_startup_component_init.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_19_tests_agent_test_startup_prompt_setup.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-003317_20_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_21_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_22_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_23_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_24_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_25_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-003317_26_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-003317_01_tests_agent_test_startup_rollback.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_02_tests_agent_test_tool_loop_guard.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_03_tests_agent_test_startup_mcp_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_04_tests_agent_test_tool_policy_comprehensive.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_05_tests_agent_test_tool_policy.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_06_tests_agent_test_tool_approval_request_binding.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_07_tests_agent_test_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_08_tests_agent_test_tool_round_completion.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_09_tests_agent_test_startup_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_10_tests_agent_test_tool_arg_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_11_tests_agent_test_tool_run_recorder.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_12_tests_agent_test_tool_loop_guard_wiring.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_13_tests_agent_test_tool_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_14_tests_agent_test_startup_reporter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_15_tests_agent_test_turn_path_write_offload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_16_tests_agent_test_tool_preparation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_17_tests_agent_test_tool_approval_preflight.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_18_tests_agent_test_startup_component_init.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_19_tests_agent_test_startup_prompt_setup.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-003317_20_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_21_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_22_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_23_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_24_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_25_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-003317_26_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

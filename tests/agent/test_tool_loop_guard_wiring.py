@@ -10,6 +10,7 @@ point is synchronized on recording completion rather than on a timing constant
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -53,7 +54,7 @@ def _persistence_boundary_mock() -> MagicMock:
     return boundary
 
 
-def _batch(n: int) -> list[dict]:
+def _batch(n: int) -> list[Any]:
     """n distinct calls of one tool (distinct args avoid the dedup guard)."""
     return [
         {

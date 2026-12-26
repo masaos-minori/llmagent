@@ -15,7 +15,7 @@ import json
 import os
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -681,7 +681,7 @@ class TestCheckApprovalDryRun:
         patched_popen.assert_not_called()
         # The first dedup check after approval sees the call as new, which is what proves
         # the approval step contributed nothing: the count goes from absent to 1.
-        assert guard.check_dedup(seen_calls, message) is None
+        assert guard.check_dedup(seen_calls, cast("Any", message)) is None
         assert seen_calls[key] == 1
 
     @pytest.mark.asyncio

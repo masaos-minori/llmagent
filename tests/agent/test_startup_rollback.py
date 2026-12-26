@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 from collections.abc import Iterator
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -79,11 +80,13 @@ class TestStartupRollback:
     @pytest.mark.asyncio
     async def test_rollback_on_check_services_failure(self) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock(
-            side_effect=RuntimeError("health check failed")
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("health check failed")),
         )
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with pytest.raises(RuntimeError, match="health check failed"):
             await orch.run()
@@ -97,11 +100,13 @@ class TestStartupRollback:
         budget = ShutdownBudget(total_seconds=15.0)
         budget.arm()
         orch, mock_lifecycle = _make_rollback_startup(budget=budget)
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock(
-            side_effect=RuntimeError("health check failed")
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("health check failed")),
         )
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with pytest.raises(RuntimeError, match="health check failed"):
             await orch.run()
@@ -111,10 +116,12 @@ class TestStartupRollback:
     @pytest.mark.asyncio
     async def test_rollback_on_setup_prompt_failure(self) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock(
-            side_effect=RuntimeError("prompt setup failed")
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(
+            orch._prompt_setup,
+            "setup_prompt",
+            AsyncMock(side_effect=RuntimeError("prompt setup failed")),
         )
 
         with pytest.raises(RuntimeError, match="prompt setup failed"):
@@ -125,9 +132,13 @@ class TestStartupRollback:
     @pytest.mark.asyncio
     async def test_rollback_shutdown_failure_preserves_original_error(self) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock(side_effect=RuntimeError("original error"))
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("original error")),
+        )
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
         mock_lifecycle.shutdown_all.side_effect = OSError("shutdown failed")
 
         with pytest.raises(RuntimeError, match="original error"):
@@ -135,8 +146,8 @@ class TestStartupRollback:
 
         # REQ-004: the rollback-failure branch surfaces the failure via an
         # operator-visible console emit, in addition to the logger line above.
-        orch._view.write_fatal.assert_called_once()
-        message = orch._view.write_fatal.call_args[0][0]
+        cast("Any", orch._view.write_fatal).assert_called_once()
+        message = cast("Any", orch._view.write_fatal).call_args[0][0]
         assert "OSError: shutdown failed" in message
         assert "original error" in message
 
@@ -145,9 +156,13 @@ class TestStartupRollback:
         self,
     ) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock(side_effect=RuntimeError("original error"))
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("original error")),
+        )
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
         mock_lifecycle.shutdown_all.return_value = [
             ("rag", TerminationOutcome.EXIT_UNCONFIRMED)
         ]
@@ -155,21 +170,25 @@ class TestStartupRollback:
         with pytest.raises(RuntimeError, match="original error"):
             await orch.run()
 
-        orch._view.write_fatal.assert_called_once()
-        message = orch._view.write_fatal.call_args[0][0]
+        cast("Any", orch._view.write_fatal).assert_called_once()
+        message = cast("Any", orch._view.write_fatal).call_args[0][0]
         assert "rag (exit_unconfirmed)" in message
 
     @pytest.mark.asyncio
     async def test_confirmed_rollback_emits_nothing(self) -> None:
         orch, _ = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._check_services = AsyncMock(side_effect=RuntimeError("original error"))
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("original error")),
+        )
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with pytest.raises(RuntimeError, match="original error"):
             await orch.run()
 
-        orch._view.write_fatal.assert_not_called()
+        cast("Any", orch._view.write_fatal).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_no_fatal_emit_on_successful_startup(self) -> None:
@@ -177,19 +196,19 @@ class TestStartupRollback:
         emit — the emit is scoped to the rollback-failure branch only."""
         orch, mock_lifecycle = _make_rollback_startup()
         fake_procs = [MagicMock(spec=subprocess.Popen)]
-        orch._mcp_starter.start_servers = AsyncMock(return_value=fake_procs)
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock(return_value=fake_procs))
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         await orch.run()
 
-        orch._view.write_fatal.assert_not_called()
+        cast("Any", orch._view.write_fatal).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_no_rollback_on_initialize_failure(self) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with patch.object(
             ComponentInitializer, "initialize", side_effect=RuntimeError("init failed")
@@ -202,10 +221,12 @@ class TestStartupRollback:
     @pytest.mark.asyncio
     async def test_rollback_on_start_servers_failure(self) -> None:
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock(
-            side_effect=RuntimeError("server start failed")
+        setattr(
+            orch._mcp_starter,
+            "start_servers",
+            AsyncMock(side_effect=RuntimeError("server start failed")),
         )
-        orch._check_services = AsyncMock()
+        setattr(orch, "_check_services", AsyncMock())
 
         with pytest.raises(RuntimeError, match="server start failed"):
             await orch.run()
@@ -241,8 +262,12 @@ class TestStartupRollback:
         )
         view = MagicMock()
         orch = StartupOrchestrator(ctx, view)
-        orch._check_services = AsyncMock(side_effect=RuntimeError("downstream failure"))
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(
+            orch,
+            "_check_services",
+            AsyncMock(side_effect=RuntimeError("downstream failure")),
+        )
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with pytest.raises(RuntimeError):
             await orch.run()
@@ -254,10 +279,12 @@ class TestStartupRollback:
         """run() still rolls back (safe no-op shutdown_all()) when
         McpServerStarter.start_servers() raises before any subprocess is spawned."""
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock(
-            side_effect=RuntimeError("no servers configured")
+        setattr(
+            orch._mcp_starter,
+            "start_servers",
+            AsyncMock(side_effect=RuntimeError("no servers configured")),
         )
-        orch._check_services = AsyncMock()
+        setattr(orch, "_check_services", AsyncMock())
 
         with pytest.raises(RuntimeError, match="no servers configured"):
             await orch.run()
@@ -272,9 +299,9 @@ class TestStartupRollback:
             MagicMock(spec=subprocess.Popen),
             MagicMock(spec=subprocess.Popen),
         ]
-        orch._mcp_starter.start_servers = AsyncMock(return_value=fake_procs)
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock(return_value=fake_procs))
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
         pair = (MagicMock(), MagicMock())
 
         with patch.object(ComponentInitializer, "initialize", return_value=pair):
@@ -291,8 +318,10 @@ class TestStartupRollback:
         rebase), which calls lifecycle.shutdown_all() and re-raises; the
         generic `except Exception` no longer matches it."""
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._mcp_starter.start_servers = AsyncMock(
-            side_effect=StartupInterrupted("shutdown requested")
+        setattr(
+            orch._mcp_starter,
+            "start_servers",
+            AsyncMock(side_effect=StartupInterrupted("shutdown requested")),
         )
 
         with pytest.raises(StartupInterrupted, match="shutdown requested"):
@@ -343,11 +372,11 @@ class TestConfigStageOrdering:
         async def _prompt() -> None:
             order.append("prompt")
 
-        orch._check_config = MagicMock(side_effect=_config)
-        orch._mcp_starter.start_servers = AsyncMock(side_effect=_start)
-        orch._mcp_starter.verify_health = AsyncMock(side_effect=_verify)
-        orch._check_services = AsyncMock(side_effect=_services)
-        orch._prompt_setup.setup_prompt = AsyncMock(side_effect=_prompt)
+        setattr(orch, "_check_config", MagicMock(side_effect=_config))
+        setattr(orch._mcp_starter, "start_servers", AsyncMock(side_effect=_start))
+        setattr(orch._mcp_starter, "verify_health", AsyncMock(side_effect=_verify))
+        setattr(orch, "_check_services", AsyncMock(side_effect=_services))
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock(side_effect=_prompt))
 
         await orch.run()
 
@@ -358,15 +387,19 @@ class TestConfigStageOrdering:
         """A config FATAL raises before McpServerStarter.start_servers() runs and
         makes no shutdown_all call, because nothing was spawned yet."""
         orch, mock_lifecycle = _make_rollback_startup()
-        orch._check_config = MagicMock(
-            side_effect=RuntimeError("Startup validation failed: routing drift")
+        setattr(
+            orch,
+            "_check_config",
+            MagicMock(
+                side_effect=RuntimeError("Startup validation failed: routing drift")
+            ),
         )
-        orch._mcp_starter.start_servers = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
 
         with pytest.raises(RuntimeError, match="Startup validation failed"):
             await orch.run()
 
-        orch._mcp_starter.start_servers.assert_not_called()
+        cast("Any", orch._mcp_starter.start_servers).assert_not_called()
         mock_lifecycle.shutdown_all.assert_not_awaited()
 
 
@@ -430,10 +463,10 @@ class TestStageInterruption:
                 stage_cancelled.set()
                 raise
 
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = _blocked_services
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", _blocked_services)
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         async def _set_after_delay() -> None:
             await asyncio.sleep(0.05)
@@ -448,7 +481,7 @@ class TestStageInterruption:
 
         assert stage_cancelled.is_set()
         mock_lifecycle.shutdown_all.assert_awaited_once()
-        orch._prompt_setup.setup_prompt.assert_not_called()
+        cast("Any", orch._prompt_setup.setup_prompt).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_shutdown_during_setup_prompt_cancels_stage_and_rolls_back(
@@ -466,10 +499,10 @@ class TestStageInterruption:
                 stage_cancelled.set()
                 raise
 
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = _blocked_prompt
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", _blocked_prompt)
 
         async def _set_after_delay() -> None:
             await asyncio.sleep(0.05)
@@ -502,15 +535,15 @@ class TestStageInterruption:
         async def _verify() -> None:
             ran.append("verify")
 
-        orch._mcp_starter.start_servers = _setting_start
-        orch._mcp_starter.verify_health = _verify
-        orch._check_services = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", _setting_start)
+        setattr(orch._mcp_starter, "verify_health", _verify)
+        setattr(orch, "_check_services", AsyncMock())
 
         with pytest.raises(StartupInterrupted, match="after MCP subprocess start"):
             await orch.run()
 
         assert ran == ["start"]
-        orch._check_services.assert_not_called()
+        cast("Any", orch._check_services).assert_not_called()
         mock_lifecycle.shutdown_all.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -526,15 +559,15 @@ class TestStageInterruption:
             ran.append("verify")
             shutdown_event.set()
 
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = _setting_verify
-        orch._check_services = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", _setting_verify)
+        setattr(orch, "_check_services", AsyncMock())
 
         with pytest.raises(StartupInterrupted, match="after MCP health validation"):
             await orch.run()
 
         assert ran == ["verify"]
-        orch._check_services.assert_not_called()
+        cast("Any", orch._check_services).assert_not_called()
         mock_lifecycle.shutdown_all.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -546,10 +579,10 @@ class TestStageInterruption:
         async def _setting_prompt() -> None:
             shutdown_event.set()
 
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = _setting_prompt
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", _setting_prompt)
 
         with pytest.raises(StartupInterrupted, match="after prompt setup"):
             await orch.run()
@@ -564,15 +597,15 @@ class TestStageInterruption:
         boundary before any stage call (REQ-002, AC-2)."""
         orch, mock_lifecycle, shutdown_event = _make_interrupt_startup()
         shutdown_event.set()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         with pytest.raises(StartupInterrupted, match="at startup"):
             await orch.run()
 
-        orch._mcp_starter.start_servers.assert_not_called()
+        cast("Any", orch._mcp_starter.start_servers).assert_not_called()
         mock_lifecycle.shutdown_all.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -595,10 +628,10 @@ class TestStageInterruption:
         async def _prompt() -> None:
             order.append("prompt")
 
-        orch._mcp_starter.start_servers = _start
-        orch._mcp_starter.verify_health = _verify
-        orch._check_services = _services
-        orch._prompt_setup.setup_prompt = _prompt
+        setattr(orch._mcp_starter, "start_servers", _start)
+        setattr(orch._mcp_starter, "verify_health", _verify)
+        setattr(orch, "_check_services", _services)
+        setattr(orch._prompt_setup, "setup_prompt", _prompt)
 
         with pytest.raises(RuntimeError, match="health check failed"):
             await orch.run()
@@ -611,10 +644,10 @@ class TestStageInterruption:
         """With a wired event that is never set, a successful run() returns
         (cmds, orchestrator) exactly as before (REQ-004, AC-4)."""
         orch, mock_lifecycle, _ = _make_interrupt_startup()
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = AsyncMock()
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", AsyncMock())
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         cmds, orchestrator = await orch.run()
 
@@ -639,10 +672,10 @@ class TestStageInterruption:
                 stage_cancelled.set()
                 raise
 
-        orch._mcp_starter.start_servers = AsyncMock()
-        orch._mcp_starter.verify_health = AsyncMock()
-        orch._check_services = _blocked_services
-        orch._prompt_setup.setup_prompt = AsyncMock()
+        setattr(orch._mcp_starter, "start_servers", AsyncMock())
+        setattr(orch._mcp_starter, "verify_health", AsyncMock())
+        setattr(orch, "_check_services", _blocked_services)
+        setattr(orch._prompt_setup, "setup_prompt", AsyncMock())
 
         run_task = asyncio.ensure_future(orch.run())
         await asyncio.sleep(0.05)  # let run() reach the blocked stage

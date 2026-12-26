@@ -638,14 +638,15 @@ class TestRun:
     async def test_guard_fallback_transport_error_fails_the_turn(
         self, runner: LLMTurnRunner
     ) -> None:
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
-            message={"role": "assistant", "content": "", "tool_calls": [{"id": "c1"}]},
+            message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
         )
         err = LLMTransportError(
             "CONNECT_ERROR", "in_stream", "http://llm", partial_text="half"
         )
-        runner._guard.check_all.return_value = "Blocked by guard"
+        _guard(runner).check_all.return_value = "Blocked by guard"
 
         with (
             patch.object(runner, "_stream_llm", AsyncMock(return_value=tool_response)),
@@ -654,14 +655,14 @@ class TestRun:
             ),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "fail"
         assert result.error_kind == "CONNECT_ERROR"
         assert result.reason == "llm_transport_error"
         assert result.exception is err
-        runner._ctx.diagnostics.save_partial_completion.assert_called_once()
+        _ctx(runner).diagnostics.save_partial_completion.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_guard_check_all_blocks(self, runner: LLMTurnRunner) -> None:

@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
@@ -247,7 +247,7 @@ def _pc(
             tool=name,
             args_hash=_canonical_args_hash(args),
             operation="call_tool",
-            execution_mode=execution_mode,
+            execution_mode=cast("Any", execution_mode),
         ),
         grant=(
             ApprovalGrant(
@@ -784,7 +784,7 @@ class TestExecuteOneToolCallRetainsOutcome:
             request_id="r",
             server_key="",
             dispatch_stage="response",
-            write_outcome=write_outcome,  # type: ignore[arg-type] — str fixture
+            write_outcome=cast("Any", write_outcome),
         )
 
     @pytest.mark.asyncio
@@ -1895,20 +1895,24 @@ class TestExecuteAllToolCallsDuplicateCallId:
 class TestApplyTurnCharLimit:
     async def test_turn_token_limit_over_limit_returns_hint_with_sizes(self) -> None:
         llm_text = "line1\nline2\nline3"
-        result, _used = await _apply_turn_token_limit(_cap_ctx(2), llm_text, 0)
+        result, _used = await _apply_turn_token_limit(
+            cast("Any", _cap_ctx(2)), llm_text, 0
+        )
         assert str(len(llm_text)) in result
         assert str(len(llm_text.splitlines())) in result
         assert "2" in result
         assert llm_text not in result
 
     async def test_turn_token_limit_under_limit_returns_text_unchanged(self) -> None:
-        result, used = await _apply_turn_token_limit(_cap_ctx(4000), "short text", 0)
+        result, used = await _apply_turn_token_limit(
+            cast("Any", _cap_ctx(4000)), "short text", 0
+        )
         assert result == "short text"
         assert used > 0
 
     async def test_result_is_cut_to_the_token_cap(self) -> None:
         text = "x" * 4000
-        result = await _truncate_for_llm(_cap_ctx(10), text)
+        result = await _truncate_for_llm(cast("Any", _cap_ctx(10)), text)
         assert result.endswith("... (truncated)")
         assert len(result) < 200
 
@@ -3259,7 +3263,7 @@ class TestIntentGateBeforeDispatch:
             """Acknowledge the intent and fault only the completion append (AC-4)."""
             if event.outcome == "ok":
                 raise AuditUnavailableError("audit Writer is unavailable")
-            return real_append(event)
+            return cast("str", real_append(event))
 
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(

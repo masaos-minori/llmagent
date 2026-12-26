@@ -10,6 +10,7 @@ AgentContext.services_required property, which raises RuntimeError.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -44,7 +45,7 @@ def test_report_readiness_emits_readiness_summary() -> None:
     ctx.services_required.runtime_tools.unavailable_servers = frozenset()
 
     view = MagicMock()
-    reporter = ReadinessReporter(ctx, view)
+    reporter = ReadinessReporter(cast("Any", ctx), view)
 
     reporter.report_readiness(_empty_pipeline())
 
@@ -58,7 +59,7 @@ def test_report_readiness_propagates_when_services_uninitialized() -> None:
     """REQ-003: invariant enforced at access time — RuntimeError propagates."""
     ctx = _CtxWithRaisingServices()
     view = MagicMock()
-    reporter = ReadinessReporter(ctx, view)
+    reporter = ReadinessReporter(cast("Any", ctx), view)
 
     with pytest.raises(RuntimeError, match="not initialized"):
         reporter.report_readiness(_empty_pipeline())
@@ -74,7 +75,7 @@ def _readiness_message_for_rag(status: StartupCheckStatus) -> str:
     pipeline.outcomes = [SimpleNamespace(source="rag_consistency", status=status)]
     view = MagicMock()
 
-    ReadinessReporter(ctx, view).report_readiness(pipeline)
+    ReadinessReporter(cast("Any", ctx), view).report_readiness(pipeline)
 
     return str(view.write_warning.call_args[0][0])
 

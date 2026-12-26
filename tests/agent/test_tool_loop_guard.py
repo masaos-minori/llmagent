@@ -8,7 +8,7 @@ import asyncio
 import dataclasses
 import logging
 import threading
-from typing import Literal
+from typing import Any, Literal, cast
 from unittest.mock import MagicMock, patch
 
 import orjson
@@ -27,7 +27,7 @@ from tests.agent._config_test_defaults import (
 )
 
 
-def _cfg(**overrides: dict) -> AgentConfig:
+def _cfg(**overrides: Any) -> AgentConfig:
     """Build an AgentConfig for tool_loop_guard.py unit tests.
 
     This intentionally bypasses ProductionConfigValidator (patched below):
@@ -87,7 +87,7 @@ def _state() -> TurnLoopState:
     return TurnLoopState()
 
 
-def _msg(*tool_names: str) -> dict:
+def _msg(*tool_names: str) -> Any:
     return {
         "tool_calls": [
             {"function": {"name": name, "arguments": "{}"}} for name in tool_names
@@ -237,7 +237,7 @@ class TestCheckRetry:
                 }
             ]
         }
-        result = guard.check_retry(set(), msg)
+        result = guard.check_retry(set(), cast("Any", msg))
         assert result is None
 
     def test_failed_call_tracking_no_collision_across_tools(self) -> None:
@@ -361,16 +361,19 @@ class TestCheckRetryNoAutoRetryOutcome:
         assert (
             guard.check_retry(
                 set(),
-                {
-                    "tool_calls": [
-                        {
-                            "function": {
-                                "name": "write_file",
-                                "arguments": '{"path":"a"}',
+                cast(
+                    "Any",
+                    {
+                        "tool_calls": [
+                            {
+                                "function": {
+                                    "name": "write_file",
+                                    "arguments": '{"path":"a"}',
+                                }
                             }
-                        }
-                    ]
-                },
+                        ]
+                    },
+                ),
             )
             is not None
         )
@@ -466,7 +469,7 @@ class TestCheckRetryHint:
             ],
         }
         guard = ToolLoopGuard(ctx)
-        result = guard.check_retry(failed_calls, message)
+        result = guard.check_retry(failed_calls, cast("Any", message))
         assert result is not None
         assert any(d.get("hint") == RETRY_HINT for d in saved)
 
@@ -746,7 +749,7 @@ class TestStaticFieldImmutability:
             is_write=False,
             requires_serial=False,
             resource_scope_kind="path",
-            resource_scope_keys=("path",),
+            resource_scope_keys=cast("Any", ("path",)),
             policy_version="2.1",
             preview_capability="none",
             idempotency_required=False,
@@ -762,7 +765,7 @@ class TestStaticFieldImmutability:
             is_write=True,
             requires_serial=True,
             resource_scope_kind="path",
-            resource_scope_keys=("path",),
+            resource_scope_keys=cast("Any", ("path",)),
             policy_version="2.1",
             preview_capability="none",
             idempotency_required=True,
@@ -847,7 +850,7 @@ class TestGuardHintDeferral:
 
     @staticmethod
     def _defer_guard(**cfg_overrides: object) -> tuple[MagicMock, ToolLoopGuard]:
-        cfg = _cfg(**cfg_overrides)  # type: ignore[arg-type]  — cfg_overrides is loosely typed so tests can override individual config fields
+        cfg = _cfg(**cfg_overrides)
         ctx = _make_ctx(cfg)
         ctx.diagnostics = MagicMock()
         guard = ToolLoopGuard(ctx, defer_hints=True)

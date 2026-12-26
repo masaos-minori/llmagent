@@ -19,7 +19,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from agent.audit_event_emitter import AuditEventEmitter
@@ -299,7 +299,7 @@ def test_turn_path_events_leave_the_loop_free_while_an_append_is_held() -> None:
             audit_approval(ctx, "write_file", "medium", {"path": "/a"}, "approved"),
             audit_stage_completed(ctx, "task-1", "execute", 1.0),
             emitter.emit_turn_end("line", "answer", time.perf_counter(), None),
-            title._emit_fallback_audit(target, "provider_error"),
+            title._emit_fallback_audit(cast("Any", target), "provider_error"),
         )
         ticks = 0
         for _ in range(5):

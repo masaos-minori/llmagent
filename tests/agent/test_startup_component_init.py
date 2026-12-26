@@ -71,7 +71,7 @@ class TestExposedClientCleanup:
         def fake(ctx: object, view: object, *, on_client_created=None) -> None:
             record["on_client_created"] = on_client_created
             if set_services is not None:
-                ctx.services = set_services
+                setattr(ctx, "services", set_services)
             if on_client_created is not None:
                 client = MagicMock()
                 client.aclose = AsyncMock(side_effect=aclose_side_effect)

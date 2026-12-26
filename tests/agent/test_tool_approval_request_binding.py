@@ -62,7 +62,7 @@ def _stub_controller(outcome: InputOutcome, text: str = "y") -> MagicMock:
 def _ctx(*, high: bool = False, dry_run: str | Exception = "Dry-run: ok") -> MagicMock:
     """A context for delete_file: MEDIUM risk, or HIGH when ``high`` (protected path)."""
     cfg = _make_cfg(approval_protected_paths=["/tmp/"] if high else [])
-    ctx = _make_ctx(cfg)
+    ctx: MagicMock = _make_ctx(cfg)
     ctx.services_required.tools = MagicMock()
     if isinstance(dry_run, Exception):
         ctx.services_required.tools.execute = AsyncMock(side_effect=dry_run)
@@ -79,7 +79,7 @@ def _audit(ctx: MagicMock) -> AuditClientFixture:
     return attach_audit(ctx)
 
 
-def _events(audit: MagicMock) -> list[dict[str, Any]]:
+def _events(audit: Any) -> list[dict[str, Any]]:
     return [dataclasses.asdict(e) for e in audit.events]
 
 

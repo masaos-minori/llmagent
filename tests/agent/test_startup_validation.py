@@ -54,7 +54,7 @@ def _make_ctx() -> MagicMock:
 
 
 async def _run_check_services(
-    rag_service: MagicMock,
+    rag_service: Any,
     *,
     wait_for_side_effect: BaseException | None = None,
     mcp_servers: dict[str, object] | None = None,

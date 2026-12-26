@@ -2493,7 +2493,9 @@ class TestAuditResourceScopeExtraction:
         reg = _stub_registry(write_multiple_files={"paths": "path"})
         ctx = self._audit_ctx(cfg, reg)
         scope = _extract_resource_scope(
-            ctx, {"paths": ["/opt/llm/a", "/etc/shadow"]}, "write_multiple_files"
+            cast("Any", ctx),
+            {"paths": ["/opt/llm/a", "/etc/shadow"]},
+            "write_multiple_files",
         )
         assert scope == {"paths": "/opt/llm/a;/etc/shadow"}
 
@@ -2503,16 +2505,23 @@ class TestAuditResourceScopeExtraction:
         reg = _stub_registry(write_multiple_files={"paths": "path"})
         ctx = self._audit_ctx(cfg, reg)
         assert _extract_resource_scope(
-            ctx, {"paths": ["/a", ""]}, "write_multiple_files"
+            cast("Any", ctx), {"paths": ["/a", ""]}, "write_multiple_files"
         ) == {"paths": "/a"}
-        assert _extract_resource_scope(ctx, {"paths": []}, "write_multiple_files") == {}
+        assert (
+            _extract_resource_scope(
+                cast("Any", ctx), {"paths": []}, "write_multiple_files"
+            )
+            == {}
+        )
 
     def test_declared_key_recorded_without_configured_key(self) -> None:
         """AC-2 (audit half): declared repo_path recorded under the declared key."""
         cfg = _cfg()
         reg = _stub_registry(git_status={"repo_path": "path"})
         ctx = self._audit_ctx(cfg, reg)
-        scope = _extract_resource_scope(ctx, {"repo_path": "/srv/repo"}, "git_status")
+        scope = _extract_resource_scope(
+            cast("Any", ctx), {"repo_path": "/srv/repo"}, "git_status"
+        )
         assert scope == {"repo_path": "/srv/repo"}
 
     def test_declared_list_key_joined(self) -> None:
@@ -2521,7 +2530,7 @@ class TestAuditResourceScopeExtraction:
         reg = _stub_registry(read_multiple_files={"paths": "path"})
         ctx = self._audit_ctx(cfg, reg)
         scope = _extract_resource_scope(
-            ctx, {"paths": ["/a", "/b"]}, "read_multiple_files"
+            cast("Any", ctx), {"paths": ["/a", "/b"]}, "read_multiple_files"
         )
         assert scope == {"paths": "/a;/b"}
 
@@ -2532,7 +2541,7 @@ class TestAuditResourceScopeExtraction:
         reg = _stub_registry(read_multiple_files={"paths": "path"})
         ctx = self._audit_ctx(cfg, reg)
         scope = _extract_resource_scope(
-            ctx, {"path": "/x", "other": "/y"}, "no_such_tool"
+            cast("Any", ctx), {"path": "/x", "other": "/y"}, "no_such_tool"
         )
         assert scope == {}
 
@@ -2540,7 +2549,12 @@ class TestAuditResourceScopeExtraction:
         """REQ-011: with no runtime registry there is no source, so the scope is empty."""
         cfg = _cfg()
         ctx = self._audit_ctx(cfg, None)
-        assert _extract_resource_scope(ctx, {"path": "/opt/llm/x"}, "write_file") == {}
+        assert (
+            _extract_resource_scope(
+                cast("Any", ctx), {"path": "/opt/llm/x"}, "write_file"
+            )
+            == {}
+        )
 
     def test_scalar_and_branch_values_unchanged(self) -> None:
         """AC-4 pin: scalar path values and branch keys keep today's str(v) form."""
@@ -2548,7 +2562,7 @@ class TestAuditResourceScopeExtraction:
         reg = _stub_registry(write_file={"path": "path", "branch": "branch"})
         ctx = self._audit_ctx(cfg, reg)
         scope = _extract_resource_scope(
-            ctx, {"path": "/opt/llm/x", "branch": "main"}, "write_file"
+            cast("Any", ctx), {"path": "/opt/llm/x", "branch": "main"}, "write_file"
         )
         assert scope == {"path": "/opt/llm/x", "branch": "main"}
 

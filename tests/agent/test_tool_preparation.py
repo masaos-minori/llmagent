@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 from agent.config_builders import build_agent_config
@@ -360,7 +360,7 @@ class TestPrepareToolCallsDuplicateId:
         def _get(name: str) -> MagicMock:
             if name == "broken_tool":
                 raise KeyError(name)
-            return registry.runtime_tool_stub
+            return cast("MagicMock", registry.runtime_tool_stub)
 
         registry.get = MagicMock(side_effect=_get)
 

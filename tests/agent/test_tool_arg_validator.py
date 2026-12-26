@@ -5,7 +5,7 @@ Unit tests for tool_arg_validator.py: schema-based argument validation.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from agent.tool_arg_validator import (
@@ -33,12 +33,14 @@ class TestValidationResult:
     def test_frozen_dataclass_cannot_be_modified(self) -> None:
         v = ValidationResult(success=True)
         with pytest.raises(Exception):
-            v.success = False
+            setattr(v, "success", False)
 
 
 class TestValidateToolArgumentsEmptySchema:
     def test_none_schema_rejected(self) -> None:
-        result = validate_tool_arguments("read_file", {"path": "/tmp/f"}, None)
+        result = validate_tool_arguments(
+            "read_file", {"path": "/tmp/f"}, cast("Any", None)
+        )
         assert result.success is False
         assert "read_file" in result.reason
         assert "input schema" in result.reason
@@ -411,7 +413,9 @@ class TestShellRunBoundsEnforcedAtAgentBoundary:
 
     def _shell_schema(self) -> dict[str, Any]:
         """The published schema for `shell_run` as the Agent-side registry holds it."""
-        return make_producer_registry().get("shell_run").input_schema
+        return cast(
+            "dict[str, Any]", make_producer_registry().get("shell_run").input_schema
+        )
 
     def test_timeout_above_the_declared_maximum_is_rejected(self) -> None:
         """REQ-008, AC-5: the rejected value is one step past the bound the schema states."""

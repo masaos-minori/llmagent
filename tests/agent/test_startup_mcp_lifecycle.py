@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import time
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -32,6 +33,11 @@ from shared.mcp_config import (
 )
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+
+def _rl(ctx: Any) -> Any:
+    """Untyped accessor for the magic-mock context fixture chain."""
+    return ctx
 
 
 def _make_startup(
@@ -106,7 +112,9 @@ class TestStartupOrchestratorStartServers:
 
         await startup._mcp_starter.start_servers()
 
-        startup._ctx.services_required.lifecycle.start_http_subprocess.assert_called_once_with(
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.assert_called_once_with(
             "web", cfg, shutdown_event=None
         )
 
@@ -114,8 +122,10 @@ class TestStartupOrchestratorStartServers:
     async def test_http_subprocess_failure_raises_in_production(self) -> None:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
-        startup._ctx.services_required.lifecycle.start_http_subprocess.side_effect = (
-            RuntimeError("port busy")
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.side_effect = RuntimeError(
+            "port busy"
         )
 
         with pytest.raises(RuntimeError, match=r"\[fatal\]"):
@@ -125,8 +135,10 @@ class TestStartupOrchestratorStartServers:
     async def test_production_profile_raises_on_start_failure(self) -> None:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
-        startup._ctx.services_required.lifecycle.start_http_subprocess.side_effect = (
-            RuntimeError("port busy")
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.side_effect = RuntimeError(
+            "port busy"
         )
 
         with pytest.raises(RuntimeError, match=r"\[fatal\]"):
@@ -136,8 +148,10 @@ class TestStartupOrchestratorStartServers:
     async def test_production_failure_message_contains_server_key(self) -> None:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
-        startup._ctx.services_required.lifecycle.start_http_subprocess.side_effect = (
-            OSError("no such file")
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.side_effect = OSError(
+            "no such file"
         )
 
         with pytest.raises(OSError) as exc_info:
@@ -151,14 +165,16 @@ class TestStartupOrchestratorStartServers:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
         retried_proc = MagicMock(spec=subprocess.Popen)
-        startup._ctx.services_required.lifecycle.start_http_subprocess = AsyncMock(
+        _rl(startup._ctx).services_required.lifecycle.start_http_subprocess = AsyncMock(
             side_effect=[RuntimeError("port busy"), retried_proc]
         )
 
         await startup._mcp_starter.start_servers()
 
         assert (
-            startup._ctx.services_required.lifecycle.start_http_subprocess.await_count
+            _rl(
+                startup._ctx
+            ).services_required.lifecycle.start_http_subprocess.await_count
             == 2
         )
 
@@ -168,13 +184,15 @@ class TestStartupOrchestratorStartServers:
         is not a failure, so no retry follows."""
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
-        startup._ctx.services_required.lifecycle.start_http_subprocess = AsyncMock(
+        _rl(startup._ctx).services_required.lifecycle.start_http_subprocess = AsyncMock(
             return_value=None
         )
 
         await startup._mcp_starter.start_servers()
 
-        startup._ctx.services_required.lifecycle.start_http_subprocess.assert_awaited_once()
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_pre_set_shutdown_event_stops_before_second_server(self) -> None:
@@ -193,7 +211,9 @@ class TestStartupOrchestratorStartServers:
             await startup._mcp_starter.start_servers()
 
         assert (
-            startup._ctx.services_required.lifecycle.start_http_subprocess.call_count
+            _rl(
+                startup._ctx
+            ).services_required.lifecycle.start_http_subprocess.call_count
             <= 1
         )
 
@@ -207,8 +227,10 @@ class TestStartupOrchestratorStartServers:
             {"web": cfg},
             shutdown_event=shutdown_event,
         )
-        startup._ctx.services_required.lifecycle.start_http_subprocess.side_effect = (
-            RuntimeError("port busy")
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.side_effect = RuntimeError(
+            "port busy"
         )
 
         async def _fire_shutdown() -> None:
@@ -244,8 +266,10 @@ class TestStartupOrchestratorStartServers:
             {"first": first, "second": second},
             shutdown_event=shutdown_event,
         )
-        startup._mcp_starter._start_http_subprocess_once = AsyncMock(
-            side_effect=[time.monotonic(), None]
+        setattr(
+            startup._mcp_starter,
+            "_start_http_subprocess_once",
+            AsyncMock(side_effect=[time.monotonic(), None]),
         )
 
         async def _fire_shutdown() -> None:
@@ -274,7 +298,9 @@ class TestStartupOrchestratorStartServers:
 
         await startup._mcp_starter.start_servers()
 
-        startup._ctx.services_required.lifecycle.start_http_subprocess.assert_called_once_with(
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess.assert_called_once_with(
             "web", cfg, shutdown_event=shutdown_event
         )
 
@@ -284,8 +310,10 @@ class TestStartupOrchestratorStartServers:
         propagates out of start_servers() without invoking the retry helper."""
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
-        startup._mcp_starter._start_http_subprocess_once = AsyncMock(
-            side_effect=StartupInterrupted("shutdown requested")
+        setattr(
+            startup._mcp_starter,
+            "_start_http_subprocess_once",
+            AsyncMock(side_effect=StartupInterrupted("shutdown requested")),
         )
 
         with patch(
@@ -305,7 +333,7 @@ class TestStartupOrchestratorStartServers:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
         retried_proc = MagicMock(spec=subprocess.Popen)
-        startup._ctx.services_required.lifecycle.start_http_subprocess = AsyncMock(
+        _rl(startup._ctx).services_required.lifecycle.start_http_subprocess = AsyncMock(
             side_effect=[RuntimeError("port busy"), retried_proc]
         )
 
@@ -321,7 +349,9 @@ class TestStartupOrchestratorStartServers:
 
         assert retry_calls["n"] == 1
         assert (
-            startup._ctx.services_required.lifecycle.start_http_subprocess.await_count
+            _rl(
+                startup._ctx
+            ).services_required.lifecycle.start_http_subprocess.await_count
             == 2
         )
 
@@ -381,9 +411,9 @@ class TestStartupOrchestratorStartServers:
             record = mgr._records.get(server_key)
             return record.process if record is not None else None
 
-        startup._ctx.services_required.lifecycle.start_http_subprocess = (
-            _start_http_subprocess
-        )
+        _rl(
+            startup._ctx
+        ).services_required.lifecycle.start_http_subprocess = _start_http_subprocess
 
         with (
             patch.object(
@@ -430,7 +460,7 @@ class TestStartupOrchestratorStartServers:
             calls.append(time.monotonic())
             raise RuntimeError("port busy")
 
-        startup._ctx.services_required.lifecycle.start_http_subprocess = AsyncMock(
+        _rl(startup._ctx).services_required.lifecycle.start_http_subprocess = AsyncMock(
             side_effect=_fail
         )
 
@@ -496,7 +526,7 @@ class TestStartupVerifyMcpHealth:
         ):
             await startup._mcp_starter.verify_health()
 
-        startup._view.write_warning.assert_not_called()
+        cast("Any", startup._view.write_warning).assert_not_called()
 
     @pytest.mark.asyncio
     async def test_skips_non_subprocess_servers(self) -> None:
