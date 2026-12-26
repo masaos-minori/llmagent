@@ -940,6 +940,117 @@ class TestFromProcedureDeclaredNewTarget:
         assert result.target_file == self.NEW_TARGET
 
 
+class TestPlanCreatedDirectory:
+    """A missing directory passes only for a path the source Plan creates."""
+
+    PLAN_NAME = "20261102-000000_demo_plan.md"
+
+    @staticmethod
+    def _types(result: StaleResult) -> list[str]:
+        return [m["type"] for m in result.mismatches]
+
+    def _case(
+        self,
+        root: Path,
+        target: str,
+        rows: tuple[tuple[str, str], ...],
+        *,
+        plan_dir: str = "plans",
+        source_plan: str | None = f"plans/{PLAN_NAME}",
+        companion: str | None = None,
+    ) -> StaleResult:
+        table = "".join(f"| `{path}` | {change} |\n" for path, change in rows)
+        plan = root / plan_dir / self.PLAN_NAME
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text(
+            "## Implementation Target Files\n"
+            "| File Path | Change Responsibility |\n|---|---|\n" + table,
+            encoding="utf-8",
+        )
+        text = f"## Implementation\n### Target file\n`{target}` (new)\n"
+        if companion is not None:
+            text += f"\n### Companion test files\n- `{companion}` (new)\n"
+        if source_plan is not None:
+            text += f"\n## Traceability\n- **Source plan**: {source_plan}\n"
+        proc = root / "procedure.md"
+        proc.write_text(text, encoding="utf-8")
+        return StaleResult.from_procedure(proc, source_dir=root)
+
+    @pytest.mark.parametrize("plan_dir", ["plans", "plans/done"])
+    def test_create_row_accepts_a_missing_directory(
+        self, tmp_path: Path, plan_dir: str
+    ) -> None:
+        result = self._case(
+            tmp_path,
+            "pkg/new_mod.py",
+            (("pkg/new_mod.py", "Create the module."),),
+            plan_dir=plan_dir,
+        )
+        assert self._types(result) == []
+
+    def test_create_row_accepts_nested_missing_directories(
+        self, tmp_path: Path
+    ) -> None:
+        result = self._case(
+            tmp_path, "a/b/new_mod.py", (("a/b/new_mod.py", "Create the module."),)
+        )
+        assert self._types(result) == []
+
+    def test_create_row_accepts_a_companion_in_a_missing_directory(
+        self, tmp_path: Path
+    ) -> None:
+        result = self._case(
+            tmp_path,
+            "scripts/pkg/__init__.py",
+            (
+                ("scripts/pkg/__init__.py", "Create the package."),
+                ("tests/pkg/test_new.py", "Create the tests."),
+            ),
+            companion="tests/pkg/test_new.py",
+        )
+        assert self._types(result) == []
+
+    def test_companion_without_a_create_row_is_still_reported(
+        self, tmp_path: Path
+    ) -> None:
+        result = self._case(
+            tmp_path,
+            "pkg/new_mod.py",
+            (("pkg/new_mod.py", "Create the module."),),
+            companion="tests/pkg/test_new.py",
+        )
+        assert self._types(result) == ["new_target_dir_missing"]
+
+    @pytest.mark.parametrize(
+        ("rows", "source_plan"),
+        [
+            ((("pkg/new_mod.py", "Create it."),), None),
+            ((("pkg/new_mod.py", "Create it."),), "plans/absent_plan.md"),
+            ((("pkg/other.py", "Create it."),), f"plans/{PLAN_NAME}"),
+            ((("pkg/new_mod.py", "Modify the module."),), f"plans/{PLAN_NAME}"),
+        ],
+        ids=["no-source-plan", "plan-not-found", "path-not-in-plan", "modify-row"],
+    )
+    def test_missing_directory_is_reported_without_a_create_row(
+        self,
+        tmp_path: Path,
+        rows: tuple[tuple[str, str], ...],
+        source_plan: str | None,
+    ) -> None:
+        result = self._case(tmp_path, "pkg/new_mod.py", rows, source_plan=source_plan)
+        assert self._types(result) == ["new_target_dir_missing"]
+
+    def test_existing_file_is_reported_even_with_a_create_row(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "pkg").mkdir()
+        (tmp_path / "pkg" / "new_mod.py").write_text("", encoding="utf-8")
+        result = self._case(
+            tmp_path, "pkg/new_mod.py", (("pkg/new_mod.py", "Create the module."),)
+        )
+        assert self._types(result) == ["new_target_exists"]
+
+
 class TestSymbolCheckNonPythonNames:
     """Names that cannot appear in a .py file are not reported as missing symbols;
     stale Python names still are. Each case uses an isolated temporary tree."""
@@ -1603,6 +1714,11 @@ _SOURCE_HINT = (
     "after its path in ### Target file (after a companion's path for a companion), "
     "otherwise correct the path."
 )
+_DIR_HINT = (
+    "  hint (new_target_dir_missing): (new) needs an existing directory or a Create "
+    "row for this exact path in the source Plan; otherwise create the directory "
+    "first or correct the path."
+)
 _SYMBOL_HINT = (
     "  hint (symbol_missing): mark a name this document creates with "
     "`uv run python tools/mark_procedure_new_symbols.py mark <document> "
@@ -1625,6 +1741,10 @@ class TestFixHints:
             assert hints[0].startswith(f"  hint ({kind}): "), kind
             assert not hints[0].startswith("  - ")
             assert "not found in source" not in hints[0]
+
+    def test_missing_directory_hint_names_the_plan_exception(self) -> None:
+        result = StaleResult.with_mismatches([("new_target_dir_missing", "gone")])
+        assert _DIR_HINT in result.summary.splitlines()
 
     def test_hints_follow_the_mismatch_lines_in_first_seen_order(self) -> None:
         result = StaleResult.with_mismatches(

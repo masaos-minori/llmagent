@@ -459,13 +459,13 @@ Status updates and queries:
 
 - What it checks: line numbers, symbol names, imports, and `# Before:` blocks cited by the procedure. A single mismatch marks the procedure stale and blocks execution. The CLI returns exit code 1 if stale.
 - Fix hints: the summary of a stale result ends with one `  hint ({kind}): {text}` line for each distinct kind of mismatch, in first-seen order and after the mismatch lines; a kind without a hint prints none, and the summary of a clean result, the exit code, and the mismatch records (`mismatches`, `to_dict`) do not change.
-  - `file_not_found`: pass the path of an existing document. `source_missing`: write `(new)` after the path in `### Target file` when the document creates the file, otherwise correct the path. `new_target_dir_missing`: `(new)` needs an existing directory. `new_target_exists`: remove `(new)` or correct the path.
+  - `file_not_found`: pass the path of an existing document. `source_missing`: write `(new)` after the path in `### Target file` when the document creates the file, otherwise correct the path. `new_target_dir_missing`: `(new)` needs an existing directory or a `Create` row for that exact path in the source Plan. `new_target_exists`: remove `(new)` or correct the path.
   - `line_out_of_bounds`: cite a line that exists now (a backticked path earlier in the same paragraph or list item scopes it) or drop the number. `symbol_missing`: mark a created name with `mark_procedure_new_symbols.py`, and write another Plan's names and placeholders in plain words.
   - `import_missing`: write `(new)` after an import statement the document creates; the marker tool does not mark imports. `before_block_missing`: copy the `# Before:` block from the current source or drop it.
 - Import references: a line-leading import statement is checked when the text ends after it (blank lines allowed), a `#` comment follows, or the next line starts a `#` heading; it is not checked when ordinary text, another list item, or a closing code fence follows. Mentions inside prose are out of scope.
 - `(new)` marker on symbols and imports: a backticked name or import statement followed by `(new)` is treated as something the procedure will newly create and is excluded from the existence check. A missing name without the marker is stale as before.
 - `(new)` marker on the target file: a backticked path in the Target file section followed by `(new)` declares the file as newly created.
-  - The existence check on the file is skipped; the parent directory must exist (if absent, `new_target_dir_missing`).
+  - The existence check on the file is skipped; the parent directory must exist, unless the procedure's source Plan (`plans/` or `plans/done/`, by the `Source plan` file name) has a `Create` row for that exact path (otherwise `new_target_dir_missing`); the same holds for a companion.
   - If the file already exists, it is reported as `new_target_exists`.
   - symbol / import / `# Before:` checks run against an empty file.
   - Line-number citations that resolve to the target file are not checked.

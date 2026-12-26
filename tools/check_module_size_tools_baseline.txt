@@ -3,5 +3,5 @@ check_canonical_source_conflicts.py	39537
 check_compat_shims.py	35513
 check_docs_consistency.py	40515
 check_docs_quality.py	33789
-detect_stale_references.py	43072
+detect_stale_references.py	44474
 generate_reference_table.py	53578

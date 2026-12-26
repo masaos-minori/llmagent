@@ -162,7 +162,8 @@ as stale and aborts the cycle, and prints a fix hint per kind of finding.
   followed by the word (new) in parentheses; write (new) right after the backticked
   path of a created file in "Target file" (and after a companion's path in its
   `### Companion test files` entry). The detector then skips the existence check of
-  that name or file, requires the containing directory of a created file, reports a
+  that name or file, requires the containing directory of a created file unless the
+  source Plan lists that exact path as a `Create` row, reports a
   created file that already exists, and skips line citations that resolve to it. A
   name or target that is absent and not marked is reported as stale.
   `tools/mark_procedure_new_symbols.py` marks backticked symbol names only; mark

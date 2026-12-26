@@ -153,9 +153,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the detector, its hint, its tests, and its size row | Pending | — | — | |
-| 2 | Reword the rule text in the template and the tool reference | Pending | — | — | |
-| 3 | Run the tests, the size gate, the validation gates, and the binmod001 check | Pending | — | — | |
+| 1 | Change the detector, its hint, its tests, and its size row | Completed | — | 20261226-154123 |  |
+| 2 | Reword the rule text in the template and the tool reference | Completed | — | 20261226-154123 |  |
+| 3 | Run the tests, the size gate, the validation gates, and the binmod001 check | Completed | 20261226-154143 | 20261226-154143 | tests, size gate, gates Pass; binmod001 procedures no longer stop at new_target_dir_missing (02-04 now show symbol_missing) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -165,7 +165,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-152845_01_tools_detect_stale_references.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-152845_02_tests_tools_test_detect_stale_references.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-152845_03_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-152845_04_templates_implementation-procedure.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-152845_05_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -193,3 +197,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Background (43,021 B against a 43,072 B row) | `tools/check_module_size_tools_baseline.txt` | 1 | AC-5 | `tests/tools/test_detect_stale_references.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact and Required Changes | `templates/implementation-procedure.md` | 2 | AC-4 | `tests/tools/test_detect_stale_references.py` | Explicit in issue |
 | REQ-004 | Issue Documentation Impact and Required Changes | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | `tests/tools/test_detect_stale_references.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-152845 -->

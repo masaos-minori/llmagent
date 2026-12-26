@@ -19,7 +19,8 @@ mentions an import. A symbol or import statement written followed by the marker
 (new) is declared by the procedure as something it creates and is not checked.
 A target path followed by (new) in the Target file section declares the file as
 created by the procedure: the existence check is skipped, the containing directory
-must exist, a file that already exists is reported, and line citations that resolve
+must exist unless a Create row of the source Plan names the path, a file that
+already exists is reported, and line citations that resolve
 to that target are skipped.
 Names that cannot appear in Python source are not reported as missing symbols:
 built-in and dunder names, lint rule codes, sibling-procedure numbers, chapter ids
@@ -62,6 +63,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._workitem_fields import source_plan
+from tools._workitem_markdown import target_rows
+from tools.fill_affected_areas import change_kind
 
 # Regex patterns for extracting cited constructs from procedure documents.
 
@@ -94,6 +97,7 @@ _MISSING_NAME_RE = re.compile(r"^Symbol '(.+)' not found in source")
 _MISSING_IMPORT_RE = re.compile(r"^Import 'from (\S+) import (.+)' not found in source")
 
 _SIBLING_DIRS = ("implementations", "implementations/done")
+_PLAN_DIRS = ("plans", "plans/done")
 
 # One fix hint per kind of mismatch, printed once per distinct kind after the
 # mismatch lines of a stale summary. Rendering only: records and details stay as
@@ -106,7 +110,8 @@ _FIX_HINTS = {
         "correct the path."
     ),
     "new_target_dir_missing": (
-        "(new) needs an existing directory; create it first or correct the path."
+        "(new) needs an existing directory or a Create row for this exact path in "
+        "the source Plan; otherwise create the directory first or correct the path."
     ),
     "new_target_exists": "the file already exists; remove (new) or correct the path.",
     "line_out_of_bounds": (
@@ -604,8 +609,10 @@ class StaleResult:
                 "source_missing", f"Source file name too long to exist: {overlong}"
             )
             return result
+        created = _plan_created_paths(text, source_dir)
         if declared_new:
-            if not _new_target_acceptable(result, source_path):
+            planned = result.target_file.lstrip("/") in created
+            if not _new_target_acceptable(result, source_path, planned=planned):
                 return result
             source_content = ""
         elif not source_path.exists():
@@ -642,7 +649,12 @@ class StaleResult:
         for companion_path, companion_new, block in companions:
             result.merge(
                 _check_companion(
-                    companion_path, companion_new, block, source_dir, file_cache
+                    companion_path,
+                    companion_new,
+                    block,
+                    source_dir,
+                    file_cache,
+                    created=created,
                 )
             )
 
@@ -687,11 +699,14 @@ def _check_companion(
     block: str,
     source_dir: Path,
     file_cache: dict[str, str | None],
+    *,
+    created: frozenset[str] = frozenset(),
 ) -> StaleResult:
     """Check one companion's block against the companion file.
 
-    A (new) companion needs an existing directory and no file; any other must
-    exist. Mismatch details end with " (companion {path})".
+    A (new) companion needs no file, and an existing directory unless its path is
+    in `created`; any other must exist. Mismatch details end with
+    " (companion {path})".
     """
     sub = StaleResult.clean()
     sub.target_file = path
@@ -703,7 +718,8 @@ def _check_companion(
         )
         return _suffix_companion(sub, path)
     if declared_new:
-        if _new_target_acceptable(sub, source_path):
+        planned = path.lstrip("/") in created
+        if _new_target_acceptable(sub, source_path, planned=planned):
             content = ""
         else:
             return _suffix_companion(sub, path)
@@ -740,6 +756,25 @@ def _source_plan_basename(text: str) -> str | None:
     when the line is missing, empty, or starts with N/A."""
     value = source_plan(text)
     return None if value is None else Path(value).name
+
+
+def _plan_created_paths(text: str, source_dir: Path) -> frozenset[str]:
+    """Paths of the `Create` rows of the procedure's source Plan; empty when the
+    Plan is not named, not found, or not readable."""
+    name = _source_plan_basename(text)
+    if name is None:
+        return frozenset()
+    for rel in _PLAN_DIRS:
+        try:
+            plan = (source_dir / rel / name).read_text(encoding="utf-8")
+        except OSError, UnicodeDecodeError:
+            continue
+        return frozenset(
+            row.path.lstrip("/")
+            for row in target_rows(plan)
+            if change_kind(row.responsibility) == "Create"
+        )
+    return frozenset()
 
 
 def _procedure_seq(path: Path) -> int | None:
@@ -870,13 +905,16 @@ def _resolve_from_siblings(
     result.is_stale = bool(remaining)
 
 
-def _new_target_acceptable(result: StaleResult, source_path: Path) -> bool:
+def _new_target_acceptable(
+    result: StaleResult, source_path: Path, *, planned: bool = False
+) -> bool:
     """Validate a target declared new; record a mismatch and return False if not.
 
-    The containing directory must exist, and the file itself must not: a file the
-    procedure says it creates that is already present contradicts its premise.
+    The containing directory must exist unless the source Plan creates this path
+    (`planned`), and the file itself must not: a file the procedure says it
+    creates that is already present contradicts its premise.
     """
-    if not source_path.parent.is_dir():
+    if not planned and not source_path.parent.is_dir():
         result.add_mismatch(
             "new_target_dir_missing",
             f"Directory for new target file does not exist: {source_path.parent}",
