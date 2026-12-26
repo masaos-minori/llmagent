@@ -241,7 +241,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-225925_01_tools_check_procedure_mutations.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261226-225925_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -257,3 +258,5 @@ N/A: no release unit
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-225925 -->
