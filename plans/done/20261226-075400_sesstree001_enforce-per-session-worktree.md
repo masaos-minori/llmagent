@@ -83,7 +83,7 @@ Task path: B (4 files). A branch name needs no tool and is atomic on one clone. 
 3. **Phase 3**
    - [ ] Reword the worktree section in `skills/git-commit-and-sync/workflow-edge.md` (REQ-001, REQ-003).
 4. **Phase 4**
-   - [ ] Except the claim branch from the deletion ban in `skills/git-commit-and-sync/SKILL.md` (REQ-003).
+   - [ ] Update the deletion ban for the claim branch in `skills/git-commit-and-sync/SKILL.md` (REQ-003).
 
 ### Release units
 N/A: no release unit
@@ -104,10 +104,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rule | Pending | — | — | |
-| 2 | Add the pointer | Pending | — | — | |
-| 3 | Reword the worktree section | Pending | — | — | |
-| 4 | Except the claim branch from the deletion ban | Pending | — | — | |
+| 1 | Add the rule | In Progress | — | — |  |
+| 2 | Add the pointer | In Progress | — | — |  |
+| 3 | Reword the worktree section | In Progress | — | — |  |
+| 4 | Except the claim branch from the deletion ban | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -117,7 +117,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-085708_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-085708_02_routing.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-085708_03_skills_git-commit-and-sync_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-085708_04_skills_git-commit-and-sync_SKILL.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,3 +143,5 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-001 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/workflow-edge.md` | 3 | AC-1, AC-3 | N/A | Explicit in issue |
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/workflow-edge.md` | 3 | AC-1, AC-3 | N/A | Derived from confirmed evidence |
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/git-commit-and-sync/SKILL.md` | 4 | AC-3 | N/A | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-085708 -->
