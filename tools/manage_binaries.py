@@ -25,6 +25,11 @@ Usage:
     python3 tools/manage_binaries.py rollback --bin-dir DIR
     python3 tools/manage_binaries.py record-revision --root DIR --rev auto
 
+The module build is handled as one set (``tools/_module_set.py``):
+    python3 tools/manage_binaries.py check --modules --root DIR --rev auto [--strict]
+    python3 tools/manage_binaries.py swap --modules --stage-dir DIR --root DIR
+    python3 tools/manage_binaries.py rollback --modules --root DIR
+
 Exit codes:
     0  Success (stale or unknown binaries only warn unless --strict)
     1  Integrity failure, strict freshness failure, or a swap/rollback/write failure
@@ -332,6 +337,8 @@ def _replace_files(src_dir: Path, dst_dir: Path, names: list[str]) -> list[str]:
                 continue
             dst = dst_dir / (name + suffix)
             tmp = dst_dir / (name + suffix + ".new")
+            # A leftover may be a hard link to another file: never write into it.
+            tmp.unlink(missing_ok=True)
             try:
                 if suffix == "":
                     _place_binary(src, dst, tmp, placed)
@@ -377,6 +384,8 @@ def swap(
     previous set kept in ``prev_dir``. The set as a whole is not swapped atomically.
     """
     problems = _verify_binaries(stage_dir, names) + _dir_problems(bin_dir)
+    if (bin_dir.parent / "modules" / "links").is_symlink():
+        problems.append(f"a module set is current under {bin_dir.parent}")
     if problems:
         for problem in problems:
             print(f"swap refused: {problem}", file=sys.stderr)
@@ -457,16 +466,21 @@ def record_revision(root: Path, rev: str, repo: Path) -> Path:
                 )
             )
         binaries[name] = {"sha256": _sha256(path), "source_commit": built}
+    data: dict[str, object] = {
+        "commit": _resolve_rev(rev, repo),
+        "dirty": _dirty(repo),
+        "deployed_at": _utc_now(),
+        "binaries": binaries,
+    }
+    from tools._module_set import revision_entry
+
+    module_set = revision_entry(root)
+    if module_set is not None:
+        # The program names are links to the module stub, not onefile binaries.
+        data["binaries"] = {}
+        data["module_set"] = module_set
     target = root / REVISION_FILE
-    _write_json_atomic(
-        target,
-        {
-            "commit": _resolve_rev(rev, repo),
-            "dirty": _dirty(repo),
-            "deployed_at": _utc_now(),
-            "binaries": binaries,
-        },
-    )
+    _write_json_atomic(target, data)
     return target
 
 
@@ -480,6 +494,31 @@ def _validate_names(names: list[str]) -> None:
         raise ValueError(f"unknown binary name(s): {', '.join(unknown)}")
 
 
+def _add_module_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--modules", action="store_true", help="the module set form")
+    parser.add_argument("--root", type=Path, help="install root (with --modules)")
+
+
+def _run_modules(args: argparse.Namespace) -> int:
+    from tools import _module_set
+
+    if args.root is None:
+        raise ValueError("--modules needs --root")
+    if args.command == "swap":
+        return _module_set.swap(args.stage_dir, args.root, args.repo)
+    if args.command == "rollback":
+        return _module_set.rollback(args.root, args.repo)
+    rev = _resolve_rev(args.rev, args.repo)
+    results = _module_set.check(args.root, rev, args.repo)
+    if args.list_stale:
+        print(" ".join(n for n, (s, _) in results.items() if s in _REBUILD_STATUSES))
+        return EXIT_OK
+    failing = {"mismatch", "invalid"} | ({"stale", "unknown"} if args.strict else set())
+    for name, (status, detail) in results.items():
+        print(f"{name}: {status} - {detail}")
+    return EXIT_FAIL if any(s in failing for s, _ in results.values()) else EXIT_OK
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Manage Nuitka binaries.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -490,24 +529,29 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--repo", type=Path, default=Path("."))
 
     p = sub.add_parser("check", help="check freshness and integrity")
-    p.add_argument("--bin-dir", required=True, type=Path)
+    p.add_argument("--bin-dir", type=Path)
     p.add_argument("--rev", default="auto")
     p.add_argument("--repo", type=Path, default=Path("."))
     p.add_argument("--names", default="")
     p.add_argument("--strict", action="store_true")
     p.add_argument("--list-stale", action="store_true")
+    _add_module_options(p)
 
     p = sub.add_parser("swap", help="swap a staged set into the bin directory")
     p.add_argument("--stage-dir", required=True, type=Path)
-    p.add_argument("--bin-dir", required=True, type=Path)
+    p.add_argument("--bin-dir", type=Path)
     p.add_argument("--prev-dir", type=Path)
     p.add_argument("--names", default="")
     p.add_argument("--consume", action="store_true")
+    p.add_argument("--repo", type=Path, default=Path("."))
+    _add_module_options(p)
 
     p = sub.add_parser("rollback", help="restore the previous set")
-    p.add_argument("--bin-dir", required=True, type=Path)
+    p.add_argument("--bin-dir", type=Path)
     p.add_argument("--prev-dir", type=Path)
     p.add_argument("--names", default="")
+    p.add_argument("--repo", type=Path, default=Path("."))
+    _add_module_options(p)
 
     p = sub.add_parser("record-revision", help="write DEPLOYED_REV")
     p.add_argument("--root", required=True, type=Path)
@@ -517,6 +561,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if getattr(args, "modules", False):
+        return _run_modules(args)
+    if args.command in ("check", "swap", "rollback") and args.bin_dir is None:
+        raise ValueError("--bin-dir is required without --modules")
     names = _split_names(getattr(args, "names", ""))
     _validate_names(names)
     if args.command == "write-info":

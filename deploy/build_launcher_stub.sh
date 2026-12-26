@@ -24,4 +24,6 @@ trap 'rm -f "${tmp}"' EXIT
 "${CC:-cc}" -O2 -Wall -Wextra -Werror -o "${tmp}" "${REPO_ROOT}/deploy/launcher_stub.c"
 chmod 0755 "${tmp}"
 mv -f "${tmp}" "${STAGE_DIR}/llmagent-stub"
+python3 "${REPO_ROOT}/tools/manage_binaries.py" write-info \
+    --binary "${STAGE_DIR}/llmagent-stub" --module launcher_stub --repo "${REPO_ROOT}" >/dev/null
 echo "[INFO] built ${STAGE_DIR}/llmagent-stub"

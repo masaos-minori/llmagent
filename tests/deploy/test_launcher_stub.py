@@ -5,6 +5,7 @@ REQ-001 (dispatch), REQ-002 (missing path), REQ-003 (isolation), REQ-006 (build)
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -138,6 +139,12 @@ def test_strict_command_validation_accepts_a_hard_linked_name(
     monkeypatch.setenv("LLMAGENT_BINARY_DIR", str(root.bin))
     path, _ = CommandValidator().validate("git", str(root.program))
     assert path == str(root.program)
+
+
+def test_build_records_the_stub_info(stub: Path) -> None:
+    info = json.loads((stub.parent / "llmagent-stub.build-info.json").read_text())
+    assert info["module"] == "launcher_stub"
+    assert info["sha256"] == hashlib.sha256(stub.read_bytes()).hexdigest()
 
 
 def test_build_refuses_a_stage_under_opt_llm() -> None:
