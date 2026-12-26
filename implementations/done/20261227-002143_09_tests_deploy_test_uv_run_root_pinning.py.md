@@ -1,13 +1,13 @@
 ## Goal
-Expect the new `start_agent.sh` preflight message instead of the removed-script name (REQ-003, AC-3).
+Expect the new `load_env.sh` rebuild message instead of the removed-script name (REQ-003, AC-3).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the message pin in the missing-binary preflight test.
+- In scope: the message pin in the `require_ctl` failure test.
 
 ## Assumptions
-- The gate behavior asserted (exit `1`, `[FATAL] Agent binary not found`) is unchanged.
+- The rest of the file (uv-run root pins, fake recorder) is untouched.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Expect the new `start_agent.sh` preflight message instead of the removed-script 
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The assertion becomes `assert "deploy/build_modules.sh" in result.stderr`; the `deploy/deploy.sh` pin already present stays.
+- The assertion becomes `assert "deploy/build_modules.sh" in result.stderr` on the same run that already asserts the `[FATAL] llmctl` line.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,16 +36,16 @@ Expect the new `start_agent.sh` preflight message instead of the removed-script 
 
 ## Implementation
 ### Target file
-`tests/deploy/test_start_agent_preflight.py`
+`tests/deploy/test_uv_run_root_pinning.py`
 
 ### Procedure
-1. Replace the `deploy/build_binaries.sh` assertion with `deploy/build_modules.sh`.
+1. In the test asserting the `llmctl`-missing abort, replace the `deploy/build_llmctl_binary.sh` pin with `deploy/build_modules.sh`.
 
 ### Method
-- One-line edit.
+- One-line edit; run the file to confirm the other cases (which read the deploy scripts for `uv run --directory` pins) still pass after rows 04 and 06 rewrite those scripts — the deploy.sh rewrite keeps `uv run --directory "${REPO_ROOT}"`, so the static pins stay satisfiable.
 
 ### Details
-- The other case (binary present, later gate fails) needs no change.
+- If a static-pin case (no-`uv run` in production path) reacts to the deploy.sh rewrite, adjust the expectation to the new module commands rather than weakening the pin.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -57,13 +57,13 @@ Expect the new `start_agent.sh` preflight message instead of the removed-script 
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/deploy/test_start_agent_preflight.py -q` (AC-3).
+- `uv run pytest tests/deploy/test_uv_run_root_pinning.py -q` (AC-3).
 
 ## Completion criteria
-- The file passes with the new pin.
+- The file passes with the new message pin.
 
 ## Out of Scope
-- The preflight gate itself.
+- Any change to the pinning mechanism.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -74,10 +74,10 @@ Expect the new `start_agent.sh` preflight message instead of the removed-script 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the message pin | Pending | — | — | Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | this document is the test row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Update the message pin | Completed | 2026-12-27 | 2026-12-27 | Phase 2 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | this document is the test row |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,4 +97,4 @@ Expect the new `start_agent.sh` preflight message instead of the removed-script 
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tests/deploy/test_start_agent_preflight.py`
+- **Related target files**: `tests/deploy/test_uv_run_root_pinning.py`

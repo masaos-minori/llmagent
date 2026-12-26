@@ -1,13 +1,13 @@
 ## Goal
-Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs before anything is written (REQ-001), and record the Phase 4 change of the program-name source from the onefile table to `scripts/entrypoints/programs.py` (REQ-005).
+Describe the module layout as the production layout: build order, runtime layout, failure behavior, and rollback (REQ-004, AC-4).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: `check_staged` in `tools/_module_set.py`; in Phase 4, the `PROGRAM_NAMES` derivation and dropping the `BINARY_SOURCES` import dependency for it.
+- In scope: section 2.6 and the sentences elsewhere in the file that state the one-file layout.
 
 ## Assumptions
-- The stage holds exactly the members `verify` already defines (packages, the stub, build info, package data); no new member form is introduced.
+- The host-side facts are the implemented binmod001-003 behavior (`tools/_module_set.py` docstring is the reference); the document describes what `deploy.sh` now does after row 04.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,8 +18,7 @@ Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- `check_staged(stage, rev, repo)`: run `verify(stage, names)`; on completeness problems return them as `name -> ("invalid", reason)`; otherwise run `_missing_data(stage, names, repo)` (missing data as `invalid`) and `_check_member` per member (ok / stale / unknown / mismatch / invalid). It writes nothing and does not check program names or installed-set permissions, which only apply under `--root`.
-- Phase 4 (gated): `PROGRAM_NAMES = ("llmctl",) + tuple(PROGRAMS)` imported from `entrypoints.programs` with `scripts/` added to `sys.path` at import time, the way `deploy/build_modules.sh` reaches the package sources; `importlinter` does not constrain `tools/` importing `entrypoints` (its contracts cover the `scripts/` layers, and `entrypoints-is-top` forbids only imports out of `entrypoints`).
+- Section 2.6 title becomes `### 2.6 Compiled Artifacts (NUITKA `--module` sets)`; every statement that production runs `--onefile` binaries is replaced (AC-4).
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -37,19 +36,21 @@ Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs
 
 ## Implementation
 ### Target file
-`tools/_module_set.py`
+`docs/90_deployment/deployment_01_deployment.md`
 
 ### Procedure
-1. Add `check_staged(stage: Path, rev: str, repo: Path) -> dict[str, tuple[str, str]]` after `check`, reusing `packages`, `verify`, `_missing_data`, and `_check_member` (REQ-001).
-2. Update the module docstring to name the staged check as the pre-deploy gate.
-3. Phase 4 (gated on the user's measurements and confirmation): replace `PROGRAM_NAMES = tuple(BINARY_SOURCES)` with the `entrypoints.programs`-derived tuple and remove the now-unneeded `BINARY_SOURCES` import.
+1. Rewrite the section 2.6 opening: production runs compiled package modules (`<pkg>.<abi>.so` built with Nuitka `--module`) executed by the runtime venv through the launcher stub; program names in `/opt/llm/bin/` are hard links to the current set's stub; `deploy/build_modules.sh`, `deploy/build_launcher_stub.sh`, and `deploy/deploy.sh` are the build and deploy commands, and `deploy/deploy.sh` provisions the runtime venv (`deploy/provision_runtime_venv.sh`) as part of the deploy.
+2. Rewrite the deployed-host layout list: `/opt/llm/modules/<id>/` sets with `current`/`previous` links switched by one rename, `/opt/llm/bin/` program names (ownership/writability confinement sentence kept), `/opt/llm/bin.onefile/` holding the files `bin` held before the first module swap, `/opt/llm/python/` and `/opt/llm/venv/` as the provisioned runtime, and the unchanged dict/config/registry/docs bullets.
+3. Rewrite the `llmctl` and `eventbus` bullets as program names dispatched through the stub (`llmctl <module>` unchanged; `LLMCTL_BIN=deploy/dev_ctl.sh` stays for development), and the pre-flight paragraph to name `deploy/deploy.sh` and the module set instead of the removed script names.
+4. Rewrite the Build, freshness, and rollback paragraph: the staged set is checked (`tools/manage_binaries.py check --modules --stage-dir`) for completeness, checksums, and freshness before anything is written; `swap --modules` installs the content-hashed set and switches `current`; `rollback --modules` restores the previous set or the `bin.onefile/` files; state Design D3 — a rollback does not restore the runtime venv, so after a `uv.lock` change it also means provisioning from the older revision; `DEPLOYED_REV` records the deployed commit and the module set id with its per-member source commits; `DEPLOY_STRICT_BINARIES` keeps its meaning.
+5. Rewrite the Build and deploy order paragraph: first deployment `build_sqlite_vec.sh`, `build_modules.sh`, `build_launcher_stub.sh`, `deploy.sh`, `init_db.sh`, `setup_services.sh`, `start_agent.sh`; update is `check --modules --root /opt/llm` reporting stale members, rebuilding the named packages plus the stub, `deploy.sh`, then restarting the affected processes; drop the `patchelf` sentence (one-file specific).
+6. Update the "Which components run from binaries" table rows (after a code change: rebuild the package module, redeploy, restart) and the section 2.5 sentence about launching `/opt/llm/bin/agent` so it cites the module layout instead of `deploy/build_binaries.sh`.
 
 ### Method
-- Standard library only, matching the existing module style; statuses and detail strings reuse the vocabulary `check` already prints.
+- In-place section rewrite; keep the `Explicit in code` attribution style and English (docs language rule).
 
 ### Details
-- `check` (installed form) stays unchanged; the staged form is additive.
-- A staged member with no build info reports `unknown` and fails a strict check; a checksum differing from the recorded build info reports `mismatch` (AC-1).
+- AC-4 review: the file names `deploy/build_modules.sh`, `deploy/build_launcher_stub.sh`, and `tools/manage_binaries.py` commands; no statement claims production runs `--onefile` binaries. The `bin.onefile/` bullet names it only as the saved pre-cutover files.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -61,14 +62,13 @@ Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/tools/test_module_set.py -q` (new cases from row 03 pass).
-- Gate sequence per `rules/toolchain.md`.
+- `rg -n -i "onefile|build_binaries|build_llmctl|build_eventbus" docs rules skills --glob '*.md'` shows no production-layout statement (AC-4); `check_docs_consistency.py --domain deployment`; the gate sequence.
 
 ## Completion criteria
-- `check --modules --stage-dir` reports missing, altered, and stale staged members with names (AC-1), verified by the new tests.
+- Section 2.6 and every related sentence describe the module layout with build order, failure behavior, and rollback including the venv caveat.
 
 ## Out of Scope
-- The CLI wiring (row `tools/manage_binaries.py`), the deploy script (row `deploy/deploy.sh`), and any Phase 4 execution before the user confirms.
+- File trees and port numbers (skills/DESIGN.md constraint); the one-file scripts themselves (Phase 4).
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -79,10 +79,10 @@ Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `check_staged` and the docstring update | Pending | — | — | Phase 1 |
-| 2 | Switch `PROGRAM_NAMES` to `entrypoints.programs` | Pending | — | — | Phase 4, gated on the user's recorded measurements and confirmation |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | handled by the document rows |
+| 1 | Rewrite section 2.6 and the related sentences | Completed | 2026-12-27 | 2026-12-27 | Phase 3 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | covered by row 05 and the AC-4 rg |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | this document is the doc row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,10 +96,10 @@ Add the staged-set freshness check (`check_staged`) that `deploy/deploy.sh` runs
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-005`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tools/_module_set.py`
+- **Related target files**: `docs/90_deployment/deployment_01_deployment.md`

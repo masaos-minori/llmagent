@@ -457,4 +457,3 @@ def test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched(
     assert result.success is False
     assert result.action == "bad_backup"
     assert live.read_bytes() == before
-

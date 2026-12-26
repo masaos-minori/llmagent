@@ -71,12 +71,12 @@ Per `rules/ai-execution.md` Repository Tool Usage #8, `compileall -q`'s empty st
 
 ---
 
-## Step 2: Register the config copy and the binary
+## Step 2: Register the config copy and the program entry
 
-Production runs every MCP server as a compiled binary (`skills/deploy/SKILL.md` Binary
-layout), so a new server needs these registrations, not only a config copy. The server's
-Python files under `scripts/mcp_servers/<dir>/` need no `deploy.sh` copy entry (see
-`rules/env.md` Architecture).
+Production runs every MCP server as a compiled package module executed by the launcher stub
+(`skills/deploy/SKILL.md` Compiled-artifact layout), so a new server needs these registrations,
+not only a config copy. The server's Python files under `scripts/mcp_servers/<dir>/` need no
+`deploy.sh` copy entry (see `rules/env.md` Architecture).
 
 - Config copy — add a `cp` line in `deploy/deploy.sh` alongside the other MCP server config
   lines:
@@ -85,14 +85,20 @@ Python files under `scripts/mcp_servers/<dir>/` need no `deploy.sh` copy entry (
   cp config/<name>_mcp_server.toml /opt/llm/config/<name>_mcp_server.toml
   ```
 
-- Binary build — add an entry to `ENTRIES` in `deploy/build_binaries.sh`, in the format of
-  the existing ones (`<module path>:<binary name>:<server class>:<config file>`):
+- Program entry — add the `mcp_<name>` entry to `PROGRAMS` in `scripts/entrypoints/programs.py`,
+  in the format of the existing server entries (the stub dispatches the `/opt/llm/bin/mcp_<name>`
+  program name to this entry, and `deploy/build_modules.sh` compiles every package under
+  `scripts/`, so the package needs no separate build-list entry):
 
-  ```
-  "mcp_servers.<dir>.<prefix>_server:mcp_<name>:<ServerClass>:<name>_mcp_server.toml"
+  ```python
+  "mcp_<name>": ProgramEntry(
+      "mcp_servers.<dir>.<prefix>_server",
+      "<ServerClass>",
+      "<name>_mcp_server.toml",
+      server=True,
+  ),
   ```
 
-- Binary list — add `mcp_<name>` to `BINARY_NAMES` in `deploy/deploy.sh`.
 - Staleness table — add `"mcp_<name>": ("scripts/mcp_servers/<dir>/", *_MCP_COMMON)` to
   `BINARY_SOURCES` in `tools/manage_binaries.py`, plus every other source directory the
   server imports (as `mcp_mdq` adds `scripts/db/`, and `mcp_rag_pipeline` adds
@@ -100,7 +106,7 @@ Python files under `scripts/mcp_servers/<dir>/` need no `deploy.sh` copy entry (
   stale.
 
 **Completed when**: `deploy/deploy.sh` contains the `cp` line for the file actually created,
-and the two list checks in `skills/deploy/workflow.md` Phase 1 (config files and binary
+and the two list checks in `skills/deploy/workflow.md` Phase 1 (config files and program
 names) print no difference.
 
 ---
@@ -120,7 +126,7 @@ cmd          = ["/opt/llm/bin/mcp_<name>"]
 ```
 
 `role` is a display label shown in `/mcp status` (`mcp_06_02`); reuse an existing value
-where one fits. `cmd` points at the binary registered in Step 2.
+where one fits. `cmd` points at the program name the deployed stub provides for the entry added in Step 2.
 
 Then, for every new tool:
 
@@ -184,13 +190,13 @@ sequence passes, and every checker above exits 0.
 
 ## Step 6: Deploy
 
-Delegate to the `deploy` skill's Phases 1, 1b, and 2. The new server has no binary yet, so
+Delegate to the `deploy` skill's Phases 1, 1b, and 2. The new server has no build info yet, so
 Phase 1's freshness report lists `mcp_<name>` as `unknown` and Phase 1b builds it. The
 approval gate (`skills/deploy/workflow.md` Phase 2, "Approval gate") belongs to `deploy`: do not duplicate or bypass it. If the user does not
 approve, that skill reports `Blocked: awaiting deployment approval`; stop there.
 
 **Completed when**: the `deploy` skill's Phase 1b and Phase 2 Gates are met (no stale or
-unknown binary; the user approved and `bash deploy/deploy.sh` exits 0) — not a separate
+unknown member; the user approved and `bash deploy/deploy.sh` exits 0) — not a separate
 check.
 
 ---
@@ -294,9 +300,9 @@ the cycle above ended in a `Blocked` report.
 ## If the cycle ends `Blocked`
 
 Report which repository files changed and what was already deployed or started. Do not remove
-deployed binaries, edit `/opt/llm`, or stop services yourself (shared infrastructure): the
+deployed module sets, edit `/opt/llm`, or stop services yourself (shared infrastructure): the
 user decides. Revert repository changes only by explicit path. How the agent behaves with a
-configured server whose binary is missing was not verified, so state that as unknown rather
+configured server whose program name is missing was not verified, so state that as unknown rather
 than assuming it is harmless.
 
 ---

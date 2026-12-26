@@ -8,8 +8,9 @@
 set -euo pipefail
 
 # Deploy-time Python modules (workflow validation, the Audit Writer) run through llmctl,
-# a compiled binary, so production needs no Python source tree. Build it with
-# deploy/build_llmctl_binary.sh. For development set LLMCTL_BIN=deploy/dev_ctl.sh to run
+# a program name resolved by the deployed module set's launcher stub, so production needs
+# no Python source tree. Rebuild the module set with deploy/build_modules.sh and
+# deploy/build_launcher_stub.sh. For development set LLMCTL_BIN=deploy/dev_ctl.sh to run
 # the same modules from the source tree.
 LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
 
@@ -24,10 +25,10 @@ check_agent_binary() {
     if [[ ! -x "${bin_path}" ]]; then
         echo "" >&2
         echo "[FATAL] Agent binary not found or not executable: ${bin_path}" >&2
-        echo "Rebuild and redeploy the binaries:" >&2
-        echo "  1) deploy/build_binaries.sh            # rebuild from current source" >&2
-        echo "  2) deploy/build_binaries.sh --rollback # restore a prior deployed set" >&2
-        echo "  3) deploy/deploy.sh                     # deploy the resulting binaries" >&2
+        echo "Rebuild and redeploy the module set:" >&2
+        echo "  1) deploy/build_modules.sh; deploy/build_launcher_stub.sh        # rebuild" >&2
+        echo "  2) deploy/deploy.sh                                              # deploy the staged set" >&2
+        echo "  3) tools/manage_binaries.py rollback --modules --root /opt/llm   # restore a prior set" >&2
         exit 1
     fi
 }
@@ -289,18 +290,18 @@ else
 fi
 # --- audit-writer:end ---
 
-# REQ-002: best-effort stale-binary warning. Never hard-fails without the
+# REQ-002: best-effort stale-module warning. Never hard-fails without the
 # strictness flag; degrades to a warning when run outside the repo.
 if [[ "${DEPLOY_STRICT_BINARIES:-0}" == "1" ]]; then
-    if ! python3 "${REPO_ROOT}/tools/manage_binaries.py" check \
-         --bin-dir /opt/llm/bin --rev auto --repo "${REPO_ROOT}" --strict 2>/dev/null; then
-        echo "[FATAL] Strict binary freshness check failed." >&2
+    if ! python3 "${REPO_ROOT}/tools/manage_binaries.py" check --modules \
+         --root /opt/llm --rev auto --repo "${REPO_ROOT}" --strict 2>/dev/null; then
+        echo "[FATAL] Strict module-set freshness check failed." >&2
         exit 1
     fi
 else
-    python3 "${REPO_ROOT}/tools/manage_binaries.py" check \
-         --bin-dir /opt/llm/bin --rev auto --repo "${REPO_ROOT}" >/dev/null 2>&1 \
-    || echo "[WARN] Deployed agent binary may be stale or unverifiable; consider deploy/build_binaries.sh + deploy/deploy.sh." >&2
+    python3 "${REPO_ROOT}/tools/manage_binaries.py" check --modules \
+         --root /opt/llm --rev auto --repo "${REPO_ROOT}" >/dev/null 2>&1 \
+    || echo "[WARN] Deployed module set may be stale or unverifiable; consider deploy/build_modules.sh, deploy/build_launcher_stub.sh, then deploy/deploy.sh." >&2
 fi
 
 # REQ-003: warn-only notice when the Sudachi dictionary was not deployed.

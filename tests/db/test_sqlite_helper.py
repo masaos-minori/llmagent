@@ -979,4 +979,3 @@ class TestCloseFailureContainment:
         outcomes.append("checkpoint")
         assert outcomes == ["snapshot", "checkpoint"]
         helper.close()
-

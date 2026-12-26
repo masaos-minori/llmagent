@@ -1,13 +1,13 @@
 ## Goal
-Make `deploy/start_agent.sh` check the deployed module set instead of the one-file bin directory, and name the module build commands in its actionable messages (REQ-003, AC-3).
+Pin REQ-001: the staged-set check reports a staged module or stub that is missing, altered, or dirty or stale against the given revision, before any write (AC-1).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `check_agent_binary` messages, the header comment naming `deploy/build_llmctl_binary.sh`, and the REQ-002 freshness block.
+- In scope: new cases in `tests/tools/test_module_set.py` for `check_staged` and the `check --modules --stage-dir` CLI.
 
 ## Assumptions
-- The root detection (production install root vs repository) and the binary gate semantics stay; only the check form and message text change.
+- The existing `World` fixture (two packages, a staged set, a git repo, an install root) is extended, not replaced; staged members are the fake `.so` files and stub it already builds.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Make `deploy/start_agent.sh` check the deployed module set instead of the one-fi
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- Freshness block: `check --modules --root /opt/llm --repo "${REPO_ROOT}"`, keeping the `DEPLOY_STRICT_BINARIES` strict/warn split exactly as today.
+- Cases drive `manage_binaries.main` (CLI) as the existing module tests do, so the argparse wiring is pinned together with the function.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,18 +36,23 @@ Make `deploy/start_agent.sh` check the deployed module set instead of the one-fi
 
 ## Implementation
 ### Target file
-`deploy/start_agent.sh`
+`tests/tools/test_module_set.py`
 
 ### Procedure
-1. Replace the `check --bin-dir /opt/llm/bin` calls (strict and warn forms) with `check --modules --root /opt/llm`; the warn text becomes the canonical rebuild hint (`deploy/build_modules.sh`, `deploy/build_launcher_stub.sh`, then `deploy/deploy.sh`).
-2. Rewrite the `check_agent_binary` numbered hint lines to the module commands: rebuild (`deploy/build_modules.sh` and `deploy/build_launcher_stub.sh`), redeploy (`deploy/deploy.sh`), restore a prior set (`python3 tools/manage_binaries.py rollback --modules --root /opt/llm`).
-3. Update the header comment so `llmctl` is described as a program name resolved through the launcher stub, dropping the `deploy/build_llmctl_binary.sh` citation.
+1. Staged-ok case: a staged set built at the current commit reports every member `ok` and the CLI exits `0`.
+2. Stale case (AC-1): commit a change under `scripts/<pkg>/` after staging, then the member reports `stale` naming the package and the strict CLI exits non-zero.
+3. Dirty-build case: build info with `source_dirty` reports `stale`.
+4. Missing member: remove one staged `.so`; the member reports `invalid` with the expected-one-file reason.
+5. Altered member: overwrite one staged `.so` after staging; the member reports `mismatch`.
+6. Non-executable stub: chmod the staged stub non-executable; the stub reports `invalid`.
+7. Missing package data: delete a staged data file; the check reports the data file missing.
+8. CLI shapes: `--list-stale` prints the stale names and exits `0`; `check --modules` with neither `--root` nor `--stage-dir` exits `2`.
 
 ### Method
-- Text edits in place; the `check_agent_binary` gate (`-x` test on `/opt/llm/bin/agent`) is unchanged because program names stay hard links to the stub.
+- Reuse `World` helpers (`build`, `write`, `commit`) and the existing `SUFFIX`; statuses asserted from the printed lines or the returned dict.
 
 ### Details
-- The pinned strings in `tests/deploy/test_start_agent_preflight.py` (row 10) must match the new hint text exactly.
+- Tests stay temporary-root only; nothing touches `/opt/llm` or the real staging default.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -59,13 +64,13 @@ Make `deploy/start_agent.sh` check the deployed module set instead of the one-fi
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/deploy/test_start_agent_preflight.py -q` and `uv run pytest tests/deploy -q` (AC-3).
+- `uv run pytest tests/tools/test_module_set.py -q` (all pass).
 
 ## Completion criteria
-- No remaining reference to `deploy/build_binaries.sh` in the script; freshness runs against `--modules --root`.
+- Every AC-1 shape (missing, altered, stale) has a failing-status test, and the usage error exits `2`.
 
 ## Out of Scope
-- The audit-writer and workflow-validation steps; the dictionary warning (paths unchanged).
+- The deploy-script sequencing (row `tests/deploy/test_deploy_module_layout.py`).
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -76,10 +81,10 @@ Make `deploy/start_agent.sh` check the deployed module set instead of the one-fi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the freshness block and rewrite the messages | Pending | — | — | Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | row 10 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | handled by the document rows |
+| 1 | Add the staged-check cases | Completed | 2026-12-27 | 2026-12-27 | Phase 1 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | this document is the test row |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,10 +98,10 @@ Make `deploy/start_agent.sh` check the deployed module set instead of the one-fi
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `deploy/start_agent.sh`
+- **Related target files**: `tests/tools/test_module_set.py`

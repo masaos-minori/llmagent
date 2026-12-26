@@ -58,7 +58,7 @@ def test_missing_binary_aborts_and_names_recovery(tmp_path: pathlib.Path) -> Non
     assert result.returncode == 1
     assert "[FATAL]" in result.stderr
     assert "Agent binary not found or not executable" in result.stderr
-    assert "deploy/build_binaries.sh" in result.stderr
+    assert "deploy/build_modules.sh" in result.stderr
     assert "deploy/deploy.sh" in result.stderr
     assert "PRESENT_OK" not in result.stdout
 

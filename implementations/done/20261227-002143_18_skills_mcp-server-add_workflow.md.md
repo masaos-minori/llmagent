@@ -1,13 +1,13 @@
 ## Goal
-Name the module build commands in the Event Bus missing-binary message (REQ-003, AC-3).
+Point the server-addition workflow's build step at the module build (REQ-004, AC-4).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `EVENTBUS_BIN` gate comment and `[FATAL]` message.
+- In scope: the "Binary build" step naming `ENTRIES` in `deploy/build_binaries.sh`.
 
 ## Assumptions
-- `tests/deploy/test_setup_services_eventbus.py` asserts the `[FATAL] Event Bus` prefix and the abort behavior, not the script-name line, so the gate logic stays and the test passes unchanged unless a hidden pin appears at run time (checked at implementation).
+- The config-copy step stays.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Name the module build commands in the Event Bus missing-binary message (REQ-003,
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The message keeps the `[FATAL] Event Bus binary not found or not executable:` line and replaces the build line with the canonical rebuild hint.
+- The build step becomes: create the server package under `scripts/mcp_servers/<name>/` (the per-package `--module` build picks it up automatically) and add the `PROGRAMS` entry to `scripts/entrypoints/programs.py`.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,17 +36,16 @@ Name the module build commands in the Event Bus missing-binary message (REQ-003,
 
 ## Implementation
 ### Target file
-`deploy/setup_services.sh`
+`skills/mcp-server-add/workflow.md`
 
 ### Procedure
-1. Replace `echo "Build it first: bash deploy/build_eventbus_binary.sh"` with the canonical rebuild hint (`bash deploy/build_modules.sh eventbus`, `bash deploy/build_launcher_stub.sh`, then `bash deploy/deploy.sh`).
-2. Rewrite the gate comment: `eventbus` is a program name (hard link to the current module stub); `EVENTBUS_BIN` still overrides the path and the deploy tests still use it.
+1. Replace the `ENTRIES` format block with: the `ProgramEntry` example (`module`, `attr` the server class, `config` the config file, `server = True`) and the note that `deploy/build_modules.sh` builds every package under `scripts/`.
 
 ### Method
-- Two-line text edit; the `-x` gate and launch stay identical.
+- One step rewrite keeping the step's surrounding structure.
 
 ### Details
-- The `eventbus` package name in the hint matches `build_modules.sh`'s package argument.
+- The `cmd` config sentence pointing at `/opt/llm/bin/mcp_<name>` stays.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -58,13 +57,13 @@ Name the module build commands in the Event Bus missing-binary message (REQ-003,
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/deploy/test_setup_services_eventbus.py -q` and `uv run pytest tests/deploy -q` (AC-3).
+- AC-4 rg review; the gate sequence.
 
 ## Completion criteria
-- No `deploy/build_eventbus_binary.sh` citation remains in the script.
+- The workflow names no removed script.
 
 ## Out of Scope
-- The health gates and token preflight.
+- Other workflow steps.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -75,10 +74,10 @@ Name the module build commands in the Event Bus missing-binary message (REQ-003,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the gate message and comment | Pending | — | — | Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | row check only; no test edit expected |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Rewrite the binary-build step | Completed | 2026-12-27 | 2026-12-27 | Phase 3 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | covered by the AC-4 rg |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | this document is the doc row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,10 +91,10 @@ Name the module build commands in the Event Bus missing-binary message (REQ-003,
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `deploy/setup_services.sh`
+- **Related target files**: `skills/mcp-server-add/workflow.md`

@@ -1,14 +1,13 @@
 ## Goal
-Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swap, and record in order, and a failing provision or check leaves `modules/current` unchanged (AC-2).
+Update the build-scripts sentence so it describes the module build instead of one-file packaging (REQ-004, AC-4).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one new test file.
+- In scope: the Deployment Artifacts "Build scripts" paragraph.
 
 ## Assumptions
-- `deploy.sh` derives `REPO_ROOT` from its own location, so running a copy of the real script inside a synthetic repository under `tmp_path` exercises the real script while every helper file it calls (provision script, `uv`) can be faked in that repository.
-- `uv run` never executes the fake `uv` (the subprocess runs `bash` with `PATH`-controlled environment, the shape `tests/deploy/test_uv_run_root_pinning.py` already uses).
+- The paragraph keeps its sequential-dependency sentence.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -19,8 +18,7 @@ Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swa
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The synthetic repository holds: git init with a commit, two `scripts/<pkg>/__init__.py`, `pyproject.toml`, `uv.lock`, `.python-version`, a `config/` with `workflows/default.json` and the toml files the copy section reads, `registry/`, `schemas/`, and a copied `deploy/` directory where `provision_runtime_venv.sh` is a marker script (writes `${LLMAGENT_ROOT}/.provisioned` and honors `PROVISION_FAIL=1`).
-- The staged set is built like `tests/tools/test_module_set.py`'s fixture (fake ELF `.so` files, build info, executable stub, package data) under `MODULES_STAGE_DIR=tmp/stage`.
+- N/A: per the shared record; wording follows the deployment document's new section 2.6 terms.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -38,20 +36,16 @@ Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swa
 
 ## Implementation
 ### Target file
-`tests/deploy/test_deploy_module_layout.py`
+`docs/01_overview/overview_02_files.md`
 
 ### Procedure
-1. Fixture builds the synthetic repository and stage described above; run `bash tmprepo/deploy/deploy.sh` with `LLMAGENT_ROOT=tmp root`, `MODULES_STAGE_DIR` pointed at the fixture stage, and a PATH containing only core directories plus the fake `uv` shim (records invocations, exits `0`).
-2. Success case: `modules/current` is a set, `bin/` program names are hard links to the current stub, `DEPLOYED_REV` exists and records the module set id, and the provision marker exists.
-3. Check-failure case: stage a set stale against the repository revision (commit a `scripts/<pkg>/` change after staging); the run exits non-zero, and the root holds no `modules/`, no copied configuration, and no provision marker — nothing was written (AC-2).
-4. Provision-failure case: `PROVISION_FAIL=1`; the run exits non-zero, the configuration copies exist, and `modules/` does not — `modules/current` is unchanged (AC-2).
-5. Order assertion: the fake `uv` log plus the marker file prove check ran before provision and swap ran after provision on the success path.
+1. Replace "Nuitka binary packaging of the agent and MCP servers" with: Nuitka `--module` builds of the first-party packages, launcher-stub compilation, and runtime-venv provisioning during deploy.
 
 ### Method
-- `subprocess.run` with `env` replacing `PATH`; asserts on exit codes, filesystem state, and `DEPLOYED_REV` content as JSON.
+- One-sentence edit.
 
 ### Details
-- The workflow-definition validation inside `deploy.sh` passes against the fixture `config/workflows/default.json` with the fake `uv` (the checksum round-trip runs on real files).
+- The Agent launcher paragraph already says "launching the compiled agent binary"; keep it (the program name is still a compiled file path).
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -63,13 +57,13 @@ Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swa
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/deploy/test_deploy_module_layout.py -q` (all pass).
+- AC-4 rg review; `check_docs_consistency.py --domain overview`.
 
 ## Completion criteria
-- AC-2 has a green test for each failing step, and the order is asserted.
+- No statement that production runs one-file binaries remains in the file.
 
 ## Out of Scope
-- Exercising real `uv` provisioning or a real Nuitka build.
+- Other paragraphs of the file.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -80,10 +74,10 @@ Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swa
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test file | Pending | — | — | Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | this document is the test row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation in scope |
+| 1 | Update the build-scripts sentence | Completed | 2026-12-27 | 2026-12-27 | Phase 3 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | covered by row 05 and the AC-4 rg |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | this document is the doc row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,10 +91,10 @@ Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swa
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tests/deploy/test_deploy_module_layout.py`
+- **Related target files**: `docs/01_overview/overview_02_files.md`

@@ -1,14 +1,13 @@
 ## Goal
-Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged (REQ-002, AC-2).
+Expect the new `start_agent.sh` preflight message instead of the removed-script name (REQ-003, AC-3).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the artifact sections of `deploy/deploy.sh` (root derivation, staged check, provision step, module swap, revision record) and the completion message.
+- In scope: the message pin in the missing-binary preflight test.
 
 ## Assumptions
-- The stage exists before the script runs (`build_modules.sh` plus `build_launcher_stub.sh` on the build host); the script never builds.
-- The Sudachi dictionary stays external and its current fallback logic keeps working without `BUILD_OUTPUT_DIR`.
+- The gate behavior asserted (exit `1`, `[FATAL] Agent binary not found`) is unchanged.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -19,9 +18,7 @@ Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, 
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- Per D1 every `/opt/llm` path derives from `LLMAGENT_ROOT` (default `/opt/llm`): config, db, logs, rag-src, backups, registry, dict, bin, and the record-revision root.
-- Per D2 the staged check runs right after the workflow-definition validation, before any directory creation or copy; provision runs after the configuration copies and before the swap.
-- `DEPLOY_STRICT_BINARIES` keeps its meaning on the staged check.
+- The assertion becomes `assert "deploy/build_modules.sh" in result.stderr`; the `deploy/deploy.sh` pin already present stays.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -39,23 +36,16 @@ Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, 
 
 ## Implementation
 ### Target file
-`deploy/deploy.sh`
+`tests/deploy/test_start_agent_preflight.py`
 
 ### Procedure
-1. Set `LLMAGENT_ROOT="${LLMAGENT_ROOT:-/opt/llm}"` and `ROOT="$(realpath -m "${LLMAGENT_ROOT}")"`; derive `DEPLOY_CONFIG`, `DEPLOY_DB`, `DEPLOY_LOGS`, `DEPLOY_RAG_SRC`, `DEPLOY_BACKUP`, the registry and schemas paths, and `DEPLOY_BIN`/`DEPLOY_DICT` from `ROOT`; export `LLMAGENT_ROOT` so the provision step inherits it (REQ-002, D1).
-2. Set `MODULES_STAGE_DIR="${MODULES_STAGE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/llmagent-modules/stage}"`.
-3. Replace the `BUILD_OUTPUT_DIR` / `BINARY_NAMES` / `TOOL_BINARY_NAMES` existence loop and the `check --bin-dir` freshness block with the staged check `python3 "${REPO_ROOT}/tools/manage_binaries.py" check --modules --stage-dir "${MODULES_STAGE_DIR}" --rev auto --repo "${REPO_ROOT}"` carrying the `DEPLOY_STRICT_BINARIES`-derived strictness args; its failure message names `deploy/build_modules.sh` and `deploy/build_launcher_stub.sh`, not the onefile scripts (REQ-002, REQ-003 hint style).
-4. Add `bash "${REPO_ROOT}/deploy/provision_runtime_venv.sh"` after the configuration copies and before the swap.
-5. Replace the onefile swap block (`swap --stage-dir/--bin-dir/--names`, the `chmod 0755` binary loop) with `python3 "${REPO_ROOT}/tools/manage_binaries.py" swap --modules --stage-dir "${MODULES_STAGE_DIR}" --root "${ROOT}"`.
-6. In the dictionary section, drop the `BUILD_OUTPUT_DIR` candidate; the source order becomes `SUDACHI_DICT_SOURCE`, then the find over `${ROOT}/venv` and the repository `.venv`.
-7. `record-revision --root "${ROOT}"`; drop the per-binary count line; the completion "next steps" block names `deploy/init_db.sh`, `deploy/setup_services.sh`, and `/opt/llm/start_agent.sh` (sqlite-vec note kept), and mentions that the runtime venv is provisioned by this script.
+1. Replace the `deploy/build_binaries.sh` assertion with `deploy/build_modules.sh`.
 
 ### Method
-- Edit the existing sections in place; keep `set -euo pipefail`, the workflow JSON validation, the copy lists, and the checksum round-trip check exactly as they are.
+- One-line edit.
 
 ### Details
-- `chmod` of bin directories is handled by `swap --modules`; no per-binary chmod remains.
-- The stage default matches `deploy/build_modules.sh` and `deploy/build_launcher_stub.sh` so the documented build commands need no shared variable.
+- The other case (binary present, later gate fails) needs no change.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -67,13 +57,13 @@ Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, 
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `uv run pytest tests/deploy/test_deploy_module_layout.py -q` (row 05); `uv run pytest tests/deploy -q` (AC-3).
+- `uv run pytest tests/deploy/test_start_agent_preflight.py -q` (AC-3).
 
 ## Completion criteria
-- With a failing staged check or a failing provision step, `${ROOT}/modules/current` is unchanged and the script exits non-zero (AC-2); a successful run swaps the set and writes `DEPLOYED_REV` with the module-set record.
+- The file passes with the new pin.
 
 ## Out of Scope
-- Building anything; the onefile scripts themselves (Phase 4 rows); restarting services (the user's step, as before).
+- The preflight gate itself.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -84,10 +74,10 @@ Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the artifact sections to the module order | Pending | — | — | Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | row 05 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | handled by the document rows |
+| 1 | Update the message pin | Completed | 2026-12-27 | 2026-12-27 | Phase 2 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | this document is the test row |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,10 +91,10 @@ Make `deploy/deploy.sh` deploy the module layout in the order: check the stage, 
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `deploy/deploy.sh`
+- **Related target files**: `tests/deploy/test_start_agent_preflight.py`

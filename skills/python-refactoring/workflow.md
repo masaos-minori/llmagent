@@ -401,6 +401,6 @@ Proposals and Findings live only in this report. When it lists any, offer to fil
   only through `git-commit-and-sync` (a pushed HEAD) and then `deploy` (Phases 1-4,
   including Phase 1b when an MCP server binary is affected). This skill never starts
   `deploy` itself; mention it in the Step 10 report. Renaming or moving an MCP server
-  module also changes `ENTRIES` (`deploy/build_binaries.sh`), `BINARY_NAMES`
-  (`deploy/deploy.sh`), `BINARY_SOURCES` (`tools/manage_binaries.py`), and `cmd` in
-  `config/agent.toml`; record each as a Proposal.
+  module also changes the package location under `scripts/mcp_servers/`, the entry in
+  `scripts/entrypoints/programs.py`, the `BINARY_SOURCES` entry (`tools/manage_binaries.py`),
+  and `cmd` in `config/agent.toml`; record each as a Proposal.

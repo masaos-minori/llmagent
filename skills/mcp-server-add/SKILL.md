@@ -54,9 +54,9 @@ MUST NOT state the assigned port number in `docs/*.md` once deployed (`skills/DE
 | Phase | Steps | Goal | Gate |
 |---|---|---|---|
 | 1 Create | Step 1 | Server files and the server's config file exist and are valid | Step 1's checklist fully passes |
-| 2 Register | Steps 2–4 | config copy, binary build/list/staleness entries, `config/agent.toml`, and tool registration updated | `rg` confirms the new `cp` line, the `ENTRIES`, `BINARY_NAMES`, and `BINARY_SOURCES` entries, the `[mcp_servers.<name>]` section (with `auth_token` and `cmd`), `tool_definitions`, `tool_safety_tiers`, and `shared/tool_constants.py` entries all exist |
+| 2 Register | Steps 2–4 | config copy, program and module-source entries, `config/agent.toml`, and tool registration updated | `rg` confirms the new `cp` line, the `programs.py` `ProgramEntry` and `BINARY_SOURCES` entries, the `[mcp_servers.<name>]` section (with `auth_token` and `cmd`), `tool_definitions`, `tool_safety_tiers`, and `shared/tool_constants.py` entries all exist |
 | 3 Verify | Step 5 | Tests and validation pass before anything is deployed | the Step 5 commands all pass |
-| 4 Run | Steps 6–9 | Binary built and deployed (the `deploy` skill's approval gate), token confirmed set by the user (Step 7), started (Step 8), and reachable | `/mcp status` shows the new server `OK` and one of its tools was called successfully |
+| 4 Run | Steps 6–9 | Package module built and deployed (the `deploy` skill's approval gate), token confirmed set by the user (Step 7), started (Step 8), and reachable | `/mcp status` shows the new server `OK` and one of its tools was called successfully |
 | (final) | Step 10 | Completion checklist (below) confirmed | Every Completion checklist item is true, or execution stopped in a `Blocked` state |
 
 See `workflow.md` for detailed step content and idempotency notes.
@@ -68,8 +68,8 @@ execution stopped in a `Blocked` state per a `workflow.md` step's own bound, or 
 `deploy` skill's approval gate.
 
 - the server module syntax check passes and the Step 1 checklist passes
-- `deploy/deploy.sh` has a `cp` line for the new server's `config/<name>_mcp_server.toml` and `mcp_<name>` in `BINARY_NAMES`
-- `deploy/build_binaries.sh` has the `ENTRIES` entry and `tools/manage_binaries.py` has the `BINARY_SOURCES` entry for `mcp_<name>`; `skills/deploy/workflow.md` Phase 1's list checks print no difference
+- `deploy/deploy.sh` has a `cp` line for the new server's `config/<name>_mcp_server.toml`
+- the `scripts/mcp_servers/<name>/` package exists with an `__init__.py`; `scripts/entrypoints/programs.py` has the `mcp_<name>` entry (`server = True`, its config file); `tools/manage_binaries.py` has the `BINARY_SOURCES` entry for `mcp_<name>`; `skills/deploy/workflow.md` Phase 1's list checks print no difference
 - `config/agent.toml` has `[mcp_servers.<name>]` (with `startup_mode = "subprocess"`, `auth_token`, and `cmd` pointing at the binary), `[[tool_definitions]]` entries, and `tool_safety_tiers` entries for every new tool
 - every new tool is declared in the server's `GET /v1/tools` response (schema 2.0) and in the `shared/tool_constants.py` frozenset
 - tests for the new server exist under `tests/mcp_servers/<dir>/` and pass

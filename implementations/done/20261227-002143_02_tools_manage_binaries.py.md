@@ -1,13 +1,13 @@
 ## Goal
-Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order, and recovery steps to the module layout (REQ-004, AC-4).
+Accept `check --modules --stage-dir` for the staged set (REQ-001), and record the Phase 4 removal of the build-script entries from `BINARY_SOURCES` and the messages naming the removed scripts (REQ-005).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the Phase 1b build commands and explanation, the name-diff check block, the build-speed paragraph, the first-deploy command list, and the recovery step naming `--rollback`.
+- In scope: the `check` subcommand wiring and module docstring in Phase 1; the `BINARY_SOURCES` table entries `deploy/build_llmctl_binary.sh` and `deploy/build_eventbus_binary.sh` in Phase 4.
 
 ## Assumptions
-- The config-name diff (`grep` over `deploy/deploy.sh` copy list) stays; only the binary-name diff changes.
+- `_run_modules` already routes `swap`/`rollback`/installed `check`; only the staged form is new.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,8 +18,7 @@ Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- Phase 1b becomes: `STALE="$(python3 tools/manage_binaries.py check --modules --root /opt/llm --rev auto --repo . --list-stale)"`; `bash deploy/build_modules.sh ${STALE}` for named members and `bash deploy/build_launcher_stub.sh` whenever the stub is stale or missing; an empty `STALE` means nothing to rebuild.
-- The name-sync diff compares the package directories (`scripts/*/__init__.py`) with the program names in `scripts/entrypoints/programs.py` plus `llmctl` — the lists the module layout actually reads.
+- `check` gains `--stage-dir` (optional); `_run_modules` picks the staged form when `--stage-dir` is set (root not required), the installed form when `--root` is set, and raises the usage error (exit `2`) when neither is. `--strict` and `--list-stale` keep their semantics for both forms.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -37,21 +36,18 @@ Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order
 
 ## Implementation
 ### Target file
-`skills/deploy/workflow.md`
+`tools/manage_binaries.py`
 
 ### Procedure
-1. Replace the `check --bin-dir` / `BUILD_ONLY` commands and the `build_llmctl_binary.sh` / `build_eventbus_binary.sh` follow-up lines with the Phase 1b commands above (Decision).
-2. Replace the staging explanation paragraph (multi-main artifact, `bin.prev`) with the module-set text: content-hashed set install, one-rename switch, `bin.onefile/` save on first swap, and the rebuild-unit sentence re-expressed as "any package's embedded paths changed mark that package stale".
-3. Replace the binary-name diff block with the packages-versus-program-names check.
-4. Drop the `NUTKA_PARALLEL`/ccache-wrapper paragraph (one-file build knobs); keep a one-line note that `build_modules.sh` caches per-package builds via `.stamp` and honors `NUTKA_JOBS`.
-5. Update the first-deploy command list to `build_sqlite_vec.sh`, `build_modules.sh`, `build_launcher_stub.sh`, `deploy.sh`, then the existing `init_db.sh` / `setup_services.sh` / `start_agent.sh` lines.
-6. Update the recovery step 5 to `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` (with the D3 venv caveat sentence).
+1. Add `p.add_argument("--stage-dir", type=Path, ...)` to the `check` subparser and branch `_run_modules` to `_module_set.check_staged(args.stage_dir, rev, args.repo)` when `args.command == "check"` and `args.stage_dir` is set (REQ-001).
+2. Update the module docstring usage block to name `check --modules --stage-dir DIR` as the pre-deploy staged check.
+3. Phase 4 (gated): drop the `deploy/build_llmctl_binary.sh` and `deploy/build_eventbus_binary.sh` entries from the `llmctl` and `eventbus` rows of `BINARY_SOURCES`, and rewrite the module docstring so it no longer describes the onefile binaries as what production runs.
 
 ### Method
-- In-place phase edits keeping the phase headers and Completed-when/Stop-when lines.
+- Extend the existing argparse routing; the print/fail vocabulary of `_run_modules` is shared by both check forms.
 
 ### Details
-- `--list-stale` for the installed set lists package names and `llmagent-stub`, which map 1:1 to `build_modules.sh` arguments and the stub build.
+- `swap --modules` keeps its own completeness verification; the staged check adds freshness against the deployed revision ahead of the swap, which is what `deploy.sh` sequences (D2).
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -63,13 +59,13 @@ Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- AC-4 rg review; the gate sequence.
+- `uv run pytest tests/tools/test_module_set.py -q` (CLI cases from row 03 exercise both forms and the usage error).
 
 ## Completion criteria
-- The workflow's build, deploy, and recovery commands all run through the module layout.
+- `check --modules --stage-dir DIR` exits non-zero on a stale staged member naming the package, exits `2` with neither `--root` nor `--stage-dir` (AC-1).
 
 ## Out of Scope
-- Other phases (validation, restart, troubleshooting).
+- Removing `--bin-dir` one-file handling (that stays until Phase 4 retires the scripts it serves, and the one-file tests stay until then).
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -80,10 +76,10 @@ Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the build phase, checks, order, and recovery step | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the AC-4 rg |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the doc row |
+| 1 | Wire `check --modules --stage-dir` and update the docstring | Completed | 2026-12-27 | 2026-12-27 | Phase 1 |
+| 2 | Remove the build-script entries from `BINARY_SOURCES` | N/A | — | — | Phase 4: carried by the Phase 4 procedure rows; gated on the user's recorded measurements and confirmation |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | handled by the document rows |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,10 +93,10 @@ Update the deploy workflow's rebuild phase, name-sync checks, first-deploy order
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-001`, `REQ-005`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `skills/deploy/workflow.md`
+- **Related target files**: `tools/manage_binaries.py`

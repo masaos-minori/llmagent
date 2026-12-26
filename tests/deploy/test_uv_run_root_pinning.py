@@ -167,4 +167,6 @@ def test_missing_llmctl_binary_is_refused_with_the_build_command(
     )
 
     assert result.returncode == 1
-    assert "deploy/build_llmctl_binary.sh" in result.stderr
+    assert "deploy/build_modules.sh" in result.stderr
+    assert "deploy/build_launcher_stub.sh" in result.stderr
+    assert "deploy/deploy.sh" in result.stderr

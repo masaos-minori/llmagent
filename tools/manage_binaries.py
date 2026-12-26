@@ -27,8 +27,13 @@ Usage:
 
 The module build is handled as one set (``tools/_module_set.py``):
     python3 tools/manage_binaries.py check --modules --root DIR --rev auto [--strict]
+    python3 tools/manage_binaries.py check --modules --stage-dir DIR --rev auto [--strict]
     python3 tools/manage_binaries.py swap --modules --stage-dir DIR --root DIR
     python3 tools/manage_binaries.py rollback --modules --root DIR
+
+With ``--modules``, ``check`` takes exactly one of ``--root`` (the installed
+current set) or ``--stage-dir`` (a staged set; the pre-deploy check
+``deploy/deploy.sh`` runs before it writes anything).
 
 Exit codes:
     0  Success (stale or unknown binaries only warn unless --strict)
@@ -502,14 +507,22 @@ def _add_module_options(parser: argparse.ArgumentParser) -> None:
 def _run_modules(args: argparse.Namespace) -> int:
     from tools import _module_set
 
-    if args.root is None:
-        raise ValueError("--modules needs --root")
-    if args.command == "swap":
-        return _module_set.swap(args.stage_dir, args.root, args.repo)
-    if args.command == "rollback":
+    if args.command == "check":
+        if (args.stage_dir is None) == (args.root is None):
+            raise ValueError(
+                "check --modules needs exactly one of --root and --stage-dir"
+            )
+        rev = _resolve_rev(args.rev, args.repo)
+        if args.stage_dir is not None:
+            results = _module_set.check_staged(args.stage_dir, rev, args.repo)
+        else:
+            results = _module_set.check(args.root, rev, args.repo)
+    else:
+        if args.root is None:
+            raise ValueError("--modules needs --root")
+        if args.command == "swap":
+            return _module_set.swap(args.stage_dir, args.root, args.repo)
         return _module_set.rollback(args.root, args.repo)
-    rev = _resolve_rev(args.rev, args.repo)
-    results = _module_set.check(args.root, rev, args.repo)
     if args.list_stale:
         print(" ".join(n for n, (s, _) in results.items() if s in _REBUILD_STATUSES))
         return EXIT_OK
@@ -535,6 +548,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--names", default="")
     p.add_argument("--strict", action="store_true")
     p.add_argument("--list-stale", action="store_true")
+    p.add_argument(
+        "--stage-dir", type=Path, help="staged set directory (with --modules)"
+    )
     _add_module_options(p)
 
     p = sub.add_parser("swap", help="swap a staged set into the bin directory")

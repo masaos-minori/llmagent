@@ -1,13 +1,14 @@
 ## Goal
-Update the Deploy commands block to the module build commands (REQ-004, AC-4).
+Create the tests that pin REQ-002: `deploy/deploy.sh` runs check, provision, swap, and record in order, and a failing provision or check leaves `modules/current` unchanged (AC-2).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `## Deploy commands` code block.
+- In scope: one new test file.
 
 ## Assumptions
-- The file's Japanese comment style stays (rules files are not under `docs/`); only the block changes.
+- `deploy.sh` derives `REPO_ROOT` from its own location, so running a copy of the real script inside a synthetic repository under `tmp_path` exercises the real script while every helper file it calls (provision script, `uv`) can be faked in that repository.
+- `uv run` never executes the fake `uv` (the subprocess runs `bash` with `PATH`-controlled environment, the shape `tests/deploy/test_uv_run_root_pinning.py` already uses).
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +19,8 @@ Update the Deploy commands block to the module build commands (REQ-004, AC-4).
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- Command block becomes: `build_sqlite_vec.sh` (first time only), `build_modules.sh` (changed packages; arguments select packages; `--force` rebuilds all), `build_launcher_stub.sh`, `deploy.sh` (checks the stage, provisions the runtime venv, swaps the module set), `init_db.sh`, `setup_services.sh`, `start_agent.sh`; the rollback line becomes `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` (no toolchain needed).
+- The synthetic repository holds: git init with a commit, two `scripts/<pkg>/__init__.py`, `pyproject.toml`, `uv.lock`, `.python-version`, a `config/` with `workflows/default.json` and the toml files the copy section reads, `registry/`, `schemas/`, and a copied `deploy/` directory where `provision_runtime_venv.sh` is a marker script (writes `${LLMAGENT_ROOT}/.provisioned` and honors `PROVISION_FAIL=1`).
+- The staged set is built like `tests/tools/test_module_set.py`'s fixture (fake ELF `.so` files, build info, executable stub, package data) under `MODULES_STAGE_DIR=tmp/stage`.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,17 +38,20 @@ Update the Deploy commands block to the module build commands (REQ-004, AC-4).
 
 ## Implementation
 ### Target file
-`rules/env.md`
+`tests/deploy/test_deploy_module_layout.py`
 
 ### Procedure
-1. Replace the `build_binaries.sh` line (with its `BUILD_ONLY`/`NUTKA_PARALLEL` comment) with the `build_modules.sh` and `build_launcher_stub.sh` lines.
-2. Replace the `build_binaries.sh --rollback` line with the `rollback --modules` line.
+1. Fixture builds the synthetic repository and stage described above; run `bash tmprepo/deploy/deploy.sh` with `LLMAGENT_ROOT=tmp root`, `MODULES_STAGE_DIR` pointed at the fixture stage, and a PATH containing only core directories plus the fake `uv` shim (records invocations, exits `0`).
+2. Success case: `modules/current` is a set, `bin/` program names are hard links to the current stub, `DEPLOYED_REV` exists and records the module set id, and the provision marker exists.
+3. Check-failure case: stage a set stale against the repository revision (commit a `scripts/<pkg>/` change after staging); the run exits non-zero, and the root holds no `modules/`, no copied configuration, and no provision marker — nothing was written (AC-2).
+4. Provision-failure case: `PROVISION_FAIL=1`; the run exits non-zero, the configuration copies exist, and `modules/` does not — `modules/current` is unchanged (AC-2).
+5. Order assertion: the fake `uv` log plus the marker file prove check ran before provision and swap ran after provision on the success path.
 
 ### Method
-- Block edit preserving the surrounding Japanese comments.
+- `subprocess.run` with `env` replacing `PATH`; asserts on exit codes, filesystem state, and `DEPLOYED_REV` content as JSON.
 
 ### Details
-- `NUTKA_PARALLEL` is a one-file knob; the module build's knob is `NUTKA_JOBS` (documented in `deploy/build_modules.sh`), so the comment names the new one.
+- The workflow-definition validation inside `deploy.sh` passes against the fixture `config/workflows/default.json` with the fake `uv` (the checksum round-trip runs on real files).
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -58,13 +63,13 @@ Update the Deploy commands block to the module build commands (REQ-004, AC-4).
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- AC-4 rg review; the gate sequence.
+- `uv run pytest tests/deploy/test_deploy_module_layout.py -q` (all pass).
 
 ## Completion criteria
-- The deploy commands block runs the module build and no longer names a removed script.
+- AC-2 has a green test for each failing step, and the order is asserted.
 
 ## Out of Scope
-- The rest of the file (architecture table, other command blocks).
+- Exercising real `uv` provisioning or a real Nuitka build.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -75,10 +80,10 @@ Update the Deploy commands block to the module build commands (REQ-004, AC-4).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the deploy commands block | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the AC-4 rg |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the doc row |
+| 1 | Create the test file | Completed | 2026-12-27 | 2026-12-27 | Phase 2 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | this document is the test row |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,10 +97,10 @@ Update the Deploy commands block to the module build commands (REQ-004, AC-4).
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `rules/env.md`
+- **Related target files**: `tests/deploy/test_deploy_module_layout.py`

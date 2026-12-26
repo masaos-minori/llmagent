@@ -195,12 +195,12 @@ EB_AUTH_HEADER="Authorization: Bearer ${EVENTBUS_AUTH_TOKEN:-}"
 
 EVENTBUS_HEALTH_URL="${EVENTBUS_HEALTH_URL:-http://127.0.0.1:8015/health}"
 
-# The Event Bus runs as the compiled binary built by deploy/build_eventbus_binary.sh.
-# EVENTBUS_BIN overrides the path (the deploy tests use it to run the module from source).
+# The Event Bus runs as a program name (a hard link to the deployed module set's launcher
+# stub). EVENTBUS_BIN overrides the path (the deploy tests use it to run the module from source).
 EVENTBUS_BIN="${EVENTBUS_BIN:-/opt/llm/bin/eventbus}"
 if [[ ! -x "${EVENTBUS_BIN}" ]]; then
     echo "[FATAL] Event Bus binary not found or not executable: ${EVENTBUS_BIN}" >&2
-    echo "Build it first: bash deploy/build_eventbus_binary.sh" >&2
+    echo "Build and deploy it first: bash deploy/build_modules.sh eventbus && bash deploy/build_launcher_stub.sh, then bash deploy/deploy.sh" >&2
     exit 1
 fi
 

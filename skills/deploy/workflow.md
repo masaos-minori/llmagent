@@ -2,7 +2,7 @@
 
 ## Phase 1: Pre-deploy check
 
-**Gate: the revision to deploy is clean, pushed, and validated; syntax check passes; deploy.sh config and binary lists are current**
+**Gate: the revision to deploy is clean, pushed, and validated; syntax check passes; deploy.sh config and program-name lists are current**
 
 `deploy.sh` copies the working tree but records only the commit (`DEPLOYED_REV`), so a dirty tree or unpushed commit makes that record wrong:
 
@@ -21,7 +21,7 @@ python3 -m compileall -q scripts/
 ```
 
 
-**Completed when**: the working tree is clean and `HEAD` is pushed and validated (or the user explicitly accepted otherwise), `compileall` reports no `SyntaxError`, `check_db_separation.py` exits 0, and the config and binary list diffs below are empty or fully explained.
+**Completed when**: the working tree is clean and `HEAD` is pushed and validated (or the user explicitly accepted otherwise), `compileall` reports no `SyntaxError`, `check_db_separation.py` exits 0, and the config and program-name list diffs below are empty or fully explained.
 **On a repeat `SyntaxError` after a fix**: per `AGENTS.md` Loop Prevention > Attempt Limit,
 at most 3 fix-and-recheck attempts for the same file; if it still fails after 3 attempts,
 stop and report `Blocked: {file} still has a syntax error after 3 attempts`.
@@ -40,67 +40,67 @@ Verify the SQLite 4DB separation (ADR-008); a non-zero exit blocks the deploy:
 uv run python tools/check_db_separation.py
 ```
 
-Report the freshness of the compiled binaries. Production runs the agent and the MCP servers as
-binaries, so a `scripts/` change reaches them only after a rebuild (Phase 1b); the report lists, per
-binary, `ok`, `stale` (an embedded source path changed since its build), `unknown` (no build info yet),
-`mismatch`, or `invalid` (integrity problems, which always fail):
+Report the freshness of the installed module set. Production runs the agent and the MCP servers as
+compiled package modules executed by the launcher stub, so a `scripts/` change reaches them only after
+a rebuild (Phase 1b); the report lists, per member (package or `llmagent-stub`), `ok`, `stale` (an
+embedded source path changed since its build), `unknown` (no build info yet), `mismatch`, or `invalid`
+(integrity problems, which always fail):
 
 ```bash
-python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo .
+python3 tools/manage_binaries.py check --modules --root /opt/llm --rev auto --repo .
 ```
 
-`deploy/deploy.sh` does not copy `scripts/`, so added or removed `scripts/**/*.py` files need no
-copy-list entry (they reach production only through rebuilt binaries). Only `config/*.toml` and the
-binaries (`BINARY_NAMES`, `TOOL_BINARY_NAMES`) are listed explicitly. If a config file or an MCP server was added or removed, confirm those lists
-are up to date:
+`deploy/deploy.sh` does not copy `scripts/`: `deploy/build_modules.sh` compiles every package under
+`scripts/` (any directory with an `__init__.py`), so an added or removed `scripts/` package needs no
+copy-list entry. Only `config/*.toml` is listed explicitly. If a config file or an MCP server was added
+or removed, confirm the lists are up to date:
 
 ```bash
 # config/*.toml files copied by deploy.sh (any diff line must be explained, e.g. a dev-only file)
 diff <(ls config/*.toml | sort) \
      <(grep -oP '\$\{REPO_ROOT\}/\Kconfig/\S+\.toml' deploy/deploy.sh | sort -u)
 
-# binary names: build_binaries.sh ENTRIES vs deploy.sh BINARY_NAMES (must be empty)
-diff <(grep -oP '^\s+"\K[a-z_.]+:[a-z_]+(?=:)' deploy/build_binaries.sh | cut -d: -f2 | sort) \
-     <(sed -n '/BINARY_NAMES=(/,/^)/p' deploy/deploy.sh | grep -oE '\b(agent|mcp_[a-z_]+)\b' | sort)
+# program names: the BINARY_SOURCES path table vs scripts/entrypoints/programs.py plus llmctl
+# (must be empty; a new MCP server needs an entry in both)
+diff <(sed -n '/^BINARY_SOURCES/,/^}/p' tools/manage_binaries.py | grep -oP '^\s+"\K[a-z_.]+(?=":)' | sort -u) \
+     <( { grep -oP '^\s+"\K[a-z_.]+(?=": ProgramEntry)' scripts/entrypoints/programs.py; echo llmctl; } | sort -u)
 ```
 
 ---
 
-## Phase 1b: Build affected binaries
+## Phase 1b: Build affected package modules
 
-**Gate: `tools/manage_binaries.py check` lists no stale or unknown binary**
+**Gate: `tools/manage_binaries.py check --modules` lists no stale or unknown member**
 
-Rebuild only the binaries Phase 1 reported as stale, unknown, mismatch, or invalid. The tool prints
-their names so they can be passed to `BUILD_ONLY`; the path table that decides staleness lives in
+Rebuild only the members Phase 1 reported as stale, unknown, mismatch, or invalid. The tool prints
+their names (`--list-stale`), which map 1:1 to `deploy/build_modules.sh` arguments; `llmagent-stub` is
+the launcher and builds with its own script. The path table that decides staleness lives in
 `tools/manage_binaries.py` (`BINARY_SOURCES`), not here:
 
 ```bash
-AGENT_MCP="agent $(sed -n '/^BINARY_NAMES=(/,/^)/p' deploy/deploy.sh | grep -oE 'mcp_[a-z_]+' | xargs)"
-STALE="$(python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo . --list-stale --names "${AGENT_MCP}")"
-BUILD_ONLY="${STALE}" bash deploy/build_binaries.sh
-
-# llmctl and eventbus have their own build scripts; run each one that check reports
-python3 tools/manage_binaries.py check --bin-dir /opt/llm/bin --rev auto --repo . --names "llmctl eventbus"
-bash deploy/build_llmctl_binary.sh
-bash deploy/build_eventbus_binary.sh
+STALE="$(python3 tools/manage_binaries.py check --modules --root /opt/llm --rev auto --repo . --list-stale)"
+bash deploy/build_modules.sh ${STALE/llmagent-stub/}   # rebuilds only the named packages (no-op when empty)
+# llmagent-stub in STALE, or a missing stub: rebuild the launcher
+[[ " ${STALE} " == *" llmagent-stub "* ]] && bash deploy/build_launcher_stub.sh
 ```
 
-`build_binaries.sh` builds into a staging directory, writes build info next to each binary, and swaps
-the whole set into `/opt/llm/bin/` only after every requested binary passes the structural check, so a
-failed build leaves the previous binaries in place. The previous set stays in `/opt/llm/bin.prev/`.
-An empty `STALE` means nothing needs rebuilding (do not run the build with an empty `BUILD_ONLY`, which
-builds every binary). The Event Bus runs as `eventbus` and ingestion as `llmctl`; no component runs from `scripts/`. The `mcp_<server>` names are one rebuild unit: a change under any one of their embedded paths marks them all stale, and a single `deploy/build_binaries.sh` invocation rebuilds and swaps the whole set together.
+`build_modules.sh` builds into the staging directory (`MODULES_STAGE_DIR`), writes build info next to each
+module, and skips a package whose build inputs are unchanged (`.stamp`). `deploy/deploy.sh` (Phase 2) checks
+the staged set and installs it as a content-hashed set under `/opt/llm/modules/<id>/`, switching `current`
+with one rename, so a failed build or swap leaves the deployed set in place; the previous set stays reachable
+through `previous`, and the files `bin` held before the first module swap are saved in `/opt/llm/bin.onefile/`.
+An empty `STALE` means nothing needs rebuilding. The Event Bus runs as `eventbus` and ingestion as `llmctl`;
+no component runs from `scripts/`. Staleness is per package: a change under any one package's embedded paths
+marks that package stale, and the other packages are not rebuilt.
 
 The build exports `UV_SYSTEM_CERTS=true` by default (for hosts whose certificates are only in the system store); set `UV_SYSTEM_CERTS=false` to turn it off.
 
-Build speed (all optional; the defaults are correct for a normal rebuild):
-- `NUTKA_PARALLEL=N` builds N binaries at once (default 2; `1` is sequential). `--jobs` per binary follows from it unless `NUTKA_JOBS` is set. Parallel output goes to `<OUTPUT_DIR>/logs/<binary>.log`; a failed binary prints the tail of its log and leaves `/opt/llm/bin/` untouched.
-- ccache is used from `CCACHE_DIR`; when that directory is not writable the build switches to `${XDG_CACHE_HOME:-$HOME/.cache}/ccache` instead of disabling ccache. `NUTKA_HELPERS_CANON=0` turns off the `__helpers.h` canonicalization (`deploy/nuitka_ccache_wrapper.sh`) that lets binaries share cached third-party objects.
+Build speed: `build_modules.sh` caches each package build through its `.stamp` (an unchanged package is skipped) and passes `NUTKA_JOBS=N` (default `nproc`) as the per-package compiler job count.
 
-**Completed when**: `check` lists no stale or unknown binary.
+**Completed when**: `check --modules` lists no stale or unknown member.
 **Stop and report to the user when**: a build fails; do not retry the same build a third time (`AGENTS.md`
 Loop Prevention > Attempt Limit). The build host must have the Nuitka prerequisites described in
-`deploy/build_binaries.sh`.
+`deploy/build_modules.sh`.
 
 ---
 
@@ -122,7 +122,7 @@ rsync -avn --delete registry/ /opt/llm/registry/
 Run Phase 3 Step 3a's identification first (read-only) so the approval covers the
 restarts. Then obtain explicit user approval of: the commit to deploy
 (`git rev-parse --short HEAD`), the paths the preview shows as changed or deleted, the
-binaries Phase 1b rebuilt, and the services Step 3a selected for restart (restarting the
+package modules Phase 1b rebuilt, and the services Step 3a selected for restart (restarting the
 agent ends the current REPL session). MUST NOT run `deploy/deploy.sh`, stop or kill a service, or
 start the agent without it. If not approved, stop and report
 `Blocked: awaiting deployment approval`. An instruction that already approves this
@@ -136,17 +136,18 @@ Run from the repository root:
 bash deploy/deploy.sh
 ```
 
-`deploy.sh` re-runs the freshness check before writing anything and fails on a stale or unknown binary;
-`DEPLOY_STRICT_BINARIES=0` downgrades that to a warning, only on the user's instruction. It writes the
-deployed revision to `/opt/llm/DEPLOYED_REV`. Integrity problems (`mismatch`, `invalid`) always fail.
+`deploy.sh` re-runs the staged-set freshness check before writing anything and fails on a stale or unknown
+member; `DEPLOY_STRICT_BINARIES=0` downgrades that to a warning, only on the user's instruction. It copies
+the configuration, provisions the runtime venv, swaps the module set, and writes the deployed revision to
+`/opt/llm/DEPLOYED_REV`. Integrity problems (`mismatch`, `invalid`) always fail.
 
 ### Failure recovery
 
 If `deploy/deploy.sh` fails:
 
-1. Check which file caused the error (the script prints the failing `cp` command)
-2. Verify the file or binary it names exists
-3. Fix the missing file or update the config/binary list in `deploy/deploy.sh`
+1. Check which file caused the error (the script prints the failing command)
+2. Verify the file or stage member it names exists
+3. Fix the missing file or update the config copy list in `deploy/deploy.sh`
 4. Re-run `bash deploy/deploy.sh`
 
 **Completed when**: the user approved and `bash deploy/deploy.sh` exits 0.
@@ -164,22 +165,23 @@ Restart **only** the services whose code or config changed. Sub-steps: identify 
 ### Step 3a: Identify affected services (decision criteria)
 
 Restart the Agent (`bash deploy/start_agent.sh`, which also starts the Audit Writer) ONLY if:
-- the `agent` binary was rebuilt in Phase 1b (it embeds `scripts/agent/`, `scripts/db/`, `scripts/shared/`, `scripts/rag/`, and the top-level `scripts/mcp_servers/*.py` modules, not the server packages)
+- the `agent` package module was rebuilt in Phase 1b (it embeds `scripts/agent/`, `scripts/db/`, `scripts/shared/`, `scripts/rag/`, and the top-level `scripts/mcp_servers/*.py` modules, not the server packages)
 - `config/agent.toml` with a new `mcp_servers` entry (requires full restart)
 - `config/agent.toml` with an existing `[mcp_servers.*]` entry's `cmd`/`url`/`transport`/
   `startup_mode`/`env` value changed (e.g. package rename affecting launch paths) —
   `/reload` does not apply these fields; see the MCP configuration doc's Reload vs. restart section
 
 Do NOT restart the Agent if:
-- Only MCP server binaries were rebuilt → restart that MCP server instead (Step 3b)
+- Only MCP server package modules were rebuilt → restart that MCP server instead (Step 3b)
 - Only hot-reloadable `agent.toml` fields changed → use `/reload` in the REPL instead
 
 The Event Bus runs as `/opt/llm/bin/eventbus`. If Phase 1b rebuilt it, stop its
 listening process (identify it as in Step 3b, using the Event Bus port from `rules/env.md`), then run
 `bash deploy/setup_services.sh`, which checks the remote LLM health and starts the Event Bus. A repeated run
 without stopping the old process starts a second Event Bus. The deploy-time Python steps run through
-`/opt/llm/bin/llmctl` (`bash deploy/build_llmctl_binary.sh`); the Audit Writer is one of them, so a `llmctl`
-rebuild takes effect for the writer at the next Agent restart.
+`/opt/llm/bin/llmctl` (a program name the launcher stub dispatches; its code is rebuilt with
+`deploy/build_modules.sh`); the Audit Writer is one of them, so a rebuild of the package holding a module
+takes effect for the writer at the next Agent restart.
 
 The LLM inference servers (`agent-llm`, `embed-llm`) are remote services (`rules/env.md`);
 `deploy/setup_services.sh` only checks their health. This skill never restarts them, so they
@@ -238,7 +240,7 @@ If a service fails to start:
 2. Common causes: syntax error in a newly deployed file; missing dependency; port conflict
 3. If a syntax error slipped through: fix the file, re-run `bash deploy/deploy.sh`, restart the service
 4. If port conflict: `ss -ltnp 'sport = :<PORT>'` to identify the conflicting process
-5. If a rebuilt binary is the cause: `bash deploy/build_binaries.sh --rollback` restores the previous binary set (no Nuitka needed); restart the affected service afterwards
+5. If a rebuilt member is the cause: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set (no toolchain needed; it does not restore the runtime venv, so after a `uv.lock` change provisioning from the older revision is also needed); restart the affected service afterwards
 
 **Completed when**: the service's `/health` endpoint returns OK after recovery.
 **Stop and report to the user when**: none of the three common causes above explain the
@@ -262,7 +264,7 @@ If the agent was restarted, verify basic operation: start the agent REPL per `ru
 confirm all MCP servers show healthy.
 
 Confirm the deployed revision matches what was intended: `/opt/llm/DEPLOYED_REV` records the commit
-and, per binary, the checksum and the source commit it was built from.
+and, for the deployed module set, its set id with each member's source commit and checksum.
 
 **Completed when**: every restarted service's `/health` endpoint returns OK, the log
 tail shows no new error timestamped after the restart, `/opt/llm/DEPLOYED_REV` records the
@@ -278,9 +280,8 @@ Run in this order:
 
 ```bash
 bash deploy/build_sqlite_vec.sh
-bash deploy/build_binaries.sh
-bash deploy/build_llmctl_binary.sh
-bash deploy/build_eventbus_binary.sh
+bash deploy/build_modules.sh
+bash deploy/build_launcher_stub.sh
 bash deploy/deploy.sh
 bash deploy/init_db.sh         # creates SQLite schema (IF NOT EXISTS — safe to re-run)
 bash deploy/setup_services.sh  # starts services via subprocess management

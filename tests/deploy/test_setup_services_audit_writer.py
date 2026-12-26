@@ -135,9 +135,10 @@ class TestStaticOrder:
             for line in text.splitlines()
             if line.startswith("DEPLOY_BACKUP=")
         )
-        # `deploy.sh` does not read the configuration, so the two must state the same path.
+        # `deploy.sh` derives the path from LLMAGENT_ROOT (default /opt/llm) and does not
+        # read the configuration, so at the default root the two must state the same path.
         assert (
-            declared
+            declared.replace("${ROOT}", "/opt/llm")
             == tomllib.loads(_AUDIT_CONFIG.read_text(encoding="utf-8"))["backup_dir"]
         )
         assert 'mkdir -p "${DEPLOY_BACKUP}"' in text

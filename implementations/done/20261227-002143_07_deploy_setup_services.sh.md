@@ -1,13 +1,13 @@
 ## Goal
-Point the server-addition completion criteria at the module build (REQ-004, AC-4).
+Name the module build commands in the Event Bus missing-binary message (REQ-003, AC-3).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the completion bullet naming `ENTRIES` in `deploy/build_binaries.sh`.
+- In scope: the `EVENTBUS_BIN` gate comment and `[FATAL]` message.
 
 ## Assumptions
-- The `deploy/deploy.sh` `cp` line bullet stays; its `mcp_<name>` in `BINARY_NAMES` clause is dropped (row 04 removes the list).
+- `tests/deploy/test_setup_services_eventbus.py` asserts the `[FATAL] Event Bus` prefix and the abort behavior, not the script-name line, so the gate logic stays and the test passes unchanged unless a hidden pin appears at run time (checked at implementation).
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Point the server-addition completion criteria at the module build (REQ-004, AC-4
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- N/A: per the shared record (package directory, `PROGRAMS` entry, `BINARY_SOURCES` entry).
+- The message keeps the `[FATAL] Event Bus binary not found or not executable:` line and replaces the build line with the canonical rebuild hint.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,17 +36,17 @@ Point the server-addition completion criteria at the module build (REQ-004, AC-4
 
 ## Implementation
 ### Target file
-`skills/mcp-server-add/SKILL.md`
+`deploy/setup_services.sh`
 
 ### Procedure
-1. Rewrite the completion bullet: the `scripts/mcp_servers/<name>/` package exists with `__init__.py`; `scripts/entrypoints/programs.py` has the `mcp_<name>` entry (`server = True`, its config file); `tools/manage_binaries.py` has the `BINARY_SOURCES` entry; the `skills/deploy/workflow.md` Phase 1 list checks print no difference.
-2. Drop the `mcp_<name>` in `BINARY_NAMES` clause from the `deploy/deploy.sh` bullet.
+1. Replace `echo "Build it first: bash deploy/build_eventbus_binary.sh"` with the canonical rebuild hint (`bash deploy/build_modules.sh eventbus`, `bash deploy/build_launcher_stub.sh`, then `bash deploy/deploy.sh`).
+2. Rewrite the gate comment: `eventbus` is a program name (hard link to the current module stub); `EVENTBUS_BIN` still overrides the path and the deploy tests still use it.
 
 ### Method
-- Two bullet edits.
+- Two-line text edit; the `-x` gate and launch stay identical.
 
 ### Details
-- Program-name resolution is by the stub reading its own file name; no launch command changes.
+- The `eventbus` package name in the hint matches `build_modules.sh`'s package argument.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -58,13 +58,13 @@ Point the server-addition completion criteria at the module build (REQ-004, AC-4
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- AC-4 rg review; the gate sequence.
+- `uv run pytest tests/deploy/test_setup_services_eventbus.py -q` and `uv run pytest tests/deploy -q` (AC-3).
 
 ## Completion criteria
-- The skill names no removed script.
+- No `deploy/build_eventbus_binary.sh` citation remains in the script.
 
 ## Out of Scope
-- The other completion bullets.
+- The health gates and token preflight.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -75,10 +75,10 @@ Point the server-addition completion criteria at the module build (REQ-004, AC-4
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the two completion bullets | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the AC-4 rg |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the doc row |
+| 1 | Rewrite the gate message and comment | Completed | 2026-12-27 | 2026-12-27 | Phase 2 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | row check only; no test edit expected |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | N/A: no documentation in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,10 +92,10 @@ Point the server-addition completion criteria at the module build (REQ-004, AC-4
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261226-134903_binmod004_retire-onefile-binaries.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `skills/mcp-server-add/SKILL.md`
+- **Related target files**: `deploy/setup_services.sh`

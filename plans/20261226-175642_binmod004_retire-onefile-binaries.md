@@ -187,9 +187,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the staged-set check | Pending | — | — | |
-| 2 | Switch the deploy and service scripts | Pending | — | — | |
-| 3 | Update documents and skills | Pending | — | — | |
+| 1 | Add the staged-set check | Completed | — | 20261227-011124 |  |
+| 2 | Switch the deploy and service scripts | Completed | — | 20261227-011124 |  |
+| 3 | Update documents and skills | Completed | — | 20261227-011124 |  |
 | 4 | Retire the onefile builds | Pending | — | — | waits for the user's confirmation |
 
 ### Blocker Log
@@ -200,7 +200,40 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261227-002143_01_tools__module_set.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_02_tools_manage_binaries.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261227-002143_03_tests_tools_test_module_set.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261227-002143_04_deploy_deploy.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_05_tests_deploy_test_deploy_module_layout.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_06_deploy_start_agent.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_07_deploy_setup_services.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_08_deploy_load_env.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_09_tests_deploy_test_uv_run_root_pinning.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_10_tests_deploy_test_start_agent_preflight.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261227-002143_11_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_12_docs_01_overview_overview_02_files.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_13_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_14_rules_env.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_15_skills_deploy_SKILL.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_16_skills_deploy_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_17_skills_mcp-server-add_SKILL.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_18_skills_mcp-server-add_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_19_skills_python-refactoring_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_20_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261227-002143_21_tests_tools_test_manage_binaries.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_22_tests_entrypoints_test_entrypoints_programs.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_23_tests_entrypoints_test_entrypoints_llmctl.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_24_tests_mcp_servers_test_server_inventory_drift.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_25_tests_mcp_servers_test_config_isolation_import.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_26_tests_deploy_test_binary_data_files.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_27_tests_tools_test_build_binaries_script.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_28_deploy_build_binaries.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_29_deploy_build_eventbus_binary.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_30_deploy_build_llmctl_binary.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_31_scripts_entrypoints_programs.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_32_scripts_entrypoints_llmctl.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_33_scripts_agent_repl.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261227-002143_34_tests_agent_test_mcp_server_cmd_paths.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

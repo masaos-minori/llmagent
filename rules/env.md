@@ -122,12 +122,13 @@ agent.toml の全設定項目・ホットリロード可否・分類: `docs/23_a
 
 ```bash
 bash deploy/build_sqlite_vec.sh   # 初回のみ
-bash deploy/build_binaries.sh     # stale なバイナリを再ビルド (BUILD_ONLY="agent" で1本のみ, NUTKA_PARALLEL=N で同時ビルド数)
+bash deploy/build_modules.sh      # 変更のあった package を再ビルド (引数で指定 package のみ, --force で全件, NUTKA_JOBS=N で同時ビルド数)
+bash deploy/build_launcher_stub.sh  # launcher stub (deploy/launcher_stub.c 等が変わったとき)
 bash deploy/deploy.sh
 bash deploy/init_db.sh
 bash deploy/setup_services.sh
 bash deploy/start_agent.sh
-bash deploy/build_binaries.sh --rollback   # 直前のバイナリ一式へ戻す (Nuitka 不要)
+python3 tools/manage_binaries.py rollback --modules --root /opt/llm   # 直前の module set へ戻す (Nuitka 不要)
 ```
 
 ## Ingestion pipeline

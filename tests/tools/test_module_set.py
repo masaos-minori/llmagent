@@ -67,6 +67,23 @@ class World:
             + list(extra)
         )
 
+    def check_staged(self, *extra: str) -> int:
+        return manage_binaries.main(
+            [
+                "check",
+                "--modules",
+                "--stage-dir",
+                str(self.stage),
+                "--repo",
+                str(self.repo),
+            ]
+            + list(extra)
+        )
+
+    def staged_results(self) -> dict[str, tuple[str, str]]:
+        rev = manage_binaries._resolve_rev("auto", self.repo)
+        return _module_set.check_staged(self.stage, rev, self.repo)
+
     def current(self) -> Path:
         return (self.root / "modules" / "current").resolve()
 
@@ -335,3 +352,85 @@ def test_a_stage_without_a_package_data_file_is_refused(world: World) -> None:
     world.commit()
     (world.stage / "alpha" / "schema.sql").unlink()
     assert world.run("swap") == 1
+
+
+def test_a_matching_stage_passes_the_staged_check(world: World) -> None:
+    results = world.staged_results()
+    assert set(results) == {*PACKAGES, "llmagent-stub"}
+    assert all(status == "ok" for status, _ in results.values())
+    assert world.check_staged("--strict") == 0
+
+
+def test_the_staged_check_marks_a_changed_package_stale(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world.write("scripts/beta/new.py", "X = 1\n")
+    world.commit()
+    status, detail = world.staged_results()["beta"]
+    assert status == "stale" and "scripts/beta/" in detail
+    capsys.readouterr()
+    assert world.check_staged("--strict") == 1
+    assert "beta: stale" in capsys.readouterr().out
+    assert world.check_staged() == 0  # stale only warns without --strict
+
+
+def test_the_staged_check_marks_a_dirty_build_stale(world: World) -> None:
+    world.write("scripts/alpha/__init__.py", "# dirty\n")  # uncommitted at build time
+    world.build("v2")
+    assert world.staged_results()["alpha"] == (
+        "stale",
+        "built from a dirty working tree",
+    )
+
+
+@pytest.mark.parametrize(
+    ("damage", "name", "status", "detail"),
+    [
+        ("missing", "beta", "invalid", "expected one file, found 0"),
+        (
+            "changed",
+            "alpha",
+            "mismatch",
+            "checksum differs from the recorded build info",
+        ),
+        ("stub", "llmagent-stub", "invalid", "not executable"),
+    ],
+)
+def test_the_staged_check_fails_on_a_damaged_stage(
+    world: World, damage: str, name: str, status: str, detail: str
+) -> None:
+    if damage == "missing":
+        (world.stage / f"beta{SUFFIX}").unlink()
+    elif damage == "changed":
+        (world.stage / f"alpha{SUFFIX}").write_bytes(b"\x7fELFother")
+    else:
+        (world.stage / "llmagent-stub").chmod(0o644)
+    assert world.staged_results()[name] == (status, detail)
+    assert world.check_staged() == 1  # integrity failures fail even without --strict
+
+
+def test_the_staged_check_reports_missing_package_data(world: World) -> None:
+    world.write("scripts/alpha/schema.sql", "x")
+    world.commit()
+    (world.stage / "alpha" / "schema.sql").unlink()
+    problems = {k: v for k, v in world.staged_results().items() if "schema.sql" in k}
+    assert problems
+    assert all(status == "invalid" for status, _ in problems.values())
+    assert world.check_staged() == 1
+
+
+def test_the_staged_check_lists_rebuildable_members(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world.write("scripts/beta/new.py", "X = 1\n")
+    world.commit()
+    capsys.readouterr()
+    assert world.check_staged("--list-stale") == 0
+    assert capsys.readouterr().out.strip() == "beta"
+
+
+def test_module_check_needs_exactly_one_of_root_and_stage_dir(world: World) -> None:
+    base = ["check", "--modules", "--repo", str(world.repo)]
+    assert manage_binaries.main(base) == 2
+    both = base + ["--root", str(world.root), "--stage-dir", str(world.stage)]
+    assert manage_binaries.main(both) == 2

@@ -12,7 +12,9 @@ Layout, all under `<root>`:
   bin.onefile/        the files `bin` held before the first module swap
 
 `<id>` is a hash of the set's content, so an identical build installs nothing new.
-Used by `tools/manage_binaries.py --modules`; standard library only.
+Used by `tools/manage_binaries.py --modules`. `check_staged` is the pre-deploy gate
+`deploy/deploy.sh` runs on a staged set before it writes anything.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -477,6 +479,21 @@ def check(root: Path, rev: str, repo: Path) -> dict[str, tuple[str, str]]:
             results[name] = ("invalid", "not a hard link to the current stub")
     for problem in _data_problems(current, names) + _permission_problems(root):
         results[problem] = ("invalid", "installed files are not as recorded")
+    return results
+
+
+def check_staged(stage: Path, rev: str, repo: Path) -> dict[str, tuple[str, str]]:
+    """Status of every member of a staged set against the revision to deploy.
+
+    Completeness, file form, build info, checksums, source freshness, and the
+    package data the stage must hold; program names and installed-set
+    permissions apply only under an install root. `deploy/deploy.sh` runs this
+    through `check --modules --stage-dir` before anything is written.
+    """
+    names = packages(repo)
+    results = {n: _check_member(n, stage, rev, repo) for n in (*names, STUB)}
+    for problem in _missing_data(stage, names, repo):
+        results[problem] = ("invalid", "staged package data missing")
     return results
 
 

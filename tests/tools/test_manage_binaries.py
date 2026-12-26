@@ -506,23 +506,14 @@ def test_record_revision_writes_file(
     assert record["binaries"]["agent"]["source_commit"] == commit
 
 
-def _script_binary_names() -> tuple[set[str], set[str]]:
+def test_binary_sources_cover_build_entries() -> None:
     build = (REPO_ROOT / "deploy" / "build_binaries.sh").read_text()
     entries = set(re.findall(r'^\s+"[a-z_.]+:([a-z_]+):', build, re.M))
-    deploy = (REPO_ROOT / "deploy" / "deploy.sh").read_text()
-    block = deploy[deploy.index("BINARY_NAMES=(") :].split("\n)", 1)[0]
-    names = set(re.findall(r"\b(agent|mcp_[a-z_]+)\b", block))
-    return entries, names
-
-
-def test_binary_sources_cover_entries_and_binary_names() -> None:
-    entries, names = _script_binary_names()
-    deploy = (REPO_ROOT / "deploy" / "deploy.sh").read_text()
-    tools = re.search(r"^TOOL_BINARY_NAMES=\((.*)\)$", deploy, re.M)
-    assert tools is not None
+    # deploy/build_llmctl_binary.sh and deploy/build_eventbus_binary.sh output names.
+    # deploy.sh no longer lists names: the module set stages every first-party package.
+    tools = {"llmctl", "eventbus"}
     assert entries == {"agent", *_MCP_NAMES}
-    assert names == entries
-    assert names | set(tools.group(1).split()) == set(mod.BINARY_SOURCES)
+    assert entries | tools == set(mod.BINARY_SOURCES)
 
 
 def _imported_packages(directory: Path) -> set[str]:

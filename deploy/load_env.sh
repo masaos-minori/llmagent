@@ -11,10 +11,11 @@
 # require_env_vars は呼び出し側の ENV_FILE と REPO_ROOT を ${VAR:-} で読む。
 # デプロイホスト既定パスは持たない（パスは引数と呼び出し側変数のみ）。
 
-# llmctl: one compiled binary that runs the deploy-time Python modules (schema gates,
-# workflow validation, the Audit Writer, ...), so production needs no Python source
-# tree. Build it with deploy/build_llmctl_binary.sh. For development set
-# LLMCTL_BIN=deploy/dev_ctl.sh to run the same modules from the source tree.
+# llmctl: a program name (a hard link to the deployed module set's launcher stub) that
+# runs the deploy-time Python modules (schema gates, workflow validation, the Audit
+# Writer, ...) from the compiled modules, so production needs no Python source tree.
+# Rebuild it with deploy/build_modules.sh and deploy/build_launcher_stub.sh. For
+# development set LLMCTL_BIN=deploy/dev_ctl.sh to run the same modules from the source tree.
 LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
 
 run_ctl() {
@@ -24,7 +25,7 @@ run_ctl() {
 require_ctl() {
     if [[ ! -x "${LLMCTL_BIN}" ]]; then
         echo "[FATAL] llmctl binary not found or not executable: ${LLMCTL_BIN}" >&2
-        echo "Build it first: bash deploy/build_llmctl_binary.sh" >&2
+        echo "Build and deploy it first: bash deploy/build_modules.sh && bash deploy/build_launcher_stub.sh, then bash deploy/deploy.sh" >&2
         exit 1
     fi
 }

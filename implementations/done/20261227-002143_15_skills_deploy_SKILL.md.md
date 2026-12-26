@@ -1,13 +1,13 @@
 ## Goal
-Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
+Update the deploy skill's script table, layout bullets, and rollback text to the module layout (REQ-004, AC-4).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `manage_binaries.py` row and the path-form sentence naming the deploy scripts.
+- In scope: the script table rows for the build scripts and `tools/manage_binaries.py`, the compiled-artifacts bullets, and the Rollback paragraph.
 
 ## Assumptions
-- The `generate_nuitka_helpers_header.py` row names `deploy/build_binaries.sh` only as its caller (a build-host toolchain fact, not a production-layout statement); it retires with the one-file toolchain in the Phase 4 follow-up decision, so its wording stays reviewable under AC-4.
+- The skill's phase structure and Approval gate text stay.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The `manage_binaries.py` row leads with the module set: staged check (`check --modules --stage-dir`), install-and-switch swap, rollback, and revision record; the legacy one-file forms are named as serving the retained one-file scripts until Phase 4.
+- The three one-file build rows become: `deploy/build_modules.sh` (per-package `--module` build into the stage with build info, `.stamp` skip, package data; arguments select packages), `deploy/build_launcher_stub.sh` (compiles the stub into the stage), and `deploy/provision_runtime_venv.sh` (runtime python and venv under the root; run by `deploy.sh`); the `manage_binaries.py` row names `check --modules --stage-dir` before deploy and `swap`/`rollback --modules`.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,17 +36,19 @@ Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 
 ## Implementation
 ### Target file
-`tools/TOOL_DESCRIPTIONS.md`
+`skills/deploy/SKILL.md`
 
 ### Procedure
-1. Rewrite the `manage_binaries.py` row: staged-set completeness, checksum, and freshness check before deploy (`check --modules --stage-dir`), installed-set freshness (`check --modules --root`), install-and-switch swap and rollback with the saved pre-cutover files, and the revision record; keep the per-package freshness, one-rename switch, and hard-linked program names wording.
-2. Keep the path-form sentence (`python3 "${REPO_ROOT}/tools/manage_binaries.py"` used by `deploy/deploy.sh` and `deploy/start_agent.sh`) accurate: drop `deploy/build_binaries.sh` from the naming list once row 04 removes its call, listing the module-build scripts that call the tool (`deploy/build_modules.sh`, `deploy/build_launcher_stub.sh`).
+1. Replace the three build-script table rows with the three module-build rows above (Every-code-change / build-host columns kept in the table's style).
+2. Update the `deploy.sh` row: checks the staged set, copies configuration, provisions the runtime venv, swaps the module set, records `DEPLOYED_REV`.
+3. Rewrite the compiled-artifacts bullets: `/opt/llm/bin/` holds program names hard-linked to the current set's stub (writability sentence kept), `/opt/llm/modules/` holds the sets with `current`/`previous`, `bin.onefile/` the saved pre-cutover files, and the dictionary bullet drops the removed builder citation (`placed by deploy/deploy.sh`).
+4. Rewrite the Rollback paragraph: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous set or the `bin.onefile/` files; per Design D3 the runtime venv is not restored, so after a `uv.lock` change the rollback deploy runs from the older revision's provisioning; the worktree procedure, Approval gate, and service-state sentences stay.
 
 ### Method
-- Row edits in the table's style.
+- Table-row and paragraph rewrites in the skill's existing voice.
 
 ### Details
-- The row stays one physical line (table constraint).
+- The `BINARY_NAMES in deploy/deploy.sh` reference in the layout bullet is replaced by the program-name list in `scripts/entrypoints/programs.py` plus `llmctl`.
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -58,13 +60,13 @@ Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- `check_tool_descriptions` coverage of the changed row via the gate sequence; AC-4 rg review.
+- AC-4 rg review; `check_skills_structure` if reported by the gate runner; the gate sequence.
 
 ## Completion criteria
-- The tool reference describes the module layout as what deploy runs; no row states production runs one-file binaries.
+- The skill describes only the module build path for deploy and rollback.
 
 ## Out of Scope
-- Rows of other tools; the helpers-header tool's retirement (Phase 4 follow-up).
+- Phase numbering and scope notes.
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -75,10 +77,10 @@ Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the manage_binaries row and the path-form sentence | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the gate sequence |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the doc row |
+| 1 | Rewrite the table rows, layout bullets, and rollback text | Completed | 2026-12-27 | 2026-12-27 | Phase 3 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | covered by the AC-4 rg |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | this document is the doc row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,4 +100,4 @@ Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `skills/deploy/SKILL.md`

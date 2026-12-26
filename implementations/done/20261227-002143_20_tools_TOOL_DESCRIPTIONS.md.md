@@ -1,13 +1,13 @@
 ## Goal
-Point the server-registration checklist at the module build instead of the removed build script (REQ-004, AC-4).
+Describe the module build as the deployed form in the tool rows (REQ-004, AC-4).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the checklist row that names `ENTRIES` in `deploy/build_binaries.sh` and `BINARY_NAMES` in `deploy/deploy.sh`.
+- In scope: the `manage_binaries.py` row and the path-form sentence naming the deploy scripts.
 
 ## Assumptions
-- The other checklist rows (config copy, registry, agent.toml, ports) stay.
+- The `generate_nuitka_helpers_header.py` row names `deploy/build_binaries.sh` only as its caller (a build-host toolchain fact, not a production-layout statement); it retires with the one-file toolchain in the Phase 4 follow-up decision, so its wording stays reviewable under AC-4.
 
 - The owner instruction adopts the Plan Design's recommended route (task-level approval): Path B with one procedure per target row; Phases 1-3 execute now and Phase 4 stays gated on the user's recorded host measurements and confirmation (UNK-01/UNK-02). Phase 4 rows carry their full procedure, but their Execution Status rows stay Pending with the gating note.
 - Program names stay hard links to the launcher stub, so service scripts need no new launch commands (Plan Assumption; binmod002 verification ran `llmctl` and `mcp_file_read` through the stub).
@@ -18,7 +18,7 @@ Point the server-registration checklist at the module build instead of the remov
 - The module-layout toolchain already exists and passes its tests (binmod001-003, `tests/tools/test_module_set.py`); this Plan switches what production runs to it.
 
 ## Design decisions
-- The registration list becomes: the server package under `scripts/mcp_servers/<name>/` with an `__init__.py` (the package list drives the module build), a `PROGRAMS` entry in `scripts/entrypoints/programs.py` (the program name the stub resolves), and the `BINARY_SOURCES` freshness-table entry in `tools/manage_binaries.py`.
+- The `manage_binaries.py` row leads with the module set: staged check (`check --modules --stage-dir`), install-and-switch swap, rollback, and revision record; the legacy one-file forms are named as serving the retained one-file scripts until Phase 4.
 
 - D1: `deploy/deploy.sh` takes its root from `LLMAGENT_ROOT` (default `/opt/llm`), as `deploy/provision_runtime_venv.sh` does; every deployment path derives from that root.
 - D2 order: check the stage, copy configuration, provision the runtime venv, swap the set, record the revision; a failed step leaves the deployed set unchanged because the check runs before any write and the swap itself refuses before touching anything.
@@ -36,16 +36,17 @@ Point the server-registration checklist at the module build instead of the remov
 
 ## Implementation
 ### Target file
-`docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`
+`tools/TOOL_DESCRIPTIONS.md`
 
 ### Procedure
-1. Replace the `ENTRIES`/`BINARY_NAMES` checklist row with: the `scripts/mcp_servers/<name>/` package, the `PROGRAMS` entry (with `server = True` and the config file), and the `tools/manage_binaries.py` `BINARY_SOURCES` entry for `mcp_<name>`.
+1. Rewrite the `manage_binaries.py` row: staged-set completeness, checksum, and freshness check before deploy (`check --modules --stage-dir`), installed-set freshness (`check --modules --root`), install-and-switch swap and rollback with the saved pre-cutover files, and the revision record; keep the per-package freshness, one-rename switch, and hard-linked program names wording.
+2. Keep the path-form sentence (`python3 "${REPO_ROOT}/tools/manage_binaries.py"` used by `deploy/deploy.sh` and `deploy/start_agent.sh`) accurate: drop `deploy/build_binaries.sh` from the naming list once row 04 removes its call, listing the module-build scripts that call the tool (`deploy/build_modules.sh`, `deploy/build_launcher_stub.sh`).
 
 ### Method
-- One checklist row rewritten in the file's checkbox style.
+- Row edits in the table's style.
 
 ### Details
-- The `cmd` row of the same checklist already points at `/opt/llm/bin/mcp_<key>`; unchanged.
+- The row stays one physical line (table constraint).
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
@@ -57,13 +58,13 @@ Point the server-registration checklist at the module build instead of the remov
 - Repository side: revert this commit. Production side: `python3 tools/manage_binaries.py rollback --modules --root /opt/llm` restores the previous module set, or the files `bin` held before the first swap (`bin.onefile/`); it does not restore the runtime venv (Design D3), so after a `uv.lock` change a rollback also means provisioning from the older revision.
 
 ## Validation plan
-- AC-4 rg review; `check_docs_consistency.py --domain mcp`.
+- `check_tool_descriptions` coverage of the changed row via the gate sequence; AC-4 rg review.
 
 ## Completion criteria
-- The checklist no longer names a removed script.
+- The tool reference describes the module layout as what deploy runs; no row states production runs one-file binaries.
 
 ## Out of Scope
-- Other checklist rows.
+- Rows of other tools; the helpers-header tool's retirement (Phase 4 follow-up).
 
 - Running a deployment or the measurements themselves: the user deploys after Phase 3, records memory and tmpfs figures, and gates Phase 4 (UNK-01); no file on an existing host (`bin.prev`, `bin.onefile`, `/opt/llm/scripts`) is removed by this Plan (UNK-02).
 - First-party behavior, `CommandValidator`, `config/agent.toml`, and database migration (Plan Out-of-Scope).
@@ -74,10 +75,10 @@ Point the server-registration checklist at the module build instead of the remov
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the registration row | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the AC-4 rg |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the doc row |
+| 1 | Rewrite the manage_binaries row and the path-form sentence | Completed | 2026-12-27 | 2026-12-27 | Phase 3 |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-27 | 2026-12-27 | covered by the gate sequence |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-27 | 2026-12-27 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-27 | 2026-12-27 | this document is the doc row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,4 +98,4 @@ Point the server-registration checklist at the module build instead of the remov
 - **Source plan**: plans/20261226-175642_binmod004_retire-onefile-binaries.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261227-002143
-- **Related target files**: `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md`
+- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`

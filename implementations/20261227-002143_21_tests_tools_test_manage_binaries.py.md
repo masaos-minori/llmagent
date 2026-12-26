@@ -51,6 +51,7 @@ Remove the cases that read or run the one-file build scripts once those scripts 
 
 ## Compatibility considerations
 - Only the consumers named in the Procedure are affected; program names, launch commands, configuration files, and `config/agent.toml` do not change.
+- Phase 2 already rewrote `deploy/deploy.sh` (row 04), which removed the `BINARY_NAMES` and `TOOL_BINARY_NAMES` blocks this test parsed. `test_binary_sources_cover_entries_and_binary_names` was replaced during Phase 2 with `test_binary_sources_cover_build_entries` (build-script entries plus the `llmctl`/`eventbus` names against `BINARY_SOURCES`) so the suite stayed green; the rest of this row's Procedure (dropping the onefile-table expectations) is still open.
 
 ## Security considerations
 - The row changes no trust boundary: the module-layout checks in `tools/_module_set.py` (ELF form, stub executability, no group- or world-writable entries under the install root, program names hard-linked to the current stub) stay enforced.

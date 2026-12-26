@@ -57,7 +57,7 @@ See `deploy/` for the current file layout.
 
 ### Deployment Artifacts
 
-**Build scripts** — One-time setup operations: sqlite-vec extension compilation, Nuitka binary packaging of the agent and MCP servers, Python script and configuration deployment, and SQLite schema initialization. Each runs sequentially; later steps depend on earlier ones completing successfully.
+**Build scripts** — One-time setup operations: sqlite-vec extension compilation, Nuitka `--module` builds of the first-party packages with launcher-stub compilation, Python script and configuration deployment with runtime-venv provisioning, and SQLite schema initialization. Each runs sequentially; later steps depend on earlier ones completing successfully.
 
 **Service orchestration** — Runs the workflow pre-flight checks and starts the Event Bus; requires workflow definitions validated and database tables present before starting. MCP servers are started by the agent as subprocesses on agent startup. LLM services (`embed-llm`, `agent-llm`) are not started by any deployment or startup script (`init.d/` holds example launchers that are not deployed) and must already be running (see [deployment_01_deployment.md](../90_deployment/deployment_01_deployment.md)).
 
