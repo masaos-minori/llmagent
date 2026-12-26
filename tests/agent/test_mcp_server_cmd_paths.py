@@ -4,12 +4,12 @@ Regression guard: every subprocess-mode MCP server's cmd must point to a
 valid target. Added after config/agent.toml's cmd entries silently pointed
 at server.py files deleted by an earlier MCP-server rename cleanup.
 
-With the Nuitka ``--onefile`` layout (row 13), subprocess servers launch the
-compiled binary at ``/opt/llm/bin/mcp_<server>`` instead of a repo script via
-``uv run``. Those binaries are build-host artifacts and do not exist in the
-dev/test environment, so existence is verified by the binary naming convention
-(``basename mcp_<server>``) rather than a filesystem check. The legacy
-``--no-sync`` subprocess flag is obsolete for compiled binaries (sync is
+With the module layout, subprocess servers launch the program name
+``/opt/llm/bin/mcp_<server>`` — a hard link to the module launcher stub — instead
+of a repo script via ``uv run``. Those program names exist only on a deployed
+host and not in the dev/test environment, so existence is verified by the binary
+naming convention (``basename mcp_<server>``) rather than a filesystem check. The
+legacy ``--no-sync`` subprocess flag is obsolete for compiled programs (sync is
 managed internally) and is no longer asserted.
 """
 
@@ -63,7 +63,7 @@ class TestSubprocessServerCmdPathsExist:
                         f"mcp_servers.{key}: cmd script {path} does not exist"
                     )
             elif str(path).startswith(_BINARY_DIR_PREFIX):
-                # Nuitka --onefile layout: binary is a build-host artifact, so
+                # Module layout: the program name is a deployed-host hard link, so
                 # verify the naming convention (basename mcp_<server>) rather
                 # than a filesystem check that cannot pass in the dev env.
                 expected = f"{_BINARY_DIR_PREFIX}mcp_{key}"

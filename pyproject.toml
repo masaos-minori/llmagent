@@ -85,8 +85,8 @@ dev = [
 
 # nuitka はビルド専用ツール (ランタイム依存ではない)。dev へは置かない
 # (ビルドは UV_NO_DEV=1 で dev 除外するため)。ここを `uv run --group build nuitka`
-# で参照する。バージョンは deploy/build_binaries.sh の NUTKA_VERSION 既定と一致
-# させる (pyproject は shell 変数を展開できないため固定)。
+# で参照する。バージョンはここで固定する (pyproject は shell 変数を展開できず、
+# build_modules.sh / build_launcher_stub.sh は build group の nuitka をそのまま使う)。
 build = [
     "nuitka[onefile]==4.2.2",
 ]

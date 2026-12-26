@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import pytest
+from entrypoints import programs
 
 from tests.mcp_servers._server_inventory import config_key, discovered_servers
 
@@ -261,15 +263,11 @@ def test_a_server_starts_when_only_its_own_config_file_is_present(
 
 
 def _entries() -> list[tuple[str, str, str]]:
-    text = (_ROOT / "deploy" / "build_binaries.sh").read_text(encoding="utf-8")
-    block = text[text.index("ENTRIES=(") : text.index("\n)\n", text.index("ENTRIES=("))]
-    rows = re.findall(r'"([^"]+)"', block)
-    parsed = []
-    for row in rows:
-        module, _name, cls, cfg = row.split(":")
-        if cls:
-            parsed.append((module, cls, cfg))
-    return parsed
+    return [
+        (entry.module, entry.attr, entry.config or "")
+        for entry in programs.PROGRAMS.values()
+        if entry.server
+    ]
 
 
 def test_token_vars_match_the_inventory() -> None:
@@ -291,10 +289,10 @@ def test_entries_table_matches_the_server_classes() -> None:
         assert server_cls.own_config_file == config_file
 
 
-def test_launcher_template_restricts_config_before_the_server_import() -> None:
-    text = (_ROOT / "deploy" / "build_binaries.sh").read_text(encoding="utf-8")
-    restrict = text.index('ConfigLoader.restrict_to("${cfg}")')
-    server_import = text.index("from ${module} import ${cls}")
+def test_run_program_restricts_config_before_the_server_import() -> None:
+    source = inspect.getsource(programs.run_program)
+    restrict = source.index("ConfigLoader.restrict_to")
+    server_import = source.index("importlib.import_module")
     assert restrict < server_import
 
 

@@ -1,21 +1,22 @@
 """tests/mcp_servers/test_server_inventory_drift.py
-The server inventory, the launcher discovery, and the `ENTRIES` table must agree.
+The server inventory, the launcher discovery, and the `PROGRAMS` table must agree.
 
-`deploy/build_binaries.sh` lists every server in `ENTRIES`; `_server_inventory` lists them
-from the sources. A server added to one and not the other fails here. Negative cases run on
-a synthetic copy of `scripts/mcp_servers` under `tmp_path`, never on the real tree.
+`scripts/entrypoints/programs.py` lists every server in `PROGRAMS`; `_server_inventory`
+lists them from the sources. A server added to one and not the other fails here. Negative
+cases run on a synthetic copy of `scripts/mcp_servers` under `tmp_path`, never on the real
+tree.
 
 Source plan: plans/done/20261222-221207_mcpconv002_server-inventory-source.md.
 """
 
 from __future__ import annotations
 
-import re
 import shutil
 from pathlib import Path
 
 import mcp_launcher
 import pytest
+from entrypoints import programs
 
 from tests.mcp_servers._server_inventory import (
     assert_discovery_complete,
@@ -23,7 +24,6 @@ from tests.mcp_servers._server_inventory import (
     discovered_servers,
 )
 
-_ROOT = Path(__file__).resolve().parents[2]
 _EXTRA_SERVER = """
 from mcp_servers.server import MCPServer
 
@@ -47,26 +47,23 @@ class OpaqueMCPServer(MCPServer):
 
 
 def entries_set() -> set[tuple[str, str, str]]:
-    """Return `(module, class, config file)` of every `ENTRIES` row of build_binaries.sh."""
-    text = (_ROOT / "deploy" / "build_binaries.sh").read_text(encoding="utf-8")
-    block = text[text.index("ENTRIES=(") : text.index("\n)\n", text.index("ENTRIES=("))]
-    parsed = set()
-    for row in re.findall(r'"([^"]+)"', block):
-        module, _name, cls, cfg = row.split(":")
-        if cls:
-            parsed.add((module, cls, cfg))
-    return parsed
+    """Return `(module, class, config file)` of every server row of `PROGRAMS`."""
+    return {
+        (e.module, e.attr, e.config or "")
+        for e in programs.PROGRAMS.values()
+        if e.server
+    }
 
 
 def entries_problems(
     entries: set[tuple[str, str, str]], inventory: set[tuple[str, str, str]]
 ) -> list[str]:
-    """Return what `ENTRIES` lacks or holds beyond the inventory."""
+    """Return what `PROGRAMS` lacks or holds beyond the inventory."""
     problems = []
     if missing := sorted(inventory - entries):
-        problems.append(f"ENTRIES lacks: {missing}")
+        problems.append(f"PROGRAMS lacks: {missing}")
     if extra := sorted(entries - inventory):
-        problems.append(f"ENTRIES holds unknown rows: {extra}")
+        problems.append(f"PROGRAMS holds unknown rows: {extra}")
     return problems
 
 

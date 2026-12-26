@@ -1,9 +1,9 @@
 """scripts/entrypoints/programs.py — program table for agent, eventbus, and the MCP servers.
 
-Reproduces the generated launchers of `deploy/build_binaries.sh` and
-`deploy/build_eventbus_binary.sh`. Targets are dotted names, so nothing is
-imported until its program runs, and the config restriction of an MCP server
-precedes the import of its module.
+The single source of program names: `tools/_module_set.py` derives its hard-linked
+program names from this table (with `llmctl` added as the dispatcher name).
+Targets are dotted names, so nothing is imported until its program runs, and the
+config restriction of an MCP server precedes the import of its module.
 """
 
 from __future__ import annotations

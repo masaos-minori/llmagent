@@ -30,8 +30,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+# Program names come from the dispatcher table; reach it the way the build
+# scripts reach the package sources (Phase 4 single source of truth, D4).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from entrypoints.programs import PROGRAMS  # noqa: E402
+
 from tools.manage_binaries import (
-    BINARY_SOURCES,
     EXIT_FAIL,
     EXIT_OK,
     _changed_paths,
@@ -50,8 +54,9 @@ _MANIFEST = "data-manifest.json"
 _NOT_DATA = (".py", ".pyc", ".pyi", ".md")
 _STUB_SOURCES = ("deploy/launcher_stub.c", "deploy/build_launcher_stub.sh")
 
-# Every program name is a hard link to the stub.
-PROGRAM_NAMES: tuple[str, ...] = tuple(BINARY_SOURCES)
+# Every program name is a hard link to the stub. The `llmctl` dispatcher is not an
+# entry of PROGRAMS but its bin name is still a program name.
+PROGRAM_NAMES: tuple[str, ...] = ("llmctl",) + tuple(PROGRAMS)
 
 
 def packages(repo: Path) -> list[str]:

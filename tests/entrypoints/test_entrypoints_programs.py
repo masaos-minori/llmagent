@@ -14,34 +14,17 @@ from shared.config_loader import ConfigLoader
 from tests.mcp_servers._server_inventory import config_key, discovered_servers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BUILD = (REPO_ROOT / "deploy" / "build_binaries.sh").read_text(encoding="utf-8")
-ROWS = re.findall(
-    r'^\s*"([a-z_.]+):(mcp_[a-z_]+):(\w+):(\w+\.toml)"', BUILD, re.MULTILINE
-)
 
 
 def _servers() -> dict[str, programs.ProgramEntry]:
     return {k: v for k, v in programs.PROGRAMS.items() if v.server}
 
 
-def test_table_matches_the_build_script_rows() -> None:
-    assert len(ROWS) == 10
-    assert {n: (e.module, e.attr, e.config) for n, e in _servers().items()} == {
-        name: (module, cls, config) for module, name, cls, config in ROWS
-    }
-    assert set(programs.PROGRAMS) == {"agent", "eventbus", *(r[1] for r in ROWS)}
-
-
-def test_non_server_rows_match_their_launchers() -> None:
+def test_non_server_program_entries_are_fixed() -> None:
     assert programs.PROGRAMS["agent"] == programs.ProgramEntry("agent.repl", "main")
     assert programs.PROGRAMS["eventbus"] == programs.ProgramEntry(
         "eventbus.app", "_main"
     )
-    eventbus = (REPO_ROOT / "deploy" / "build_eventbus_binary.sh").read_text(
-        encoding="utf-8"
-    )
-    assert "eventbus.app" in eventbus
-    assert "import _main" in eventbus
 
 
 def test_table_matches_the_server_inventory_and_the_configured_commands() -> None:

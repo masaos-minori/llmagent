@@ -181,7 +181,7 @@ DEPLOY_DB="/opt/llm/db"
 
 if [[ ! -x "${LLMCTL_BIN}" ]]; then
     echo "[FATAL] llmctl binary not found or not executable: ${LLMCTL_BIN}" >&2
-    echo "Build it first: bash deploy/build_llmctl_binary.sh" >&2
+    echo "Deploy it first: bash deploy/deploy.sh" >&2
     exit 1
 fi
 

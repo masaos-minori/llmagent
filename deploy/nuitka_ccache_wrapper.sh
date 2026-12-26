@@ -1,6 +1,7 @@
 #!/bin/bash
 # nuitka_ccache_wrapper.sh
-# Stand-in for ccache, selected through NUITKA_CCACHE_BINARY by build_binaries.sh.
+# Stand-in for ccache, selected through NUITKA_CCACHE_BINARY by the onefile build
+# scripts; kept for the helpers toolchain after the onefile scripts were retired.
 # Nuitka runs it as `<this script> <C compiler> <arguments...>`.
 #
 # Nuitka writes a per-binary __helpers.h into each build directory and every module

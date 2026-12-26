@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """manage_binaries.py — Build info, freshness, swap, and rollback for the binaries.
 
-Production runs the agent, the MCP servers, ``llmctl``, and the Event Bus as Nuitka
-onefile binaries, so a
-change under ``scripts/`` reaches production only after the affected binaries are
-rebuilt. This tool keeps that logic out of the shell scripts so it is testable:
+Production runs the agent, the MCP servers, ``llmctl``, and the Event Bus as the
+module set installed by ``swap --modules`` (``tools/_module_set.py``), so a
+change under ``scripts/`` reaches production only after the affected packages are
+rebuilt and the set is swapped. This tool keeps that logic out of the shell
+scripts so it is testable:
 
   write-info       write ``<binary>.build-info.json`` (checksum, source commit,
                    dirty flag, build time) next to a freshly built binary
@@ -105,7 +106,7 @@ BINARY_SOURCES: dict[str, tuple[str, ...]] = {
         *_MCP_COMMON,
     ),
     "mcp_mdq": ("scripts/mcp_servers/mdq/", "scripts/db/", *_MCP_COMMON),
-    # llmctl and eventbus have their own build scripts, which hold their launchers.
+    # llmctl and eventbus run through the module set like every other program.
     "llmctl": (
         "scripts/agent/",
         "scripts/audit_store/",
@@ -114,14 +115,12 @@ BINARY_SOURCES: dict[str, tuple[str, ...]] = {
         "scripts/rag/",
         "scripts/shared/",
         "scripts/mcp_servers/*.py",
-        "deploy/build_llmctl_binary.sh",
         "pyproject.toml",
         "uv.lock",
     ),
     "eventbus": (
         "scripts/eventbus/",
         "scripts/shared/",
-        "deploy/build_eventbus_binary.sh",
         "pyproject.toml",
         "uv.lock",
     ),
@@ -415,7 +414,7 @@ def swap(
                 f"swap failed and the restore also failed ({restore_exc}); {bin_dir} "
                 f"may hold a mixed set of new and old binaries. The previous set is "
                 f"kept in {prev_dir}; restore it with: "
-                "bash deploy/build_binaries.sh --rollback",
+                f"python3 tools/manage_binaries.py rollback --bin-dir {bin_dir}",
                 file=sys.stderr,
             )
         return EXIT_FAIL
@@ -447,7 +446,7 @@ def rollback(bin_dir: Path, prev_dir: Path, names: list[str]) -> int:
         print(
             f"rollback failed ({exc}); {bin_dir} may hold a mixed set of new and old "
             f"binaries. The previous set is unchanged in {prev_dir}; run the rollback "
-            "again: bash deploy/build_binaries.sh --rollback",
+            f"again: python3 tools/manage_binaries.py rollback --bin-dir {bin_dir}",
             file=sys.stderr,
         )
         return EXIT_FAIL

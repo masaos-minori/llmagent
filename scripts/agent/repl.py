@@ -19,7 +19,8 @@ Architecture (dependency injection via AgentContext):
   Orchestrator   — per-turn task control: LLM loop, tool dispatch (agent/orchestrator.py)
   AgentConfig    — mutable runtime config dataclass (agent/config_dataclasses.py)
 
-main() in this module is the process entry point, compiled into /opt/llm/bin/agent by deploy/build_binaries.sh.
+main() in this module is the process entry point for the program name agent — a
+hard link to the module launcher stub under the install root.
 Slash-command handlers live in agent/commands/registry.CommandRegistry.
 Turn-level orchestration (LLM loop, tool dispatch) lives in agent/orchestrator.py.
 """

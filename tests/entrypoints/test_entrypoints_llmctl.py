@@ -2,33 +2,25 @@
 
 from __future__ import annotations
 
-import re
 import sys
 import types
-from pathlib import Path
 
 import pytest
 from entrypoints import llmctl
 from shared.config_loader import ConfigLoader
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = (REPO_ROOT / "deploy" / "build_llmctl_binary.sh").read_text(encoding="utf-8")
 
-
-def test_table_matches_the_build_script_launcher() -> None:
-    functions = {
-        name: (module, func, config or None)
-        for name, module, func, config in re.findall(
-            r"def (_\w+)\(\):\n    from ([\w.]+) import (\w+)\n\n"
-            r'(?:    _restrict\("([\w.]+)"\)\n)?',
-            SCRIPT,
-        )
+def test_commands_table_is_complete_on_its_own() -> None:
+    assert len(llmctl.COMMANDS) == 14
+    assert all(entry.func for entry in llmctl.COMMANDS.values())
+    assert {n: e.config for n, e in llmctl.COMMANDS.items() if e.config} == {
+        "audit_store.writer_main": "audit_writer.toml",
+        "db.archive_dir": "agent.toml",
+        "db.schema_gate": "agent.toml",
+        "rag.ingestion.chunk_splitter": "chunk_splitter.toml",
+        "rag.ingestion.crawler": "crawler.toml",
+        "rag.ingestion.ingester": "ingester.toml",
     }
-    commands = dict(re.findall(r'^    "([\w.]+)": (_\w+),$', SCRIPT, re.MULTILINE))
-    assert len(commands) == 14
-    expected = {name: functions[handler][1:] for name, handler in commands.items()}
-    assert {n: (e.func, e.config) for n, e in llmctl.COMMANDS.items()} == expected
-    assert all(functions[handler][0] == name for name, handler in commands.items())
 
 
 @pytest.mark.parametrize(("argv", "code"), [([], 2), (["--list"], 0), (["-h"], 0)])

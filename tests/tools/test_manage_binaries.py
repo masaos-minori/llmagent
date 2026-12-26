@@ -6,7 +6,6 @@ import ast
 import hashlib
 import json
 import os
-import re
 import subprocess
 from pathlib import Path
 
@@ -506,16 +505,6 @@ def test_record_revision_writes_file(
     assert record["binaries"]["agent"]["source_commit"] == commit
 
 
-def test_binary_sources_cover_build_entries() -> None:
-    build = (REPO_ROOT / "deploy" / "build_binaries.sh").read_text()
-    entries = set(re.findall(r'^\s+"[a-z_.]+:([a-z_]+):', build, re.M))
-    # deploy/build_llmctl_binary.sh and deploy/build_eventbus_binary.sh output names.
-    # deploy.sh no longer lists names: the module set stages every first-party package.
-    tools = {"llmctl", "eventbus"}
-    assert entries == {"agent", *_MCP_NAMES}
-    assert entries | tools == set(mod.BINARY_SOURCES)
-
-
 def _imported_packages(directory: Path) -> set[str]:
     tops = {"agent", "db", "rag", "shared", "eventbus", "mcp_servers"}
     found: set[str] = set()
@@ -544,7 +533,7 @@ def test_binary_sources_cover_imported_packages() -> None:
         "mcp_mdq": scripts / "mcp_servers" / "mdq",
         "eventbus": scripts / "eventbus",
     }
-    # llmctl has no package directory of its own; its launcher test is below.
+    # llmctl has no package directory of its own; it dispatches both tables.
     assert set(package_dirs) | {"llmctl"} == set(mod.BINARY_SOURCES)
     for name, directory in package_dirs.items():
         covered = {
@@ -556,7 +545,7 @@ def test_binary_sources_cover_imported_packages() -> None:
         assert not missing, f"{name} imports {sorted(missing)} not in BINARY_SOURCES"
 
 
-@pytest.mark.parametrize("script", ["build_binaries.sh", "deploy.sh"])
+@pytest.mark.parametrize("script", ["deploy.sh"])
 def test_shell_scripts_parse(script: str) -> None:
     result = subprocess.run(
         ["bash", "-n", str(REPO_ROOT / "deploy" / script)],
@@ -565,74 +554,6 @@ def test_shell_scripts_parse(script: str) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-
-
-def test_build_binaries_rollback_option(tmp_path: Path) -> None:
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    bin_dir.chmod(0o755)
-    _make_binary(bin_dir / "agent", b"new")
-    prev = tmp_path / "bin.prev"
-    prev.mkdir()
-    _make_binary(prev / "agent", b"old")
-    result = subprocess.run(
-        ["bash", str(REPO_ROOT / "deploy" / "build_binaries.sh"), "--rollback"],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={
-            "PATH": "/usr/bin:/bin",
-            "BIN_DIR": str(bin_dir),
-            "OUTPUT_DIR": str(tmp_path / "dist"),
-        },
-    )
-    assert result.returncode == 0, result.stderr
-    assert (bin_dir / "agent").read_bytes().endswith(b"old")
-
-
-def _run_build_with_stub_uv(
-    tmp_path: Path, extra_env: dict[str, str]
-) -> tuple[int, set[str], bool]:
-    """Run build_binaries.sh with a stub uv that records UV_SYSTEM_CERTS and fails.
-
-    Returns the return code, the values the stub recorded, and whether OUTPUT_DIR
-    was created. The script stops at its nuitka resolution, so neither Nuitka nor
-    the network is reached.
-    """
-    stub_dir = tmp_path / "stub"
-    stub_dir.mkdir()
-    seen = tmp_path / "seen"
-    stub = stub_dir / "uv"
-    stub.write_text(f'#!/bin/sh\necho "$UV_SYSTEM_CERTS" >> "{seen}"\nexit 1\n')
-    stub.chmod(0o755)
-    output_dir = tmp_path / "dist"
-    result = subprocess.run(
-        ["bash", str(REPO_ROOT / "deploy" / "build_binaries.sh")],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={
-            "PATH": f"{stub_dir}:/usr/bin:/bin",
-            "BIN_DIR": str(tmp_path / "bin"),
-            "OUTPUT_DIR": str(output_dir),
-            **extra_env,
-        },
-    )
-    values = set(seen.read_text().splitlines()) if seen.exists() else set()
-    return result.returncode, values, output_dir.exists()
-
-
-def test_build_binaries_exports_system_certs_by_default(tmp_path: Path) -> None:
-    code, values, created = _run_build_with_stub_uv(tmp_path, {})
-    assert code != 0
-    assert values == {"true"}
-    assert not created
-
-
-def test_build_binaries_keeps_explicit_system_certs(tmp_path: Path) -> None:
-    code, values, _ = _run_build_with_stub_uv(tmp_path, {"UV_SYSTEM_CERTS": "false"})
-    assert code != 0
-    assert values == {"false"}
 
 
 def _mcp_servers_closure(entry: str) -> set[str]:
@@ -687,76 +608,6 @@ def test_agent_ignores_mcp_server_package_change_but_not_top_level(
     _commit_file(repo, "scripts/mcp_servers/dispatch.py", "x = 1\n")
     assert _check(bin_dir, repo) == 0
     assert "agent: stale" in capsys.readouterr().out
-
-
-def _run_build_recording_ccache_env(
-    tmp_path: Path, ccache_dir: Path | None, xdg_cache_home: Path
-) -> list[str]:
-    """Run build_binaries.sh with stub uv/ccache and return the env at each uv call.
-
-    Each recorded line is ``CCACHE_DIR|CCACHE_DISABLE``. The stub never produces a
-    binary, so the script stops at its first build, after the ccache setup.
-    """
-    stub_dir = tmp_path / "stub"
-    stub_dir.mkdir()
-    seen = tmp_path / "seen"
-    for name, body in (
-        ("uv", f'echo "${{CCACHE_DIR:-}}|${{CCACHE_DISABLE:-}}" >> "{seen}"'),
-        ("ccache", "true"),
-        # The script rejects patchelf < 0.19; do not depend on the host's version.
-        ("patchelf", 'echo "patchelf 0.19.0"'),
-    ):
-        stub = stub_dir / name
-        stub.write_text(f"#!/bin/sh\n{body}\nexit 0\n")
-        stub.chmod(0o755)
-    env = {
-        "PATH": f"{stub_dir}:/usr/bin:/bin",
-        "BIN_DIR": str(tmp_path / "bin"),
-        "OUTPUT_DIR": str(tmp_path / "dist"),
-        "BUILD_ONLY": "agent",
-        "XDG_CACHE_HOME": str(xdg_cache_home),
-        # The ccache setup runs before the script's tmpfs OUTPUT_DIR guard; without this
-        # the script stops at the guard on a host whose /tmp is tmpfs and the recorded
-        # env is the one from before the ccache setup.
-        "ALLOW_TMPFS_OUTPUT": "1",
-    }
-    if ccache_dir is not None:
-        env["CCACHE_DIR"] = str(ccache_dir)
-    subprocess.run(
-        ["bash", str(REPO_ROOT / "deploy" / "build_binaries.sh")],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
-    return seen.read_text().splitlines()
-
-
-def _unwritable_dir(path: Path) -> Path:
-    path.mkdir()
-    path.chmod(0o500)
-    return path
-
-
-@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to any directory")
-def test_build_binaries_falls_back_when_ccache_dir_unwritable(tmp_path: Path) -> None:
-    blocked = _unwritable_dir(tmp_path / "blocked")
-    xdg = tmp_path / "xdg"
-    last = _run_build_recording_ccache_env(tmp_path, blocked / "ccache", xdg)[-1]
-    assert last == f"{xdg}/ccache|"
-
-
-def test_build_binaries_keeps_writable_ccache_dir(tmp_path: Path) -> None:
-    chosen = tmp_path / "chosen"
-    last = _run_build_recording_ccache_env(tmp_path, chosen, tmp_path / "xdg")[-1]
-    assert last == f"{chosen}|"
-
-
-@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to any directory")
-def test_build_binaries_disables_ccache_when_no_dir_writable(tmp_path: Path) -> None:
-    blocked = _unwritable_dir(tmp_path / "blocked")
-    last = _run_build_recording_ccache_env(tmp_path, blocked / "a", blocked / "b")[-1]
-    assert last.endswith("|1")
 
 
 # -- hard links between the mcp_<server> names stay hard links after a swap ---------
@@ -870,18 +721,6 @@ def test_rollback_keeps_linked_names_as_one_inode(tmp_path: Path) -> None:
     assert len(_inodes(bin_dir, names)) == 1
 
 
-def test_llmctl_sources_cover_launcher_imports() -> None:
-    script = (REPO_ROOT / "deploy" / "build_llmctl_binary.sh").read_text()
-    imported = set(re.findall(r"^    from (\w+)[.\w]* import", script, re.M))
-    covered = {
-        entry.split("/")[1]
-        for entry in mod.BINARY_SOURCES["llmctl"]
-        if entry.startswith("scripts/")
-    }
-    assert imported
-    assert imported <= covered
-
-
 def test_eventbus_change_marks_only_eventbus_and_llmctl_stale(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -900,36 +739,6 @@ def test_eventbus_change_marks_only_eventbus_and_llmctl_stale(
     assert "llmctl: stale" in out
     assert "eventbus: stale" in out
     assert "mcp_shell: ok" in out
-
-
-@pytest.mark.parametrize(
-    ("script", "name"),
-    [
-        ("build_llmctl_binary.sh", "llmctl"),
-        ("build_eventbus_binary.sh", "eventbus"),
-    ],
-)
-@pytest.mark.parametrize("has_previous_info", [True, False])
-def test_tool_binary_rollback_restores_build_info(
-    tmp_path: Path, script: str, name: str, has_previous_info: bool
-) -> None:
-    (tmp_path / name).write_text("new")
-    (tmp_path / f"{name}.build-info.json").write_text("new")
-    (tmp_path / f"{name}.prev").write_text("old")
-    if has_previous_info:
-        (tmp_path / f"{name}.prev.build-info.json").write_text("old")
-    result = subprocess.run(
-        ["bash", str(REPO_ROOT / "deploy" / script), "--rollback"],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={"PATH": "/usr/bin:/bin", "BIN_DIR": str(tmp_path)},
-    )
-    assert result.returncode == 0, result.stderr
-    info = tmp_path / f"{name}.build-info.json"
-    assert (info.read_text() if info.exists() else None) == (
-        "old" if has_previous_info else None
-    )
 
 
 def test_deploy_checks_freshness_strictly_before_any_write() -> None:

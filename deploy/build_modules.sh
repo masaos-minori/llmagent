@@ -59,7 +59,7 @@ esac
 WORK_DIR="${STAGE_DIR}/.work"
 mkdir -p "${WORK_DIR}"
 
-# ── ビルド環境 (deploy/build_binaries.sh と同じ) ──────────────────────────────
+# ── ビルド環境 ────────────────────────────────────────────────────────────────
 command -v uv >/dev/null 2>&1 || { echo "[FATAL] uv not found. Install uv first." >&2; exit 1; }
 export PYTHONPATH="${SOURCE_ROOT}/scripts${PYTHONPATH:+:${PYTHONPATH}}"
 export UV_NO_DEV="${UV_NO_DEV:-1}"

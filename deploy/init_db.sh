@@ -13,9 +13,10 @@ set -euo pipefail
 # script without touching /opt/llm; production invocations set no variable.
 DEPLOY_DB="${DEPLOY_DB:-/opt/llm/db}"
 
-# Python steps run through llmctl, a compiled binary, so production needs no Python
-# source tree. Build it with deploy/build_llmctl_binary.sh. For development set
-# LLMCTL_BIN=deploy/dev_ctl.sh to run the same modules from the source tree.
+# Python steps run through llmctl, a program name hard-linked to the module stub,
+# so production needs no Python source tree. If it is missing, deploy first with
+# deploy/deploy.sh. For development set LLMCTL_BIN=deploy/dev_ctl.sh to run the
+# same modules from the source tree.
 LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
 
 # The compiled binaries cannot locate config/ and registry/ by themselves. Point the
@@ -35,7 +36,7 @@ echo "=== init_db.sh: DB 初期化開始 ==="
 # ── llmctl 確認 ──────────────────────────────────────────────────────────────
 if [ ! -x "${LLMCTL_BIN}" ]; then
     echo "エラー: llmctl が見つかりません: ${LLMCTL_BIN}"
-    echo "先に bash deploy/build_llmctl_binary.sh を実行してください"
+    echo "先に bash deploy/deploy.sh を実行してください"
     exit 1
 fi
 

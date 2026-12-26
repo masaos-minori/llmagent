@@ -1,7 +1,7 @@
 """scripts/entrypoints/llmctl.py — the `llmctl <module> [args]` command table.
 
-Reproduces the launcher heredoc of `deploy/build_llmctl_binary.sh`: the same
-commands, config restrictions, messages, and exit codes.
+This is what the launcher stub's `llmctl` program name runs: the same commands,
+config restrictions, messages, and exit codes.
 """
 
 from __future__ import annotations
