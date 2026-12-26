@@ -18,6 +18,8 @@ changes (Plan UNK-04).
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from mcp_servers.mdq.mdq_models import (
     GetChunkRequest,
@@ -111,13 +113,16 @@ def _server_key(tool_name: str) -> str:
 
 def _write_tool_fixture(entry: McpTool) -> RuntimeTool:
     """Build the `RuntimeTool` the resolver would see for a `TOOL_LIST` write entry."""
-    return build_fixture_runtime_tool(
-        entry["name"],
-        _server_key(entry["name"]),
-        is_write=True,
-        requires_serial=True,
-        resource_scope_kind=entry["resource_scope_kind"],
-        resource_scope_keys=entry["resource_scope_keys"],
+    return cast(
+        RuntimeTool,
+        build_fixture_runtime_tool(
+            entry["name"],
+            _server_key(entry["name"]),
+            is_write=True,
+            requires_serial=True,
+            resource_scope_kind=entry["resource_scope_kind"],
+            resource_scope_keys=entry["resource_scope_keys"],
+        ),
     )
 
 

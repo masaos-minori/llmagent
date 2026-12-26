@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -79,7 +80,7 @@ def _firejail_present() -> Iterator[None]:
 def service(tmp_path: Path) -> ShellService:
     """A service on the injected policy, with its search path in the test directory."""
     _make_executable(tmp_path, "git")
-    return _make_service(tmp_path, default_cwd=str(tmp_path))
+    return cast(ShellService, _make_service(tmp_path, default_cwd=str(tmp_path)))
 
 
 def _preview_request(service: ShellService) -> ShellRunRequest:

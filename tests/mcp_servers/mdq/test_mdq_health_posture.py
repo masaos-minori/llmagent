@@ -19,6 +19,7 @@ import logging
 import sqlite3
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any, cast
 
 import pytest
 from mcp_servers.mdq import mdq_server
@@ -161,9 +162,12 @@ def _canonical_store(tmp_path: Path) -> StartupConfig:
 
 def _body_for(
     startup: StartupConfig, capacity: RevalidationTracker | None = None
-) -> dict[str, object]:
+) -> dict[str, Any]:
     """The decoded /health body the probe composes for the supplied startup result and tracker."""
-    return json.loads(check_health(startup, capacity=capacity).body)
+    return cast(
+        "dict[str, Any]",
+        json.loads(cast("bytes", check_health(startup, capacity=capacity).body)),
+    )
 
 
 class TestCapacityCapabilityState:

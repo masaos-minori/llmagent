@@ -8,6 +8,7 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import mkstemp
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -755,7 +756,7 @@ class TestSearchDocs:
         f = tmp_path / "slow.md"
         f.write_text("# Title\n\nKeyword content.", encoding="utf-8")
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
-        service.search_timeout_sec = 0.01
+        setattr(service, "search_timeout_sec", 0.01)
 
         def _slow_search(
             _service: MdqService, _req: SearchDocsRequest, _stop: object = None
@@ -818,7 +819,9 @@ class TestMdqService:
         self, service: MdqService, md_file: Path
     ) -> None:
         req = RefreshIndexRequest(paths=[str(md_file)])
-        text, metadata = asyncio.run(service.refresh_index(req))
+        text, metadata = cast(
+            "tuple[str, dict[str, Any]]", asyncio.run(service.refresh_index(req))
+        )
         assert text.splitlines()[0] == "Indexing complete"
         assert "Indexed:" in text
         assert "Skipped (unchanged):" in text
@@ -839,7 +842,9 @@ class TestMdqService:
         req = RefreshIndexRequest(paths=[str(md_file)])
         asyncio.run(service.refresh_index(req))
 
-        text, metadata = asyncio.run(service.refresh_index(req))
+        text, metadata = cast(
+            "tuple[str, dict[str, Any]]", asyncio.run(service.refresh_index(req))
+        )
 
         assert text.splitlines()[0] == "Indexing complete"
         assert "Files unchanged: 1" in text
@@ -855,8 +860,11 @@ class TestMdqService:
         """A file skipped for its size is unfinished work, unlike an unchanged file."""
         service.max_file_bytes = 10
 
-        text, metadata = asyncio.run(
-            service.refresh_index(RefreshIndexRequest(paths=[str(md_file)]))
+        text, metadata = cast(
+            "tuple[str, dict[str, Any]]",
+            asyncio.run(
+                service.refresh_index(RefreshIndexRequest(paths=[str(md_file)]))
+            ),
         )
 
         assert text.splitlines()[0] == "partial_success"

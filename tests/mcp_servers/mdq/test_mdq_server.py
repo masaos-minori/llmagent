@@ -17,6 +17,7 @@ Each assertion names the disagreement it pins. They pass after seq 01 lands.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from tempfile import mkstemp
 from typing import Any
@@ -46,7 +47,9 @@ def service(tmp_path: Path) -> MdqService:
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch, service: MdqService) -> TestClient:
+def client(
+    monkeypatch: pytest.MonkeyPatch, service: MdqService
+) -> Iterator[TestClient]:
     """The MDQ app with the service singleton replaced, so the boundary reads the test roots."""
     monkeypatch.setattr(mdq_server, "_service", service)
     with TestClient(mdq_server.app, headers=MCP_TEST_AUTH_HEADERS) as test_client:

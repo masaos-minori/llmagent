@@ -15,6 +15,7 @@ import json
 import sqlite3
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any, cast
 
 import pytest
 from mcp_servers.mdq.health_check import check_health
@@ -136,17 +137,17 @@ def _store(tmp_path: Path, statements: tuple[str, ...]) -> str:
     return path
 
 
-def _health_body(tmp_path: Path, db_path: str) -> dict[str, object]:
+def _health_body(tmp_path: Path, db_path: str) -> dict[str, Any]:
     """The readiness body for the store at `db_path`, read through `check_health()`."""
     startup = StartupConfig(
         values=MappingProxyType({"allowed_dirs": [str(tmp_path)]}),
         db_path=db_path,
         auth_token="test-token",
     )
-    return json.loads(check_health(startup).body)
+    return cast("dict[str, Any]", json.loads(cast("bytes", check_health(startup).body)))
 
 
-def _probe(tmp_path: Path, marker: str, drifted: str) -> tuple[dict[str, object], str]:
+def _probe(tmp_path: Path, marker: str, drifted: str) -> tuple[dict[str, Any], str]:
     """The readiness body for the drifted store and the message that names the differing object.
 
     Raises AssertionError when the comparison accepts the drifted definition, which is the name-only

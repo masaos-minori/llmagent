@@ -99,4 +99,4 @@ class TestUseSummaryFieldRemoved:
             # Step 4 justification: the call is the test. Passing the removed field is what
             # pins the runtime rejection, so the static contract error is expected here and
             # must not be rewritten into a valid call.
-            GetChunkRequest(chunk_id="x", use_summary=True)  # type: ignore[call-arg] — the call is the test, so the contract error is expected and must not be rewritten
+            GetChunkRequest(chunk_id="x", use_summary=True)  # type: ignore[call-arg]  # — the rejected keyword is the contract under test

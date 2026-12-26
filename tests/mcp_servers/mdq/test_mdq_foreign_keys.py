@@ -18,6 +18,7 @@ from __future__ import annotations
 import sqlite3
 from hashlib import sha256
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
@@ -60,7 +61,9 @@ def _write_doc(service: MdqService, tmp_path: Path) -> Path:
     path.write_text("# H1\nsection body\n", encoding="utf-8")
     conn = service._get_db_connection()
     try:
-        write_document_chunks(conn, service, path, [dict(_SECTION)], "[]")
+        write_document_chunks(
+            conn, service, path, [cast("ParsedSection", dict(_SECTION))], "[]"
+        )
         conn.commit()
     finally:
         conn.close()

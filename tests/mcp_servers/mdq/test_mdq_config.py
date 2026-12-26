@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 from tempfile import mkstemp
 from types import MappingProxyType
+from typing import Any
 
 import pydantic
 import pytest
@@ -29,7 +30,7 @@ from tests.mcp_servers.mdq._startup import make_startup
 pytestmark = pytest.mark.contract
 
 
-def _explicit(**overrides: object) -> dict[str, object]:
+def _explicit(**overrides: object) -> Any:
     """The full explicit payload REQ-007 requires: every key supplied, no defaults.
 
     The rejection tests build on this so a failure is the field under test rather than
@@ -84,13 +85,14 @@ class TestMdqConfigExplicitValues:
         assert cfg.sqlite_busy_timeout == 5000
 
     def test_construction_requires_every_key(self) -> None:
+        ctor: Any = MdqConfig
         with pytest.raises(pydantic.ValidationError):
-            MdqConfig()
+            ctor()
 
         # The values below are the ones the model supplies today; REQ-007 removes them,
         # so a payload that omits one key is refused instead of silently defaulted.
         for field in _explicit():
-            payload = dict(_explicit())
+            payload: Any = dict(_explicit())
             del payload[field]
             with pytest.raises(pydantic.ValidationError) as excinfo:
                 MdqConfig(**payload)
@@ -185,7 +187,7 @@ class TestMdqConfigCapacityFields:
 
         # Optionality is scoped to the capacity fields: an existing key is still required,
         # so the payload rule of REQ-007 is unchanged by these fields.
-        payload = dict(_explicit(db_size_warning_mb=500))
+        payload: Any = dict(_explicit(db_size_warning_mb=500))
         del payload["max_snippet_chars"]
         with pytest.raises(pydantic.ValidationError):
             MdqConfig(**payload)
@@ -316,7 +318,7 @@ class TestMdqServiceConfigValidation:
         """A result that omits a declared key is a construction failure, not a default (REQ-007)."""
         fd, db = mkstemp(suffix=".db", dir=str(tmp_path))
         try:
-            payload = dict(_explicit())
+            payload: Any = dict(_explicit())
             del payload["max_snippet_chars"]
             startup = StartupConfig(
                 values=MappingProxyType(payload), db_path=db, auth_token="test-token"

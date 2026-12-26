@@ -101,30 +101,6 @@ class _CountingCaller:
         return type("_Resp", (), {"status_code": self._status_code})()
 
 
-class _CountingCaller:
-    """Embed transport stub that records each GET and answers with `status_code`."""
-
-    def __init__(self, status_code: int = 200) -> None:
-        self.calls = 0
-        self._status_code = status_code
-
-    async def get(self, _url: str, timeout: float) -> Any:
-        self.calls += 1
-        return type("_Resp", (), {"status_code": self._status_code})()
-
-
-class _CountingCaller:
-    """Embed transport stub that records each GET and answers with `status_code`."""
-
-    def __init__(self, status_code: int = 200) -> None:
-        self.calls = 0
-        self._status_code = status_code
-
-    async def get(self, _url: str, timeout: float) -> Any:
-        self.calls += 1
-        return type("_Resp", (), {"status_code": self._status_code})()
-
-
 class _HangingCaller:
     """Embed transport stub that never answers."""
 
@@ -747,10 +723,14 @@ class TestCallToolOutcomeMapping:
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         svc = _outcome_service(monkeypatch, PipelineOutcome.FAILURE, "")
-        svc._pipeline.augment_run = AsyncMock(
-            side_effect=RagPipelineError(
-                "embed unreachable: http://localhost:9999/v1/embeddings /opt/llm/rag.db"
-            )
+        setattr(
+            svc._pipeline,
+            "augment_run",
+            AsyncMock(
+                side_effect=RagPipelineError(
+                    "embed unreachable: http://localhost:9999/v1/embeddings /opt/llm/rag.db"
+                )
+            ),
         )
         resp = client.post(
             "/v1/call_tool",

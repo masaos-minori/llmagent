@@ -16,6 +16,7 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from fastapi import FastAPI
@@ -228,7 +229,7 @@ class TestRejectionsLeaveHealthUnchanged:
         return health.health_details(), health.browser_health_details()
 
     def _post(self, client: TestClient, body: dict[str, object]) -> int:
-        return client.post("/v1/call_tool", json=body).status_code
+        return cast(int, client.post("/v1/call_tool", json=body).status_code)
 
     def test_a_disabled_tool_changes_no_health_count(
         self, monkeypatch: pytest.MonkeyPatch

@@ -247,7 +247,7 @@ class TestBrowserFetchResponse:
 
 class TestSearchRequest:
     def test_valid_request(self) -> None:
-        req = SearchRequest(query="python testing")
+        req = SearchRequest(query="python testing")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
         assert req.query == "python testing"
         assert req.max_results == DEFAULT_MAX_RESULTS
 
@@ -257,11 +257,11 @@ class TestSearchRequest:
 
     def test_query_too_short_raises(self) -> None:
         with pytest.raises(ValidationError):
-            SearchRequest(query="")
+            SearchRequest(query="")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
 
     def test_query_too_long_raises(self) -> None:
         with pytest.raises(ValidationError):
-            SearchRequest(query="x" * 501)
+            SearchRequest(query="x" * 501)  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
 
     def test_max_results_below_min_raises(self) -> None:
         with pytest.raises(ValidationError):
@@ -277,19 +277,19 @@ class TestSearchRequest:
 
     def test_query_whitespace_only_raises(self) -> None:
         with pytest.raises(ValidationError):
-            SearchRequest(query="   ")
+            SearchRequest(query="   ")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
 
     def test_query_trims_leading_trailing_whitespace(self) -> None:
-        req = SearchRequest(query="  hello  ")
+        req = SearchRequest(query="  hello  ")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
         assert req.query == "hello"
 
     def test_query_nul_raises(self) -> None:
         with pytest.raises(ValidationError):
-            SearchRequest(query="hello\x00world")
+            SearchRequest(query="hello\x00world")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
 
     def test_query_control_char_raises(self) -> None:
         with pytest.raises(ValidationError):
-            SearchRequest(query="hello\nworld")
+            SearchRequest(query="hello\nworld")  # type: ignore[call-arg]  # — mypy reads the positional Field default as required (PEP 681); omitting max_results is the tested runtime behavior
 
 
 class TestSearchRequestBoundsWiredToConfig:

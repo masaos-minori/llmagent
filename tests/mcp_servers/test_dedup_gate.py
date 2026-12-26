@@ -121,7 +121,7 @@ class TestDispatchResult:
     def test_record_is_frozen(self) -> None:
         res = DispatchResult(output="ok", is_error=False)
         with pytest.raises(dataclasses.FrozenInstanceError):
-            res.is_error = True  # type: ignore[misc]
+            res.is_error = True  # type: ignore[misc]  # — the assignment is the frozen-DTO behavior under test
 
 
 class TestOverlayCache:

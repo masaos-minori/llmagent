@@ -44,7 +44,7 @@ def test_all_three_removed_keys_rejected(monkeypatch: pytest.MonkeyPatch) -> Non
     """All three removed keys together also raise ValueError."""
     payload: dict[str, Any] = {"llm_url": "http://x"}
     for k in REMOVED_KEYS:
-        payload[k] = True  # type: ignore[literal-required] — literal-required false positive on dynamic dict assignment in loop
+        payload[k] = True
 
     def fake_load(self: ConfigLoader, *names: str) -> dict[str, Any]:
         return payload

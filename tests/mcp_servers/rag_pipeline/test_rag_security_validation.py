@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
+from typing import Any
 
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
 from mcp_servers.rag_pipeline.rag_pipeline_security import (
@@ -45,7 +46,7 @@ SECRET_VEC_PATH = "/opt/secret-host/vec0.so"
 SECRET_TOKEN = "sk-secret-token-value"
 
 
-def _cfg(**overrides: object) -> RagPipelineConfig:
+def _cfg(**overrides: Any) -> RagPipelineConfig:
     """A RAG config with only the fields a test cares about overridden."""
     return RagPipelineConfig(**{key: value for key, value in overrides.items()})
 
@@ -301,7 +302,7 @@ class TestCheckSet:
     def test_check_set_is_identical_across_configurations(self, tmp_path: Path) -> None:
         extension = tmp_path / "vec0.so"
         extension.write_bytes(b"\x7fELF")
-        configurations = (
+        configurations: tuple[dict[str, Any], ...] = (
             {},
             {"embed_url": SECRET_URL, "rag_db_path": SECRET_DB_PATH},
             {"use_rerank": False, "use_refiner": False},

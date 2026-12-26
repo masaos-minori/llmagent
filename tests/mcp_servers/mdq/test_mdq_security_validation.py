@@ -13,11 +13,11 @@ import re
 import sqlite3
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-from fastapi.responses import JSONResponse
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.mdq_security_validation import (
     _mdq_config_view,
@@ -116,7 +116,7 @@ def _results(
     db_file_present: bool = True,
     schema_error: tuple[str, str] | None = None,
     schema_checked: bool = True,
-    index_stats: dict[str, object] | None = HEALTHY_STATS,
+    index_stats: dict[str, Any] | None = HEALTHY_STATS,
 ) -> dict[str, SecurityCheckResult]:
     """The MDQ check results keyed by check id."""
     checks = validate_mdq_security(
@@ -136,7 +136,7 @@ def _posture(
     db_file_present: bool = True,
     schema_error: tuple[str, str] | None = None,
     schema_checked: bool = True,
-    index_stats: dict[str, object] | None = HEALTHY_STATS,
+    index_stats: dict[str, Any] | None = HEALTHY_STATS,
 ) -> SecurityPosture:
     """The posture check_health() publishes, built the way the server builds it."""
     return build_mdq_posture(
@@ -376,7 +376,7 @@ class TestPostureOutcome:
 class TestHealthEndpointPosture:
     """check_health() publishes the posture on /health without changing the other keys."""
 
-    async def _get_health(self, startup: StartupConfig) -> JSONResponse:
+    async def _get_health(self, startup: StartupConfig) -> Response:
         # The server reads the one startup result at import, so the test supplies that result
         # rather than a second configuration read.
         with patch.object(mdq_server, "_cfg", startup):

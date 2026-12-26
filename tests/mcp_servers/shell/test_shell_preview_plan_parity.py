@@ -16,7 +16,7 @@ import dataclasses
 import os
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -88,7 +88,7 @@ def _firejail_present() -> Iterator[None]:
 @pytest.fixture
 def policy(tmp_path: Path) -> ShellPolicy:
     """The injected policy the plan builder reads, as the service's policy declares it."""
-    return _make_policy(tmp_path)
+    return cast(ShellPolicy, _make_policy(tmp_path))
 
 
 @pytest.fixture

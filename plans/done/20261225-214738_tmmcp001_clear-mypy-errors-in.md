@@ -223,9 +223,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 39 test files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 39 test files | Completed | — | 20261226-091601 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-091601 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-091555 | 20261226-091555 | 2026-12-26 end-of-batch: four mcp_servers sub-directories mypy 207->0 across 39 files; pytest 1862 passed equal to the HEAD worktree baseline; primary mypy Success (1021 files); drift/skill-size/gates Pass; full suite 21164 passed, 12 skipped, 0 failed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -235,52 +235,52 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-000344_01_tests_mcp_servers_mdq_test_mdq_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_02_tests_mcp_servers_mdq_test_mdq_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_03_tests_mcp_servers_mdq_test_mdq_security_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_04_tests_mcp_servers_mdq_test_mdq_incremental_refresh.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_05_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_06_tests_mcp_servers_web_search_test_web_search_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_07_tests_mcp_servers_mdq_test_auth.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_08_tests_mcp_servers_rag_pipeline_test_rag_security_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_09_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_10_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_11_tests_mcp_servers_web_search_test_web_search_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_12_tests_mcp_servers_mdq_test_mdq_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_13_tests_mcp_servers_mdq_test_mdq_capacity_wiring.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_14_tests_mcp_servers_rag_pipeline_test_rag_pipeline_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_15_tests_mcp_servers_web_search_test_web_search_provider.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_16_tests_mcp_servers_rag_pipeline_test_document_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_17_tests_mcp_servers_rag_pipeline_test_rag_pipeline_mcp_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_18_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_19_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_20_tests_mcp_servers_mdq_test_mdq_content_hash_semantics.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_21_tests_mcp_servers_shell_test_shell_server_endpoints.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_22_tests_mcp_servers_web_search_test_web_search_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_23_tests_mcp_servers_mdq_test_mdq_metadata_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_24_tests_mcp_servers_mdq_test_mdq_config_error_degradation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_25_tests_mcp_servers_rag_pipeline_test_rag_pipeline_removed_config_keys_rejected.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_26_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_27_tests_mcp_servers_shell_test_shell_preview_plan_parity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_28_tests_mcp_servers_shell_test_shell_preview_no_side_effect.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_29_tests_mcp_servers_rag_pipeline_test_rag_pipeline_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_30_tests_mcp_servers_mdq_test_search.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_31_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_32_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_33_tests_mcp_servers_mdq_test_mdq_index_internal_failures.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_34_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_35_tests_mcp_servers_web_search_test_web_search_health.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_36_tests_mcp_servers_web_search_test_web_search_call_tool_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_37_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_38_tests_mcp_servers_mdq_test_mdq_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_39_tests_mcp_servers_mdq_test_mdq_disabled_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-000344_40_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_41_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_42_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_43_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_44_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_45_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-000344_46_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-000344_01_tests_mcp_servers_mdq_test_mdq_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_02_tests_mcp_servers_mdq_test_mdq_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_03_tests_mcp_servers_mdq_test_mdq_security_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_04_tests_mcp_servers_mdq_test_mdq_incremental_refresh.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_05_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_06_tests_mcp_servers_web_search_test_web_search_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_07_tests_mcp_servers_mdq_test_auth.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_08_tests_mcp_servers_rag_pipeline_test_rag_security_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_09_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_10_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_11_tests_mcp_servers_web_search_test_web_search_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_12_tests_mcp_servers_mdq_test_mdq_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_13_tests_mcp_servers_mdq_test_mdq_capacity_wiring.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_14_tests_mcp_servers_rag_pipeline_test_rag_pipeline_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_15_tests_mcp_servers_web_search_test_web_search_provider.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_16_tests_mcp_servers_rag_pipeline_test_document_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_17_tests_mcp_servers_rag_pipeline_test_rag_pipeline_mcp_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_18_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_19_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_20_tests_mcp_servers_mdq_test_mdq_content_hash_semantics.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_21_tests_mcp_servers_shell_test_shell_server_endpoints.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_22_tests_mcp_servers_web_search_test_web_search_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_23_tests_mcp_servers_mdq_test_mdq_metadata_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_24_tests_mcp_servers_mdq_test_mdq_config_error_degradation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_25_tests_mcp_servers_rag_pipeline_test_rag_pipeline_removed_config_keys_rejected.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_26_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_27_tests_mcp_servers_shell_test_shell_preview_plan_parity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_28_tests_mcp_servers_shell_test_shell_preview_no_side_effect.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_29_tests_mcp_servers_rag_pipeline_test_rag_pipeline_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_30_tests_mcp_servers_mdq_test_search.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_31_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_32_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_33_tests_mcp_servers_mdq_test_mdq_index_internal_failures.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_34_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_35_tests_mcp_servers_web_search_test_web_search_health.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_36_tests_mcp_servers_web_search_test_web_search_call_tool_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_37_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_38_tests_mcp_servers_mdq_test_mdq_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_39_tests_mcp_servers_mdq_test_mdq_disabled_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-000344_40_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_41_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_42_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_43_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_44_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_45_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-000344_46_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

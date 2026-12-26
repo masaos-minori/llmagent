@@ -90,9 +90,9 @@ class TestStartupConfigPreBindFailure:
         ):
             config = startup_config.load_startup_config()
         with pytest.raises(TypeError):
-            config.values["db_path"] = "/tmp/other.sqlite"
+            config.values["db_path"] = "/tmp/other.sqlite"  # type: ignore[index]  # — the values mapping is read-only typing; the mutation is the degradation path under test
         with pytest.raises(FrozenInstanceError):
-            config.db_path = "/tmp/other.sqlite"
+            config.db_path = "/tmp/other.sqlite"  # type: ignore[misc]  # — the assignment is the frozen-DTO behavior under test
 
     def test_a_wrong_typed_key_names_the_field_path_without_the_value(self) -> None:
         with patch.object(

@@ -8,6 +8,8 @@ enforces, so removing either bound fails here.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
     RagDebugRequest,
@@ -25,7 +27,7 @@ def _limit_schema() -> dict:
     """Return the inputSchema.properties.limit mapping of rag_list_documents."""
     entry = next((t for t in TOOL_LIST if t["name"] == "rag_list_documents"), None)
     assert entry is not None, "rag_list_documents must stay published in TOOL_LIST"
-    limit = entry["inputSchema"]["properties"].get("limit")
+    limit: dict[Any, Any] = entry["inputSchema"]["properties"].get("limit")
     assert limit is not None, "rag_list_documents must keep a limit property"
     return limit
 

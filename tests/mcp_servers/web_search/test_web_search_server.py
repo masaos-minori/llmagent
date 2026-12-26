@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Iterator
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -200,14 +201,14 @@ class TestBrowserFetchAuditErrorType:
     def test_the_classifier_returns_the_documented_type(
         self, exc: Exception, expected: str
     ) -> None:
-        assert web_search_server._classify_upstream_error(exc) == expected
+        assert web_search_server._classify_upstream_error(cast("Any", exc)) == expected
 
     @pytest.mark.parametrize(("exc", "expected"), _CASES)
     def test_the_server_and_service_vocabularies_agree(
         self, exc: Exception, expected: str
     ) -> None:
         assert service._classify_browser_error(exc) == expected
-        assert web_search_server._classify_upstream_error(exc) == expected
+        assert web_search_server._classify_upstream_error(cast("Any", exc)) == expected
 
     @pytest.mark.parametrize(("exc", "expected"), _CASES)
     def test_a_failing_fetch_is_a_502_and_the_audit_carries_the_type(

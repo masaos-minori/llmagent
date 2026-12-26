@@ -45,7 +45,8 @@ def _constraint_branch(prop: dict[str, Any]) -> dict[str, Any]:
     """
     if "anyOf" not in prop:
         return prop
-    for branch in prop["anyOf"]:
+    branches: list[dict[str, Any]] = prop["anyOf"]
+    for branch in branches:
         if branch != {"type": "null"}:
             return branch
     raise AssertionError(f"property has no constraint branch: {prop}")

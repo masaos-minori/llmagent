@@ -21,7 +21,7 @@ import os
 import pathlib
 import uuid
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -428,9 +428,9 @@ class TestErrorEnvelope:
         exc = ShellValidationError(
             "argv contains a control character", code=REASON_VECTOR_INVALID
         )
-        resp = await shell_server._on_shell_validation_error(None, exc)
+        resp = await shell_server._on_shell_validation_error(None, exc)  # type: ignore[arg-type]  # — the handler never reads the request argument in this test
         assert resp.status_code == 422
-        body = json.loads(resp.body)
+        body = json.loads(cast("bytes", resp.body))
         assert body["detail"] == str(exc)
         assert body["error_type"] == "argument_shape_not_allowed"
         assert body["error_type"] in error_codes.ERROR_CODES

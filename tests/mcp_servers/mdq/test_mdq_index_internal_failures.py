@@ -16,6 +16,7 @@ import asyncio
 import os
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import mcp_servers.mdq.index_decision as index_decision
 import mcp_servers.mdq.indexer as indexer
@@ -205,7 +206,7 @@ class TestScanToReadGap:
         assert "Failed to index" in caplog.text
 
 
-def index_paths_all(service: MdqService, paths: list[str]) -> object:
+def index_paths_all(service: MdqService, paths: list[str]) -> Any:
     return indexer.index_paths(service, IndexPathsRequest(paths=paths))
 
 

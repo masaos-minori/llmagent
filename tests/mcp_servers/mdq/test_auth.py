@@ -14,6 +14,7 @@ Classification: `contract`, cited under REQ-003.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -89,11 +90,12 @@ class TestAuthorizePathExceptionHandling:
         allowed.mkdir()
         target = tmp_path / "target.md"
         original_resolve = Path.resolve
+        resolve_unbound: Callable[..., Path] = original_resolve
 
         def fake_resolve(self: Path, *args: object, **kwargs: object) -> Path:
             if self == target:
                 raise OSError("simulated resolve failure")
-            return original_resolve(self, *args, **kwargs)  # type: ignore[arg-type] — unbound method call via captured Path.resolve, valid at runtime but untyped by mypy
+            return resolve_unbound(self, *args, **kwargs)
 
         monkeypatch.setattr(Path, "resolve", fake_resolve)
 
@@ -108,11 +110,12 @@ class TestAuthorizePathExceptionHandling:
         good_root.mkdir()
         target = good_root / "file.md"
         original_resolve = Path.resolve
+        resolve_unbound: Callable[..., Path] = original_resolve
 
         def fake_resolve(self: Path, *args: object, **kwargs: object) -> Path:
             if self == bad_root:
                 raise ValueError("simulated resolve failure")
-            return original_resolve(self, *args, **kwargs)  # type: ignore[arg-type] — unbound method call via captured Path.resolve, valid at runtime but untyped by mypy
+            return resolve_unbound(self, *args, **kwargs)
 
         monkeypatch.setattr(Path, "resolve", fake_resolve)
 

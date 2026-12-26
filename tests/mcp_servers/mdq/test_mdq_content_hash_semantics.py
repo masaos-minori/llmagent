@@ -18,6 +18,7 @@ import hashlib
 import os
 import sqlite3
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq.index_write import write_document_chunks
@@ -61,7 +62,7 @@ class TestSourceHashFromBytes:
         finally:
             conn.close()
         assert row is not None
-        return row
+        return cast(sqlite3.Row, row)
 
     def test_stored_source_hash_is_the_hash_of_the_file_bytes(
         self, service: MdqService, md_file: Path
@@ -150,7 +151,7 @@ class TestSectionHashAndTruncationMetadata:
         finally:
             conn.close()
         assert row is not None
-        return row
+        return cast(sqlite3.Row, row)
 
     def test_truncated_chunk_stores_both_hashes_counts_and_flag(
         self, service: MdqService, md_file: Path

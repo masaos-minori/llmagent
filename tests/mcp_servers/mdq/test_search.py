@@ -21,6 +21,7 @@ import os
 import sqlite3
 from pathlib import Path
 from tempfile import mkstemp
+from typing import Any
 
 import pytest
 from mcp_servers.audit import hash_query_value
@@ -210,7 +211,7 @@ class TestClassificationByCause:
         """
 
         class _ErrorConnection(sqlite3.Connection):
-            def execute(self, sql: str, parameters: object = ()) -> sqlite3.Cursor:
+            def execute(self, sql: str, parameters: Any = ()) -> sqlite3.Cursor:
                 if not sql.strip().upper().startswith("PRAGMA"):
                     raise error
                 return super().execute(sql, parameters)

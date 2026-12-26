@@ -288,7 +288,7 @@ class TestRagPipelineConfigSingleObject:
 
         cfg = RagPipelineConfig()
         with pytest.raises(dataclasses.FrozenInstanceError):
-            cfg.top_k_search = 1  # type: ignore[misc] — the test asserts the frozen contract
+            cfg.top_k_search = 1  # type: ignore[misc]  # — the assignment is the frozen-dataclass behavior under test
 
     @pytest.mark.parametrize("key", ["use_mqe", "use_rrf", "use_rerank", "use_refiner"])
     @pytest.mark.parametrize("bad", ["false", "true", 1, 0, None])

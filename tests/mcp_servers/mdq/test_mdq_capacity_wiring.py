@@ -20,6 +20,7 @@ import json
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -66,7 +67,9 @@ def _canonical_store(tmp_path: Path, pairs: dict[str, object]) -> StartupConfig:
         conn.commit()
     finally:
         conn.close()
-    return make_startup(str(db), allowed_dirs=[str(tmp_path)], **pairs)
+    return cast(
+        StartupConfig, make_startup(str(db), allowed_dirs=[str(tmp_path)], **pairs)
+    )
 
 
 def _wire_handlers(
@@ -157,7 +160,7 @@ class TestHealthBody:
         assert sampler.tracker.level(MDQ_STORE_KEY) is CapacityLevel.CRITICAL
 
         report = parse_health_body(
-            json.loads(check_health(cfg, capacity=sampler.tracker).body)
+            json.loads(cast("bytes", check_health(cfg, capacity=sampler.tracker).body))
         )
 
         entry = report.capabilities[MDQ_CAPABILITY]
@@ -171,7 +174,7 @@ class TestHealthBody:
         assert sampler.tracker.level(MDQ_STORE_KEY) is CapacityLevel.OK
 
         report = parse_health_body(
-            json.loads(check_health(cfg, capacity=sampler.tracker).body)
+            json.loads(cast("bytes", check_health(cfg, capacity=sampler.tracker).body))
         )
 
         assert report.capabilities[MDQ_CAPABILITY].state == CAPABILITY_STATE_OK

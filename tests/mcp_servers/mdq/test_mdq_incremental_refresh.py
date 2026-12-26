@@ -11,6 +11,7 @@ import sqlite3
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any, cast
 
 import mcp_servers.mdq.index_write as index_write
 import mcp_servers.mdq.indexer as indexer
@@ -304,7 +305,7 @@ def _fail_on_nth(n: int) -> Callable[..., Awaitable[FileOutcome]]:
     calls = 0
     real = indexer._index_single_file
 
-    async def _fail(service: MdqService, path: Path, **state: object) -> FileOutcome:
+    async def _fail(service: MdqService, path: Path, **state: Any) -> FileOutcome:
         nonlocal calls
         calls += 1
         if calls == n:
@@ -645,9 +646,7 @@ class TestRefreshFailureCounters:
 
         real = indexer._index_single_file
 
-        async def _fail_b(
-            service: MdqService, path: Path, **state: object
-        ) -> FileOutcome:
+        async def _fail_b(service: MdqService, path: Path, **state: Any) -> FileOutcome:
             if path.name == "b.md":
                 raise RuntimeError("transient indexing failure")
             # The successful file still records its state through the transaction owner,
@@ -1141,11 +1140,14 @@ class TestCapacityAdmissionAtTheMdqWritePath:
         md_file = tmp_path / "test.md"
         md_file.write_text("# Hello\n\nWorld")
 
-        _text, summary = asyncio.run(
-            service.refresh_index(
-                RefreshIndexRequest(paths=[str(md_file)], dry_run=True),
-                capacity=self._critical(),
-            )
+        _text, summary = cast(
+            "tuple[str, dict[str, Any]]",
+            asyncio.run(
+                service.refresh_index(
+                    RefreshIndexRequest(paths=[str(md_file)], dry_run=True),
+                    capacity=self._critical(),
+                )
+            ),
         )
         # The preview counters name the planned decisions, not the executed ones: the decision-only
         # path ran, and nothing was written.
@@ -1175,10 +1177,13 @@ class TestCapacityAdmissionAtTheMdqWritePath:
         md_file = tmp_path / "test.md"
         md_file.write_text("# Hello\n\nWorld")
 
-        _text, summary = asyncio.run(
-            service.refresh_index(
-                RefreshIndexRequest(paths=[str(md_file)]), capacity=tracker
-            )
+        _text, summary = cast(
+            "tuple[str, dict[str, Any]]",
+            asyncio.run(
+                service.refresh_index(
+                    RefreshIndexRequest(paths=[str(md_file)]), capacity=tracker
+                )
+            ),
         )
         assert summary["indexed_count"] == 1
         # State is recorded under the `mtime:<path>` key, so the write ran through the writer.
@@ -1190,7 +1195,10 @@ class TestCapacityAdmissionAtTheMdqWritePath:
         md_file = tmp_path / "test.md"
         md_file.write_text("# Hello\n\nWorld")
 
-        _text, summary = asyncio.run(
-            service.refresh_index(RefreshIndexRequest(paths=[str(md_file)]))
+        _text, summary = cast(
+            "tuple[str, dict[str, Any]]",
+            asyncio.run(
+                service.refresh_index(RefreshIndexRequest(paths=[str(md_file)]))
+            ),
         )
         assert summary["indexed_count"] == 1

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -96,7 +96,7 @@ class TestWebSearchCallToolUnknownField:
     ) -> dict[str, Any]:
         resp = client.post("/v1/call_tool", json={"name": name, "args": args})
         assert resp.status_code == 200
-        return resp.json()
+        return cast("dict[str, Any]", resp.json())
 
     def test_unknown_field_on_search_web(
         self, client: TestClient, audit_stub: AuditClientFixture

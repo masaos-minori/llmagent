@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -85,7 +85,9 @@ def _posture_with(
 ) -> SecurityPosture:
     """Rebuild the posture with patched config values, then restore them."""
     cfg = rag_pipeline_server._cfg
-    patched = dataclasses.replace(cfg, **overrides)  # the DTO is frozen
+    patched = dataclasses.replace(
+        cfg, **cast("dict[str, Any]", overrides)
+    )  # the DTO is frozen
     with monkeypatch.context() as scoped:
         scoped.setattr(rag_pipeline_server, "_cfg", patched)
         posture = rag_pipeline_server._build_security_posture()

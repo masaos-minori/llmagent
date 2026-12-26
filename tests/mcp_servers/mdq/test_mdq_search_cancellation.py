@@ -30,6 +30,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import mkstemp
+from typing import Any
 
 import pytest
 from mcp_servers.mdq import search as search_module
@@ -91,7 +92,7 @@ class RecordingConnection(sqlite3.Connection):
         self.handler = handler
         super().set_progress_handler(handler, check_every)
 
-    def execute(self, sql: str, parameters: object = ()) -> sqlite3.Cursor:
+    def execute(self, sql: str, parameters: Any = ()) -> sqlite3.Cursor:
         if _is_connection_setup_statement(sql):
             return super().execute(sql, parameters)
         for _ in range(self.polls):

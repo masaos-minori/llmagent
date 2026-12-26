@@ -67,7 +67,7 @@ def service(tmp_path: Path) -> MdqService:
 @pytest.fixture
 def boundary(
     monkeypatch: pytest.MonkeyPatch, service: MdqService
-) -> tuple[TestClient, Callable[[], list[dict[str, str]]]]:
+) -> Iterator[tuple[TestClient, Callable[[], list[dict[str, str]]]]]:
     """The shared audit-client fixture bound to this server's call boundary, built with the
     server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
     recorded event list, so an assertion reads the contract event through the fixture.

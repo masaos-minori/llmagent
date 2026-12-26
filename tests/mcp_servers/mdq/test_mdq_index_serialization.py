@@ -10,10 +10,10 @@ import asyncio
 import sqlite3
 from pathlib import Path
 from tempfile import mkstemp
+from typing import Any
 
 import mcp_servers.mdq.index_decision as index_decision
 import pytest
-from mcp_servers.mdq.index_counters import RefreshSummary
 from mcp_servers.mdq.mdq_models import (
     IndexPathsRequest,
     MdqServiceError,
@@ -230,7 +230,7 @@ def test_failed_first_call_leaves_no_partial_state_for_the_second_call(
     original_snapshot = index_decision.stored_document_snapshot
 
     order: list[str] = []
-    summaries: list[RefreshSummary] = []
+    summaries: list[Any] = []
     failures: list[str] = []
     calls: list[str] = []
     seen_by_second_call: list[tuple[int, int, int, int]] = []

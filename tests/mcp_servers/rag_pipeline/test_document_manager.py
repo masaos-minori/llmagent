@@ -55,7 +55,7 @@ def _insert_document(
     db_path: str,
     *,
     url: str,
-    title: str = "T",
+    title: str | None = "T",
     lang: str = "en",
     fetched_at: str = "2026-01-01T00:00:00Z",
     chunking_strategy: str = "text",
@@ -253,7 +253,7 @@ class TestListDocuments:
         """The guard runs before the SQL is built, so an empty store is enough."""
         mgr = DocumentManager(rag_db_path=rag_db)
         with pytest.raises(ValueError, match="limit"):
-            mgr.list_documents(limit=bad_limit)
+            mgr.list_documents(limit=bad_limit)  # type: ignore[arg-type]  # — the non-int limit value is the negative test under test
 
     def test_null_title_round_trips(self, rag_db: str) -> None:
         """documents.title is nullable: a NULL title reaches DocumentItem as None."""

@@ -53,14 +53,14 @@ class TestHitToDict:
     def test_dict_hit_raises_type_error(self) -> None:
         """The removed dict passthrough branch stays removed: a dict input raises."""
         with pytest.raises(TypeError, match="Unsupported hit type"):
-            _hit_to_dict({"chunk_id": 4, "content": "d"})
+            _hit_to_dict({"chunk_id": 4, "content": "d"})  # type: ignore[arg-type]  # — the unsupported payload is the negative test under test
 
     def test_unsupported_type_raises(self) -> None:
         class NotADataclass:
             pass
 
         with pytest.raises(TypeError, match="Unsupported hit type"):
-            _hit_to_dict(NotADataclass())
+            _hit_to_dict(NotADataclass())  # type: ignore[arg-type]  # — the unsupported payload is the negative test under test
 
 
 # ── RagPipelineMCPService helpers ────────────────────────────────────────────

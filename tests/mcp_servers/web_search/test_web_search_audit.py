@@ -15,7 +15,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -173,10 +173,10 @@ class TestAuditAlwaysFires:
         # The hash is sha256(query.strip().lower()) truncated to 16 hex characters.
         expected_hash = hashlib.sha256(b"python").hexdigest()[:16]
         assert call["target_id"] == f"sha256:{expected_hash}"
-        assert call["details_json"]["max_results"] == "3"
+        assert cast("dict[str, str]", call["details_json"])["max_results"] == "3"
         # The write-back is the validated dump, so the length is the normalized query's
         # (`SearchRequest.normalize_query` trims), not the raw `"Python "` the client sent.
-        assert call["details_json"]["query_len"] == "6"
+        assert cast("dict[str, str]", call["details_json"])["query_len"] == "6"
         assert "query_preview" not in call["details_json"]
         assert "Python" not in str(call)
 
@@ -324,7 +324,7 @@ class TestAuditBrowserFetch:
             call["target_id"]
             == f"sha256:{hash_query_value('https://example.com/page')}"
         )
-        assert call["details_json"]["host"] == "example.com"
+        assert cast("dict[str, str]", call["details_json"])["host"] == "example.com"
         assert "url_preview" not in call["details_json"]
         # search_web's query-specific detail fields must not leak in.
         assert "query_len" not in call["details_json"]

@@ -13,6 +13,7 @@ Verifies:
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -129,7 +130,7 @@ class TestMdqHealthMetadataConsistency:
 
     def test_health_response_no_stub(self) -> None:
         """Simulate the health endpoint response and assert no 'stub' key is present."""
-        health_response = {
+        health_response: dict[str, Any] = {
             "status": "ok",
             "ready": True,
             "dependencies": {},
@@ -141,7 +142,7 @@ class TestMdqHealthMetadataConsistency:
 
     def test_degraded_health_response_no_stub(self) -> None:
         """Simulate the degraded health response and assert no 'stub' key is present."""
-        health_response = {
+        health_response: dict[str, Any] = {
             "status": "degraded",
             "ready": False,
             "dependencies": {"index": "not_ready"},

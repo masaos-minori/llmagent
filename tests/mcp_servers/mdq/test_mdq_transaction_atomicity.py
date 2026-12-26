@@ -15,6 +15,7 @@ import hashlib
 import logging
 import sqlite3
 from pathlib import Path
+from typing import cast
 
 import pytest
 from mcp_servers.mdq import indexer
@@ -94,7 +95,7 @@ def _row_counts(service: MdqService, path: Path) -> tuple[int, int, int, int]:
                 (f"mtime:{str(path)}",),
             ).fetchone()[0],
         )
-        return tuple(int(count) for count in counts)
+        return cast("tuple[int, int, int, int]", tuple(int(count) for count in counts))
     finally:
         conn.close()
 

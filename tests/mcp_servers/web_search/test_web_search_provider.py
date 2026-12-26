@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator, Sequence
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -60,7 +60,7 @@ class _FakeDDGS:
         return None
 
     def text(self, query: str, max_results: int) -> list[dict[str, str]]:
-        return self._text_fn(query, max_results)
+        return cast("list[dict[str, str]]", self._text_fn(query, max_results))
 
 
 def _install_fake_ddgs(monkeypatch: pytest.MonkeyPatch, text_fn: Any) -> None:
@@ -317,7 +317,7 @@ class _Net:
     def transport(self) -> httpx.MockTransport:
         async def _call(request: httpx.Request) -> httpx.Response:
             self.requests.append(request)
-            return await self._handler(request)
+            return cast(httpx.Response, await self._handler(request))
 
         return httpx.MockTransport(_call)
 
