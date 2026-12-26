@@ -60,6 +60,9 @@ N/A: rule, skill, and template files only.
 ## Assumptions
 - Owner decision: the classes are security checks and persisted data (recommended option).
 - A missing line means `standard`.
+- Verification finding: `code-implementation` reads only named sections of `rules/workflow-lifecycle.md`, so its edge section restates what the executor needs and the lifecycle header lists the new section.
+- REQ-004 applies to a cycle of the issue-to-plan pipeline; a fix requested without a Plan is unaffected.
+- When no separate agent can be started, the final report states the check as skipped with the reason.
 - Overlap judged compatible: the other Frozen Plans of this review (titles: push route, session worktree, direct route, plan status and deploy, batch skill, independent verification) change different sections of the shared files; `Depends on` bullets record the order where one is needed.
 
 ## Unknowns
@@ -110,11 +113,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rule | Pending | — | — | |
-| 2 | Document the Plan line | Pending | — | — | |
-| 3 | Add the verifier procedure | Pending | — | — | |
-| 4 | Add the report pointer | Pending | — | — | |
-| 5 | Add the direct route pointer | Pending | — | — | |
+| 1 | Add the rule | In Progress | — | — |  |
+| 2 | Document the Plan line | In Progress | — | — |  |
+| 3 | Add the verifier procedure | In Progress | — | — |  |
+| 4 | Add the report pointer | In Progress | — | — |  |
+| 5 | Add the direct route pointer | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,7 +127,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-123721_01_rules_workflow-lifecycle.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123721_02_templates_plan.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-123721_03_skills_code-implementation_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-123721_04_skills_code-implementation_workflow.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-123721_05_skills_code-implementation_workflow-direct.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +153,5 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/code-implementation/workflow-edge.md` | 3 | AC-3 | N/A | Explicit in issue |
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/code-implementation/workflow.md` | 4 | AC-3 | N/A | Explicit in issue |
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/code-implementation/workflow-direct.md` | 5 | AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-123721 -->

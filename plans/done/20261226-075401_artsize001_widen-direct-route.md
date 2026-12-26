@@ -56,6 +56,9 @@ Unit tests in the checker module for each new finding and for a Plan without a t
 N/A: skill, template, and tool files only.
 
 ## Assumptions
+- The accepted reason form is `**Implementation route**: procedure - {reason}` on one line; the route token is followed by a space, so `procedure: reason` stays an unknown route.
+- The field patterns in `tools/_workitem_route.py` use `\s*`, which crosses a line break and would read the next line as the value or the reason; they are narrowed to spaces and tabs (verification finding, inside REQ-002).
+- The new findings need at least one target row and apply only to a Plan that records `**Task path**: A`; a Plan without the line stays valid.
 - Owner decision: keep the limit of 3 rows (the recommendation was to decide after the count; the count shows the limit is not the main cause).
 - A Plan without a `Task path` line stays valid, so existing Plans do not fail.
 - Overlap judged compatible: the other Frozen Plans of this review (titles: push route, session worktree, direct route, plan status and deploy, batch skill, independent verification) change different sections of the shared files; `Depends on` bullets record the order where one is needed.
@@ -109,11 +112,11 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two findings | Pending | — | — | |
-| 2 | Add the tests | Pending | — | — | |
-| 3 | Rewrite the route section | Pending | — | — | |
-| 4 | Change the routing sentence | Pending | — | — | |
-| 5 | Change the template guidance | Pending | — | — | |
+| 1 | Add the two findings | In Progress | — | — |  |
+| 2 | Add the tests | In Progress | — | — |  |
+| 3 | Rewrite the route section | In Progress | — | — |  |
+| 4 | Change the routing sentence | In Progress | — | — |  |
+| 5 | Change the template guidance | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,7 +126,10 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261226-123702_01_tools__workitem_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261226-123702_03_skills_issue-to-plan_workflow-edge.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261226-123702_04_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261226-123702_05_templates_plan.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +152,5 @@ diff-cover baseline: N/A: no `scripts/` Python target.
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/issue-to-plan/workflow-edge.md` | 3 | AC-3 | N/A | Explicit in issue |
 | REQ-003 | Required Changes, Acceptance Criteria | `skills/issue-to-plan/SKILL.md` | 4 | AC-3 | N/A | Explicit in issue |
 | REQ-003 | Required Changes, Acceptance Criteria | `templates/plan.md` | 5 | AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261226-123702 -->
