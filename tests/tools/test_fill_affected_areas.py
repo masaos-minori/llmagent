@@ -173,10 +173,12 @@ def test_new_deleted_and_history_less_files(
 
 def test_deploy_impact_mapping() -> None:
     sh = DEPLOY_SH
+    for path in ("scripts/x.py", "tests/x.py", "docs/x.md"):
+        assert fa.deploy_impact(path, "Modify", sh) == "not applicable (not deployed)"
     assert fa.deploy_impact("registry/x.json", "Modify", sh) == (
         "not applicable (rsynced)"
     )
-    for path in ("scripts/x.py", "tests/x.py", "docs/x.md", "tools/x.py", "rules/x.md"):
+    for path in ("tools/x.py", "skills/x.md", "rules/x.md"):
         assert fa.deploy_impact(path, "Modify", sh) == "not applicable (not rsynced)"
     assert fa.deploy_impact("config/n.toml", "Create", sh) == "add cp line"
     assert fa.deploy_impact("config/n.toml", "Delete", sh) == "remove cp line"
