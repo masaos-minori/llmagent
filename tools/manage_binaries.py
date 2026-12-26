@@ -272,20 +272,51 @@ def check(
     return results, code
 
 
+def _place_binary(
+    src: Path, dst: Path, tmp: Path, placed: dict[tuple[int, int], Path]
+) -> None:
+    """Put ``src`` at ``dst`` through ``tmp``: hard-link when an earlier name that
+    shares ``src``'s inode was already placed on this filesystem, otherwise copy.
+
+    The ten ``mcp_<server>`` names are one artifact, so linking keeps one on-disk copy
+    instead of ten. A link that cannot be made (another filesystem, a filesystem
+    without hard links) falls back to a copy.
+    """
+    info = src.stat()
+    key = (info.st_dev, info.st_ino)
+    first = placed.get(key)
+    if first is not None:
+        try:
+            os.link(first, tmp)
+            return
+        except OSError:
+            tmp.unlink(missing_ok=True)
+    shutil.copy2(src, tmp)
+    os.chmod(tmp, 0o755)  # nosec B103 — binaries must be executable; not group or world writable
+    placed.setdefault(key, dst)
+
+
 def _replace_files(src_dir: Path, dst_dir: Path, names: list[str]) -> list[str]:
-    """Copy each binary (and its info) into ``dst_dir`` via a temporary name."""
+    """Copy each binary (and its info) into ``dst_dir`` via a temporary name.
+
+    Binaries that are hard links of one another in ``src_dir`` stay hard links of one
+    another in ``dst_dir`` (see ``_place_binary``); info files are always copied.
+    """
     done: list[str] = []
+    placed: dict[tuple[int, int], Path] = {}
     for name in names:
         for suffix in ("", INFO_SUFFIX):
             src = src_dir / (name + suffix)
             if not src.is_file():
                 continue
+            dst = dst_dir / (name + suffix)
             tmp = dst_dir / (name + suffix + ".new")
             try:
-                shutil.copy2(src, tmp)
                 if suffix == "":
-                    os.chmod(tmp, 0o755)  # nosec B103 — binaries must be executable; not group or world writable
-                os.replace(tmp, dst_dir / (name + suffix))
+                    _place_binary(src, dst, tmp, placed)
+                else:
+                    shutil.copy2(src, tmp)
+                os.replace(tmp, dst)
             except BaseException:
                 tmp.unlink(missing_ok=True)
                 raise

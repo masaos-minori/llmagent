@@ -400,3 +400,25 @@ def test_wrapper_script_is_executable_and_parses() -> None:
         ["bash", "-n", str(WRAPPER)], capture_output=True, text=True, check=False
     )
     assert parsed.returncode == 0, parsed.stderr
+
+
+# -- the build venv holds only runtime dependencies and the build group ------------------
+
+_SLIM_SYNC = "uv sync --frozen --no-dev --group build"
+
+
+@pytest.mark.parametrize(
+    "script",
+    ["build_binaries.sh", "build_eventbus_binary.sh", "build_llmctl_binary.sh"],
+)
+def test_build_scripts_sync_a_dedicated_slim_venv_before_resolving_nuitka(
+    script: str,
+) -> None:
+    """`uv run` never prunes, so a dev-laden .venv would bundle mypy, pygments and
+    opentelemetry into the binaries; each build script exact-syncs its own venv first."""
+    text = (Path(__file__).resolve().parents[2] / "deploy" / script).read_text(
+        encoding="utf-8"
+    )
+    assert _SLIM_SYNC in text
+    assert "UV_PROJECT_ENVIRONMENT" in text
+    assert text.index(_SLIM_SYNC) < text.index("--version >/dev/null")

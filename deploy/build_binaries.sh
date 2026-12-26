@@ -214,6 +214,16 @@ if [[ -z "${UV_PYTHON:-}" ]]; then
     fi
 fi
 
+# ビルド専用 venv を runtime 依存と build グループだけに揃える (exact sync)。
+# `uv run` は余分なパッケージを消さないため、開発用 .venv をそのまま使うと mypy / pygments /
+# opentelemetry などの開発依存まで Nuitka が辿って binary に同梱する (agent の実測で対象
+# module が 2003 -> 1316 本、拡張 module が 94 -> 13 本に減る)。BUILD_VENV で場所を変えられる。
+export UV_PROJECT_ENVIRONMENT="${UV_PROJECT_ENVIRONMENT:-${BUILD_VENV:-${XDG_CACHE_HOME:-${HOME}/.cache}/llmagent-build-venv}}"
+if ! uv sync --frozen --no-dev --group build >/dev/null; then
+    echo "[FATAL] could not prepare the build venv ${UV_PROJECT_ENVIRONMENT} (uv sync --frozen --no-dev --group build)." >&2
+    exit 1
+fi
+
 # nuitka の実コマンドを解決する。既定 (NUTKA_PRIMARY_CMD) が解決できなければ
 # `uv run --with nuitka` で都度解決する (フォールバック用。既定は build グループ)。
 if "${NUTKA_PRIMARY_CMD[@]}" --version >/dev/null 2>&1; then

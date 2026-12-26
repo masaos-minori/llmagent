@@ -760,3 +760,114 @@ def test_build_binaries_disables_ccache_when_no_dir_writable(tmp_path: Path) -> 
     blocked = _unwritable_dir(tmp_path / "blocked")
     last = _run_build_recording_ccache_env(tmp_path, blocked / "a", blocked / "b")[-1]
     assert last.endswith("|1")
+
+
+# -- hard links between the mcp_<server> names stay hard links after a swap ---------
+
+
+def _linked_stage(tmp_path: Path, names: list[str], payload: bytes) -> Path:
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    first = _make_binary(stage / names[0], payload)
+    for name in names[1:]:
+        os.link(first, stage / name)
+    return stage
+
+
+def _inodes(directory: Path, names: list[str]) -> set[int]:
+    return {(directory / n).stat().st_ino for n in names}
+
+
+def test_swap_keeps_linked_names_as_one_inode_in_bin_and_prev(tmp_path: Path) -> None:
+    names = ["mcp_shell", "mcp_git", "mcp_mdq"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    bin_dir.chmod(0o755)
+    first_old = _make_binary(bin_dir / names[0], b"old")
+    for name in names[1:]:
+        os.link(first_old, bin_dir / name)
+    stage = _linked_stage(tmp_path, names, b"new")
+
+    code = mod.main(
+        [
+            "swap",
+            "--stage-dir",
+            str(stage),
+            "--bin-dir",
+            str(bin_dir),
+            "--names",
+            " ".join(names),
+        ]
+    )
+
+    assert code == 0
+    assert len(_inodes(bin_dir, names)) == 1
+    assert len(_inodes(tmp_path / "bin.prev", names)) == 1
+    assert (bin_dir / "mcp_git").read_bytes().endswith(b"new")
+    assert (bin_dir / "mcp_git").stat().st_nlink == len(names)
+
+
+def test_swap_copies_unlinked_names_separately(tmp_path: Path) -> None:
+    names = ["agent", "mcp_git"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    bin_dir.chmod(0o755)
+    stage = _stage(tmp_path, {"agent": b"a", "mcp_git": b"b"})
+    code = mod.main(
+        [
+            "swap",
+            "--stage-dir",
+            str(stage),
+            "--bin-dir",
+            str(bin_dir),
+            "--names",
+            " ".join(names),
+        ]
+    )
+    assert code == 0
+    assert len(_inodes(bin_dir, names)) == 2
+
+
+def test_swap_falls_back_to_a_copy_when_the_link_cannot_be_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    names = ["mcp_shell", "mcp_git"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    bin_dir.chmod(0o755)
+    stage = _linked_stage(tmp_path, names, b"new")
+
+    def refuse(*_a: object, **_k: object) -> None:
+        raise OSError(18, "Invalid cross-device link")
+
+    monkeypatch.setattr(mod.os, "link", refuse)
+    code = mod.main(
+        [
+            "swap",
+            "--stage-dir",
+            str(stage),
+            "--bin-dir",
+            str(bin_dir),
+            "--names",
+            " ".join(names),
+        ]
+    )
+    assert code == 0
+    assert len(_inodes(bin_dir, names)) == 2
+    assert (bin_dir / "mcp_git").read_bytes() == (bin_dir / "mcp_shell").read_bytes()
+    assert list(bin_dir.glob("*.new")) == []
+
+
+def test_rollback_keeps_linked_names_as_one_inode(tmp_path: Path) -> None:
+    names = ["mcp_shell", "mcp_git"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    bin_dir.chmod(0o755)
+    prev = tmp_path / "bin.prev"
+    prev.mkdir()
+    prev.chmod(0o755)
+    first = _make_binary(prev / names[0], b"prev")
+    os.link(first, prev / names[1])
+    code = mod.main(["rollback", "--bin-dir", str(bin_dir), "--names", " ".join(names)])
+    assert code == 0
+    assert len(_inodes(bin_dir, names)) == 1
