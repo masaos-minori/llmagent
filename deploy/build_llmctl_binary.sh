@@ -290,6 +290,8 @@ NUTKA_ARGS=(
     --nofollow-import-to=doctest
     # sudachipy のリソースは rag.ingestion が使う (agent binary と同じ同梱が必要)。
     --include-package-data=sudachipy
+    # eventbus.db_conn / db_tools はモジュールの隣の schema.sql を読む (.py 以外は自動では同梱されない)。
+    --include-data-files="${REPO_ROOT}/scripts/eventbus/schema.sql=eventbus/schema.sql"
     --remove-output
     --jobs="${NUTKA_JOBS}"
 )
@@ -334,6 +336,18 @@ if ! grep -q 'import cleanly' <<< "${smoke_out}"; then
     exit 1
 fi
 echo "  smoke: ${smoke_out}"
+
+# スモークテスト: 同梱した schema.sql で Event Bus の DB を作れることを確認する。
+schema_dir="$(mktemp -d)"
+printf 'db_path = "%s/eventbus.sqlite"\n' "${schema_dir}" > "${schema_dir}/eventbus.toml"
+if ! schema_out="$(cd "${schema_dir}" && EVENTBUS_CONFIG_PATH="${schema_dir}/eventbus.toml" LLMAGENT_CONFIG_DIR="${REPO_ROOT}/config" \
+    timeout 120 "${STAGE_DIR}/${BIN_NAME}" eventbus.db_tools ensure 2>&1 < /dev/null)"; then
+    rm -rf "${schema_dir}"
+    echo "[FATAL] smoke test failed: ${BIN_NAME} cannot create the Event Bus schema; ${BIN_DIR} was not touched." >&2
+    tail -n 8 <<< "${schema_out}" >&2
+    exit 1
+fi
+rm -rf "${schema_dir}"
 
 # 配置: 同一ディレクトリ内の rename で原子的に入れ替え、直前の版を .prev に残す。
 chmod 0755 "${BIN_DIR}"

@@ -18,6 +18,14 @@ DEPLOY_DB="${DEPLOY_DB:-/opt/llm/db}"
 # LLMCTL_BIN=deploy/dev_ctl.sh to run the same modules from the source tree.
 LLMCTL_BIN="${LLMCTL_BIN:-/opt/llm/bin/llmctl}"
 
+# The compiled binaries cannot locate config/ and registry/ by themselves. Point the
+# production binary at the deployed directories; a source run (dev_ctl.sh) keeps the
+# checkout's own.
+if [[ "${LLMCTL_BIN}" == "/opt/llm/bin/llmctl" ]]; then
+    export LLMAGENT_CONFIG_DIR="${LLMAGENT_CONFIG_DIR:-/opt/llm/config}"
+    export LLMAGENT_REGISTRY_DIR="${LLMAGENT_REGISTRY_DIR:-/opt/llm/registry}"
+fi
+
 run_ctl() {
     "${LLMCTL_BIN}" "$@"
 }

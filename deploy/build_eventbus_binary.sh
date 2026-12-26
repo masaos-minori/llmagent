@@ -127,6 +127,8 @@ NUTKA_ARGS=(
     --nofollow-import-to=tkinter
     --nofollow-import-to=doctest
     --include-package=eventbus
+    # eventbus.db_conn / db_tools はモジュールの隣の schema.sql を読む (.py 以外は自動では同梱されない)。
+    --include-data-files="${REPO_ROOT}/scripts/eventbus/schema.sql=eventbus/schema.sql"
     --remove-output
     --jobs="${NUTKA_JOBS}"
 )
