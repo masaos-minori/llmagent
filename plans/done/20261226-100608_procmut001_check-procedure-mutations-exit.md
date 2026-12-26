@@ -226,12 +226,34 @@ N/A: no release unit
   `runner_error` path stays inside the existing `try`/`finally`; the key-validation path writes nothing;
   the restore tests (AC-3) guard every path.
 
+## Verification Record
+
+### Verification Record (implementation 20261226-225925)
+- **UNK-01 (validation placement)**: resolved as the up-front pass — the required-key loop runs after
+  the non-empty-array check and before any mutation; a malformed spec never writes a file. A non-dict
+  entry is also reported (`environment_error: check <index> is not an object`, exit `2`) instead of
+  raising `AttributeError`.
+- **UNK-02 (exit `2`/`3`)**: the general rule `returncode not in (0, 1) -> runner_error` is implemented;
+  `4`/`5` are the pinned cases and share the branch.
+- **Fixture outcomes**: the missing-key pin (parametrized `file`/`edits`/`tests`) asserts exit `2`, an
+  `environment_error:` line naming the key, untouched file, and no runner call; the usage-failure pin
+  (parametrized `4`/`5`) asserts exit `1`, a `runner_error: m (pytest exit <code>)` finding, no `caught`
+  line, and a restored file. Companion module 18 passed, no characterization marker left.
+- **Live CLI probe**: a spec entry missing `file` printed `environment_error: x: missing required key
+  'file'` and exited `2`.
+- **Registry**: the exit-code deviation-table row was deleted (both weaknesses gone); the detail row's
+  exit sentence now names the runner error and the required-key input error; doc-sync reports
+  `No issues found.`
+- **Gates**: all fast validation gates Pass; mypy Success on the two changed sources; ruff clean.
+
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Preparation: read the checker and the two characterization defs; baseline companion green | Completed | 20261226-230234 | 20261226-230234 | checker and the two characterization defs read in full; baseline companion green at 18 passed before any edit |
+| 2 | Up-front key validation, three-way caught decision, pin flips, registry rows | Completed | 20261226-230234 | 20261226-230234 | up-front key validation (exit 2, no write), three-way caught decision with the runner_error finding inside the try/finally, two pins flipped to contract, deviation row deleted and detail row extended |
+| 3 | Deployment and verification: companion run, doc-sync, gates | Completed | 20261226-230234 | 20261226-230234 | plan-level gate: companion 18 passed with the corrected pins and the restore tests green, doc-sync No issues found, fast validation gates all Pass; see the Verification Record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -241,8 +263,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-225925_01_tools_check_procedure_mutations.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261226-225925_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261226-225925_01_tools_check_procedure_mutations.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261226-225925_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

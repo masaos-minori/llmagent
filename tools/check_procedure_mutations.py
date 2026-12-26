@@ -11,8 +11,9 @@ Spec: a JSON array of checks, each
 Usage:
     python tools/check_procedure_mutations.py SPEC.json [--dry-run]
 
-Exit codes: 0 every mutation was caught, 1 a mutation survived or could not be applied,
-2 usage or input error.
+Exit codes: 0 every mutation was caught, 1 a mutation survived, could not be applied,
+or the test runner errored (a pytest exit other than 0/1, reported as `runner_error`),
+2 usage or input error (including a spec entry missing `file`, `edits`, or `tests`).
 """
 
 from __future__ import annotations
@@ -68,6 +69,22 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     findings: list[str] = []
+    for index, check in enumerate(checks):
+        if not isinstance(check, dict):
+            print(
+                f"environment_error: check {index} is not an object",
+                file=sys.stderr,
+            )
+            return 2
+        for key in ("file", "edits", "tests"):
+            if key not in check:
+                name = check.get("name") or "unnamed"
+                print(
+                    f"environment_error: {name}: missing required key '{key}'",
+                    file=sys.stderr,
+                )
+                return 2
+
     for check in checks:
         name = check.get("name") or "unnamed"
         file_path = ROOT_DIR / check["file"]
@@ -90,7 +107,13 @@ def main(argv: list[str] | None = None) -> int:
                 capture_output=True,
                 text=True,
             )
-            caught = result.returncode != 0
+            if result.returncode not in (0, 1):
+                print(f"{name}: runner_error (exit {result.returncode})")
+                findings.append(
+                    f"runner_error: {name} (pytest exit {result.returncode})"
+                )
+                continue
+            caught = result.returncode == 1
             print(
                 f"{name}: {'caught' if caught else 'survived'} (exit {result.returncode})"
             )

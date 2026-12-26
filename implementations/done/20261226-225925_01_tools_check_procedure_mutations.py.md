@@ -65,10 +65,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the up-front required-key validation pass (exit 2, no write) | Pending | — | — | |
-| 2 | Make the caught decision three-way (runner_error for other exits) | Pending | — | — | |
-| 3 | Flip the two characterization defs to contract pins and update the companion docstring | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the up-front required-key validation pass (exit 2, no write) | Completed | 20261226-230234 | 20261226-230234 | up-front validation loop added after the non-empty-array check: non-dict entry prints environment_error: check <index> is not an object, a missing file/edits/tests key prints environment_error: <name>: missing required key '<key>', both return 2 before any write (UNK-01) |
+| 2 | Make the caught decision three-way (runner_error for other exits) | Completed | 20261226-230234 | 20261226-230234 | caught decision is three-way: pytest exit 1 caught, 0 survived, any other code prints <name>: runner_error (exit <code>), appends the runner_error finding, continues inside the try so the finally restores the file; docstring exit-code lines extended to name the runner error and the required-key input error |
+| 3 | Flip the two characterization defs to contract pins and update the companion docstring | Completed | 20261226-230234 | 20261226-230234 | two characterization defs flipped to contract pins and renamed (test_spec_entry_missing_a_key_exits_two_with_environment_error, test_pytest_usage_failure_is_a_runner_error); module docstring rewritten to the fixed contract; ROOT_DIR line reference refreshed to :27 |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-230234 | 20261226-230234 | companion 18 passed (3 missing-key cases, 2 runner_error cases, the caught/survived regression guards, the restore states); live CLI probe: spec entry missing file exits 2 with the environment_error line; mypy Success on 2 sources; ruff clean; fast validation gates all Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

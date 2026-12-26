@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the deviation row and extend the detail row's exit contract | Pending | — | — | |
-| 2 | Run the documentation checker (`check_tool_descriptions_sync.py`) | Pending | — | — | |
+| 1 | Delete the deviation row and extend the detail row's exit contract | Completed | 20261226-230234 | 20261226-230234 | deviation-table row deleted (both weaknesses fixed); detail row exit sentence extended: exit 1 also covers a runner error (pytest exit other than 0/1 reported as a runner_error finding) and exit 2 covers a spec entry missing a required key |
+| 2 | Run the documentation checker (`check_tool_descriptions_sync.py`) | Completed | 20261226-230234 | 20261226-230234 | check_tool_descriptions_sync.py reports No issues found, exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -2,10 +2,12 @@
 
 Pins the caught, survived, unmatchable-edit, missing-target, and input-error
 paths, the four restore states the docstring guarantees at
-`tools/check_procedure_mutations.py:6`, and the two measured weaknesses
-(characterization,
+`tools/check_procedure_mutations.py:6`, and the fixed exit contract (a spec
+entry missing a required key exits 2 with an `environment_error:` line; a
+pytest exit other than 0/1 is a `runner_error` finding; fixed from the two
+measured weaknesses characterized in
 `issues/20261225-124541_procmut001_check-procedure-mutations-exit.md`).
-Every def patches the module global `ROOT_DIR` (`tools/check_procedure_mutations.py:26`)
+Every def patches the module global `ROOT_DIR` (`tools/check_procedure_mutations.py:27`)
 onto a `tmp_path` root and replaces `subprocess.run` with a stub, so no case
 starts a nested test run and no case touches the repository working tree.
 """
@@ -188,36 +190,38 @@ def test_target_restored_when_the_runner_raises(
     assert (sandbox / TARGET_REL).read_text(encoding="utf-8") == ORIGINAL
 
 
-@pytest.mark.characterization
 @pytest.mark.parametrize("missing", ["file", "edits", "tests"])
-def test_spec_entry_missing_a_key_raises_key_error(
+def test_spec_entry_missing_a_key_exits_two_with_environment_error(
     sandbox: Path, stub: StubRunner, missing: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A spec entry missing `file`, `edits`, or `tests` raises an uncaught
-    `KeyError` — a traceback with no exit code — where
-    `tools/check_procedure_mutations.py:14-15` documents exit `2` for input
-    errors. Follow-up:
-    `issues/20261225-124541_procmut001_check-procedure-mutations-exit.md`.
+    """A spec entry missing `file`, `edits`, or `tests` exits `2` with an
+    `environment_error:` line naming the missing key, before any file is
+    written and without calling the runner (fixed from the uncaught `KeyError`
+    characterized in
+    `issues/20261225-124541_procmut001_check-procedure-mutations-exit.md`).
     """
-    with pytest.raises(KeyError):
-        mod.main([str(_spec(sandbox, [_check(drop=[missing])]))])
+    assert mod.main([str(_spec(sandbox, [_check(drop=[missing])]))]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("environment_error: ")
+    assert f"missing required key '{missing}'" in err
     assert (sandbox / TARGET_REL).read_text(encoding="utf-8") == ORIGINAL
+    assert stub.calls == []
 
 
-@pytest.mark.characterization
 @pytest.mark.parametrize("code", [4, 5])
-def test_pytest_usage_failure_counts_as_caught(
+def test_pytest_usage_failure_is_a_runner_error(
     sandbox: Path, stub: StubRunner, code: int, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The `caught` decision at `tools/check_procedure_mutations.py:93` reads
-    any non-zero pytest exit as a caught mutation: code `4` (a nonexistent test
-    path) and code `5` (a selection that collects nothing) are reported as
-    `caught` with checker exit `0`, so a spec naming a test file that no longer
-    exists reports success. Follow-up:
-    `issues/20261225-124541_procmut001_check-procedure-mutations-exit.md`.
+    """A pytest exit other than `0`/`1` — `4` (a nonexistent test path) or `5`
+    (a selection that collects nothing) — is a `runner_error` finding with
+    checker exit `1`, not `caught`, and the mutated file is restored (fixed
+    from the any-non-zero-is-caught decision characterized in
+    `issues/20261225-124541_procmut001_check-procedure-mutations-exit.md`).
     """
     stub.code = code
-    assert mod.main([str(_spec(sandbox, [_check()]))]) == 0
+    assert mod.main([str(_spec(sandbox, [_check()]))]) == 1
     out = capsys.readouterr().out
-    assert f"m: caught (exit {code})" in out
-    assert "Every mutation check was caught." in out
+    assert f"runner_error: m (pytest exit {code})" in out
+    assert "caught" not in out
+    assert "Every mutation check was caught." not in out
+    assert (sandbox / TARGET_REL).read_text(encoding="utf-8") == ORIGINAL
