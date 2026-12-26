@@ -79,12 +79,11 @@ decided there. This list is the one authoritative load list; `AGENTS.md` Global 
 
 - The target files are passed as arguments, e.g. a list of file paths. The user may
   specify one file or a list of multiple files.
-- If no arguments are given, stop and ask which files to refactor.
-- If any specified file does not exist, stop immediately and report which file(s) are
-  missing. MUST NOT start processing any file until all specified paths are confirmed to
-  exist.
-- Files MUST be refactored one at a time, in the order given (see Multi-file
-  processing above for the atomic-migration-group exception).
+- Missing arguments and nonexistent paths: See `rules/workflow-lifecycle.md`, section
+  "Target Validation (Step 1)".
+- Files MUST be refactored one at a time, in the order given — an explicit exception to
+  that section's lexicographic order (see Multi-file processing above for the
+  atomic-migration-group exception).
 - Record the working-tree baseline once per cycle: `git status --short`. Changes already
   present (another session's edits, earlier work) are not this cycle's; Step 8 and the
   Completion Gate's "No unrelated files are modified" compare against this baseline. If

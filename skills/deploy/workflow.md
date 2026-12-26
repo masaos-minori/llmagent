@@ -109,7 +109,7 @@ Run Phase 3 Step 3a's identification first (read-only) so the approval covers th
 restarts. Then obtain explicit user approval of: the commit to deploy
 (`git rev-parse --short HEAD`), the paths the preview shows as changed or deleted, the
 binaries Phase 1b rebuilt, and the services Step 3a selected for restart (restarting the
-agent ends the current REPL session). MUST NOT run `deploy/deploy.sh`, kill a service, or
+agent ends the current REPL session). MUST NOT run `deploy/deploy.sh`, stop or kill a service, or
 start the agent without it. If not approved, stop and report
 `Blocked: awaiting deployment approval`. An instruction that already approves this
 specific deploy counts; an earlier deploy's approval does not carry over, and a rollback deploy needs its own.
