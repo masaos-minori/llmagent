@@ -90,6 +90,12 @@ if [[ -n "${LLMAGENT_CONFIG_DIR:-}" ]]; then
     LLMAGENT_CONFIG_DIR="$(realpath -m "${LLMAGENT_CONFIG_DIR}")"
     export LLMAGENT_CONFIG_DIR
 fi
+# The compiled binaries cannot locate config/ and registry/ by themselves. Point the
+# production binary at the deployed directories; a source run keeps the checkout's own.
+if [[ "${LLMCTL_BIN:-/opt/llm/bin/llmctl}" == "/opt/llm/bin/llmctl" ]]; then
+    export LLMAGENT_CONFIG_DIR="${LLMAGENT_CONFIG_DIR:-/opt/llm/config}"
+    export LLMAGENT_REGISTRY_DIR="${LLMAGENT_REGISTRY_DIR:-/opt/llm/registry}"
+fi
 LLM_CONFIG_DIR="${LLMAGENT_CONFIG_DIR:-/opt/llm/config}"
 if [[ -f "${LLM_CONFIG_DIR}/agent.toml" ]]; then
     LLM_GATE_CONFIG="${LLM_CONFIG_DIR}/agent.toml"
