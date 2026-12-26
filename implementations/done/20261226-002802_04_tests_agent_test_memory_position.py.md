@@ -1,5 +1,5 @@
 ## Goal
-- Make `tests/agent/test_orchestrator.py` mypy-clean with type-only edits so the 8 named `tests/agent` top-level files can move from the measured backlog into the mypy gate.
+- Make `tests/agent/test_memory_position.py` mypy-clean with type-only edits so the 8 named `tests/agent` top-level files can move from the measured backlog into the mypy gate.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -13,9 +13,9 @@
 
 ## Implementation
 ### Target file
-`tests/agent/test_orchestrator.py`
+`tests/agent/test_memory_position.py`
 ### Procedure
-- Run `uv run mypy --no-namespace-packages tests/agent/test_orchestrator.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
+- Run `uv run mypy --no-namespace-packages tests/agent/test_memory_position.py`, fix each reported error in place, delete the malformed `type: ignore` comments, and re-run the file until mypy reports no error.
 ### Method
 - Type-only edits: annotations, narrowing, casts; no assertion or runtime-behavior change.
 ### Details
@@ -34,8 +34,8 @@ N/A: test-only change.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run mypy --no-namespace-packages tests/agent/test_orchestrator.py`: no error.
-- `uv run pytest tests/agent/test_orchestrator.py -q`: same pass count as before the change.
+- `uv run mypy --no-namespace-packages tests/agent/test_memory_position.py`: no error.
+- `uv run pytest tests/agent/test_memory_position.py -q`: same pass count as before the change.
 
 ## Completion criteria
 - The file is mypy-clean with no malformed suppression comments and its pytest results are unchanged.
@@ -48,10 +48,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify pinned test behavior unchanged (Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261226-161003 | 20261226-161003 |  |
+| 2 | Verify pinned test behavior unchanged (Validation plan) | Completed | 20261226-161003 | 20261226-161003 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261226-161003 | 20261226-161003 | end-of-batch full suite 2026-12-26: 21164 passed, 12 skipped, 82 warnings in 1177.12s (0:19:37) (no new tests in this batch); the 8 named tests/agent files pytest 322 passed, equal to the HEAD baseline 322 passed (type-only edits); the 8 named files mypy 200 -> 0 errors; primary mypy Success (1383 files, the 8 files now individual gate entries); drift, skill-size, suppression and docs gates Pass; mutation proof: reverting the file to its pre-fix state reports 2 mypy errors in the 8-file gate slice; the applied fix (the replaced fixture config is annotated DbConfig and the disabled error_kind passes through cast Any) leaves 0 errors |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261225-223918_tmagent003_clear-mypy-errors-in.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261226-002802
-- **Related target files**: `tests/agent/test_orchestrator.py`
+- **Related target files**: `tests/agent/test_memory_position.py`

@@ -170,6 +170,14 @@ files = [
     "tests/agent/test_http_lifecycle_launch_spec.py",
     "tests/agent/test_http_lifecycle_process_terminator.py",
     "tests/agent/test_lifecycle.py",
+    "tests/agent/test_llm_client.py",
+    "tests/agent/test_llm_turn_runner.py",
+    "tests/agent/test_memory_position.py",
+    "tests/agent/test_message_schema.py",
+    "tests/agent/test_orchestrator.py",
+    "tests/agent/test_prompt_source.py",
+    "tests/agent/test_rag_get_cfg.py",
+    "tests/agent/test_regression_history_compress_reload.py",
 ]
 mypy_path = "scripts"
 ignore_missing_imports = true

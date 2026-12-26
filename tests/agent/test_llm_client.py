@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
+from typing import cast
 
 import httpx
 import pytest
@@ -257,7 +258,7 @@ class TestLLMClientStream:
                 "http://llm/v1/chat", [{"role": "user", "content": "hi"}], []
             )
 
-        assert "hello" in result.message.get("content", "")
+        assert "hello" in cast("str", result.message.get("content", ""))
         assert "hello" in tokens
 
     @pytest.mark.asyncio
@@ -351,7 +352,7 @@ class TestLLMClientStream:
 
         assert call_count[0] == 2
         assert client.stat_reconnects == 1
-        assert "hello" in result.message.get("content", "")
+        assert "hello" in cast("str", result.message.get("content", ""))
 
     @pytest.mark.asyncio
     async def test_no_reconnect_on_partial_output(self) -> None:
@@ -427,7 +428,7 @@ class TestLLMClientStream:
             result = await client.stream(
                 "http://llm/v1/chat", [{"role": "user", "content": "hi"}], []
             )
-        assert "hi" in result.message.get("content", "")
+        assert "hi" in cast("str", result.message.get("content", ""))
 
     @pytest.mark.asyncio
     async def test_on_usage_callback_called(self) -> None:
@@ -468,7 +469,7 @@ class TestLLMClientStream:
             result = await client.stream(
                 "http://llm/v1/chat", [{"role": "user", "content": "hi"}], []
             )
-        assert "ok" in result.message.get("content", "")
+        assert "ok" in cast("str", result.message.get("content", ""))
 
     @pytest.mark.asyncio
     async def test_unknown_exception_propagates(self) -> None:
@@ -515,7 +516,7 @@ class TestLLMClientStream:
                 "http://llm/v1/chat", [{"role": "user", "content": "hi"}], []
             )
         assert call_count[0] == 2
-        assert "hello" in result.message.get("content", "")
+        assert "hello" in cast("str", result.message.get("content", ""))
 
     @pytest.mark.asyncio
     async def test_stream_ends_mid_sse_frame(self) -> None:
@@ -532,7 +533,7 @@ class TestLLMClientStream:
                 "http://llm/v1/chat", [{"role": "user", "content": "hi"}], []
             )
 
-        assert "ok" in result.message.get("content", "")
+        assert "ok" in cast("str", result.message.get("content", ""))
 
 
 # ── AgentConfig SSE validation ────────────────────────────────────────────────

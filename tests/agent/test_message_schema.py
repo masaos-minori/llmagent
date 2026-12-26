@@ -227,7 +227,7 @@ class TestValidateMessageEphemeralKeys:
                 "role": "system",
                 "content": "hint",
                 "_ephemeral": True,
-                "source": None,  # type: ignore[arg-type]
+                "source": None,
             }
         )
         assert result.success is False

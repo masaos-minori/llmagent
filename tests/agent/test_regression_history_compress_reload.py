@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Generator
+from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -91,7 +92,9 @@ async def test_compression_keeps_every_row_and_reload_gives_the_same_payload(
     conv = ConversationState()
     for role, content in [("user", "q1"), ("assistant", "a1"), ("user", "q2")]:
         session.save(role, content)
-        await conv.append_message({"role": role, "content": content})
+        await conv.append_message(
+            cast("LLMMessage", {"role": role, "content": content})
+        )
     before_rows = db.execute("SELECT * FROM messages ORDER BY message_id").fetchall()
 
     manager, _ = _manager("Goal: g")

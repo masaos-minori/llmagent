@@ -12,7 +12,7 @@ import logging
 import sqlite3
 import threading
 import time
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -84,6 +84,16 @@ def _make_runner(ctx: MagicMock, guard: Any) -> LLMTurnRunner:
     runner = LLMTurnRunner(ctx, guard)
     runner._boundary = ctx.boundary
     return runner
+
+
+def _ctx(runner: LLMTurnRunner) -> Any:
+    """The runner's MagicMock-backed context as an untyped handle."""
+    return runner._ctx
+
+
+def _guard(runner: LLMTurnRunner) -> Any:
+    """The runner's guard as an untyped handle (MagicMock in most tests)."""
+    return runner._guard
 
 
 def _persistence_boundary_mock() -> MagicMock:
@@ -170,16 +180,16 @@ class TestStreamLlm:
     @pytest.mark.asyncio
     async def test_returns_response(self, runner: LLMTurnRunner) -> None:
         expected = {"id": "resp_1"}
-        runner._ctx.services_required.llm.stream = AsyncMock(return_value=expected)
+        _ctx(runner).services_required.llm.stream = AsyncMock(return_value=expected)
 
         result = await runner._stream_llm("http://llm", 0)
 
         assert result == expected
-        runner._ctx.services_required.llm.stream.assert_awaited_once()
+        _ctx(runner).services_required.llm.stream.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_propagates_transport_error(self, runner: LLMTurnRunner) -> None:
-        runner._ctx.services_required.llm.stream = AsyncMock(
+        _ctx(runner).services_required.llm.stream = AsyncMock(
             side_effect=LLMTransportError("CONNECT_ERROR", "pre_stream", "http://llm"),
         )
 
@@ -194,15 +204,15 @@ class TestStreamLlmFinalAnswer:
             message={"role": "assistant", "content": "Final answer"},
             finish_reason="stop",
         )
-        runner._ctx.services_required.llm.stream = AsyncMock(return_value=expected)
+        _ctx(runner).services_required.llm.stream = AsyncMock(return_value=expected)
         runner.llm_url = "http://llm"
 
         response = await runner._stream_llm_final_answer()
 
         assert response == expected
-        runner._ctx.services_required.llm.stream.assert_awaited_once_with(
+        _ctx(runner).services_required.llm.stream.assert_awaited_once_with(
             runner.llm_url,
-            runner._ctx.conv.history,
+            _ctx(runner).conv.history,
             [],
         )
 
@@ -216,21 +226,21 @@ class TestStreamLlmFinalAnswer:
             message={"role": "assistant", "content": "Final answer"},
             finish_reason="stop",
         )
-        runner._ctx.services_required.llm.stream = AsyncMock(return_value=expected)
+        _ctx(runner).services_required.llm.stream = AsyncMock(return_value=expected)
 
         response = await runner._stream_llm_final_answer()
 
         assert response == expected
-        runner._ctx.services_required.llm.stream.assert_awaited_once_with(
+        _ctx(runner).services_required.llm.stream.assert_awaited_once_with(
             "http://llm",
-            runner._ctx.conv.history,
+            _ctx(runner).conv.history,
             [],
         )
 
     @pytest.mark.asyncio
     async def test_propagates_transport_error(self, runner: LLMTurnRunner) -> None:
         err = LLMTransportError("CONNECT_ERROR", "pre_stream", "http://llm")
-        runner._ctx.services_required.llm.stream = AsyncMock(side_effect=err)
+        _ctx(runner).services_required.llm.stream = AsyncMock(side_effect=err)
 
         with pytest.raises(LLMTransportError):
             await runner._stream_llm_final_answer()
@@ -245,7 +255,7 @@ class TestFinalizeAfterGuard:
             message={"role": "assistant", "content": "Final answer"},
             finish_reason="stop",
         )
-        runner._guard.check_all.return_value = "Blocked by guard"
+        _guard(runner).check_all.return_value = "Blocked by guard"
 
         with patch.object(
             runner, "_stream_llm_final_answer", AsyncMock(return_value=final_response)
@@ -261,7 +271,11 @@ class TestFinalizeAfterGuard:
         self, runner: LLMTurnRunner
     ) -> None:
         final_response = LLMResponse(
-            message={"role": "assistant", "content": "", "tool_calls": [{"id": "c1"}]},
+            message={
+                "role": "assistant",
+                "content": "",
+                "tool_calls": cast("Any", [{"id": "c1"}]),
+            },
             finish_reason="tool_calls",
         )
         runner.llm_url = "http://llm"
@@ -308,7 +322,7 @@ class TestFinalizeAfterGuard:
             await runner._finalize_after_guard()
 
         ephemeral_msgs = [
-            m for m in runner._ctx.conv.history if m.get("_ephemeral") is True
+            m for m in _ctx(runner).conv.history if m.get("_ephemeral") is True
         ]
         assert len(ephemeral_msgs) == 1
         assert ephemeral_msgs[0]["source"] == "loop_guard"
@@ -318,7 +332,7 @@ class TestFinalizeAfterGuard:
         self, runner: LLMTurnRunner
     ) -> None:
         """History must not be modified before the guard check in run()."""
-        tool_calls = [{"id": "c1"}]
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -328,7 +342,7 @@ class TestFinalizeAfterGuard:
             finish_reason="stop",
         )
 
-        history_len_before = len(runner._ctx.conv.history)
+        history_len_before = len(_ctx(runner).conv.history)
 
         with (
             patch.object(runner, "_stream_llm", AsyncMock(return_value=tool_response)),
@@ -338,33 +352,33 @@ class TestFinalizeAfterGuard:
                 AsyncMock(return_value=final_response),
             ),
         ):
-            runner._guard.check_all.return_value = "Blocked by guard"
+            _guard(runner).check_all.return_value = "Blocked by guard"
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "continue"
         assert "Final answer" in result.answer
         assert (
-            len(runner._ctx.conv.history) == history_len_before + 2
+            len(_ctx(runner).conv.history) == history_len_before + 2
         )  # ephemeral msg + final answer message added
 
 
 class TestFinalizeAnswer:
     @pytest.mark.asyncio
     async def test_appends_to_history(self, runner: LLMTurnRunner) -> None:
-        message: dict[str, Any] = {"role": "assistant", "content": "Hello"}
+        message: LLMMessage = {"role": "assistant", "content": "Hello"}
 
         result = await runner._finalize_answer_text(message)
 
         assert result == "Hello"
-        assert runner._ctx.conv.history == [message]
+        assert _ctx(runner).conv.history == [message]
 
     @pytest.mark.asyncio
     async def test_returns_empty_string_for_no_content(
         self, runner: LLMTurnRunner
     ) -> None:
-        message: dict[str, Any] = {"role": "assistant"}
+        message: LLMMessage = {"role": "assistant"}
 
         result = await runner._finalize_answer_text(message)
 
@@ -388,11 +402,11 @@ class TestStreamLlmToolDefs:
             {"name": "tool_a", "description": "desc_a", "parameters": {}},
             {"name": "tool_b", "description": "desc_b", "parameters": {}},
         ]
-        runner._ctx.services_required.runtime_tools = mock_registry
+        _ctx(runner).services_required.runtime_tools = mock_registry
 
         await runner._stream_llm("http://llm", 0)
 
-        tool_defs = runner._ctx.services_required.llm.stream.call_args.args[2]
+        tool_defs = _ctx(runner).services_required.llm.stream.call_args.args[2]
         assert len(tool_defs) == 2
         assert tool_defs[0]["name"] == "tool_a"
         assert tool_defs[1]["name"] == "tool_b"
@@ -412,11 +426,11 @@ class TestStreamLlmToolDefs:
             "parameters": {},
         }
         mock_registry.llm_tool_definitions.return_value = [live_tool_def]
-        runner._ctx.services_required.runtime_tools = mock_registry
+        _ctx(runner).services_required.runtime_tools = mock_registry
 
         await runner._stream_llm("http://llm", 0)
 
-        tool_defs = runner._ctx.services_required.llm.stream.call_args.args[2]
+        tool_defs = _ctx(runner).services_required.llm.stream.call_args.args[2]
         assert len(tool_defs) == 1
         assert tool_defs[0]["name"] == "live_tool"
 
@@ -427,7 +441,7 @@ class TestStreamLlmToolDefs:
         """When registry is None, _stream_llm raises (fail-closed) citing the
         runtime registry as the sole source of LLM-facing tool definitions
         (no config-driven fallback)."""
-        runner._ctx.services_required.runtime_tools = None
+        _ctx(runner).services_required.runtime_tools = None
 
         with pytest.raises(RuntimeError):
             await runner._stream_llm("http://llm", 0)
@@ -440,11 +454,11 @@ class TestStreamLlmToolDefs:
         mock_registry.llm_tool_definitions.return_value = [
             {"name": "t1", "description": "d1", "parameters": {"type": "object"}},
         ]
-        runner._ctx.services_required.runtime_tools = mock_registry
+        _ctx(runner).services_required.runtime_tools = mock_registry
 
         await runner._stream_llm("http://llm", 0)
 
-        tool_defs = runner._ctx.services_required.llm.stream.call_args.args[2]
+        tool_defs = _ctx(runner).services_required.llm.stream.call_args.args[2]
         assert isinstance(tool_defs, list)
         assert len(tool_defs) == 1
         assert "name" in tool_defs[0]
@@ -465,21 +479,21 @@ class TestHandleLlmError:
         assert result.action == "fail"
         assert "CONNECT_ERROR" in result.answer
         assert result.exception is error
-        runner._ctx.diagnostics.save.assert_called_once()
+        _ctx(runner).diagnostics.save.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_handle_llm_error_does_not_propagate_on_sensitive_refusal(
         self, runner: LLMTurnRunner, caplog: pytest.LogCaptureFixture
     ) -> None:
         """A DiagnosticStore save() sensitive-pattern refusal must not escape _handle_llm_error."""
-        runner._ctx.diagnostics.save.side_effect = RuntimeError(
+        _ctx(runner).diagnostics.save.side_effect = RuntimeError(
             "Sensitive information detected in diagnostic content without encryption enabled."
         )
-        runner._ctx.diagnostics.save_partial_completion.side_effect = RuntimeError(
+        _ctx(runner).diagnostics.save_partial_completion.side_effect = RuntimeError(
             "Sensitive information detected in diagnostic content without encryption enabled."
         )
         error = LLMTransportError(
-            "STREAMING_FAILED",
+            cast("Any", "STREAMING_FAILED"),
             "in_stream",
             "http://llm",
             partial_text="leaked token abc",
@@ -500,7 +514,7 @@ class TestHandleLlmError:
         self, runner: LLMTurnRunner, caplog: pytest.LogCaptureFixture
     ) -> None:
         """A mid-turn save() refusal must not escape _handle_llm_error."""
-        runner._ctx.diagnostics.save.side_effect = RuntimeError(
+        _ctx(runner).diagnostics.save.side_effect = RuntimeError(
             "Sensitive information detected in diagnostic content without encryption enabled."
         )
         error = LLMTransportError("CONNECT_ERROR", "pre_stream", "http://llm")
@@ -530,7 +544,7 @@ class TestRun:
         )
         with patch.object(runner, "_stream_llm", AsyncMock(return_value=stop_response)):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.answer == "Hello"
@@ -539,7 +553,7 @@ class TestRun:
     async def test_executes_tool_calls_then_returns(
         self, runner: LLMTurnRunner
     ) -> None:
-        tool_calls = [{"id": "c1", "function": {"name": "read_file"}}]
+        tool_calls: list[Any] = [{"id": "c1", "function": {"name": "read_file"}}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -559,20 +573,20 @@ class TestRun:
                 "agent.llm_turn_runner.execute_all_tool_calls",
             ) as mock_exec,
         ):
-            runner._guard.check_all.return_value = None
-            runner._guard.check_empty_result_repeat.return_value = None
-            runner._guard.check_unavailable_repeat.return_value = None
+            _guard(runner).check_all.return_value = None
+            _guard(runner).check_empty_result_repeat.return_value = None
+            _guard(runner).check_unavailable_repeat.return_value = None
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.answer == "Done"
         mock_exec.assert_awaited_once()
-        assert len(runner._ctx.conv.history) == 2
-        assert runner._ctx.conv.history[0]["tool_calls"] is not None
+        assert len(_ctx(runner).conv.history) == 2
+        assert _ctx(runner).conv.history[0]["tool_calls"] is not None
         # SEQ-07: assistant tool-call row persists through the turn boundary,
         # not a standalone session.save.
-        runner._ctx.boundary.save.assert_awaited_once_with(
+        _ctx(runner).boundary.save.assert_awaited_once_with(
             "assistant",
             "",
             tool_calls=tool_calls,
@@ -584,16 +598,16 @@ class TestRun:
         err = LLMTransportError("CONNECT_ERROR", "pre_stream", "http://llm")
         with patch.object(runner, "_stream_llm", AsyncMock(side_effect=err)):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert "CONNECT_ERROR" in result.answer
         assert result.action == "fail"
-        runner._ctx.diagnostics.save.assert_called_once()
+        _ctx(runner).diagnostics.save.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_reaches_max_tool_turns(self, runner: LLMTurnRunner) -> None:
-        tool_calls = [{"id": "c1"}]
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -609,13 +623,13 @@ class TestRun:
                 "agent.llm_turn_runner.execute_all_tool_calls",
             ),
         ):
-            runner._guard.check_all.return_value = None
-            runner._guard.check_empty_result_repeat.return_value = None
-            runner._guard.check_unavailable_repeat.return_value = None
-            runner._ctx.cfg.tool.max_tool_turns = 2
+            _guard(runner).check_all.return_value = None
+            _guard(runner).check_empty_result_repeat.return_value = None
+            _guard(runner).check_unavailable_repeat.return_value = None
+            _ctx(runner).cfg.tool.max_tool_turns = 2
 
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert "Maximum tool turns reached" in result.answer
@@ -651,7 +665,7 @@ class TestRun:
 
     @pytest.mark.asyncio
     async def test_guard_check_all_blocks(self, runner: LLMTurnRunner) -> None:
-        tool_calls = [{"id": "c1"}]
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -669,10 +683,10 @@ class TestRun:
                 AsyncMock(return_value=final_response),
             ),
         ):
-            runner._guard.check_all.return_value = "Blocked by guard"
+            _guard(runner).check_all.return_value = "Blocked by guard"
 
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "continue"
@@ -680,7 +694,7 @@ class TestRun:
 
     @pytest.mark.asyncio
     async def test_check_error_limit_triggers(self, runner: LLMTurnRunner) -> None:
-        tool_calls = [{"id": "c1"}]
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -692,13 +706,13 @@ class TestRun:
                 "agent.llm_turn_runner.execute_all_tool_calls",
             ),
         ):
-            runner._guard.check_all.return_value = None
-            runner._guard.check_empty_result_repeat.return_value = None
-            runner._guard.check_unavailable_repeat.return_value = None
-            runner._guard.check_error_limit.return_value = "Error limit reached"
+            _guard(runner).check_all.return_value = None
+            _guard(runner).check_empty_result_repeat.return_value = None
+            _guard(runner).check_unavailable_repeat.return_value = None
+            _guard(runner).check_error_limit.return_value = "Error limit reached"
 
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert "Error limit reached" in result.answer
@@ -708,7 +722,7 @@ class TestRun:
         self, runner: LLMTurnRunner
     ) -> None:
         """Mid-turn LLM transport error must not be persisted as assistant message."""
-        tool_calls = [{"id": "c1", "function": {"name": "read_file"}}]
+        tool_calls: list[Any] = [{"id": "c1", "function": {"name": "read_file"}}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -727,15 +741,15 @@ class TestRun:
             ),
             patch("agent.llm_turn_runner.execute_all_tool_calls", AsyncMock()),
         ):
-            runner._guard.check_all.return_value = None
-            runner._guard.check_empty_result_repeat.return_value = None
-            runner._guard.check_unavailable_repeat.return_value = None
+            _guard(runner).check_all.return_value = None
+            _guard(runner).check_empty_result_repeat.return_value = None
+            _guard(runner).check_unavailable_repeat.return_value = None
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "fail"
-        runner._ctx.diagnostics.save.assert_called_once()
+        _ctx(runner).diagnostics.save.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_run_raises_without_workflow_context(
@@ -749,7 +763,7 @@ class TestRun:
                 task_id="task-test-1",
                 stage_id="execute",
                 attempt_id="att-test-1",
-                boundary=runner._ctx.boundary,
+                boundary=_ctx(runner).boundary,
             )
 
 
@@ -771,13 +785,13 @@ class TestHistoryConstructionRoutedThroughAppendMessage:
         result = await runner._finalize_answer_text(message)
 
         assert result == "Done"
-        assert runner._ctx.conv.history == [message]
+        assert _ctx(runner).conv.history == [message]
 
     @pytest.mark.asyncio
     async def test_tool_call_branch_appends_unchanged_via_append_message(
         self, runner: LLMTurnRunner
     ) -> None:
-        tool_calls = [{"id": "c1", "function": {"name": "read_file"}}]
+        tool_calls: list[Any] = [{"id": "c1", "function": {"name": "read_file"}}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
@@ -795,12 +809,12 @@ class TestHistoryConstructionRoutedThroughAppendMessage:
             ),
             patch("agent.llm_turn_runner.execute_all_tool_calls"),
         ):
-            runner._guard.check_all.return_value = None
-            runner._guard.check_empty_result_repeat.return_value = None
-            runner._guard.check_unavailable_repeat.return_value = None
-            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
+            _guard(runner).check_all.return_value = None
+            _guard(runner).check_empty_result_repeat.return_value = None
+            _guard(runner).check_unavailable_repeat.return_value = None
+            await runner.run("http://llm", **WF_CTX, boundary=_ctx(runner).boundary)
 
-        assert runner._ctx.conv.history[0] == {
+        assert _ctx(runner).conv.history[0] == {
             "role": "assistant",
             "content": "",
             "tool_calls": tool_calls,
@@ -834,7 +848,7 @@ class TestAllFailingRoundGuardReachable:
         runner, ctx = self._guarded_runner()
         # Distinct tool name per round so the real dedup guard never fires
         # before the consecutive-error limit is reached.
-        rounds = [
+        rounds: list[list[Any]] = [
             [{"id": "c1", "function": {"name": "read_file"}}],
             [{"id": "c2", "function": {"name": "write_file"}}],
             [{"id": "c3", "function": {"name": "delete_file"}}],
@@ -863,7 +877,7 @@ class TestAllFailingRoundGuardReachable:
             ),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "fail"
@@ -880,10 +894,13 @@ class TestAllFailingRoundGuardReachable:
             message={
                 "role": "assistant",
                 "content": "",
-                "tool_calls": [
-                    {"id": "c1", "function": {"name": "read_file"}},
-                    {"id": "c2", "function": {"name": "write_file"}},
-                ],
+                "tool_calls": cast(
+                    "Any",
+                    [
+                        {"id": "c1", "function": {"name": "read_file"}},
+                        {"id": "c2", "function": {"name": "write_file"}},
+                    ],
+                ),
             },
             finish_reason="tool_calls",
         )
@@ -908,7 +925,7 @@ class TestAllFailingRoundGuardReachable:
             ),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         # Three partial rounds keep consecutive_errors below the limit, so the
@@ -961,7 +978,7 @@ class TestRunRoundAtomicity:
             ctx.cfg.tool.max_tool_turns = 5
             runner = _make_runner(ctx, guard)
 
-            tool_calls = [{"id": "c1", "function": {"name": "read_file"}}]
+            tool_calls: list[Any] = [{"id": "c1", "function": {"name": "read_file"}}]
             tool_response = LLMResponse(
                 message={
                     "role": "assistant",
@@ -987,7 +1004,7 @@ class TestRunRoundAtomicity:
                 calls["n"] += 1
                 if calls["n"] >= 2:
                     raise sqlite3.OperationalError("injected disk failure")
-                return real_save(session_id, role, content, tool_calls, tool_call_id)
+                real_save(session_id, role, content, tool_calls, tool_call_id)
 
             with (
                 patch.object(
@@ -1045,7 +1062,7 @@ class TestUnavailableRepeatBoundIntegration:
 
     def _real_guard_runner(
         self, limit: int, responses: list[LLMResponse]
-    ) -> tuple[LLMTurnRunner, MagicMock, MagicMock]:
+    ) -> tuple[LLMTurnRunner, MagicMock, Any]:
         ctx = _make_ctx()
         ctx.cfg.tool.tool_unavailable_repeat_max_repeats = limit
         # Distinct tool names per round already avoid dedup; raise the window so
@@ -1069,12 +1086,15 @@ class TestUnavailableRepeatBoundIntegration:
             message={
                 "role": "assistant",
                 "content": "",
-                "tool_calls": [
-                    {
-                        "id": f"c{round_idx}",
-                        "function": {"name": f"mcp_read_{round_idx}"},
-                    }
-                ],
+                "tool_calls": cast(
+                    "Any",
+                    [
+                        {
+                            "id": f"c{round_idx}",
+                            "function": {"name": f"mcp_read_{round_idx}"},
+                        }
+                    ],
+                ),
             },
             finish_reason="tool_calls",
         )
@@ -1098,7 +1118,7 @@ class TestUnavailableRepeatBoundIntegration:
             AsyncMock(side_effect=_observe_hook),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "fail"
@@ -1125,7 +1145,7 @@ class TestUnavailableRepeatBoundIntegration:
             "agent.llm_turn_runner.execute_all_tool_calls",
             AsyncMock(side_effect=_observe_hook),
         ):
-            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
+            await runner.run("http://llm", **WF_CTX, boundary=_ctx(runner).boundary)
 
         captured = [
             call.args[2] for call in ctx.services_required.llm.stream.await_args_list
@@ -1151,7 +1171,7 @@ class TestUnavailableRepeatBoundIntegration:
             AsyncMock(side_effect=_observe_hook),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
 
         assert result.action == "continue"
@@ -1172,7 +1192,7 @@ class TestAvailabilityHintTokenImpact:
         "You are an agent. Use the available tools to answer user requests. "
         "Prefer short, verified answers and cite tool output. "
     ) * 6
-    _TOOL_CALLS = [
+    _TOOL_CALLS: list[Any] = [
         {
             "id": "c1",
             "function": {"name": "mcp_read", "arguments": '{"path": "notes.txt"}'},
@@ -1196,7 +1216,7 @@ class TestAvailabilityHintTokenImpact:
 
     def _tool_region_tokens(self, history: list[LLMMessage]) -> int:
         return sum(
-            int(len(msg["content"]) / RATIO_TEXT)
+            int(len(cast("str", msg["content"])) / RATIO_TEXT)
             for msg in history
             if msg.get("role") == "tool"
         )
@@ -1265,26 +1285,26 @@ class TestControlMessageInjection:
         import asyncio
 
         runner = self._make_runner()
-        original = list(runner._ctx.conv.history)
+        original = list(_ctx(runner).conv.history)
         runner._control_entry = runner._build_control_entry("replay instructions")
         expected = MagicMock()
-        runner._ctx.services_required.llm.stream = AsyncMock(return_value=expected)
+        _ctx(runner).services_required.llm.stream = AsyncMock(return_value=expected)
         result = asyncio.run(runner._stream_llm("http://llm", 0))
         assert result is expected
-        sent_history = runner._ctx.services_required.llm.stream.await_args[0][1]
+        sent_history = _ctx(runner).services_required.llm.stream.await_args[0][1]
         assert sent_history[:-1] == original
         assert sent_history[-1]["content"] == "replay instructions"
         # Persistent history untouched: completion criterion.
-        assert runner._ctx.conv.history == original
+        assert _ctx(runner).conv.history == original
 
     def test_no_entry_stream_history_identical(self) -> None:
         import asyncio
 
         runner = self._make_runner()
-        original = list(runner._ctx.conv.history)
-        runner._ctx.services_required.llm.stream = AsyncMock(return_value=MagicMock())
+        original = list(_ctx(runner).conv.history)
+        _ctx(runner).services_required.llm.stream = AsyncMock(return_value=MagicMock())
         asyncio.run(runner._stream_llm("http://llm", 0))
-        sent_history = runner._ctx.services_required.llm.stream.await_args[0][1]
+        sent_history = _ctx(runner).services_required.llm.stream.await_args[0][1]
         assert sent_history == original
 
 
@@ -1300,27 +1320,28 @@ class TestGuardFlushWiring:
             message={
                 "role": "assistant",
                 "content": "",
-                "tool_calls": [{"id": "c1", "name": "x", "arguments": {}}],
+                "tool_calls": cast("Any", [{"id": "c1", "name": "x", "arguments": {}}]),
             },
             finish_reason="tool_calls",
         )
 
     def _recorded_guard(self, runner: LLMTurnRunner, calls: list[str]) -> None:
-        guard = runner._guard
-        guard.check_all.side_effect = lambda *a, **k: (calls.append("check_all"), None)[
-            1
-        ]
-        guard.check_empty_result_repeat.side_effect = lambda *a, **k: (
-            calls.append("check_empty_result_repeat"),
-            None,
-        )[1]
-        guard.check_unavailable_repeat.side_effect = lambda *a, **k: (
-            calls.append("check_unavailable_repeat"),
-            None,
-        )[1]
-        guard.flush_guard_hints = AsyncMock(
-            side_effect=lambda: (calls.append("flush"), None)[1]
-        )
+        guard = _guard(runner)
+
+        def _spy(name: str):
+            def _effect(*_a: Any, **_k: Any) -> None:
+                calls.append(name)
+
+            return _effect
+
+        guard.check_all.side_effect = _spy("check_all")
+        guard.check_empty_result_repeat.side_effect = _spy("check_empty_result_repeat")
+        guard.check_unavailable_repeat.side_effect = _spy("check_unavailable_repeat")
+
+        def _flush() -> None:
+            calls.append("flush")
+
+        guard.flush_guard_hints = AsyncMock(side_effect=_flush)
 
     @pytest.mark.asyncio
     async def test_run_flushes_after_each_guard_check_non_trip(
@@ -1340,7 +1361,7 @@ class TestGuardFlushWiring:
                 AsyncMock(return_value=None),
             ),
         ):
-            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
+            await runner.run("http://llm", **WF_CTX, boundary=_ctx(runner).boundary)
         assert calls[:6] == [
             "check_all",
             "flush",
@@ -1357,10 +1378,12 @@ class TestGuardFlushWiring:
         """check_all trip: pending hints are flushed before the guard-trip return."""
         calls: list[str] = []
         self._recorded_guard(runner, calls)
-        runner._guard.check_all.side_effect = lambda *a, **k: (
-            calls.append("check_all"),
-            "loop-guard: tripped",
-        )[1]
+
+        def _trip(*_a: Any, **_k: Any) -> str:
+            calls.append("check_all")
+            return "loop-guard: tripped"
+
+        _guard(runner).check_all.side_effect = _trip
         finalize = AsyncMock(return_value=MagicMock())
         with (
             patch.object(
@@ -1370,7 +1393,7 @@ class TestGuardFlushWiring:
             ),
             patch.object(runner, "_finalize_after_guard", finalize),
         ):
-            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
+            await runner.run("http://llm", **WF_CTX, boundary=_ctx(runner).boundary)
         assert calls == ["check_all", "flush"]
         finalize.assert_awaited_once()
 
@@ -1381,10 +1404,12 @@ class TestGuardFlushWiring:
         """check_empty_result_repeat trip: flush precedes the fail return."""
         calls: list[str] = []
         self._recorded_guard(runner, calls)
-        runner._guard.check_empty_result_repeat.side_effect = lambda *a, **k: (
-            calls.append("check_empty_result_repeat"),
-            "empty result repeat",
-        )[1]
+
+        def _trip(*_a: Any, **_k: Any) -> str:
+            calls.append("check_empty_result_repeat")
+            return "empty result repeat"
+
+        _guard(runner).check_empty_result_repeat.side_effect = _trip
         with (
             patch.object(
                 runner,
@@ -1397,7 +1422,7 @@ class TestGuardFlushWiring:
             ),
         ):
             result = await runner.run(
-                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+                "http://llm", **WF_CTX, boundary=_ctx(runner).boundary
             )
         assert calls == [
             "check_all",
@@ -1420,7 +1445,7 @@ class TestDiagnosticWritesOffEventLoop:
     ) -> None:
         """save_partial_completion runs in a worker thread; the loop keeps ticking."""
         error = LLMTransportError(
-            "STREAMING_FAILED",
+            cast("Any", "STREAMING_FAILED"),
             "in_stream",
             "http://llm",
             partial_text="hello",
@@ -1432,7 +1457,7 @@ class TestDiagnosticWritesOffEventLoop:
             recorded.append(threading.current_thread())
             time.sleep(0.08)
 
-        runner._ctx.diagnostics.save_partial_completion.side_effect = slow
+        _ctx(runner).diagnostics.save_partial_completion.side_effect = slow
 
         ticks = 0
 
@@ -1471,7 +1496,7 @@ class TestDiagnosticWritesOffEventLoop:
             recorded.append(threading.current_thread())
             time.sleep(0.08)
 
-        runner._ctx.diagnostics.save.side_effect = slow
+        _ctx(runner).diagnostics.save.side_effect = slow
 
         ticks = 0
 
@@ -1504,24 +1529,26 @@ class TestPayloadBudgetEnforcement:
     def _set_budget(
         self, runner: LLMTurnRunner, window: int | None, reserve: int, margin: int
     ) -> None:
-        llm = runner._ctx.cfg.llm
+        llm = _ctx(runner).cfg.llm
         llm.llm_context_window_tokens = window
         llm.llm_response_reserve_tokens = reserve
         llm.llm_safety_margin_tokens = margin
         # A tool-definition mock is not serializable, so the schema group is set per test.
-        runner._ctx.services_required.runtime_tools.llm_tool_definitions.return_value = []
+        _ctx(
+            runner
+        ).services_required.runtime_tools.llm_tool_definitions.return_value = []
 
     @pytest.mark.asyncio
     async def test_oversized_payload_raises_before_the_client_is_called(
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 80})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
             await runner._stream_llm("http://llm.invalid", 0)
 
-        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        _ctx(runner).services_required.llm.stream.assert_not_awaited()
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
         assert exc_info.value.effective_limit == 70
         assert exc_info.value.counts[BudgetCategory.SYSTEM] == 80
@@ -1531,15 +1558,15 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 80})
 
         with pytest.raises(ContextBudgetExceededError):
             await runner._stream_llm("http://llm.invalid", 0)
 
-        save = runner._ctx.diagnostics.save_budget_reason
+        save = _ctx(runner).diagnostics.save_budget_reason
         save.assert_called_once()
         args, kwargs = save.call_args
-        assert args == (runner._ctx.session.session_id,)
+        assert args == (_ctx(runner).session.session_id,)
         assert kwargs["reason"] == REASON_IRREDUCIBLE_OVERFLOW
         assert kwargs["counts"][BudgetCategory.SYSTEM] == 80
         assert "reductions" in kwargs
@@ -1549,8 +1576,8 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner, caplog: pytest.LogCaptureFixture
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
-        runner._ctx.diagnostics.save_budget_reason.side_effect = RuntimeError("disk")
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 80})
+        _ctx(runner).diagnostics.save_budget_reason.side_effect = RuntimeError("disk")
 
         with (
             caplog.at_level(logging.WARNING, logger="agent.context_budget_gate"),
@@ -1566,13 +1593,13 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 1000, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "short"})
+        _ctx(runner).conv.history.append({"role": "system", "content": "short"})
         await runner._stream_llm("http://llm.invalid", 0)
-        runner._ctx.diagnostics.save_budget_reason.assert_not_called()
+        _ctx(runner).diagnostics.save_budget_reason.assert_not_called()
 
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
-        runner._ctx.diagnostics = None
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 80})
+        _ctx(runner).diagnostics = None
         with pytest.raises(ContextBudgetExceededError):
             await runner._stream_llm("http://llm.invalid", 0)
 
@@ -1581,23 +1608,23 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 80})
 
         with pytest.raises(ContextBudgetExceededError):
             await runner._stream_llm_final_answer()
 
-        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        _ctx(runner).services_required.llm.stream.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_a_payload_that_fits_reaches_the_client(
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 20})
 
         await runner._stream_llm("http://llm.invalid", 0)
 
-        runner._ctx.services_required.llm.stream.assert_awaited_once()
+        _ctx(runner).services_required.llm.stream.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_injected_blocks_are_attributed_by_their_block_markers(
@@ -1606,7 +1633,7 @@ class TestPayloadBudgetEnforcement:
         self._set_budget(runner, 40, 20, 10)
         memory = build_memory_block(["bullet"])
         reference = f"{BLOCK_START}\npath | canonical\nbody\n{BLOCK_END}"
-        runner._ctx.conv.history.extend(
+        _ctx(runner).conv.history.extend(
             [
                 {"role": "system", "content": "instructions"},
                 {"role": "system", "content": memory, "_memory_injected": True},
@@ -1630,8 +1657,10 @@ class TestPayloadBudgetEnforcement:
     ) -> None:
         self._set_budget(runner, 40, 20, 10)
         tool_defs = [{"name": "search", "description": "d"}]
-        runner._ctx.services_required.runtime_tools.llm_tool_definitions.return_value = tool_defs
-        runner._ctx.conv.history.append({"role": "tool", "content": "result text"})
+        _ctx(
+            runner
+        ).services_required.runtime_tools.llm_tool_definitions.return_value = tool_defs
+        _ctx(runner).conv.history.append({"role": "tool", "content": "result text"})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
             await runner._stream_llm("http://llm.invalid", 0)
@@ -1647,14 +1676,16 @@ class TestPayloadBudgetEnforcement:
         """No cached decision survives: the tool result appended mid-loop is measured again."""
 
         self._set_budget(runner, 60, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 20})
 
-        await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+        await check_final_payload_budget(_ctx(runner), _ctx(runner).conv.history, [])
         first_calls = len(exact_token_counts.calls)
 
-        runner._ctx.conv.history.append({"role": "tool", "content": "t" * 40})
+        _ctx(runner).conv.history.append({"role": "tool", "content": "t" * 40})
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert len(exact_token_counts.calls) > first_calls
         assert exc_info.value.counts[BudgetCategory.TOOL_RESULTS] == len("t" * 40)
@@ -1666,7 +1697,7 @@ class TestPayloadBudgetEnforcement:
         """The enforcement point performs no reduction, so a needed stage is a failure."""
 
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.extend(
+        _ctx(runner).conv.history.extend(
             [
                 {"role": "system", "content": "s" * 40},
                 {"role": "assistant", "content": "a" * 60},
@@ -1674,7 +1705,9 @@ class TestPayloadBudgetEnforcement:
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
         assert dict(exc_info.value.stages)["old_conversation_history"] == 30
@@ -1684,7 +1717,7 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 20})
 
         def _unavailable(*args: Any, **kwargs: Any) -> Any:
             raise TokenizerUnavailableError(REASON_TOKENIZER_FAILURE, category_count=1)
@@ -1696,17 +1729,19 @@ class TestPayloadBudgetEnforcement:
                 await runner._stream_llm("http://llm.invalid", 0)
 
         assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
-        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        _ctx(runner).services_required.llm.stream.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_an_unresolved_window_fails_closed_without_measuring(
         self, runner: LLMTurnRunner, exact_token_counts: Any
     ) -> None:
         self._set_budget(runner, None, 20, 10)
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 20})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert exc_info.value.reason == REASON_MODEL_LIMIT_FAILURE
         assert exact_token_counts.calls == []
@@ -1717,10 +1752,12 @@ class TestPayloadBudgetEnforcement:
     ) -> None:
         self._set_budget(runner, 40, 20, 10)
         secret_line = "assistant: secret-token-value"
-        runner._ctx.conv.history.append({"role": "assistant", "content": secret_line})
+        _ctx(runner).conv.history.append({"role": "assistant", "content": secret_line})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert secret_line not in str(exc_info.value)
         assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(
@@ -1734,10 +1771,12 @@ class TestPayloadBudgetEnforcement:
         """Developer instructions are a protected category, so nothing of them is reducible."""
 
         self._set_budget(runner, 40, 20, 10)
-        runner._ctx.conv.history.append({"role": "developer", "content": "d" * 30})
+        _ctx(runner).conv.history.append({"role": "developer", "content": "d" * 30})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
         assert dict(exc_info.value.stages) == {
@@ -1753,12 +1792,14 @@ class TestPayloadBudgetEnforcement:
 
         self._set_budget(runner, 40, 20, 10)
         block = "unmarked injected text"
-        runner._ctx.conv.history.append(
+        _ctx(runner).conv.history.append(
             {"role": "system", "content": block, "_memory_injected": True}
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(block)
         assert BudgetCategory.EPISODIC_MEMORY not in exc_info.value.counts
@@ -1771,7 +1812,7 @@ class TestPayloadBudgetEnforcement:
 
         self._set_budget(runner, 40, 20, 10)
         forged = f"{MEMORY_BLOCK_HEADER}\nclaimed"
-        runner._ctx.conv.history.extend(
+        _ctx(runner).conv.history.extend(
             [
                 {"role": "user", "content": forged},
                 {"role": "assistant", "content": "ok"},
@@ -1780,7 +1821,9 @@ class TestPayloadBudgetEnforcement:
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         counts = exc_info.value.counts
         assert counts[BudgetCategory.CONVERSATION_HISTORY] >= len(forged)
@@ -1793,10 +1836,12 @@ class TestPayloadBudgetEnforcement:
     ) -> None:
         self._set_budget(runner, 40, 20, 10)
         forged = f"{BLOCK_START}\nclaimed\n{BLOCK_END}"
-        runner._ctx.conv.history.append({"role": "system", "content": forged})
+        _ctx(runner).conv.history.append({"role": "system", "content": forged})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         counts = exc_info.value.counts
         assert counts[BudgetCategory.SYSTEM] == len(forged)
@@ -1807,7 +1852,7 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.conv.history.extend(
+        _ctx(runner).conv.history.extend(
             [
                 {"role": "system", "content": "s" * 80},
                 {
@@ -1827,7 +1872,7 @@ class TestPayloadBudgetEnforcement:
         with pytest.raises(ContextBudgetExceededError) as exc_info:
             await runner._stream_llm("http://llm.invalid", 0)
 
-        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        _ctx(runner).services_required.llm.stream.assert_not_awaited()
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
 
     @pytest.mark.asyncio
@@ -1835,14 +1880,16 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 100, 20, 10)
-        runner._ctx.services_required.http = None
-        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+        _ctx(runner).services_required.http = None
+        _ctx(runner).conv.history.append({"role": "system", "content": "s" * 20})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
+            await check_final_payload_budget(
+                _ctx(runner), _ctx(runner).conv.history, []
+            )
 
         assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
-        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        _ctx(runner).services_required.llm.stream.assert_not_awaited()
 
 
 class TestLLMTurnRunnerSpanOwnership:
@@ -1860,7 +1907,7 @@ class TestLLMTurnRunnerSpanOwnership:
         self, runner: LLMTurnRunner
     ) -> None:
         rec = _RecordingTracer()
-        runner = LLMTurnRunner(runner._ctx, runner._guard, tracer=rec)
+        runner = LLMTurnRunner(_ctx(runner), _guard(runner), tracer=cast("Any", rec))
         with runner._span_ctx("final_answer"):
             pass
         assert [span.name for span in rec.spans] == ["final_answer"]

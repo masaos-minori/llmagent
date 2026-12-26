@@ -95,7 +95,7 @@ class TestRagLlmExceptions:
     ) -> None:
         from rag.exceptions import RagRerankError
         from rag.llm_client import RagLLM
-        from shared.types import MergedHit
+        from shared.types import MergedHit, RankedHit, RawHit
 
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_response = MagicMock()
@@ -105,7 +105,9 @@ class TestRagLlmExceptions:
         mock_client.post.return_value = mock_response
 
         llm = RagLLM(mock_client, "http://llm/v1/chat", cfg=_make_rag_cfg())
-        candidates = [MergedHit(chunk_id=1, content="text", url="u")]
+        candidates: list[RawHit | MergedHit | RankedHit] = [
+            MergedHit(chunk_id=1, content="text", url="u")
+        ]
         with pytest.raises(RagRerankError, match="rerank LLM call failed"):
             await llm.cross_encoder_rerank("query", candidates, top_k=1)
 

@@ -161,9 +161,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type-only fixes in the 8 files | In Progress | — | — | Phase 1 |
-| 2 | Gate extension and rule update | In Progress | — | — | Phase 2 |
-| 3 | Verification runs | Pending | — | — | Phase 3 |
+| 1 | Type-only fixes in the 8 files | Completed | — | 20261226-161016 | Phase 1 |
+| 2 | Gate extension and rule update | Completed | — | 20261226-161016 | Phase 2 |
+| 3 | Verification runs | Completed | 20261226-161015 | 20261226-161015 | plan-level gate: all 15 procedure docs closed with per-doc proofs; the 8 named tests/agent top-level files went mypy 200 -> 0 and joined the mypy gate as individual entries in pyproject.toml, CI, tox and the gate toolchain; the seven naming places agree (coding.md and toolchain.md enumerate the full scope, workflow.md points its prose lists and Step 6 command to the full enumeration in the Type check table row per the Plan headroom assumption); backlog re-measured 396 remaining across 34 files; primary mypy Success (1383 source files); gate-entry injection probe: an injected error in the newly gated test_message_schema.py is reported by the bare CI mypy command and disappears when removed; drift, skill-size, suppression and docs-consistency gates Pass; the REQ-006 scripts-gate set reduces to the pytest gate (no scripts/ file changed, diff-cover skipped per rules/toolchain.md section 7) and the end-of-batch full suite run covers it; full suite green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -173,21 +173,21 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261226-002802_01_tests_agent_test_llm_turn_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_02_tests_agent_test_orchestrator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_03_tests_agent_test_llm_client.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_04_tests_agent_test_memory_position.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_05_tests_agent_test_message_schema.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_06_tests_agent_test_prompt_source.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_07_tests_agent_test_rag_get_cfg.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_08_tests_agent_test_regression_history_compress_reload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261226-002802_09_pyproject.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_10_.github_workflows_ci.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_11_tox.ini.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_12_tools__validation_gate_toolchain.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_13_rules_coding.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_14_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261226-002802_15_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261226-002802_01_tests_agent_test_llm_turn_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_02_tests_agent_test_orchestrator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_03_tests_agent_test_llm_client.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_04_tests_agent_test_memory_position.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_05_tests_agent_test_message_schema.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_06_tests_agent_test_prompt_source.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_07_tests_agent_test_rag_get_cfg.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_08_tests_agent_test_regression_history_compress_reload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261226-002802_09_pyproject.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_10_.github_workflows_ci.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_11_tox.ini.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_12_tools__validation_gate_toolchain.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_13_rules_coding.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_14_skills_python-lint-typecheck_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261226-002802_15_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

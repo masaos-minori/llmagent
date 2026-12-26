@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -35,7 +36,7 @@ _ASSISTANT = (
 
 @pytest.fixture
 def db_config(tmp_path: Path) -> DbConfig:
-    cfg = dataclasses.replace(
+    cfg: DbConfig = dataclasses.replace(
         MIN_DB_CONFIG,
         session_db_path=str(tmp_path / "session.sqlite"),
         session_vector_enabled=False,
@@ -48,7 +49,7 @@ def _persister(db_config: DbConfig, session: AgentSession) -> SessionPersister:
     """One process: its own session object and ingestion service."""
     embed = MagicMock(spec=EmbeddingClient)
     embed.fetch = AsyncMock(
-        return_value=EmbeddingResult(success=False, error_kind="disabled")
+        return_value=EmbeddingResult(success=False, error_kind=cast("Any", "disabled"))
     )
     retriever = MagicMock(spec=HybridRetriever)
     retriever.knn_search.return_value = []

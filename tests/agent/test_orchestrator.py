@@ -14,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -700,7 +700,11 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
         clear_spy = MagicMock(
             side_effect=orch._conversation_manager.clear_previous_turn_ephemeral_messages
         )
-        orch._conversation_manager.clear_previous_turn_ephemeral_messages = clear_spy
+        setattr(
+            orch._conversation_manager,
+            "clear_previous_turn_ephemeral_messages",
+            clear_spy,
+        )
 
         stages = [
             StageDefinition(id="plan", timeout_sec=5, retryable=False),
@@ -813,7 +817,7 @@ class TestToolCallRecorderWiring:
             await execute_fn()
             await verify_fn()
 
-        orch._workflow_adapter._workflow_engine.run = _spy_run
+        setattr(orch._workflow_adapter._workflow_engine, "run", _spy_run)
         return captured
 
     @pytest.mark.asyncio
@@ -831,8 +835,10 @@ class TestToolCallRecorderWiring:
 
         # The execute-stage internals are covered by the engine tests in this
         # file; this test only pins the wiring bracket around engine.run().
-        orch._workflow_adapter._run_execute_stage = AsyncMock(
-            return_value=("answer", None, False)
+        setattr(
+            orch._workflow_adapter,
+            "_run_execute_stage",
+            AsyncMock(return_value=("answer", None, False)),
         )
 
         await orch.handle_turn("hello")
@@ -860,8 +866,10 @@ class TestToolCallRecorderWiring:
         captured = self._spy_engine_run(orch, ctx)
 
         # A stage failure surfaces as WorkflowHaltError, the mapped halt route.
-        orch._workflow_adapter._run_execute_stage = AsyncMock(
-            side_effect=WorkflowHaltError("stage boom")
+        setattr(
+            orch._workflow_adapter,
+            "_run_execute_stage",
+            AsyncMock(side_effect=WorkflowHaltError("stage boom")),
         )
 
         await orch.handle_turn("halt me")
@@ -913,7 +921,7 @@ class TestCallStateResolverWiring:
         exist yet at construction (mcpdl004 REQ-005)."""
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
-        resolver = orch._workflow_adapter._workflow_engine._call_state_resolver
+        resolver: Any = orch._workflow_adapter._workflow_engine._call_state_resolver
         registry = MagicMock()
         registry.resolve.side_effect = lambda tool: (
             "git" if tool == "git__remote_update" else None
@@ -926,7 +934,7 @@ class TestCallStateResolverWiring:
         ctx2 = _make_ctx()
         ctx2.services = None
         orch2 = _make_orchestrator(ctx2)
-        resolver2 = orch2._workflow_adapter._workflow_engine._call_state_resolver
+        resolver2: Any = orch2._workflow_adapter._workflow_engine._call_state_resolver
         assert resolver2._server_for_tool("git__remote_update") is None
 
 
@@ -982,7 +990,9 @@ class TestEntryWorkFailureIsNotRetried:
         async def _raise_history_error(line: str) -> None:
             raise HistoryCompressionError("context compression failed")
 
-        orch._conversation_manager.handle_memory_injection = _raise_history_error
+        setattr(
+            orch._conversation_manager, "handle_memory_injection", _raise_history_error
+        )
 
         stages = [
             StageDefinition(id="plan", timeout_sec=5, retryable=False),
@@ -1073,7 +1083,9 @@ class TestEntryWorkFailureIsNotRetried:
         async def _raise_history_error(line: str) -> None:
             raise HistoryCompressionError("context compression failed")
 
-        orch._conversation_manager.handle_memory_injection = _raise_history_error
+        setattr(
+            orch._conversation_manager, "handle_memory_injection", _raise_history_error
+        )
 
         stages = [
             StageDefinition(id="plan", timeout_sec=5, retryable=False),
@@ -1170,7 +1182,7 @@ class TestEntryWorkOutsideStageTimeout:
             # Entry work takes longer than the execute stage timeout below.
             await asyncio.sleep(0.3)
 
-        orch._conversation_manager.handle_memory_injection = _slow_entry_work
+        setattr(orch._conversation_manager, "handle_memory_injection", _slow_entry_work)
 
         async def _instant_stream(*_args: object, **_kwargs: object) -> LLMResponse:
             return LLMResponse(
@@ -1340,9 +1352,9 @@ class TestHandleTurnLLMTransportError:
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        orch._diagnostic_store.save.assert_called_once()
+        cast("Any", orch._diagnostic_store).save.assert_called_once()
         # DiagnosticStore.save(session_id, kind, content)
-        saved_content = orch._diagnostic_store.save.call_args[0][2]
+        saved_content = cast("Any", orch._diagnostic_store).save.call_args[0][2]
         assert "partial answer" in saved_content
         assert "[INCOMPLETE: PREMATURE_EOF]" in saved_content
 
@@ -1369,7 +1381,7 @@ class TestHandleTurnLLMTransportError:
 
         user_msgs = [m for m in ctx.conv.history if m.get("role") == "user"]
         assert len(user_msgs) == 1
-        orch._diagnostic_store.save.assert_called()
+        cast("Any", orch._diagnostic_store).save.assert_called()
 
     @pytest.mark.asyncio
     async def test_on_error_called_for_partial_completion(self) -> None:
@@ -1449,7 +1461,7 @@ class TestHandleTurnLLMTransportError:
         ctx = _make_ctx()
         ctx.audit = attach_audit(ctx)
         orch = _make_orchestrator(ctx)
-        err = _make_err(kind="HTTP_500", partial_text="")
+        err = _make_err(kind=cast("LLMErrorKind", "HTTP_500"), partial_text="")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
@@ -1470,7 +1482,7 @@ class TestHandleTurnLLMTransportError:
         await orch.handle_turn("hello")
 
         assert ctx.stats.stat_partial_completions == 1
-        call_args = orch._diagnostic_store.save.call_args_list
+        call_args = cast("Any", orch._diagnostic_store).save.call_args_list
         assert any("llm_transport_error" in str(a) for a in call_args)
 
     @pytest.mark.asyncio
@@ -1483,7 +1495,7 @@ class TestHandleTurnLLMTransportError:
         await orch.handle_turn("hello")
 
         assert ctx.stats.stat_partial_completions == 0
-        call_args = orch._diagnostic_store.save.call_args_list
+        call_args = cast("Any", orch._diagnostic_store).save.call_args_list
         assert any("mid_turn_error" in str(a) for a in call_args)
 
     @pytest.mark.asyncio
@@ -1502,7 +1514,7 @@ class TestHandleTurnLLMTransportError:
         await orch.handle_turn("hello")
 
         assert ctx.stats.stat_partial_completions == 0
-        orch._diagnostic_store.save.assert_called()
+        cast("Any", orch._diagnostic_store).save.assert_called()
 
     @pytest.mark.asyncio
     async def test_malformed_sse_with_partial_saves_llm_transport_diagnostic(
@@ -1516,7 +1528,7 @@ class TestHandleTurnLLMTransportError:
         await orch.handle_turn("hello")
 
         assert ctx.stats.stat_partial_completions == 1
-        saved_content = orch._diagnostic_store.save.call_args[0][2]
+        saved_content = cast("Any", orch._diagnostic_store).save.call_args[0][2]
         assert "[INCOMPLETE: MALFORMED_SSE_FRAME]" in saved_content
 
     @pytest.mark.asyncio
@@ -1644,12 +1656,12 @@ class TestTurnEndBracket:
     (REQ-001, REQ-002, REQ-004)."""
 
     @staticmethod
-    def _install_audit_capture(ctx: Any) -> list[str]:
+    def _install_audit_capture(ctx: Any) -> list[Any]:
         captured = attach_audit(ctx).events
         return captured
 
     @staticmethod
-    def _turn_end_events(captured: list[str]) -> list[dict]:
+    def _turn_end_events(captured: list[Any]) -> list[dict]:
         return [dataclasses.asdict(s) for s in captured if s.event_type == "turn_end"]
 
     @pytest.mark.asyncio
@@ -1711,7 +1723,7 @@ class TestTurnEndBracket:
         async def _raise_halt(task, plan_fn, execute_fn, verify_fn) -> None:
             raise WorkflowHaltError("stage halted")
 
-        engine.run = AsyncMock(side_effect=_raise_halt)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_halt))
         await orch.handle_turn("hello")
 
         events = self._turn_end_events(captured)
@@ -1736,7 +1748,7 @@ class TestTurnEndBracket:
         async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
             raise RuntimeError("boom")
 
-        engine.run = AsyncMock(side_effect=_raise_runtime)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_runtime))
 
         with pytest.raises(RuntimeError):
             await orch.handle_turn("hello")
@@ -1759,7 +1771,7 @@ class TestTurnEndBracket:
         async def _raise_cancel(task, plan_fn, execute_fn, verify_fn) -> None:
             raise asyncio.CancelledError()
 
-        engine.run = AsyncMock(side_effect=_raise_cancel)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_cancel))
 
         with pytest.raises(asyncio.CancelledError):
             await orch.handle_turn("hello")
@@ -1811,7 +1823,7 @@ class TestTurnEndBracket:
         async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
             raise RuntimeError("boom")
 
-        engine.run = AsyncMock(side_effect=_raise_runtime)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_runtime))
 
         with pytest.raises(RuntimeError):
             await orch.handle_turn("hello")
@@ -1834,7 +1846,7 @@ class TestTurnEndBracket:
             ctx.turn.turn_side_effect = side_effect
             return "", "context_budget_exceeded", False
 
-        orch._workflow_adapter.execute_turn = _refused
+        setattr(orch._workflow_adapter, "execute_turn", _refused)
 
         await orch.handle_turn("hello")
 
@@ -1860,7 +1872,7 @@ class TestTurnEndBracket:
         async def _raise_partial(task, plan_fn, execute_fn, verify_fn) -> None:
             raise asyncio.CancelledError()
 
-        engine.run = AsyncMock(side_effect=_raise_partial)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_partial))
 
         with pytest.raises(asyncio.CancelledError):
             await orch.handle_turn("hello")
@@ -1890,7 +1902,7 @@ class TestTurnEndBracket:
         async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
             raise RuntimeError("boom")
 
-        engine.run = AsyncMock(side_effect=_raise_runtime)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_runtime))
 
         with pytest.raises(RuntimeError):
             await orch.handle_turn("hello")
@@ -1911,7 +1923,7 @@ class TestTurnEndBracket:
         async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
             raise RuntimeError("boom")
 
-        engine.run = AsyncMock(side_effect=_raise_runtime)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_runtime))
 
         with patch(
             "agent.audit_event_emitter.append_event_async",
@@ -1942,7 +1954,7 @@ class TestTurnEndBracket:
         async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
             raise RuntimeError("boom")
 
-        engine.run = AsyncMock(side_effect=_raise_runtime)
+        setattr(engine, "run", AsyncMock(side_effect=_raise_runtime))
 
         with patch(
             "agent.audit_event_emitter.append_event_async",
@@ -2061,7 +2073,7 @@ class TestRunTurnLLMTransportError:
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
 
-        tool_calls = [
+        tool_calls: list[Any] = [
             {"id": "tc1", "function": {"name": "test_tool", "arguments": "{}"}}
         ]
         first_response = LLMResponse(
@@ -2134,7 +2146,7 @@ class TestRunTurnLLMTransportError:
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
 
-        tool_calls = [
+        tool_calls: list[Any] = [
             {"id": "tc1", "function": {"name": "test_tool", "arguments": "{}"}}
         ]
         first_response = LLMResponse(
@@ -2208,7 +2220,7 @@ class TestRunTurnNormalCompletion:
             message=LLMMessage(
                 role="assistant",
                 content="hello world",
-                tool_calls=None,
+                tool_calls=cast("Any", None),
             ),
             finish_reason="stop",
         )
@@ -2241,7 +2253,7 @@ class TestRunTurnNormalCompletion:
             message=LLMMessage(
                 role="assistant",
                 content=None,
-                tool_calls=None,
+                tool_calls=cast("Any", None),
             ),
             finish_reason="stop",
         )
@@ -2314,8 +2326,8 @@ class TestToolLoopGuardHelpers:
         ctx.cfg.tool.tool_dedup_max_repeats = 10
         ctx.cfg.tool.tool_cycle_detect_window = 1  # detect after 1 repeat
         ctx.cfg.tool.tool_error_retry_max = 0
-        tool_calls = [{"function": {"name": "my_tool", "arguments": "{}"}}]
-        msg: dict = {"role": "assistant", "content": None, "tool_calls": tool_calls}
+        tool_calls: list[Any] = [{"function": {"name": "my_tool", "arguments": "{}"}}]
+        msg: Any = {"role": "assistant", "content": None, "tool_calls": tool_calls}
 
         fingerprints: list[str] = []
         result1 = ToolLoopGuard(ctx).check_all({}, fingerprints, [], set(), msg)
@@ -2334,8 +2346,8 @@ class TestToolLoopGuardHelpers:
         ctx.cfg.tool.tool_error_retry_max = 0
         import hashlib
 
-        tool_calls = [{"function": {"name": "my_tool", "arguments": "{}"}}]
-        msg: dict = {"role": "assistant", "content": None, "tool_calls": tool_calls}
+        tool_calls: list[Any] = [{"function": {"name": "my_tool", "arguments": "{}"}}]
+        msg: Any = {"role": "assistant", "content": None, "tool_calls": tool_calls}
 
         key = hashlib.md5(b"my_tool:{}", usedforsecurity=False).hexdigest()
         seen: dict[str, int] = {key: 1}
@@ -3030,13 +3042,17 @@ class TestErrorKindPropagation:
         captured_events = attach_audit(ctx).events
         orch = _make_orchestrator(ctx)
 
-        tool_calls = [{"id": "c1"}]
+        tool_calls: list[Any] = [{"id": "c1"}]
         tool_response = LLMResponse(
             message={"role": "assistant", "content": "", "tool_calls": tool_calls},
             finish_reason="tool_calls",
         )
         final_response = LLMResponse(
-            message={"role": "assistant", "content": "", "tool_calls": [{"id": "c2"}]},
+            message={
+                "role": "assistant",
+                "content": "",
+                "tool_calls": cast("Any", [{"id": "c2"}]),
+            },
             finish_reason="tool_calls",
         )
 
@@ -3065,7 +3081,9 @@ class TestErrorKindPropagation:
         orch = _make_orchestrator(ctx)
 
         stop_response = LLMResponse(
-            message=LLMMessage(role="assistant", content="ok", tool_calls=None),
+            message=LLMMessage(
+                role="assistant", content="ok", tool_calls=cast("Any", None)
+            ),
             finish_reason="stop",
         )
 
@@ -3940,7 +3958,7 @@ class TestTurnPersistenceBoundaryWiring:
         ctx.session.turn_boundary = AsyncMock(return_value=sentinel)
         orch = _make_orchestrator(ctx)
         execute_turn = AsyncMock(return_value=("", None, False))
-        orch._workflow_adapter.execute_turn = execute_turn
+        setattr(orch._workflow_adapter, "execute_turn", execute_turn)
 
         await orch._execute_turn("hello")
 
@@ -3957,7 +3975,7 @@ class TestTurnPersistenceBoundaryWiring:
         )
         orch = _make_orchestrator(ctx)
         execute_turn = AsyncMock(return_value=("", None, False))
-        orch._workflow_adapter.execute_turn = execute_turn
+        setattr(orch._workflow_adapter, "execute_turn", execute_turn)
 
         with pytest.raises(RuntimeError, match="session unavailable"):
             await orch._execute_turn("hello")
@@ -3974,13 +3992,17 @@ class TestTurnPersistenceBoundaryWiring:
         ctx = _make_ctx()
         ctx.session.turn_boundary = AsyncMock(return_value=object())
         orch = _make_orchestrator(ctx)
-        orch._workflow_adapter.execute_turn = AsyncMock(
-            side_effect=ConversationPersistenceError(
-                "history rolled back", cause=sqlite3.Error("boom")
-            )
+        setattr(
+            orch._workflow_adapter,
+            "execute_turn",
+            AsyncMock(
+                side_effect=ConversationPersistenceError(
+                    "history rolled back", cause=sqlite3.Error("boom")
+                )
+            ),
         )
         emit_end = AsyncMock()
-        orch._audit_emitter.emit_turn_end = emit_end
+        setattr(orch._audit_emitter, "emit_turn_end", emit_end)
 
         with pytest.raises(ConversationPersistenceError):
             await orch._execute_turn("hello")
@@ -4009,9 +4031,9 @@ class TestTurnPersistenceBoundaryWiring:
             cause=sqlite3.Error("boom"),
             compensation=CompensationStatus.FAILED,
         )
-        orch._workflow_adapter.execute_turn = AsyncMock(side_effect=err)
+        setattr(orch._workflow_adapter, "execute_turn", AsyncMock(side_effect=err))
         emit_end = AsyncMock()
-        orch._audit_emitter.emit_turn_end = emit_end
+        setattr(orch._audit_emitter, "emit_turn_end", emit_end)
 
         with pytest.raises(ConversationPersistenceError) as exc_info:
             await orch._execute_turn("hello")
@@ -4066,7 +4088,7 @@ class TestTurnPersistenceBoundaryWiring:
             orch = _make_orchestrator(ctx)
 
             async def _failing_execute_turn(
-                line: str, started_at: float, _session_id: str, *, boundary: object
+                line: str, started_at: float, _session_id: str, *, boundary: Any
             ):
                 await boundary.save("user", "turn-row")  # phase 1 commits (id 2)
                 state["fail_next"] = 1
@@ -4074,8 +4096,10 @@ class TestTurnPersistenceBoundaryWiring:
                     [("assistant", "answer", None, None)]
                 )  # phase 2 fails
 
-            orch._workflow_adapter.execute_turn = AsyncMock(
-                side_effect=_failing_execute_turn
+            setattr(
+                orch._workflow_adapter,
+                "execute_turn",
+                AsyncMock(side_effect=_failing_execute_turn),
             )
 
             with pytest.raises(ConversationPersistenceError):
@@ -4123,11 +4147,11 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
                     self._conn.executescript(_SCHEMA_SQL)
                     _InjectingSQLiteHelper._initialized_conns.add(conn_id)
         self._guard(sql)
-        return self._conn.execute(sql, params)
+        return cast("sqlite3.Cursor", self._conn.execute(sql, params))
 
     def executemany(self, sql: str, params_seq: list) -> sqlite3.Cursor:
         self._guard(sql)
-        return self._conn.executemany(sql, params_seq)
+        return cast("sqlite3.Cursor", self._conn.executemany(sql, params_seq))
 
 
 class _RealTurnDB:
@@ -4183,7 +4207,7 @@ class _RetryThenHaltEngine:
     @property
     def version(self) -> str:
         """Expose the definition version the adapter reads (mirrors WorkflowEngine)."""
-        return self._wdef.version
+        return cast("str", self._wdef.version)
 
     def build_turn_control_message(self, task_id: str) -> TurnControl | None:
         """Mirror the WorkflowEngine turn-entry detection contract (toolexec001 row 08); no state here."""
@@ -4252,9 +4276,12 @@ class TestTurnLevelPersistenceFailureRealFlow:
 
     @staticmethod
     def _turn_rows(conn: sqlite3.Connection) -> int:
-        return conn.execute(
-            "SELECT COUNT(*) FROM messages WHERE session_id = 1"
-        ).fetchone()[0]
+        return cast(
+            "int",
+            conn.execute(
+                "SELECT COUNT(*) FROM messages WHERE session_id = 1"
+            ).fetchone()[0],
+        )
 
     @pytest.mark.asyncio
     async def test_entry_prep_user_append_failure_halts_and_compensates(
@@ -4264,7 +4291,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
         orch, conv = self._wire(
             db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
         )
-        on_error = orch._on_error
+        on_error: Any = orch._on_error
 
         # Fail the first turn write (the user-append INSERT).
         db.state["fail_inserts"] = True
@@ -4296,7 +4323,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
         orch, conv = self._wire(
             db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
         )
-        on_error = orch._on_error
+        on_error: Any = orch._on_error
         orch._workflow_def.retry_policy = RetryPolicy(
             max_attempts=3, retry_wait_sec=0, retry_on=("exception",)
         )
@@ -4346,7 +4373,7 @@ class TestTurnLevelPersistenceFailureRealFlow:
         orch, conv = self._wire(
             db, monkeypatch, [{"role": "user", "content": "before"}], MagicMock()
         )
-        on_error = orch._on_error
+        on_error: Any = orch._on_error
         orch._workflow_def.retry_policy = RetryPolicy(
             max_attempts=3, retry_wait_sec=0, retry_on=("exception",)
         )
@@ -4471,7 +4498,7 @@ class TestWorkflowCapacityGate:
         ctx.capacity_monitor = CapacityMonitor(cfg, lambda: thresholds)
         engine = MagicMock()
         engine.version = "1.0.0"
-        engine.run = AsyncMock()
+        setattr(engine, "run", AsyncMock())
         orch = _make_orchestrator(ctx, workflow_engine=engine)
         return ctx, orch, cfg
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from agent.prompt_source import PromptSource, PromptSourceError, load_prompt_source
@@ -64,7 +65,7 @@ class TestReaderContract:
     def test_returned_mapping_is_read_only(self, tmp_path: Path) -> None:
         source = load_prompt_source(_fixture_source(tmp_path))
         with pytest.raises(TypeError):
-            source.entries["default"] = "mutated copy"
+            cast("Any", source.entries)["default"] = "mutated copy"
 
     def test_name_lookup_resolves_default(self, tmp_path: Path) -> None:
         source = load_prompt_source(_fixture_source(tmp_path))
