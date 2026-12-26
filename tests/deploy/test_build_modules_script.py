@@ -143,6 +143,22 @@ def test_a_changed_lock_and_force_rebuild_everything(build: Build) -> None:
     assert build.built() == list(PACKAGES)
 
 
+def test_data_files_are_copied_beside_the_modules(build: Build) -> None:
+    package = build.source / "scripts" / "alpha"
+    (package / "schema.sql").write_text("CREATE TABLE t (x);\n")
+    (package / "README.md").write_text("doc\n")
+    build.commit()
+    assert build.run().returncode == 0
+    assert (build.stage / "alpha" / "schema.sql").is_file()
+    assert not (build.stage / "alpha" / "README.md").exists()
+    assert not (build.stage / "alpha" / "__init__.py").exists()
+
+    (package / "schema.sql").unlink()
+    build.commit()
+    assert build.run().returncode == 0
+    assert not (build.stage / "alpha" / "schema.sql").exists()
+
+
 def test_named_packages_only_and_unknown_name(build: Build) -> None:
     assert build.run("beta").returncode == 0
     assert build.built() == ["beta"]

@@ -13,7 +13,7 @@
 #   MODULES_STAGE_DIR=/data/stage NUTKA_JOBS=2 bash deploy/build_modules.sh
 #   BUILD_VENV=/data/build-venv bash deploy/build_modules.sh
 #
-# 各 package の横に <pkg>.<abi>.so.build-info.json と <pkg>.stamp を書く。package の
+# package 内のデータファイルは <stage>/<pkg>/ へ複製する。各 package の横に <pkg>.<abi>.so.build-info.json と <pkg>.stamp を書く。package の
 # git tree、uv.lock、Nuitka 版がすべて同じで未コミットの変更が無ければ再ビルドしない。
 # 最後に staging の module だけで import できることを確認する (smoke check)。
 # smoke check は全 entry の target を import するため、staging には全 package が要る。
@@ -163,6 +163,18 @@ for pkg in "${PACKAGES[@]}"; do
     BUILT=$((BUILT + 1))
 done
 rmdir "${WORK_DIR}" 2>/dev/null || true
+
+# --module はデータファイルを含めない。package 内の .py 以外 (eventbus/schema.sql など) は
+# module の __file__ の隣から読まれるため、<stage>/<pkg>/ へ複製する。
+for pkg in "${PACKAGES[@]}"; do
+    rm -rf "${STAGE_DIR:?}/${pkg}"
+    while IFS= read -r -d '' data; do
+        rel="${data#"${SOURCE_ROOT}/scripts/"}"
+        mkdir -p "${STAGE_DIR}/$(dirname "${rel}")"
+        cp "${data}" "${STAGE_DIR}/${rel}"
+    done < <(find "${SOURCE_ROOT}/scripts/${pkg}" -type f ! -name '*.py' ! -name '*.pyc' \
+        ! -name '*.pyi' ! -name '*.md' ! -path '*/__pycache__/*' -print0)
+done
 
 # ── smoke check: repository の scripts/ を外し、staging の module だけで import する ──
 SMOKE_PY="$(cat <<'SMOKE_PY'
